@@ -407,7 +407,7 @@
                 }
 
                 if (this.checks.isolatedNodes) {
-                    pushItems(this.checkIsolatedNodes(nodes, frames));
+                    pushItems(this.checkIsolatedNodes(nodes, frames, areas, tolerance));
                 }
 
                 if (this.checks.areaOverlap) {
@@ -881,7 +881,11 @@
                 };
             },
 
-            checkIsolatedNodes(nodes, frames) {
+            // Como ETABS: un nudo está conectado si toca una barra O un vértice de un área (losa o
+            // muro: las áreas guardan sus vértices como coordenadas, no como nudos). ETABS no avisa de
+            // puntos sueltos; aquí un punto suelto SIN nada asignado es un dato informativo (uno solo,
+            // con la lista), y solo es aviso si tiene apoyo, carga o masa (eso sí cambia el análisis).
+            checkIsolatedNodes(nodes, frames, areas = [], tolerance = 0.001) {
                 const connectedNodeIds = new Set();
 
                 frames.forEach((frame) => {
@@ -889,16 +893,57 @@
                     if (frame?.node2?.id !== undefined) connectedNodeIds.add(String(frame.node2.id));
                 });
 
-                return nodes
-                    .filter((node) => !connectedNodeIds.has(String(node?.id)))
-                    .map((node, index) => ({
+                const tol = Math.max(Number(tolerance) || 0, 1e-6);
+                const celda = (v) => Math.round(Number(v || 0) / tol);
+                const verticesDeAreas = new Set();
+                areas.forEach((area) => {
+                    (area?.points || area?.vertices || []).forEach((p) => {
+                        const z = p?.z ?? area?.z ?? 0;
+                        verticesDeAreas.add(`${celda(p?.x)},${celda(p?.y)},${celda(z)}`);
+                    });
+                });
+                // La celda vecina también vale (un vértice a menos de la tolerancia cae en la de al lado).
+                const tocaArea = (node) => {
+                    const p = this.getPoint3D(node);
+                    const [cx, cy, cz] = [celda(p.x), celda(p.y), celda(p.z)];
+                    for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) for (let dz = -1; dz <= 1; dz++) {
+                        if (verticesDeAreas.has(`${cx + dx},${cy + dy},${cz + dz}`)) return true;
+                    }
+                    return false;
+                };
+
+                const sueltos = nodes
+                    .map((node, index) => ({node, index}))
+                    .filter(({node}) => !connectedNodeIds.has(String(node?.id)) && !tocaArea(node));
+                const tieneAsignacion = (node) => this.nodeHasRestraint(node)
+                    || node?.hasPointLoads || node?.hasJointLoads || (node?.pointLoads?.length > 0) || (node?.jointLoads?.length > 0)
+                    || node?.hasMass || Number(node?.mass_x || 0) > 0 || Number(node?.mass_y || 0) > 0 || Number(node?.mass_z || 0) > 0;
+
+                const items = sueltos
+                    .filter(({node}) => tieneAsignacion(node))
+                    .map(({node, index}) => ({
                         level: 'warning',
-                        title: 'Isolated joint',
-                        message: `Node ${this.getNodeId(node, index)} is not connected to any frame / line object.`,
+                        title: 'Isolated joint with assignments',
+                        message: `Node ${this.getNodeId(node, index)} has a support, load or mass but is not connected to any frame or area.`,
                         data: {
                             node: this.getNodeId(node, index)
                         }
                     }));
+
+                const libres = sueltos.filter(({node}) => !tieneAsignacion(node));
+                if (libres.length) {
+                    const ids = libres.map(({node, index}) => this.getNodeId(node, index));
+                    items.push({
+                        level: 'info',
+                        title: 'Unused points',
+                        message: `${libres.length} point(s) not connected to any frame or area and with nothing assigned (${ids.slice(0, 12).join(', ')}${ids.length > 12 ? '…' : ''}). ETABS does not report them; they do not change the results.`,
+                        data: {
+                            nodes: ids
+                        }
+                    });
+                }
+
+                return items;
             },
 
             checkDuplicateAreas(areas, tolerance) {

@@ -23,6 +23,11 @@ class InstalarMotorPython extends Command
 
             return self::SUCCESS;
         }
+        if (! $this->option('forzar') && MotorPython::instalando() && ! MotorPython::fallo()) {
+            $this->line('Ya hay una instalación en curso.');
+
+            return self::SUCCESS;
+        }
         if (! $this->option('forzar') && MotorPython::alDia()) {
             $this->line('Motor al día: '.MotorPython::venv());
 
@@ -30,19 +35,11 @@ class InstalarMotorPython extends Command
         }
 
         $this->info('Instalando el motor en '.MotorPython::venv().' ...');
-        $cmd = MotorPython::comandoInstalacion().($this->option('forzar') ? ' --forzar' : '').' 2>&1';
-        $p = proc_open($cmd, [1 => ['pipe', 'w']], $pipes, MotorPython::home(), MotorPython::entornoInstalacion());
-        if (! is_resource($p)) {
-            $this->error('No se pudo ejecutar el script de instalación.');
-
-            return self::FAILURE;
-        }
-        $salida = stream_get_contents($pipes[1]);
-        fclose($pipes[1]);
-        $codigo = proc_close($p);
-        $this->line(trim((string) $salida));
-        if ($codigo === 0) {
-            MotorPython::terminoInstalacion();
+        $r = MotorPython::instalarAhora('artisan', (bool) $this->option('forzar'));
+        $this->line(trim((string) $r['salida']));
+        $codigo = in_array($r['estado'], ['listo', 'instalando'], true) ? 0 : 1;
+        if ($codigo) {
+            $this->error('La instalación falló (código '.$r['codigo'].').');
         }
 
         return $codigo === 0 ? self::SUCCESS : self::FAILURE;

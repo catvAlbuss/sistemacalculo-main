@@ -84,6 +84,37 @@ ${sinOrigen(vista.cabeza)}${vista.estilos}${sinOrigen(vista.scripts)}</head>
         await espera(500);
         return fin('READY');
       }
+      if (${process.env.DIAG_CHECK ? 'true' : 'false'}) {
+        // Conectividad de nudos como la mide «Check Model»: barras (shapes) y áreas.
+        const ids = (o) => [o?.node1?.id, o?.node2?.id].filter((x) => x !== undefined).map(String);
+        const enBarras = new Set(cad.shapes.flatMap(ids));
+        // Las áreas guardan sus vértices como coordenadas: un nudo está en un área si coincide (1 mm).
+        const clave = (p) => [p.x, p.y, p.z ?? 0].map((v) => Math.round(Number(v) * 1000)).join(',');
+        const enAreas = new Set(cad.areas.flatMap((a) => (a.points ?? []).map((p) => clave({...p, z: p.z ?? a.z}))));
+        const enAreasPorId = new Set(cad.nodes.filter((n) => enAreas.has(clave(n.position ?? {}))).map((n) => String(n.id)));
+        const sinBarra = cad.nodes.filter((n) => !enBarras.has(String(n.id)));
+        const r = {nudos: cad.nodes.length, barras: cad.shapes.length, areas: cad.areas.length, sinBarra: sinBarra.length,
+          muestraPuntoArea: cad.areas[0]?.points?.slice(0, 2), zArea: cad.areas[0]?.z, tipoArea: [...new Set(cad.areas.map((a) => a.areaType ?? a.type))],
+          sinBarraEnArea: sinBarra.filter((n) => enAreasPorId.has(String(n.id))).length,
+          sinNada: sinBarra.filter((n) => !enAreasPorId.has(String(n.id))).map((n) => ({id: n.id, p: [n.position?.x, n.position?.y, n.position?.z].map((v) => Math.round(v * 100) / 100), beams: n.beams?.length, story: n.story ?? n.storyName ?? n.e2kStory, label: n.label ?? n.pointLabel ?? n.e2kName})).slice(0, 12),
+          tiposShape: [...new Set(cad.shapes.map((s) => s.type ?? s.kind ?? s.constructor?.name))],
+          };
+        // Check Model real (el modal): sin cambios, y con un nudo suelto libre y otro con apoyo.
+        const modal = document.querySelector('[x-data="checkModelModal()"]')?._x_dataStack?.[0];
+        if (modal) {
+          const contar = () => { modal.runChecks(); const it = modal.lastResult?.items ?? modal.results?.items ?? window.__ultimoCheck?.items; return it; };
+          const guardar = modal.saveModelCheckResult?.bind(modal);
+          modal.saveModelCheckResult = (x) => { window.__ultimoCheck = x; guardar?.(x); };
+          const resumen = () => { modal.runChecks(); const it = window.__ultimoCheck?.items ?? []; const g = {}; for (const x of it) { const k = x.level + ':' + x.title; g[k] = (g[k] ?? 0) + 1; } return {g, info: it.filter((x) => /Unused/.test(x.title)).map((x) => x.message)}; };
+          r.checkAntes = resumen();
+          const n0 = cad.nodes[0];
+          const clonar = (id, extra) => Object.assign(Object.create(Object.getPrototypeOf(n0)), {...n0, id, position: {x: 77 + id / 1000, y: 77, z: n0.position.z}, beams: [], restraints: null, constraints: null, soporte: null, hasRestraints: false, ...extra});
+          cad.nodes.push(clonar(9001, {}), clonar(9002, {}), clonar(9003, {soporte: 'empotrado', restraints: {ux: true, uy: true, uz: true, rx: true, ry: true, rz: true}}));
+          r.checkCon = resumen();
+          cad.nodes.splice(-3);
+        } else r.checkModal = 'no encontré el modal';
+        return fin('FAIL CHECK ' + JSON.stringify(r));
+      }
       if (CAPTURA) {
         [...document.querySelectorAll('button')].find((b) => b.textContent.trim().endsWith('Agente'))?.click();
         await espera(800);
@@ -168,7 +199,7 @@ try {
     await send('Runtime.evaluate', {expression: 'document.querySelector("#result").textContent = "PASS {}"'});
   } : undefined;
   const r = await runBrowserFixture(browser, join(dir, 'x.html'), {profile: join(dir, 'perfil'), url, width: 1500, height: 950, webgl: true, timeoutMs: Number(process.env.ANALISIS_MAX_SEG ?? 600) * 1000, interact});
-  if (CAPTURA) { console.log(r.startsWith('PASS') ? `Captura: ${CAPTURA}` : r.slice(0, 500)); process.exit(r.startsWith('PASS') ? 0 : 1); }
+  if (CAPTURA) { console.log(r.startsWith('PASS') ? `Captura: ${CAPTURA}` : r.slice(0, r.startsWith('FAIL CHECK') ? 4000 : 500)); process.exit(r.startsWith('PASS') ? 0 : 1); }
   if (!r.startsWith('PASS')) { console.log(r.slice(0, 2000)); process.exitCode = 1; }
   else {
     const d = JSON.parse(r.slice(5));

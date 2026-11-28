@@ -1,12 +1,15 @@
+import Swal from "sweetalert2";
+
 // Llamadas al motor de cálculo (/api/backend/...). Tras una actualización del servidor el motor
 // Python se reinstala solo (app/Support/MotorPython.php) y mientras tanto responde 503 con
 // {instalando: true}: aquí se espera y se reintenta en vez de mostrar un error al ingeniero.
 const ESPERA_MS = 20000;
 const MAXIMO_MS = 8 * 60 * 1000;
 
+// El aviso va a la ventana abierta (la de «Ejecutando análisis…») para que lo vea el ingeniero;
+// sin ventana, a la consola.
 const avisoPorDefecto = (texto) => {
-  const Swal = globalThis.Swal;
-  const caja = Swal?.isVisible?.() ? Swal.getHtmlContainer?.() : null;
+  const caja = Swal.isVisible?.() ? Swal.getHtmlContainer?.() : null;
   if (caja) caja.textContent = texto;
   else console.info(texto);
 };
