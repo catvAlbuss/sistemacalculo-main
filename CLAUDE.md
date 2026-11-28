@@ -65,7 +65,7 @@ This pattern lives in:
 
 When adding a new compute endpoint, follow this existing pattern rather than introducing a new persistent-service approach — a real daemon will not run in production.
 
-`python-backend/` deploys with the rest of the repo via Git; production only needs its **venv built** once via `python-backend/deploy/hostinger_build.sh` (configured as Hostinger's Git "Build command"). See `ETABS2_BACKEND_RELEASE/docs/README_DEPLOY_HOSTINGER.md` for the full deploy story and current risks (OpenSeesPy wheel/Python version mismatches, per-request CPU cost, no request timeout on the Linux `proc_open` path).
+`python-backend/` deploys with the rest of the repo via Git; the venv lives **outside** the deployed tree (`~/domains/<site>/motor-python/venv`, because the Git autodeploy wipes untracked files in `public_html`) and self-heals: `App\Support\MotorPython` launches `python-backend/deploy/hostinger_build.sh` in the background when it is missing, `php artisan motor:instalar` runs every 10 min, and the CAD's `fetchMotor` waits and retries on `503 {instalando: true}`. See `ETABS2_BACKEND_RELEASE/docs/README_DEPLOY_HOSTINGER.md` for the full deploy story and current risks (OpenSeesPy wheel/Python version mismatches, per-request CPU cost, no request timeout on the Linux `proc_open` path).
 
 `ETABS2_BACKEND_RELEASE/` is a **Windows-only packaged build for local dev**, not something deployed to the server — don't confuse it with `python-backend/`, which is the deployed source.
 

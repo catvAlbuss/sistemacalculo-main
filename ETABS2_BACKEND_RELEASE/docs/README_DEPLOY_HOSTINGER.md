@@ -31,7 +31,7 @@ Laravel (routes/web.php → PythonEngineController::run())
    │       ETABS2_BACKEND_RELEASE/windows_exe/etabs2_backend.exe
    │
    └── Linux (producción, Hostinger Business):
-         proc_open("python-backend/venv/bin/python3 python-backend/cli_entry.py <modo>")
+         proc_open("~/domains/<sitio>/motor-python/venv/bin/python3 python-backend/cli_entry.py <modo>")
          → payload por stdin, JSON de resultado por stdout
          → el proceso termina, no hay puerto ni daemon
 ```
@@ -41,6 +41,19 @@ El frontend (`resources/js/cad/**`) llama **siempre** a rutas relativas
 en la PC del cliente, Laravel corre en el servidor.
 
 ## 3. Flujo de despliegue: 100% vía Git (sin SSH manual)
+
+> **Desde 2026-11-28 el motor se instala y se repara solo.** El autodeploy de Git hace un
+> checkout limpio de `public_html` y borraba `python-backend/venv/` en cada push (el análisis
+> sísmico fallaba con "Motor de cálculo no instalado"). Ahora:
+> - el venv vive **fuera** de `public_html`: `~/domains/<sitio>/motor-python/venv`
+>   (o `PYTHON_ENGINE_VENV` en `.env`), así el deploy ya no lo toca;
+> - si una petición lo encuentra faltante o roto, Laravel lanza `hostinger_build.sh` en segundo
+>   plano y responde `503 {instalando: true}`; el CAD espera y reintenta solo (`fetchMotor`);
+> - `php artisan motor:instalar` corre cada 10 min desde el programador (cron de
+>   `schedule:run`) y reinstala si falta o si cambió `requirements.txt` (marca `.motor-ok`);
+> - a mano por SSH: `php artisan motor:instalar --forzar`. Log: `storage/logs/motor-python-build.log`.
+>
+> El "Build command" de abajo sigue sirviendo, pero ya no es imprescindible.
 
 Tu repo de GitHub ya está enlazado al Git de Hostinger (autodeploy en cada
 push). `python-backend/app.py`, `cli_entry.py`, `seismic/`, `requirements.txt`
