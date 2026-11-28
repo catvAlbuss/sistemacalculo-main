@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\MotorPython;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 
@@ -49,7 +50,7 @@ class PythonEngineController extends Controller
         // En Windows (desarrollo local) se usa el MISMO camino que producción si existe el venv
         // del motor (python-backend/venv, ver requirements.txt): un subproceso por análisis, sin
         // ventana ni puerto que mantener abiertos. Sin venv, el backend Flask/exe de siempre.
-        if (PHP_OS_FAMILY === 'Windows' && !is_file(self::pythonDelVenv(self::engineHome()))) {
+        if (PHP_OS_FAMILY === 'Windows' && !is_file(MotorPython::python())) {
             return self::runViaHttp($mode, $payload);
         }
 
@@ -83,21 +84,16 @@ class PythonEngineController extends Controller
 
     private static function runViaCli(string $mode, array $payload): array
     {
-        // python-backend/ se despliega junto con el resto del repo (Git → Hostinger
-        // autodeploy), así que por defecto el motor vive ahí mismo. El venv NO se
-        // versiona (ver .gitignore); lo crea el "Build command" de Hostinger en cada
-        // deploy (ver ETABS2_BACKEND_RELEASE/docs/README_DEPLOY_HOSTINGER.md).
-        $engineHome = self::engineHome();
-        $python = self::pythonDelVenv($engineHome);
+        // El código del motor (python-backend/) llega con el deploy; el venv vive fuera de lo que el
+        // deploy borra y se autorrepara (App\Support\MotorPython).
+        $engineHome = MotorPython::home();
+        $python = MotorPython::python();
         $cliEntry = "{$engineHome}/cli_entry.py";
 
         if (!is_file($python) || !is_file($cliEntry)) {
-            Log::error("PythonEngine no instalado: engineHome={$engineHome} (python: " . (is_file($python) ? 'ok' : 'falta') . ', cli_entry: ' . (is_file($cliEntry) ? 'ok' : 'falta') . ')');
+            Log::error("PythonEngine no instalado: venv=" . MotorPython::venv() . ' (python: ' . (is_file($python) ? 'ok' : 'falta') . ', cli_entry: ' . (is_file($cliEntry) ? 'ok' : 'falta') . ')');
 
-            return [503, json_encode([
-                'success' => false,
-                'error' => 'Motor de cálculo no instalado en el servidor. Verifica que el Build command de Hostinger (venv + pip install) haya corrido — ver ETABS2_BACKEND_RELEASE/docs/README_DEPLOY_HOSTINGER.md.',
-            ])];
+            return self::motorNoDisponible(is_file($cliEntry));
         }
 
         $descriptorSpec = [
@@ -107,7 +103,7 @@ class PythonEngineController extends Controller
         ];
 
         $command = escapeshellarg($python) . ' ' . escapeshellarg($cliEntry) . ' ' . escapeshellarg($mode);
-        $process = proc_open($command, $descriptorSpec, $pipes, $engineHome, self::cliEnv($engineHome));
+        $process = proc_open($command, $descriptorSpec, $pipes, $engineHome, MotorPython::entorno());
 
         if (!is_resource($process)) {
             return [500, json_encode(['success' => false, 'error' => 'No se pudo iniciar el motor Python.'])];
@@ -125,6 +121,10 @@ class PythonEngineController extends Controller
 
         if ($exitCode !== 0 || trim((string) $stdout) === '') {
             Log::error("PythonEngine CLI error [{$mode}]: exit={$exitCode} stderr={$stderr}");
+            // venv a medias (falta un paquete o su librería): se reinstala, como si faltara.
+            if (preg_match('/No module named|ModuleNotFoundError|cannot open shared object|ImportError/i', (string) $stderr)) {
+                return self::motorNoDisponible(true);
+            }
 
             return [500, json_encode([
                 'success' => false,
@@ -136,39 +136,16 @@ class PythonEngineController extends Controller
         return [200, trim((string) $stdout)];
     }
 
-    private static function engineHome(): string
+    /** Sin motor: en el servidor se instala solo en segundo plano y el usuario recibe un aviso claro. */
+    private static function motorNoDisponible(bool $reparable): array
     {
-        return rtrim(config('services.python_backend.engine_home') ?: base_path('python-backend'), '/\\');
-    }
-
-    /** Python del venv del motor: venv/bin/python3 en Linux, venv/Scripts/python.exe en Windows. */
-    private static function pythonDelVenv(string $engineHome): string
-    {
-        return PHP_OS_FAMILY === 'Windows' ? "{$engineHome}/venv/Scripts/python.exe" : "{$engineHome}/venv/bin/python3";
-    }
-
-    /**
-     * Entorno para el subproceso. OpenSeesPy (openseespylinux) necesita
-     * libblas.so.3, que viene empaquetada dentro del propio paquete pip en
-     * openseespylinux/lib/ pero no está en el LD_LIBRARY_PATH del sistema
-     * (hosting compartido, sin root para instalar BLAS). Mismo enfoque que
-     * OctavePlotController usa con el bundle de Octave.
-     *
-     * proc_open() reemplaza TODO el entorno del hijo cuando se le pasa $env,
-     * así que partimos del entorno actual (getenv()) para preservar PATH, etc.
-     */
-    private static function cliEnv(string $engineHome): ?array
-    {
-        $libDirs = glob("{$engineHome}/venv/lib/python*/site-packages/openseespylinux/lib");
-        if (empty($libDirs)) {
-            return null; // sin la carpeta, mejor heredar entorno tal cual
+        if ($reparable && PHP_OS_FAMILY !== 'Windows' && (MotorPython::instalando() || MotorPython::instalarEnSegundoPlano())) {
+            return [503, json_encode(['success' => false, 'instalando' => true, 'error' => MotorPython::mensajeInstalando()])];
         }
 
-        $env = getenv();
-        $ld = $libDirs[0];
-        $existing = $env['LD_LIBRARY_PATH'] ?? '';
-        $env['LD_LIBRARY_PATH'] = $existing !== '' ? "{$ld}:{$existing}" : $ld;
-
-        return $env;
+        return [503, json_encode([
+            'success' => false,
+            'error' => 'Motor de cálculo no instalado en el servidor. Ejecuta php artisan motor:instalar (ver ETABS2_BACKEND_RELEASE/docs/README_DEPLOY_HOSTINGER.md).',
+        ])];
     }
 }

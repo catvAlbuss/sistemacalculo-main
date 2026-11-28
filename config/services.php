@@ -78,6 +78,9 @@ return [
         // Carpeta del motor CLI en producción Linux (venv + cli_entry.py).
         // null → PythonEngineController usa base_path('python-backend').
         'engine_home' => env('PYTHON_ENGINE_HOME'),
+        // venv del motor. null → en Linux ~/domains/<sitio>/motor-python/venv (fuera de lo que borra
+        // el deploy de Git); en Windows python-backend/venv. Ver App\Support\MotorPython.
+        'venv' => env('PYTHON_ENGINE_VENV'),
     ],
 
 ];

@@ -17,6 +17,7 @@ import { loadRealFrameForceResults } from "../../engine/frameForceBackend.js";
 import { exportColumnDetails } from "../../diagrams/columnDesignDetails.js";
 import { getFrameForceRecord } from "../../diagrams/frameForceDiagramUtils.js";
 import { tipoCanonico } from "../../lib/sectionTypes.js";
+import { fetchMotor } from "../../engine/motorBackend.js";
 
 const KGCM2_TO_PA = 98066.5; // 1 kg/cm² = 98066.5 Pa
 const KN_TO_N = 1000;
@@ -1076,7 +1077,7 @@ export const rcColumnDesignMixin = {
    * respuesta como referencia visual (`curves`).
    */
   async _rcFetchColumnInteraction(geometry, points) {
-    const res = await fetch("/api/backend/column-interaction", {
+    const res = await fetchMotor("/api/backend/column-interaction", {
       method: "POST",
       headers: csrfHeaders({ "Content-Type": "application/json" }),
       cache: "no-store",
@@ -1094,7 +1095,7 @@ export const rcColumnDesignMixin = {
 
   /** Ver python-backend/design/column_shear.py — corte por capacidad (Ve=ΣMpr/Hn) + confinamiento, contra el estribo real del .e2k. */
   async _rcFetchColumnShear(payload) {
-    const res = await fetch("/api/backend/column-shear", {
+    const res = await fetchMotor("/api/backend/column-shear", {
       method: "POST",
       headers: csrfHeaders({ "Content-Type": "application/json" }),
       cache: "no-store",

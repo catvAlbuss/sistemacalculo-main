@@ -35,6 +35,7 @@ import { geometriaDeSeccion } from "../../lib/wallSectionGeometry.js";
 import { crearEditorDeSeccion } from "../../lib/wallSectionCanvas.js";
 import { filasDePier, piersDe, pisosDe, filtrar, aDemandas, aTexto, numerarEstiloEtabs }
   from "../../lib/pierForcesTable.js";
+import { fetchMotor } from "../../engine/motorBackend.js";
 
 const KGCM2_A_PA = 98066.5;
 const TONF = 9806.65; // N
@@ -189,7 +190,7 @@ export const wallSectionDesignerMixin = {
     st.cargando = true;
     st.error = null;
     try {
-      const resp = await fetch("/api/backend/wall-interaction", {
+      const resp = await fetchMotor("/api/backend/wall-interaction", {
         method: "POST",
         headers: csrfHeaders({ "Content-Type": "application/json" }),
         body: JSON.stringify({

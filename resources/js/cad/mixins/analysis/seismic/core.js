@@ -22,6 +22,7 @@ import {
   validateSeismicContract,
 } from "../../../engine/seismicContract.js";
 import { BACKEND_URL, USE_MOCK_SEISMIC, DRIFT_LIMITS } from "./_constants.js";
+import { fetchMotor } from "../../../engine/motorBackend.js";
 
 export const seismicCoreMixin = {
 
@@ -348,7 +349,7 @@ export const seismicCoreMixin = {
           // payload es UN caso espectral (sus dos espectros ya traen los
           // factores 100/30 de la dirección), no dos casos.
           payload.seismicCaseName = rc.name || rc.id || "RS";
-          const resp = await fetch(`${BACKEND_URL}/seismic/analyze`, {
+          const resp = await fetchMotor(`${BACKEND_URL}/seismic/analyze`, {
             method: "POST",
             // cache:"no-store" → nunca servir una respuesta cacheada. Sin esto el
             // navegador devolvía un análisis viejo (mismo URL/headers) y la tabla

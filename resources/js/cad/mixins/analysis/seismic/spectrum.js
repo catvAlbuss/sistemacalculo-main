@@ -22,6 +22,7 @@ import {
   validateSeismicContract,
 } from "../../../engine/seismicContract.js";
 import { BACKEND_URL, USE_MOCK_SEISMIC, DRIFT_LIMITS } from "./_constants.js";
+import { fetchMotor } from "../../../engine/motorBackend.js";
 
 export const seismicSpectrumMixin = {
 
@@ -63,7 +64,7 @@ export const seismicSpectrumMixin = {
         try {
           const formData = new FormData();
           formData.append("file", file);
-          const resp = await fetch(`${BACKEND_URL}/seismic/parse-spectrum`, {
+          const resp = await fetchMotor(`${BACKEND_URL}/seismic/parse-spectrum`, {
             method: "POST",
             headers: csrfHeaders(), body: formData,
           });

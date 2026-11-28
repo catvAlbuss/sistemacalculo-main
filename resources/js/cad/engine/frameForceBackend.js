@@ -22,6 +22,7 @@ import {
 
 import { remapCombosToKeptCases, comboParaMotor, esComboDelUsuario } from "../mixins/io/file-io/e2k-load-combos.js";
 import { mergeMeshedFrameForces } from "../mixins/analysis/seismic/frameMeshAtIntersections.js";
+import { fetchMotor } from "./motorBackend.js";
 
 // Ruta relativa: PythonEngineController reenvía a 127.0.0.1:5001 en Windows
 // local o invoca el motor como subproceso corto en producción (Hostinger).
@@ -432,7 +433,7 @@ export async function loadRealFrameForceResults(cadSystem, opts = {}) {
     }
 
     try {
-        const resp = await fetch(FRAME_FORCES_API_URL, {
+        const resp = await fetchMotor(FRAME_FORCES_API_URL, {
             method: "POST",
             headers: csrfHeaders({ "Content-Type": "application/json" }),
             body: JSON.stringify(body),
