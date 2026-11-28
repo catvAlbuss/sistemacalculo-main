@@ -1,10 +1,11 @@
 // Skills que leen la estructura de un plano abierto (columnas y ejes) y
 // predimensionan sus zapatas aisladas para Cimentación 2.0.
 
+import {identificarPlano, mensajeTipoDePlano} from '../../lectura/tipoDePlano.js';
 import {L, line, circle, text, rect} from "../../cad/primitives.js";
 import {detectarColumnas, areasTributarias, deducirEjes, predimensionarZapatas, CARGAS_POR_DEFECTO} from "../../diseno/estructura.js";
 import {ejesDesdeColumnas} from "../../lectura/ejesDeducidos.js";
-import {leerVista, textoPlano} from "../../lectura/lectorPlano.js";
+import {leerVista, textoPlano, columnasDesdePostes} from "../../lectura/lectorPlano.js";
 import {laminaEstructuras} from "../../laminas/laminaEstructuras.js";
 import {laminasConPlantilla} from "../../laminas/laminasPlantilla.js";
 import {CAMPOS_TECNICOS, datosTecnicos, parametrosSismicos} from "../../criterios/datosProyecto.js";
@@ -125,14 +126,39 @@ function elegirVista(ctx, pedido) {
   return [...leidas].sort((a, b) => secundaria(a) - secundaria(b) || insuficiente(a) - insuficiente(b) || nivel(a) - nivel(b) || cols(b) - cols(a))[0];
 }
 
+// Sin ejes ni capas estructurales: primero, ¿qué plano es? Un cuadro de vigas o unas instalaciones
+// no se estructuran, y decir "no encontré ejes" no le sirve al cliente.
+function mensajeSinEstructura(ctx) {
+  let id = null;
+  try { id = identificarPlano(ctx.readPlan().items ?? []); } catch { /* sin lectura: el mensaje de siempre */ }
+  if (id && !["arquitectura", "mixto", "desconocido"].includes(id.tipo)) return mensajeTipoDePlano(id);
+  return "Es una planta, pero no encontré ejes con su burbuja ni columnas dibujadas (ni capas COL, PLACA o ESTRUC). Si los ejes existen, revisa que estén en una capa de ejes con su círculo y su letra o número; si no, dibuja las columnas como polilíneas cerradas y propongo los ejes desde ellas.";
+}
+
 function leerEstructura(ctx, capasTexto, vistaPedida) {
   const capas = listaCapas(capasTexto);
   // 1) Ejes con nombre y columnas en sus cruces (funciona con bloques y capa "0").
   const elegida = capas.length ? null : elegirVista(ctx, vistaPedida);
-  if (elegida && elegida.lectura.columnas.length < 2) throw new Error(`La vista "${elegida.vista.titulo}" no tiene suficientes columnas verificables. Confirma la estructura del área abierta; no usaré columnas de otro módulo.`);
+  let avisoPostes = null;
+  if (elegida && elegida.lectura.columnas.length < 2) {
+    // Postes chicos en los cruces (ILO 11: 0.15x0.15): estructura liviana, no pórticos de concreto.
+    const postes = elegida.lectura.postes ?? [];
+    // El ingeniero ya dijo qué columnas van en los cruces («columnas de 0.25x0.25 en los cruces»).
+    const pedida = ctx.memoria.columnasEnCruces;
+    if (postes.length && pedida) {
+      Object.assign(elegida.lectura, columnasDesdePostes(postes, pedida));
+      avisoPostes = `Columnas de ${pedida.b.toFixed(2)}x${pedida.h.toFixed(2)} m en los ${postes.length} cruces donde la arquitectura tiene postes, como indicaste.`;
+    }
+  }
+  if (elegida && elegida.lectura.columnas.length < 2) {
+    const postes = elegida.lectura.postes ?? [];
+    if (postes.length) throw new Error(`En "${elegida.vista.titulo}" no hay columnas de concreto: en ${postes.length} cruce(s) de ejes hay postes de ${postes[0].b.toFixed(2)}x${postes[0].h.toFixed(2)} m, que parecen una estructura liviana (metálica o de madera). Dime qué estructura es: si lleva columnas de concreto, indícame sus medidas (por ejemplo «columnas de 0.25x0.25 en todos los cruces») o dibújalas en los cruces y genero las láminas.`);
+    throw new Error(`La vista "${elegida.vista.titulo}" no tiene suficientes columnas verificables. Confirma la estructura del área abierta; no usaré columnas de otro módulo.`);
+  }
   if (elegida && elegida.lectura.columnas.length >= 2) {
     const {lectura, vista, k} = elegida;
     ctx.memoria = memoriaParaModulo(ctx.memoria, numeroModulo(vista.titulo) ? vista.titulo : ctx.nombreDocumento?.());
+    if (avisoPostes) ctx.memoria.avisoVista = [ctx.memoria.avisoVista, avisoPostes].filter(Boolean).join(" ");
     const columnas = areasTributarias(lectura.columnas.map((c) => ({...c, id: `${c.tipo} ${c.eje}`})));
     const estructura = {
       columnas, escala: k, vista: `#${vista.indice} ${vista.titulo || "sin título"}`,
@@ -148,7 +174,7 @@ function leerEstructura(ctx, capasTexto, vistaPedida) {
   if (!segmentos.length) {
     throw new Error(capas.length
       ? `No hay líneas ni polilíneas en las capas: ${capas.join(", ")}.`
-      : "No encontré ejes con nombre ni capas estructurales (COL, PLACA o ESTRUC). Revisa con vistas_plano o resumen_plano e indica las capas en 'capas'.");
+      : mensajeSinEstructura(ctx));
   }
   const deteccion = detectarColumnas(segmentos);
   if (!deteccion.columnas.length) throw new Error("Las capas estructurales no tienen contornos con tamaño de columna (0.10 a 4 m).");
@@ -603,6 +629,7 @@ export const ESTRUCTURA_SKILLS = [
     parameters: {type: "object", properties: {
       vista: {type: "string", description: "Opcional: número o parte del título de la vista de arquitectura, ej. 'primer nivel'"},
       cimentacion: {type: "string", enum: ["auto", "zapatas", "platea"], description: "Opcional: tipo de cimentación; por defecto auto"},
+      columnas_en_cruces: {type: "string", description: "Opcional: sección 'bxh' en m (ej. '0.25x0.25') de las columnas de concreto que van en los cruces de ejes donde la arquitectura solo tiene postes (estructura liviana). Solo si el ingeniero la indicó."},
       conservar: {type: "boolean", description: "Solo si el usuario pide expresamente conservar las láminas anteriores y agregar otra copia. Para arreglar, corregir o rehacer, NO lo uses: las láminas se rehacen en su lugar."},
       ...PARAMETROS_DATOS,
     }},
@@ -611,6 +638,12 @@ export const ESTRUCTURA_SKILLS = [
       const {guardados, invalidos} = guardarDatos(args, ctx);
       // Primero la vista de arquitectura (las láminas del agente no cuentan como vistas).
       delete ctx.memoria.avisoVista;
+      // «Columnas de 0.25x0.25 en los cruces»: vale para este y los siguientes pedidos del plano.
+      const enCruces = /^\s*(\d+(?:[.,]\d+)?)\s*[xX×]\s*(\d+(?:[.,]\d+)?)\s*$/.exec(String(args.columnas_en_cruces ?? ""));
+      if (enCruces) {
+        const [b, h] = [enCruces[1], enCruces[2]].map((v) => Number(v.replace(",", ".")));
+        if (b >= 0.15 && b <= 1.5 && h >= 0.15 && h <= 1.5) ctx.memoria.columnasEnCruces = {b, h};
+      }
       // Las ediciones manuales del CAD también pueden haber cambiado las entradas.
       delete ctx.memoria.lectura;
       const e = leerEstructura(ctx, "", args.vista);
@@ -684,6 +717,7 @@ export const ESTRUCTURA_SKILLS = [
         resultadosSismicos: ctx.memoria.resultadosSismicos ?? null,
         // Un pedido del cliente ("sin columnas en el aligerado") cambia el dibujo: entra en la firma.
         preferencias: preferenciasDe(ctx).map((p) => `${p.pedido}:${p.opcion}`),
+        columnasEnCruces: ctx.memoria.columnasEnCruces ?? null,
         modeloCliente: ctx.memoria.modeloCliente?.activo ? {muestras: ctx.memoria.modeloCliente.muestrasCliente, fecha: ctx.memoria.modeloCliente.fecha} : null,
         // El estilo aprendido de los planos del despacho también cambia el dibujo.
         estiloDespacho: ctx.memoria.estiloDespacho ? {ocultar: ctx.memoria.estiloDespacho.ocultar, renombrar: ctx.memoria.estiloDespacho.renombrar, opciones: ctx.memoria.estiloDespacho.opciones} : null});

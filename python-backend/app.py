@@ -1941,7 +1941,9 @@ def _run_column_interaction(data):
                     )
                     if r is None:
                         continue
-                    if result is None or r["ratio"] > result["ratio"]:
+                    # Un empate (variantes simétricas: mismo ratio salvo redondeo) se
+                    # lo queda la primera, sin depender del último bit.
+                    if result is None or r["ratio"] > result["ratio"] * (1 + 1e-9):
                         result = r
                         p_u, m2_u, m3_u = p_s, v2, v3
                         slender_detail = det_s
@@ -2246,6 +2248,41 @@ def column_shear():
             jsonify({"success": False, "error": str(e), "traceback": traceback.format_exc()}),
             500,
         )
+
+
+_LOTE_MAXIMO = 60
+
+
+def _run_lote(data, runner):
+    """Varias columnas en UNA llamada (un solo proceso en el servidor): el CAD pide la
+    interacción y el cortante de todas las columnas a la vez y, columna por columna,
+    eran N procesos de Python peleando por la CPU del hosting y recalculando la misma
+    superficie. Aquí las cachés de superficie y malla se reutilizan entre columnas de
+    la misma sección. Un error en una columna no tumba a las demás."""
+    items = data.get("items")
+    if not isinstance(items, list) or not items:
+        return {"success": False, "error": "Falta items (lista de payloads)."}
+    if len(items) > _LOTE_MAXIMO:
+        return {"success": False, "error": f"Máximo {_LOTE_MAXIMO} columnas por lote."}
+    resultados = []
+    for item in items:
+        try:
+            resultados.append(runner(item if isinstance(item, dict) else {}))
+        except Exception as e:  # noqa: BLE001 — se informa por columna
+            resultados.append({"success": False, "error": str(e)})
+    return {"success": True, "results": resultados}
+
+
+@app.route("/api/column-interaction-batch", methods=["POST"])
+def column_interaction_batch():
+    response = _run_lote(request.get_json(force=True) or {}, _run_column_interaction)
+    return jsonify(response), 200 if response.get("success") else 400
+
+
+@app.route("/api/column-shear-batch", methods=["POST"])
+def column_shear_batch():
+    response = _run_lote(request.get_json(force=True) or {}, _run_column_shear)
+    return jsonify(response), 200 if response.get("success") else 400
 
 
 @app.route("/api/seismic/modal", methods=["POST"])

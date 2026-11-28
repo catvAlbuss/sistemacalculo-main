@@ -55,7 +55,8 @@ if (process.env.AGENTE_BIBLIOTECA) {
 }
 const antes = db.tables.blockTable.modelSpace.newIterator().toArray().length;
 const t0 = Date.now();
-const r = await SKILLS.find((s) => s.name === 'plano_estructuras').run({vista, ...(cimentacion ? {cimentacion} : {})}, ctx);
+// AGENTE_ARGS='{"columnas_en_cruces":"0.25x0.25"}': argumentos extra del pedido, como los daría el chat.
+const r = await SKILLS.find((s) => s.name === 'plano_estructuras').run({vista, ...(cimentacion ? {cimentacion} : {}), ...(process.env.AGENTE_ARGS ? JSON.parse(process.env.AGENTE_ARGS) : {})}, ctx);
 console.log(`(${Date.now() - t0} ms)`, JSON.stringify(r, null, 1));
 if (process.env.AGENTE_DXF) {
   // Dibujo completo y la zona de las láminas (unidades del dibujo) para ver-en-visor.mjs.

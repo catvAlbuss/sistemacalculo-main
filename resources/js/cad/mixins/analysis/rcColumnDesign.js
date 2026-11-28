@@ -17,7 +17,11 @@ import { loadRealFrameForceResults } from "../../engine/frameForceBackend.js";
 import { exportColumnDetails } from "../../diagrams/columnDesignDetails.js";
 import { getFrameForceRecord } from "../../diagrams/frameForceDiagramUtils.js";
 import { tipoCanonico } from "../../lib/sectionTypes.js";
-import { fetchMotor } from "../../engine/motorBackend.js";
+import { crearLote } from "../../engine/motorBackend.js";
+
+// Interacción y cortante de todas las columnas en una sola llamada al motor (ver crearLote).
+const interaccionEnLote = crearLote({urlLote: "/api/backend/column-interaction-batch", urlSola: "/api/backend/column-interaction", cabeceras: () => csrfHeaders({ "Content-Type": "application/json" })});
+const cortanteEnLote = crearLote({urlLote: "/api/backend/column-shear-batch", urlSola: "/api/backend/column-shear", cabeceras: () => csrfHeaders({ "Content-Type": "application/json" })});
 
 const KGCM2_TO_PA = 98066.5; // 1 kg/cm² = 98066.5 Pa
 const KN_TO_N = 1000;
@@ -1077,37 +1081,12 @@ export const rcColumnDesignMixin = {
    * respuesta como referencia visual (`curves`).
    */
   async _rcFetchColumnInteraction(geometry, points) {
-    const res = await fetchMotor("/api/backend/column-interaction", {
-      method: "POST",
-      headers: csrfHeaders({ "Content-Type": "application/json" }),
-      cache: "no-store",
-      body: JSON.stringify({ ...geometry, demandPoints: points }),
-    });
-
-    const body = await res.json().catch(() => null);
-
-    if (!res.ok || !body?.success) {
-      throw new Error(body?.error || `HTTP ${res.status}`);
-    }
-
-    return body; // { beta1, bars, curves, demandChecks: [...un check por cada punto de `points`, mismo orden] }
+    // { beta1, bars, curves, demandChecks: [...un check por cada punto de `points`, mismo orden] }
+    return interaccionEnLote({ ...geometry, demandPoints: points });
   },
 
   /** Ver python-backend/design/column_shear.py — corte por capacidad (Ve=ΣMpr/Hn) + confinamiento, contra el estribo real del .e2k. */
   async _rcFetchColumnShear(payload) {
-    const res = await fetchMotor("/api/backend/column-shear", {
-      method: "POST",
-      headers: csrfHeaders({ "Content-Type": "application/json" }),
-      cache: "no-store",
-      body: JSON.stringify(payload),
-    });
-
-    const body = await res.json().catch(() => null);
-
-    if (!res.ok || !body?.success) {
-      throw new Error(body?.error || `HTTP ${res.status}`);
-    }
-
-    return body; // { shearV2, shearV3, confinement }
+    return cortanteEnLote(payload); // { shearV2, shearV3, confinement }
   },
 };

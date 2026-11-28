@@ -63,7 +63,7 @@ test('the chat only offers architecture-to-structures tools, nothing that feeds 
   assert.ok(nombres.includes('plano_estructuras'));
   assert.ok(!nombres.includes('zapatas_desde_plano'));
   const params = Object.keys(SKILLS.find((s) => s.name === 'plano_estructuras').parameters.properties);
-  assert.deepEqual(params.sort(), ['categoria', 'cimentacion', 'conservar', 'df', 'hz', 'suelo', 'vista', 'zona'], 'soil and seismic data may come from the chat; no floors or loads');
+  assert.deepEqual(params.sort(), ['categoria', 'cimentacion', 'columnas_en_cruces', 'conservar', 'df', 'hz', 'suelo', 'vista', 'zona'], 'soil and seismic data may come from the chat (and the columns of a light structure); no floors or loads');
 });
 
 test('without the template, plano_estructuras draws a simple sheet below the architecture: foundation, slab, column schedule and title block', {skip: !existsSync(arquitectura)}, async () => {

@@ -16,6 +16,8 @@ Solo columnas rectangulares — ver decisión de alcance en el plan de columnas.
 
 import math
 
+import numpy as np
+
 from .column_polygon import (
     center_on_centroid,
     etabs_polygon_bar_positions,
@@ -264,7 +266,8 @@ def balanced_pn(fc, fy, fibers, bars, bar_area, theta, beta1, code=None):
     if not bars:
         return None
     cos_t, sin_t = math.cos(theta), math.sin(theta)
-    xi_max = max(x * cos_t + y * sin_t for x, y, _a in fibers)
+    _fx, _fy, _fa = _fibras_np(fibers)
+    xi_max = float((_fx * cos_t + _fy * sin_t).max())
     xi_min_bar = min(x * cos_t + y * sin_t for x, y, *_ in bars)
     d_t = xi_max - xi_min_bar
     if d_t <= 0:
@@ -321,6 +324,25 @@ def seccion_en_ejes_del_motor(b, h, n2, n3):
     return h, b, n2, n3
 
 
+_FIBRAS_NP = {}
+
+
+def _fibras_np(fibers):
+    """(x, y, area) de las fibras como tres arreglos de numpy, cacheados por lista.
+
+    Se guarda la lista misma junto a los arreglos: asi su id() no se reutiliza
+    mientras la entrada exista.
+    """
+    guardado = _FIBRAS_NP.get(id(fibers))
+    if guardado is None or guardado[0] is not fibers or guardado[4] != len(fibers):
+        arr = np.asarray(fibers, dtype=float).reshape(-1, 3)
+        if len(_FIBRAS_NP) > 256:
+            _FIBRAS_NP.clear()
+        guardado = (fibers, arr[:, 0].copy(), arr[:, 1].copy(), arr[:, 2].copy(), len(fibers))
+        _FIBRAS_NP[id(fibers)] = guardado
+    return guardado[1], guardado[2], guardado[3]
+
+
 def compute_pn_mn_at(fc, fy, fibers, bars, bar_area, theta, c, beta1,
                      code=DEFAULT_DESIGN_CODE, gross_area=None, pb=None,
                      tied=True, fiber_dx=0.0, fiber_dy=0.0):
@@ -360,7 +382,11 @@ def compute_pn_mn_at(fc, fy, fibers, bars, bar_area, theta, c, beta1,
     es_steel = es_steel_for_code(code)
     half_w = (abs(fiber_dx * cos_t) + abs(fiber_dy * sin_t)) / 2.0
 
-    xi_max = max(x * cos_t + y * sin_t for x, y, _a in fibers) + half_w
+    # Las fibras van como arreglos de numpy (cacheados por seccion): la integracion
+    # fibra por fibra en Python era el 70 % del tiempo del diseño de columnas.
+    fx, fy_, fa = _fibras_np(fibers)
+    xi_f = fx * cos_t + fy_ * sin_t
+    xi_max = float(xi_f.max()) + half_w
     a = beta1 * c
     block_lo = xi_max - a
 
@@ -374,20 +400,18 @@ def compute_pn_mn_at(fc, fy, fibers, bars, bar_area, theta, c, beta1,
         M2 += -force * y
         M3 += force * x
 
-    # Salidas tempranas: la mayoria de las fibras cae CLARAMENTE dentro o
-    # CLARAMENTE fuera del bloque, y solo la franja del borde necesita la
-    # fraccion. Sin esto se hacia la division para las 3600 fibras.
+    # La mayoria de las fibras cae CLARAMENTE dentro o CLARAMENTE fuera del
+    # bloque, y solo la franja del borde lleva la fraccion de su proyeccion.
     borde_lo = block_lo - half_w
     borde_hi = block_lo + half_w
-    for x, y, area in fibers:
-        xi = x * cos_t + y * sin_t
-        if xi <= borde_lo:
-            continue                      # fuera del bloque
-        if xi >= borde_hi:
-            add_force(x, y, 0.85 * fc * area)   # dentro, entera
-            continue
-        frac = (xi - borde_lo) / (2.0 * half_w)
-        add_force(x, y, 0.85 * fc * area * frac)
+    fuerza = np.where((xi_f >= borde_hi) & (xi_f > borde_lo), 0.85 * fc * fa, 0.0)
+    if half_w > 0:
+        franja = (xi_f > borde_lo) & (xi_f < borde_hi)
+        if franja.any():
+            fuerza = fuerza + np.where(franja, 0.85 * fc * fa * (xi_f - borde_lo) / (2.0 * half_w), 0.0)
+    Pn += float(fuerza.sum())
+    M2 += float(-(fuerza * fy_).sum())
+    M3 += float((fuerza * fx).sum())
 
     barras = bars_with_area(bars, bar_area)
     eps_min = None  # deformación más chica (más traccionada) entre las varillas
@@ -429,7 +453,7 @@ def compute_pn_mn_at(fc, fy, fibers, bars, bar_area, theta, c, beta1,
             Pn = p_max
 
     if normalize_design_code(code) == "E060":
-        ag = gross_area if gross_area is not None else sum(a for _x, _y, a in fibers)
+        ag = gross_area if gross_area is not None else float(fa.sum())
         phi = _phi_factor_e060(Pn, fc, ag, pb=pb, tied=tied)
     else:
         phi = _phi_factor(eps_t_net, eps_ty, tied=tied, code=code)

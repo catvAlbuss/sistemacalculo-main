@@ -10,6 +10,7 @@
 # Contrato:
 #   argv[1]  = modo (analyze | analyze-3d | seismic-analyze | seismic-modal
 #              | frame-forces | column-interaction | column-shear
+#              | column-interaction-batch | column-shear-batch
 #              | seismic-parse-spectrum | zapata-shell-design
 #              | zapata-shell-combined-design | zapata-shell-trapezoidal-design
 #              | zapata-shell-l-design | zapata-shell-poligono-design
@@ -155,6 +156,12 @@ def _dispatch(mode, data, flask_app, sa):
 
     if mode == "wall-interaction":
         return flask_app._run_wall_interaction(data)
+
+    if mode == "column-interaction-batch":
+        return flask_app._run_lote(data, flask_app._run_column_interaction)
+
+    if mode == "column-shear-batch":
+        return flask_app._run_lote(data, flask_app._run_column_shear)
 
     if mode == "column-shear":
         return flask_app._run_column_shear(data)

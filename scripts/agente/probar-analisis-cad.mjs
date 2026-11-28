@@ -46,6 +46,8 @@ echo json_encode(['cuerpo' => $c, 'estilos' => $st,
 const vista = JSON.parse(execFileSync('php', ['artisan', 'tinker', '--execute', php], {encoding: 'utf8', maxBuffer: 64 * 1024 * 1024}).trim().split('\n').filter((l) => l.startsWith('{')).at(-1));
 const sinOrigen = (html) => html.replaceAll(`${vite.origin}/`, '/');
 const texto = readFileSync(archivoE2k, 'utf8');
+const llamadasMotor = [];
+process.on('exit', () => { if (!llamadasMotor.length) return; const g = {}; for (const l of llamadasMotor) { const x = (g[l.modo] ??= {n: 0, ms: 0, entra: 0, sale: 0}); x.n++; x.ms += l.ms; x.entra += l.entra; x.sale += l.sale; } console.log('MOTOR ' + Object.entries(g).map(([m, x]) => `${m}: ${x.n} llamadas, ${(x.ms / 1000).toFixed(1)} s, entra ${(x.entra / 1e6).toFixed(2)} MB, sale ${(x.sale / 1e6).toFixed(2)} MB`).join(' | ')); });
 
 const html = `<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="csrf-token" content="prueba">
 <script>window.livewireScriptConfig = {csrf: 'prueba', uri: '/livewire/update', progressBar: '', nonce: ''};</script>
@@ -138,7 +140,11 @@ const servidor = createServer(async (req, res) => {
   if (ruta === '/modelo.e2k') { res.end(texto); return; }
   if (ruta.startsWith('/api/backend/')) {
     let cuerpo = ''; for await (const c of req) cuerpo += c;
-    const [estado, json] = await motor(ruta.slice('/api/backend/'.length).replaceAll('/', '-'), cuerpo);
+    const t0 = Date.now(), modo = ruta.slice('/api/backend/'.length).replaceAll('/', '-');
+    const [estado, json] = await motor(modo, cuerpo);
+    // Cuánto cuesta cada llamada al motor (para ver qué hace lento el análisis en el servidor).
+    llamadasMotor.push({modo, ms: Date.now() - t0, entra: cuerpo.length, sale: json.length});
+    if (process.env.GUARDAR_LLAMADAS) writeFileSync(join(process.env.GUARDAR_LLAMADAS, `${modo}-${llamadasMotor.length}.json`), cuerpo);
     res.writeHead(estado, {'Content-Type': 'application/json'}); res.end(json); return;
   }
   if (ruta.startsWith('/software/') || ruta.startsWith('/livewire')) { res.writeHead(200, {'Content-Type': 'application/json'}); res.end('{}'); return; }

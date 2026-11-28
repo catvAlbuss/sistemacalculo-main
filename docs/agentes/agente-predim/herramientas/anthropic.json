@@ -297,6 +297,10 @@
           ],
           "description": "Opcional: tipo de cimentación; por defecto auto"
         },
+        "columnas_en_cruces": {
+          "type": "string",
+          "description": "Opcional: sección 'bxh' en m (ej. '0.25x0.25') de las columnas de concreto que van en los cruces de ejes donde la arquitectura solo tiene postes (estructura liviana). Solo si el ingeniero la indicó."
+        },
         "conservar": {
           "type": "boolean",
           "description": "Solo si el usuario pide expresamente conservar las láminas anteriores y agregar otra copia. Para arreglar, corregir o rehacer, NO lo uses: las láminas se rehacen en su lugar."

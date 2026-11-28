@@ -14,7 +14,7 @@
 //   cotas en cadena y la sección de la viga.
 // Coordenadas: x a lo largo del eje desde la primera columna; y = cota (0 = NPN).
 
-import {L, line, pline, circle, text, cota, hatch} from "../cad/primitives.js";
+import {L, line, pline, circle, text, cota, hatch, escalonarCadena} from "../cad/primitives.js";
 import {CRITERIOS, textoEstribos, posicionesEstribos} from "../criterios/criteriosEstructurales.js";
 // Armado de la viga: el mismo que se metra (varillas corridas del despacho).
 import {criteriosMetrado} from "../metrado/metrado.js";
@@ -455,12 +455,15 @@ export function planoPortico({eje, columnas, altura = 3, espesorLosa = 0.2, viga
   // Cotas horizontales bajo la falsa zapata: cadena de caras y total entre ejes.
   const yc = -df - fz;
   const caras = lista.flatMap((x) => [x.s0, x.s1]);
-  for (let i = 0; i < caras.length - 1; i++) if (caras[i + 1] - caras[i] > 0.02) prim.push(...cota(L.COTAS_E, pt(caras[i], yc), pt(caras[i + 1], yc), -0.25, h * 0.4));
-  for (let i = 0; i < lista.length - 1; i++) prim.push(...cota(L.COTAS_E, pt(lista[i].sn, yc), pt(lista[i + 1].sn, yc), -0.55, h * 0.4));
+  // Cadenas con tramos cortos (ancho de columna junto a su luz): el número que choca sube un escalón.
+  const cadenaCaras = [];
+  for (let i = 0; i < caras.length - 1; i++) if (caras[i + 1] - caras[i] > 0.02) cadenaCaras.push(cota(L.COTAS_E, pt(caras[i], yc), pt(caras[i + 1], yc), -0.25, h * 0.4));
+  prim.push(...escalonarCadena(cadenaCaras));
+  prim.push(...escalonarCadena(lista.slice(0, -1).map((c, i) => cota(L.COTAS_E, pt(c.sn, yc), pt(lista[i + 1].sn, yc), -0.55, h * 0.4))));
   // Cotas verticales a la derecha.
   const xv = xb + alero + 0.35;
   const cadenaV = [-df, -df + hz, ...(platea && nfc > -df + hz + 0.1 ? [nfc] : []), ...pisos, T, ...(dosAguas ? [H] : [])];
-  for (let i = 0; i < cadenaV.length - 1; i++) prim.push(...cota(L.COTAS_E, pt(xv, cadenaV[i + 1]), pt(xv, cadenaV[i]), 0, h * 0.42));
+  prim.push(...escalonarCadena(cadenaV.slice(0, -1).map((v, i) => cota(L.COTAS_E, pt(xv, cadenaV[i + 1]), pt(xv, v), 0, h * 0.42))));
 
   // Niveles a la izquierda, como los rotula el expediente.
   const niveles = [[0, "BASE NPN=+0.00m"], ...pisos.slice(1).map((z, n) => [z, `${n + 2}° NIVEL NPT=+${z.toFixed(2)}m`]), [T, `TECHO NFP=+${T.toFixed(2)}m`], ...(dosAguas && techo?.linea && Math.abs(y(lista[0].s1) - y(lista.at(-1).s0)) > 0.05 ? [[Math.max(y(lista[0].s1), y(lista.at(-1).s0)), `ALERO NFP=+${Math.max(y(lista[0].s1), y(lista.at(-1).s0)).toFixed(2)}m`]] : []), ...(dosAguas ? [[H, `CUMBRERA NFP=+${H.toFixed(2)}m`]] : []), [-df, `NFZ=-${df.toFixed(2)}m`]];

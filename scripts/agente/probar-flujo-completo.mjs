@@ -7,13 +7,14 @@
 // Planos: las arquitecturas del manifiesto (entrenamiento y hold-out) y las de casas3d/.
 // Datos del proyecto: los típicos de un expediente (no abre formularios: sin panel).
 import {readFileSync, writeFileSync, mkdirSync, existsSync, readdirSync} from 'node:fs';
-import {join, basename} from 'node:path';
+import {join, basename, resolve} from 'node:path';
 import * as dm from '@mlightcad/data-model';
 import {createDrawingContext} from '../../resources/js/ingenieria/cad/drawingContext.js';
 import {SKILLS} from '../../resources/js/ingenieria/agente/skills/index.js';
 import {instalarRecorteXclip} from '../../resources/js/etabs/visor/recorteXclip.js';
 import {PLANOS} from './planos.mjs';
 import {paresDelManifiesto} from './pares-entrenamiento.mjs';
+import {createHash} from 'node:crypto';
 import {cargarPlantillaAdaptativa, cargarDetallesEstandar, cargarCortesDespacho} from './plantilla.mjs';
 
 const args = process.argv.slice(2);
@@ -26,6 +27,16 @@ const pares = paresDelManifiesto(BASE, JSON.parse(readFileSync(join(BASE, 'pares
 const planos = [
   ...pares.map((p) => ({nombre: `${p.grupo}/${p.id}`, ruta: p.rutaArquitectura})),
   ...(existsSync(join(PLANOS, 'casas3d')) ? readdirSync(join(PLANOS, 'casas3d')).filter((f) => /\.dwg$/i.test(f)).map((f) => ({nombre: `casa/${basename(f, '.dwg')}`, ruta: join(PLANOS, 'casas3d', f)})) : []),
+  // Planos sueltos que el cliente subió y que no están en el manifiesto (sin el plano del ingeniero):
+  // los "nuevos" de verdad. Sin duplicados (mismo contenido con otro nombre).
+  ...(() => {
+    const usados = new Set(pares.flatMap((x) => [x.rutaArquitectura, x.rutaEstructura]).map((r) => resolve(r)));
+    const vistos = new Set();
+    return readdirSync(BASE).filter((f) => /\.dwg$/i.test(f)).map((f) => join(BASE, f))
+      .filter((r) => !usados.has(resolve(r)) && !/ESTRUCTURA/i.test(basename(r)))
+      .filter((r) => { const h = createHash('sha1').update(readFileSync(r)).digest('hex'); if (vistos.has(h)) return false; vistos.add(h); return true; })
+      .map((r) => ({nombre: `nuevo/${basename(r, '.dwg').slice(0, 20)}`, ruta: r}));
+  })(),
 ].filter((p) => !filtro || p.nombre.includes(filtro));
 
 const {AcDbLibreDwgMainThreadConverter} = await import('@mlightcad/libredwg-converter/node');
@@ -55,6 +66,7 @@ for (const p of planos) {
     fila.niveles = ctx.memoria.modeloEstructural?.niveles ?? null;
     const rev = await skill('revisar_laminas').run({}, ctx);
     fila.encimados = rev.encimados ?? null;
+    fila.encimadosDetalle = rev.pares ?? rev.detalle ?? rev.encimadosLista ?? null;
     // Lo que haría el cliente con "ordena la lámina": cuántos rótulos mueve y cuántos pares quedan.
     const ord = await skill('ordenar_lamina').run({}, ctx);
     fila.ordenar = {movidos: ord.movidos ?? 0, achicados: ord.achicados ?? 0, quedan: ord.encimados ?? 0};
@@ -65,7 +77,7 @@ for (const p of planos) {
     else {
       const partidas = (ctx.memoria.metrado?.partidas ?? []).filter((x) => !x.titulo);
       fila.partidas = partidas.length;
-      fila.raras = partidas.filter((x) => !Number.isFinite(x.total) || x.total < 0 || (x.total === 0 && !/opcional/i.test(x.descripcion ?? ''))).map((x) => `${x.item} ${String(x.descripcion).slice(0, 30)}=${x.total}`);
+      fila.raras = partidas.filter((x) => !Number.isFinite(x.total) || x.total < 0 || (x.total === 0 && !/opcional/i.test(x.descripcion ?? '') && !(x.filas ?? []).every((f) => f.propuesto))).map((x) => `${x.item} ${String(x.descripcion).slice(0, 30)}=${x.total}`);
       fila.ok = fila.laminas > 0 && fila.partidas > 0 && fila.excel;
     }
   } catch (e) {
@@ -73,9 +85,13 @@ for (const p of planos) {
   }
   filas.push({...fila, s: Math.round((Date.now() - t0) / 100) / 10});
   console.log(linea(filas.at(-1)));
+  if (process.env.DETALLE && fila.raras.length) console.log('   raras:', fila.raras.join(' | '));
+  if (process.env.DETALLE && fila.encimadosDetalle) console.log('   encimados:', JSON.stringify(fila.encimadosDetalle).slice(0, 600));
 }
 
 function linea(f) {
+  // Un plano que no es arquitectura, reconocido y explicado, es la respuesta correcta.
+  if (/^excepción: Este dibujo parece ser/.test(f.error ?? '')) return `NOARQ ${f.plano.padEnd(24)} ${f.error.slice(11, 160)}`;
   return `${f.ok ? 'OK ' : 'MAL'} ${f.plano.padEnd(24)} láminas ${String(f.laminas).padStart(2)} · niveles ${f.niveles ?? '—'} · encimados ${f.encimados ?? '—'}${f.ordenar ? ` (ordenar: mueve ${f.ordenar.movidos}, quedan ${f.ordenar.quedan})` : ''} · partidas ${String(f.partidas).padStart(3)}${f.raras.length ? ` (${f.raras.length} en cero/raras)` : ''} · excel ${f.excel ? 'sí' : 'no'}${f.incoherente?.length ? ` · NO DIBUJADO: ${f.incoherente.join('; ')}` : ''}${f.fuera?.length ? ` · FUERA DE LÁMINA: ${f.fuera.join('; ')}` : ''} · ${f.s}s${f.error ? ` · ${f.error}` : ''}`;
 }
 const bien = filas.filter((f) => f.ok).length;
