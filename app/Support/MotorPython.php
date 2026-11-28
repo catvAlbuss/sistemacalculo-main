@@ -26,21 +26,62 @@ class MotorPython
         return rtrim(config('services.python_backend.engine_home') ?: base_path('python-backend'), '/\\');
     }
 
-    /** Carpeta del venv: la configurada; en Linux, fuera de lo que borra el deploy. */
-    public static function venv(): string
+    /**
+     * Carpetas donde puede vivir el motor, en orden (las mismas que prueba hostinger_build.sh):
+     * ~/motor-python (como ~/ffmpeg), <sitio>/motor-python y, de último recurso, python-backend/venv
+     * (funciona, pero el siguiente deploy lo borra y se reinstala solo).
+     */
+    public static function candidatas(): array
     {
         $configurado = config('services.python_backend.venv');
         if ($configurado) {
-            return rtrim($configurado, '/\\');
+            return [rtrim($configurado, '/\\')];
         }
         if (PHP_OS_FAMILY === 'Windows') {
-            return self::home().'/venv';
+            return [self::home().'/venv'];
         }
-        $externo = dirname(base_path()).'/motor-python/venv';
-        // Instalaciones anteriores (venv dentro del repo) siguen sirviendo mientras existan.
-        $antiguo = self::home().'/venv';
 
-        return ! is_file("{$externo}/bin/python3") && is_file("{$antiguo}/bin/python3") ? $antiguo : $externo;
+        return array_values(array_unique(array_filter([
+            self::carpetaUsuario() ? self::carpetaUsuario().'/motor-python/venv' : null,
+            dirname(base_path()).'/motor-python/venv',
+            self::home().'/venv',
+        ])));
+    }
+
+    /** Carpeta personal del usuario del hosting (/home/u…), sin depender de HOME. */
+    private static function carpetaUsuario(): ?string
+    {
+        if (function_exists('posix_getpwuid') && function_exists('posix_geteuid')) {
+            $dir = posix_getpwuid(posix_geteuid())['dir'] ?? null;
+            if ($dir) {
+                return rtrim($dir, '/');
+            }
+        }
+        if (getenv('HOME')) {
+            return rtrim((string) getenv('HOME'), '/');
+        }
+
+        return preg_match('#^(/home/[^/]+)/#', base_path().'/', $m) ? $m[1] : null;
+    }
+
+    /** El motor en uso: el primero al día; si ninguno, el primero instalado; si no, dónde instalar. */
+    public static function venv(): string
+    {
+        $candidatas = self::candidatas();
+        $huella = self::huellaRequisitos();
+        foreach ($candidatas as $c) {
+            $marca = "{$c}/.motor-ok";
+            if (is_file(self::python($c)) && is_file($marca) && trim((string) file_get_contents($marca)) === $huella) {
+                return $c;
+            }
+        }
+        foreach ($candidatas as $c) {
+            if (is_file(self::python($c))) {
+                return $c;
+            }
+        }
+
+        return $candidatas[0];
     }
 
     public static function python(?string $venv = null): string
@@ -91,15 +132,20 @@ class MotorPython
     }
 
     /**
-     * Una instalación lanzada hace menos de 20 minutos sigue en curso. Una marca sin registro de
-     * estado es de la versión anterior (nohup, que el hosting mataba): no cuenta.
+     * Una instalación lanzada hace menos de 20 minutos sigue en curso (o, si falló, espera para
+     * reintentar). No cuentan: una marca sin registro de estado (versión anterior, nohup, que el
+     * hosting mataba) ni un fallo con otra versión del script (llegó el arreglo: se reintenta ya).
      */
     public static function instalando(): bool
     {
         $m = self::marcaInstalando();
         clearstatcache(true, $m);
+        if (! is_file($m) || time() - filemtime($m) >= 20 * 60) {
+            return false;
+        }
+        $e = self::ultimoEstado();
 
-        return is_file($m) && time() - filemtime($m) < 20 * 60 && self::ultimoEstado() !== null;
+        return $e !== null && ! (($e['estado'] ?? null) === 'fallo' && ($e['script'] ?? null) !== self::huellaScript());
     }
 
     public static function comandoInstalacion(): string
@@ -109,7 +155,11 @@ class MotorPython
 
     public static function entornoInstalacion(): array
     {
-        return array_merge(getenv(), ['MOTOR_VENV' => self::venv()]);
+        // Configurado en .env: solo esa carpeta. Si no, el script prueba las candidatas en orden y se
+        // queda con la primera donde se puede (venv o envoltorio del Python del sistema).
+        return config('services.python_backend.venv')
+            ? array_merge(getenv(), ['MOTOR_VENV' => self::venv()])
+            : array_merge(getenv(), ['MOTOR_VENVS' => implode(':', self::candidatas())]);
     }
 
     /**
@@ -163,7 +213,7 @@ class MotorPython
         $ok = $codigo === 0 && self::instalado();
         $lineas = array_values(array_filter(array_map('trim', explode("\n", $salida)), fn ($l) => $l !== ''));
         $r = ['estado' => $ok ? 'listo' : 'fallo', 'origen' => $origen, 'inicio' => $inicio, 'fin' => now()->toIso8601String(),
-            'codigo' => $codigo, 'venv' => self::venv(), 'ultimas' => array_slice($lineas, -25)];
+            'codigo' => $codigo, 'venv' => self::venv(), 'script' => self::huellaScript(), 'ultimas' => array_slice($lineas, -25)];
         self::guardarEstado($r);
         if ($ok) {
             self::terminoInstalacion();
@@ -199,7 +249,15 @@ class MotorPython
     {
         $e = self::ultimoEstado();
 
+        // Un fallo con otra versión del script de instalación (llegó un arreglo) no hace esperar.
         return ($e['estado'] ?? null) === 'fallo' && self::instalando() ? $e : null;
+    }
+
+    private static function huellaScript(): string
+    {
+        $s = self::home().'/deploy/hostinger_build.sh';
+
+        return is_file($s) ? sha1_file($s) : '';
     }
 
     /** Diagnóstico para la página de estado (sin SSH): dónde está, si se ve y qué dijo el último intento. */
@@ -217,7 +275,7 @@ class MotorPython
         $log = storage_path('logs/motor-python-build.log');
 
         return $base + [
-            'venv' => $venv, 'python' => self::python(), 'pythonExiste' => is_file(self::python()),
+            'venv' => $venv, 'candidatas' => self::candidatas(), 'envoltorio' => is_file($venv.'/.envoltorio'), 'python' => self::python(), 'pythonExiste' => is_file(self::python()),
             'carpetaEscribible' => is_dir(dirname($venv)) ? is_writable(dirname($venv)) : is_writable(dirname(dirname($venv))),
             'openBasedir' => ini_get('open_basedir') ?: null, 'procOpen' => function_exists('proc_open'),
             'ultimas' => $ultimo['ultimas'] ?? [],
