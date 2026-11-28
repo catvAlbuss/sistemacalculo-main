@@ -3388,6 +3388,10 @@ export const seismicPayloadMixin = {
 
     if (cfg.spectrumY && cfg.spectrumY.length > 0) {
       payload.spectrum_y = cfg.spectrumY;
+    } else if (cfg.direccionesDelCaso) {
+      // Caso de ETABS sin componente Y (solo U1): Y vacío explícito. Si se omite, el motor usa el
+      // espectro X también en Y (respaldo del diálogo simple) y duplica el sismo del caso.
+      payload.spectrum_y = [];
     }
 
     console.log("📤 Payload sísmico Motor A:", {

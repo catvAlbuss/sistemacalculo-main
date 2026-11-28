@@ -336,6 +336,7 @@ export const seismicCoreMixin = {
             ...cfg,
             spectrumX: rc.spectrumX,
             spectrumY: rc.spectrumY || [],
+            direccionesDelCaso: rc.direccionesDelCaso === true,
             combination: rc.combination,
             dampingRatio: rc.dampingRatio,
             // Excentricidad accidental E.030 del caso (input del diálogo del caso RS).
@@ -633,6 +634,10 @@ export const seismicCoreMixin = {
       out.push({
         id: c.id, name: c.name, direction,
         spectrumX: sx, spectrumY: sy.length >= 2 ? sy : null,
+        // Un caso de ETABS define SUS direcciones: sin U2 no hay sismo en Y. El motor, si no recibe
+        // espectro Y, usa el de X en las dos direcciones (sirve al diálogo simple, no a estos casos):
+        // DER XX (solo U1, SF 44.145) salía con el mismo sismo también en Y.
+        direccionesDelCaso: true,
         combination: combOf(c), dampingRatio: dampOf(c),
         // Excentricidad accidental E.030 del caso (input "Ecc. Ratio (All Diaph.)"
         // del diálogo del caso RS, como ETABS ECCENRATIOTYPICAL). 0 = desactivada.

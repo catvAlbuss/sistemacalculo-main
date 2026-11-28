@@ -7,6 +7,7 @@ import { read as readmat } from "mat-for-js";
 import { axisToFixed, removeFromArray } from "../../../lib/utils.js";
 import { parseE2kLoadCombos, comboExpression } from "./e2k-load-combos.js";
 import { parseSdShapeLine, seccionEsDiseñable } from "./e2kSdSection.js";
+import { esEspectroE030, parametrosNormaE2k, espectroDeNormaE2k } from "../../../engine/espectroNormaE2k.js";
 import { Triangle, Puente, Arco } from "../../../model/parametricModels.js";
 import { extrudeToNewFloor, selectAllNodes, activate3DDrawingMode } from "../../../3d/modeling3d.js";
 import { toggleView3D } from "../../../3d/viewer3d.js";
@@ -1140,6 +1141,8 @@ export const e2kImportMixin = {
         if (hasKey(line, "DAMPRATIO")) f.damping = kvNum(line, "DAMPRATIO", 0.05);
         const spectype = q(line, "SPECTYPE");
         if (spectype) f.spectype = spectype;
+        // Espectro de NORMA (SPECTYPE "PERU NTE E.030 2014"…): trae parámetros, no puntos.
+        if (spectype && esEspectroE030(spectype)) f.norma = parametrosNormaE2k(line);
         if (hasKey(line, "TIMEVAL")) {
           // Los pares "T Sa T Sa..." van DENTRO de las comillas de TIMEVAL, así
           // que se extraen del contenido citado (bareNums quita lo entrecomillado).
@@ -2143,6 +2146,19 @@ export const e2kImportMixin = {
         "⚠️ Espectros referenciados por ARCHIVO EXTERNO (sus puntos NO están en el .e2k):",
         spectrumFilesMissing.map((f) => `${f.name} → ${f.externalFile}`),
       );
+    }
+
+    // Espectros de norma (E.030 con sus parámetros, sin puntos): se generan como los dibuja ETABS.
+    for (const f of rsFuncMap.values()) {
+      if (!/spectrum/i.test(f.functype || "") || (f.points || []).length || !f.norma) continue;
+      const generado = espectroDeNormaE2k(f.norma);
+      if (generado) {
+        f.points = generado.points;
+        f.generadoDeNorma = generado.descripcion;
+        console.info(`ℹ️ Espectro "${f.name}" generado desde sus parámetros de norma (${f.spectype}): ${generado.descripcion}`);
+      } else {
+        console.warn(`⚠️ Espectro "${f.name}" (${f.spectype}) con parámetros incompletos:`, f.norma);
+      }
     }
 
     const responseSpectrumFunctions = [...rsFuncMap.values()]
