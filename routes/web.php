@@ -450,6 +450,19 @@ Route::prefix('api/backend')
             return response($body, $status)->header('Content-Type', 'application/json');
         });
 
+        // Todas las columnas en una sola llamada (un proceso del motor, no uno por columna).
+        Route::post('/column-interaction-batch', function () use ($jsonPayload) {
+            [$status, $body] = PythonEngineController::run('column-interaction-batch', $jsonPayload());
+
+            return response($body, $status)->header('Content-Type', 'application/json');
+        });
+
+        Route::post('/column-shear-batch', function () use ($jsonPayload) {
+            [$status, $body] = PythonEngineController::run('column-shear-batch', $jsonPayload());
+
+            return response($body, $status)->header('Content-Type', 'application/json');
+        });
+
         Route::post('/column-shear', function () use ($jsonPayload) {
             [$status, $body] = PythonEngineController::run('column-shear', $jsonPayload());
 

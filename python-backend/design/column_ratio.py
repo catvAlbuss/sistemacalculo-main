@@ -87,7 +87,7 @@ from .column_interaction import (
     compute_pn_mn_at,
     normalize_design_code,
 )
-from .wall_ratio import _corta_triangulo, malla_de_superficie
+from .wall_ratio import corte_mas_cercano, malla_de_superficie
 
 __all__ = ["ratio_pmm", "curva_radial", "limpiar_cache"]
 
@@ -187,15 +187,8 @@ def _cortar(sec, malla, cs, fc, fy, beta1, code, tied, d):
     """
     # Con la superficie recortada por el codo de φ puede haber más de un corte;
     # se toma el MÁS CERCANO, que es el conservador.
-    mejor = None
     n_ang = len(malla)
-    for k in range(n_ang):
-        c1, c2 = malla[k], malla[(k + 1) % n_ang]
-        for j in range(len(c1) - 1):
-            for tri in ((c1[j], c1[j + 1], c2[j + 1]), (c1[j], c2[j + 1], c2[j])):
-                t = _corta_triangulo(d, *tri)
-                if t is not None and (mejor is None or t < mejor[0]):
-                    mejor = (t, k, j)
+    mejor = corte_mas_cercano(d, malla)
     if mejor is None:
         return None
     t_malla, k0, j0 = mejor

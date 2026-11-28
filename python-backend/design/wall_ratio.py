@@ -36,6 +36,8 @@ Unidades: SI (N, N·m), como todo el módulo.
 
 import math
 
+import numpy as np
+
 from .column_interaction import (
     DEFAULT_DESIGN_CODE,
     ECU,
@@ -174,6 +176,62 @@ def _corta_triangulo(dir_, a, b, c):
     return t if t > 1e-12 else None
 
 
+_TRIANGULOS_NP = {}
+
+
+def _triangulos_np(malla):
+    """Los triángulos de la malla como arreglos (A, B, C) y sus índices (k, j), en el
+    MISMO orden en que los recorría el bucle de Python (cacheados por malla)."""
+    guardado = _TRIANGULOS_NP.get(id(malla))
+    if guardado is not None and guardado[0] is malla:
+        return guardado[1]
+    A, B, C, K, J = [], [], [], [], []
+    n_ang = len(malla)
+    for k in range(n_ang):
+        c1, c2 = malla[k], malla[(k + 1) % n_ang]
+        for j in range(len(c1) - 1):
+            for tri in ((c1[j], c1[j + 1], c2[j + 1]), (c1[j], c2[j + 1], c2[j])):
+                A.append(tri[0]); B.append(tri[1]); C.append(tri[2]); K.append(k); J.append(j)
+    datos = (np.asarray(A, dtype=float).reshape(-1, 3), np.asarray(B, dtype=float).reshape(-1, 3),
+             np.asarray(C, dtype=float).reshape(-1, 3), np.asarray(K), np.asarray(J))
+    if len(_TRIANGULOS_NP) > 256:
+        _TRIANGULOS_NP.clear()
+    _TRIANGULOS_NP[id(malla)] = (malla, datos)
+    return datos
+
+
+def corte_mas_cercano(dir_, malla):
+    """Möller–Trumbore del rayo `dir_` contra TODOS los triángulos de la malla a la vez.
+
+    Devuelve (t, k, j) del corte más cercano —el primero en el orden del recorrido si
+    hay empate, igual que el bucle original con `t < mejor`— o None. Mismas
+    tolerancias que _corta_triangulo.
+    """
+    A, B, C, K, J = _triangulos_np(malla)
+    if not len(A):
+        return None
+    d = np.asarray(dir_, dtype=float)
+    e1 = B - A
+    e2 = C - A
+    p = np.cross(np.broadcast_to(d, e2.shape), e2)
+    det = np.einsum("ij,ij->i", e1, p)
+    ok = np.abs(det) >= 1e-12
+    inv = np.divide(1.0, det, out=np.zeros_like(det), where=ok)
+    tv = -A
+    u = np.einsum("ij,ij->i", tv, p) * inv
+    ok &= (u >= -1e-9) & (u <= 1 + 1e-9)
+    q = np.cross(tv, e1)
+    v = (q @ d) * inv
+    ok &= (v >= -1e-9) & (u + v <= 1 + 1e-9)
+    t = np.einsum("ij,ij->i", e2, q) * inv
+    ok &= t > 1e-12
+    idx = np.flatnonzero(ok)
+    if not len(idx):
+        return None
+    i = idx[int(np.argmin(t[idx]))]
+    return float(t[i]), int(K[i]), int(J[i])
+
+
 def ratio_de_demanda(seccion, fc, fy, demanda, code=DEFAULT_DESIGN_CODE, tied=True,
                      malla=None, con_phi=True):
     """
@@ -196,17 +254,10 @@ def ratio_de_demanda(seccion, fc, fy, demanda, code=DEFAULT_DESIGN_CODE, tied=Tr
     if malla is None:
         malla = malla_de_superficie(seccion, fc, fy, code=code, tied=tied, con_phi=con_phi)
 
-    n_ang = len(malla)
-    mejor = None
-    for k in range(n_ang):
-        c1, c2 = malla[k], malla[(k + 1) % n_ang]
-        for j in range(len(c1) - 1):
-            for tri in ((c1[j], c1[j + 1], c2[j + 1]), (c1[j], c2[j + 1], c2[j])):
-                t = _corta_triangulo(dir_, *tri)
-                if t is not None and (mejor is None or t < mejor):
-                    mejor = t
-    if mejor is None:
+    corte = corte_mas_cercano(dir_, malla)
+    if corte is None:
         return None
+    mejor = corte[0]
 
     return {
         "ratio": largo / mejor,

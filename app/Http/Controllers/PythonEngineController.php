@@ -32,6 +32,8 @@ class PythonEngineController extends Controller
         'frame-forces' => ['POST', '/api/frame-forces'],
         'column-interaction' => ['POST', '/api/column-interaction'],
         'column-shear' => ['POST', '/api/column-shear'],
+        'column-interaction-batch' => ['POST', '/api/column-interaction-batch'],
+        'column-shear-batch' => ['POST', '/api/column-shear-batch'],
         'wall-interaction' => ['POST', '/api/wall-interaction'],
         'seismic-parse-spectrum' => ['POST', '/api/seismic/parse-spectrum'],
         'zapata-shell-design' => ['POST', '/api/zapata/shell-design'],
