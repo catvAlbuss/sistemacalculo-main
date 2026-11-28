@@ -489,6 +489,7 @@ def run_pier_forces_rsa(
 
     from .inputs import build_model_3d
     from .solver import _cqc_combine, _srss_combine, interpolate_spectrum
+    from .cache_modal import respuesta_unitaria
 
     if ops is None or not (data.get("walls") or []):
         return []
@@ -541,71 +542,73 @@ def run_pier_forces_rsa(
             Sa = interpolate_spectrum(spectrum, mi["period"]) * escala
             gamma = mi["gamma_x"] if direction == "x" else mi["gamma_y"]
 
-            # Un tag POR MODO Y POR PASO: `remove("loadPattern", t)` saca el
-            # patron pero NO su timeSeries, asi que reusar un tag falla con "one
-            # with similar tag exists". Y hay que sacar el patron anterior o los
-            # modos se suman entre si.
-            tag = paso * (len(modal_info) + 1) + n + 1
-            ops.wipeAnalysis()
-            if tag > 1:
-                try:
-                    ops.remove("loadPattern", tag - 1)
-                except Exception:
-                    pass
-            ops.setTime(0.0)
-            ops.reset()
-            ops.timeSeries("Linear", tag)
-            ops.pattern("Plain", tag, tag)
+            # Fuerzas de pier con Sa = 1 (lineales en Sa): una vez por modelo, excentricidad y signo,
+            # escaladas por el Sa de cada caso (seismic/cache_modal.py).
+            def _unitaria(n=n, gamma=gamma, paso=paso, signo=signo):
+                tag = paso * (len(modal_info) + 1) + n + 1
+                ops.wipeAnalysis()
+                if tag > 1:
+                    try:
+                        ops.remove("loadPattern", tag - 1)
+                    except Exception:
+                        pass
+                ops.setTime(0.0)
+                ops.reset()
+                ops.timeSeries("Linear", tag)
+                ops.pattern("Plain", tag, tag)
 
-            aplicada = False
-            for i, nid in enumerate(node_ids):
-                fx = gamma * Sa * float(m_x[i]) * float(phi_x[n][i])
-                fy = gamma * Sa * float(m_y[i]) * float(phi_y[n][i])
-                if fx or fy:
-                    ops.load(int(nid), fx, fy, 0.0, 0.0, 0.0, 0.0)
-                    aplicada = True
-
-            for grupo in cuplas:
-                f_story = 0.0
-                for nid in grupo["node_ids"]:
-                    i = idx_de.get(nid)
-                    if i is None:
-                        continue
-                    if direction == "x":
-                        f_story += gamma * Sa * float(m_x[i]) * float(phi_x[n][i])
-                    else:
-                        f_story += gamma * Sa * float(m_y[i]) * float(phi_y[n][i])
-                m_acc = signo * grupo["e"] * f_story
-                if abs(m_acc) <= 1e-12:
-                    continue
-                for nid, (cx, cy) in grupo["coef"].items():
-                    fx, fy = m_acc * cx, m_acc * cy
-                    if abs(fx) > 1e-12 or abs(fy) > 1e-12:
+                aplicada = False
+                for i, nid in enumerate(node_ids):
+                    fx = gamma * float(m_x[i]) * float(phi_x[n][i])
+                    fy = gamma * float(m_y[i]) * float(phi_y[n][i])
+                    if fx or fy:
                         ops.load(int(nid), fx, fy, 0.0, 0.0, 0.0, 0.0)
                         aplicada = True
 
-            if not aplicada:
-                continue
+                for grupo in cuplas:
+                    f_story = 0.0
+                    for nid in grupo["node_ids"]:
+                        i = idx_de.get(nid)
+                        if i is None:
+                            continue
+                        if direction == "x":
+                            f_story += gamma * float(m_x[i]) * float(phi_x[n][i])
+                        else:
+                            f_story += gamma * float(m_y[i]) * float(phi_y[n][i])
+                    m_acc = signo * grupo["e"] * f_story
+                    if abs(m_acc) <= 1e-12:
+                        continue
+                    for nid, (cx, cy) in grupo["coef"].items():
+                        fx, fy = m_acc * cx, m_acc * cy
+                        if abs(fx) > 1e-12 or abs(fy) > 1e-12:
+                            ops.load(int(nid), fx, fy, 0.0, 0.0, 0.0, 0.0)
+                            aplicada = True
 
-            ops.constraints("Transformation")
-            ops.numberer("RCM")
-            sistema_rapido()
-            ops.test("NormDispIncr", 1e-8, 50)
-            ops.algorithm("Linear")
-            ops.integrator("LoadControl", 1.0)
-            ops.analysis("Static")
-            if ops.analyze(1) != 0:
-                continue
+                if not aplicada:
+                    return None
 
-            for fila in leer_pier_forces(data):
-                k = _clave(fila)
+                ops.constraints("Transformation")
+                ops.numberer("RCM")
+                sistema_rapido()
+                ops.test("NormDispIncr", 1e-8, 50)
+                ops.algorithm("Linear")
+                ops.integrator("LoadControl", 1.0)
+                ops.analysis("Static")
+                if ops.analyze(1) != 0:
+                    return None
+                return [(_clave(fila), fila, [fila[c] for c in componentes]) for fila in leer_pier_forces(data)]
+
+            filas = respuesta_unitaria(
+                data, ("pier", direction, round(float(ecc_ratio), 12), signo, n, round(float(mi["period"]), 12)), _unitaria
+            )
+            if filas is None:
+                continue
+            for k, fila, valores in filas:
                 if k not in modal_paso:
                     modal_paso[k] = np.zeros((len(modal_info), len(componentes)))
                     fijas.setdefault(k, fila)
-                modal_paso[k][n] = [fila[c] for c in componentes]
+                modal_paso[k][n] = [Sa * v for v in valores]
 
-        # Envolvente entre los dos sentidos, ANTES de la combinacion modal: cada
-        # sentido es un estado de carga completo y coherente.
         for k, mat in modal_paso.items():
             if k not in modal:
                 modal[k] = mat
