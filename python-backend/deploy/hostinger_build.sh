@@ -28,7 +28,7 @@ CANDADO="$VENV.instalando"
 if [ -d "$CANDADO" ] && [ -n "$(find "$CANDADO" -maxdepth 0 -mmin +30 2>/dev/null)" ]; then rmdir "$CANDADO" 2>/dev/null || true; fi
 if ! mkdir "$CANDADO" 2>/dev/null; then
     echo "[motor] Ya hay una instalación en curso ($CANDADO)."
-    exit 0
+    exit 75   # «en curso»: quien llamó no debe darlo por fallido
 fi
 trap 'rmdir "$CANDADO" 2>/dev/null || true' EXIT
 

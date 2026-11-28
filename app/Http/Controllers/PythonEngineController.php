@@ -141,6 +141,12 @@ class PythonEngineController extends Controller
     /** Sin motor: en el servidor se instala solo en segundo plano y el usuario recibe un aviso claro. */
     private static function motorNoDisponible(bool $reparable): array
     {
+        // El último intento falló: se dice, en vez de hacer esperar al ingeniero hasta que se canse.
+        if ($reparable && PHP_OS_FAMILY !== 'Windows' && ($f = MotorPython::fallo())) {
+            $detalle = implode(' ', array_slice($f['ultimas'] ?? [], -2));
+
+            return [503, json_encode(['success' => false, 'instalando' => false, 'error' => 'No se pudo instalar el motor de cálculo en el servidor'.($detalle !== '' ? " ({$detalle})" : '').'. Reintento automático en unos minutos; el administrador puede verlo en /api/backend/motor-estado o correr php artisan motor:instalar --forzar.'], JSON_UNESCAPED_UNICODE)];
+        }
         if ($reparable && PHP_OS_FAMILY !== 'Windows' && (MotorPython::instalando() || MotorPython::instalarEnSegundoPlano())) {
             return [503, json_encode(['success' => false, 'instalando' => true, 'error' => MotorPython::mensajeInstalando()])];
         }

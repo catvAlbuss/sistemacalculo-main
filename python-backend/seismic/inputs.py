@@ -2806,6 +2806,25 @@ def build_model_3d(data: dict):
         )
     data["_frames_without_section"] = missing_section
 
+    # ── Nudos sueltos ─────────────────────────────────────
+    # Un nudo que no toca ningún elemento (barra, muro, losa) ni tiene apoyo deja 6 grados de
+    # libertad sin rigidez: el modal da modos falsos (T de miles de segundos) y el cortante basal
+    # sale equivocado, sin error. ETABS ignora esos puntos; aquí se fijan (no aportan nada) y no
+    # entran al diafragma. El modelo del usuario no se toca.
+    conectados = set()
+    for et in ops.getEleTags():
+        for nt in ops.eleNodes(et):
+            conectados.add(int(nt))
+    apoyados = {int(s["node"]) for s in supports}
+    sueltos = sorted(int(n["id"]) for n in nodes if int(n["id"]) not in conectados and int(n["id"]) not in apoyados)
+    for tag in sueltos:
+        ops.fix(tag, 1, 1, 1, 1, 1, 1)
+    if sueltos:
+        preview = ", ".join(str(i) for i in sueltos[:10])
+        print(f"⚠️ {len(sueltos)} nudo(s) sin conexión a ningún elemento (ids {preview}{'…' if len(sueltos) > 10 else ''}): se fijan y no entran al análisis.")
+    data["_isolated_nodes"] = sueltos
+    nodos_activos = [n for n in nodes if int(n["id"]) not in set(sueltos)]
+
     # ── Apoyos ────────────────────────────────────────────
     if supports:
         for s in supports:
@@ -2819,15 +2838,15 @@ def build_model_3d(data: dict):
                 int(s.get("rz", 0)),
             )
     else:
-        if nodes:
-            min_z = min(float(n.get("z", 0)) for n in nodes)
-            base_nodes = [n for n in nodes if abs(float(n.get("z", 0)) - min_z) < 0.01]
+        if nodos_activos:
+            min_z = min(float(n.get("z", 0)) for n in nodos_activos)
+            base_nodes = [n for n in nodos_activos if abs(float(n.get("z", 0)) - min_z) < 0.01]
 
             for n in base_nodes:
                 ops.fix(int(n["id"]), 1, 1, 1, 1, 1, 1)
 
     # ── Diafragmas rígidos ─────────────────────────────────
-    diaphragm_report = _apply_rigid_diaphragms(data, nodes, supports)
+    diaphragm_report = _apply_rigid_diaphragms(data, nodos_activos, supports)
     data["_rigid_diaphragm_report"] = diaphragm_report
 
     return nodes, elements

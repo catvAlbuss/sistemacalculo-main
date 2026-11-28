@@ -392,6 +392,15 @@ Route::prefix('api/backend')
 
         $jsonPayload = fn () => json_decode(request()->getContent(), true) ?? [];
 
+        // Estado del motor de cálculo en el servidor (instalación, último intento, log) sin SSH.
+        // El detalle (rutas y log) solo para root/gerencia.
+        Route::get('/motor-estado', function () {
+            $u = request()->user();
+            $detalle = $u && method_exists($u, 'hasAnyRole') && $u->hasAnyRole(['root', 'gerencia']);
+
+            return response()->json(\App\Support\MotorPython::diagnostico($detalle));
+        });
+
         Route::get('/health', function () {
             [$status, $body] = PythonEngineController::run('health', []);
 

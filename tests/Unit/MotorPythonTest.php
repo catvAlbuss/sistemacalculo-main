@@ -26,6 +26,7 @@ class MotorPythonTest extends TestCase
     {
         File::deleteDirectory($this->dir);
         @unlink(storage_path('app/motor-python-instalando'));
+        @unlink(storage_path('app/motor-python-estado.json'));
         parent::tearDown();
     }
 
@@ -53,8 +54,12 @@ class MotorPythonTest extends TestCase
 
     public function test_instalacion_en_curso_por_veinte_minutos_y_mensaje_claro(): void
     {
+        @unlink(storage_path('app/motor-python-estado.json'));
         $this->assertFalse(MotorPython::instalando());
         touch(storage_path('app/motor-python-instalando'));
+        // Marca de la versión anterior (sin registro de estado): no bloquea una instalación nueva.
+        $this->assertFalse(MotorPython::instalando());
+        file_put_contents(storage_path('app/motor-python-estado.json'), json_encode(['estado' => 'instalando']));
         $this->assertTrue(MotorPython::instalando());
         touch(storage_path('app/motor-python-instalando'), time() - 21 * 60);
         $this->assertFalse(MotorPython::instalando());
