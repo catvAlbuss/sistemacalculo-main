@@ -90,13 +90,16 @@ class MotorPython
         return storage_path('app/motor-python-instalando');
     }
 
-    /** Una instalación lanzada hace menos de 20 minutos sigue en curso. */
+    /**
+     * Una instalación lanzada hace menos de 20 minutos sigue en curso. Una marca sin registro de
+     * estado es de la versión anterior (nohup, que el hosting mataba): no cuenta.
+     */
     public static function instalando(): bool
     {
         $m = self::marcaInstalando();
         clearstatcache(true, $m);
 
-        return is_file($m) && time() - filemtime($m) < 20 * 60;
+        return is_file($m) && time() - filemtime($m) < 20 * 60 && self::ultimoEstado() !== null;
     }
 
     public static function comandoInstalacion(): string
