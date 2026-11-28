@@ -77,6 +77,34 @@ export function cota(layer, a, b, offset, h, etiqueta = null) {
   ];
 }
 
+// Cotas encadenadas con tramos cortos (cara de columna a eje: 0.13 junto a 0.30): el número no
+// entra entre sus marcas y se monta sobre el del vecino. Como lo hace el dibujante, el texto que
+// choca con el anterior sube un escalón hacia afuera (alternando), con su línea intacta.
+// cadena: [primitivas de cota(…)], en orden a lo largo de la cadena.
+export function escalonarCadena(cadena) {
+  const anchoTexto = (t) => String(t.value).length * 0.62 * t.h;
+  const ocupado = [null, null]; // último intervalo de texto en cada escalón: [centro, medio ancho]
+  const out = [];
+  for (const prims of cadena) {
+    const t = prims.find((q) => q.type === "text");
+    const linea = prims.find((q) => q.type === "line" && q !== prims[0] && q !== prims[1]);
+    if (!t || !linea) { out.push(...prims); continue; }
+    const u = [linea.b[0] - linea.a[0], linea.b[1] - linea.a[1]], lu = Math.hypot(u[0], u[1]) || 1;
+    const s = (t.at[0] * u[0] + t.at[1] * u[1]) / lu, w = anchoTexto(t) / 2 + 0.15 * t.h;
+    const choca = (o) => o && Math.abs(o[0] - s) < o[1] + w;
+    let nivel = 0;
+    if (choca(ocupado[0])) nivel = choca(ocupado[1]) ? 0 : 1;
+    ocupado[nivel] = [s, w];
+    if (!nivel) { out.push(...prims); continue; }
+    // Hacia afuera: del medio de la línea de cota al texto.
+    const m = [(linea.a[0] + linea.b[0]) / 2, (linea.a[1] + linea.b[1]) / 2];
+    const d = [t.at[0] - m[0], t.at[1] - m[1]], ld = Math.hypot(d[0], d[1]) || 1;
+    const paso = 1.25 * t.h;
+    out.push(...prims.map((q) => (q === t ? {...t, at: [t.at[0] + (d[0] / ld) * paso, t.at[1] + (d[1] / ld) * paso]} : q)));
+  }
+  return out;
+}
+
 export function bounds(primitivas) {
   let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
   const add = ([x, y], pad = 0) => { x0 = Math.min(x0, x - pad); y0 = Math.min(y0, y - pad); x1 = Math.max(x1, x + pad); y1 = Math.max(y1, y + pad); };

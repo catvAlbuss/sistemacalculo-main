@@ -144,9 +144,15 @@ test('adaptive generation checks every available module without copying another 
       draw: (p) => { primitivas.push(...p); return {entidades: p.length}; }, insertTemplate: () => assert.fail('no copiar una plantilla de otro módulo')};
     ctx.referenciaActual = () => referenciaDelDocumento(ctx.nombreDocumento(), undefined, ctx.memoria.estructura?.titulo);
     if (pair.grupo === 'ilo' && id === 'modulo-11') {
-      await assert.rejects(SKILLS.find((s) => s.name === 'plano_estructuras').run({}, ctx), /columnas verificables/);
+      // Postes de estructura liviana: no se inventan columnas ni se toman de otro módulo; se pregunta.
+      await assert.rejects(SKILLS.find((s) => s.name === 'plano_estructuras').run({}, ctx), /no hay columnas de concreto: en 24 cruce\(s\) de ejes hay postes de 0\.15x0\.15 m.*indícame sus medidas/);
       assert.equal(primitivas.length, 0, 'open area must not borrow columns from another module');
-      resultados.push({id, grupo: pair.grupo, pendiente: 'confirmar estructura del área abierta'});
+      // Con la indicación del ingeniero («columnas de 0.25x0.25 en todos los cruces»), las láminas salen.
+      const conColumnas = await SKILLS.find((s) => s.name === 'plano_estructuras').run({columnas_en_cruces: '0.25x0.25'}, ctx);
+      assert.equal(conColumnas.ok, true);
+      assert.ok(conColumnas.avisos.some((a) => /Columnas de 0\.25x0\.25 m en los 24 cruces donde la arquitectura tiene postes, como indicaste/.test(a)), 'the engineer is told the columns came from the instruction');
+      assert.ok(primitivas.length > 0);
+      resultados.push({id, grupo: pair.grupo, pendiente: 'estructura del área abierta indicada por el ingeniero'});
       continue;
     }
     const r = await SKILLS.find((s) => s.name === 'plano_estructuras').run({}, ctx);

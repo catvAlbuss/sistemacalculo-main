@@ -4,7 +4,7 @@
 // los ejes y vigas de cimentación donde no hay muro. Devuelve el contenido del
 // plano en coordenadas de la planta; laminaEstructuras.js lo ubica en la lámina.
 
-import {L, line, pline, circle, text, cota, hatch} from "../cad/primitives.js";
+import {L, line, pline, circle, text, cota, hatch, escalonarCadena} from "../cad/primitives.js";
 import {predimensionarZapatas, CARGAS_POR_DEFECTO} from "../diseno/estructura.js";
 import {CRITERIOS} from "../criterios/criteriosEstructurales.js";
 import {recortar, direccionPrincipal, desplazarPoligono} from "./aligeradoPlano.js";
@@ -196,7 +196,9 @@ export function cotasEntreEjes(ejes, rb, h, columnas = []) {
       // Entre ejes (si hay más de dos ejes) un poco más adentro.
       const refEjes = ref + sentido * (puntos.length > 2 ? 0.2 : 0);
       const pe = f.ejes.map((e) => enRef(e, refEjes)).sort((a, b) => dot(a, n) - dot(b, n));
-      for (let i = 0; i < pe.length - 1; i++) prim.push(...cota(L.COTAS_E, pt(pe[i + 1]), pt(pe[i]), 0, hc));
+      const cadenaEjes = [];
+      for (let i = 0; i < pe.length - 1; i++) cadenaEjes.push(cota(L.COTAS_E, pt(pe[i + 1]), pt(pe[i]), 0, hc));
+      prim.push(...escalonarCadena(cadenaEjes));
       // Cadena de caras de las columnas de ese borde.
       const refCadena = refEjes + sentido * 0.22;
       const caras = [];
@@ -211,10 +213,12 @@ export function cotasEntreEjes(ejes, rb, h, columnas = []) {
       if (caras.length < 3) continue;
       const base = enRef(f.ejes[0], refCadena), nb = dot(base, n);
       const enCadena = (sN) => ({x: base.x + n.x * (sN - nb), y: base.y + n.y * (sN - nb)});
+      const cadena = [];
       for (let i = 0; i < caras.length - 1; i++) {
         if (caras[i + 1] - caras[i] < 0.02) continue;
-        prim.push(...cota(L.COTAS_E, pt(enCadena(caras[i + 1])), pt(enCadena(caras[i])), 0, hc * 0.9));
+        cadena.push(cota(L.COTAS_E, pt(enCadena(caras[i + 1])), pt(enCadena(caras[i])), 0, hc * 0.9));
       }
+      prim.push(...escalonarCadena(cadena));
     }
   }
   return prim;

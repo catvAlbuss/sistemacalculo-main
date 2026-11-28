@@ -148,6 +148,14 @@
     [
       "aprende de mis correcciones",
       "aprender_correcciones"
+    ],
+    [
+      "columnas de 0.25x0.25 en todos los cruces",
+      "plano_estructuras"
+    ],
+    [
+      "pon columnas de 0,30 x 0,30 en los postes",
+      "plano_estructuras"
     ]
   ],
   "analisis": [

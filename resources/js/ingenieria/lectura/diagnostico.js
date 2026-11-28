@@ -9,6 +9,7 @@
 //  - si el plano está listo para estructurar y, si no, qué hacer en AutoCAD para corregirlo.
 // No modifica el dibujo.
 
+import {identificarPlano, mensajeTipoDePlano} from "./tipoDePlano.js";
 import {detectarVistas, leerVista, textoPlano} from "./lectorPlano.js";
 
 const MAX_PROFUNDIDAD = 8;
@@ -166,10 +167,22 @@ export function diagnosticarLectura({database, items = [], vistas = null, codigo
   if (!database?.insunits) avisos.push("El dibujo no declara unidades: deduzco la escala por el tamaño de las burbujas de eje.");
   for (const l of lecturas.filter((x) => x.error)) avisos.push(`No pude leer la vista ${l.titulo}: ${l.error}.`);
 
-  const estado = problemas.some((p) => ["ejes", "columnas"].includes(p.codigo)) ? "no" : problemas.length ? "parcial" : "lista";
+  // Qué plano es: si no es una arquitectura, decirlo en vez de "no encontré ejes".
+  const tipoPlano = identificarPlano(items, {vistas: vs});
+  if (["detalleRefuerzo", "instalaciones", "topografia"].includes(tipoPlano.tipo)) {
+    const i = problemas.findIndex((p) => p.codigo === "ejes" || p.codigo === "columnas");
+    const problema = {codigo: "tipo", texto: mensajeTipoDePlano(tipoPlano), arreglo: tipoPlano.queHacer};
+    if (i >= 0) problemas.splice(i, 1, problema); else problemas.unshift(problema);
+  } else if (tipoPlano.tipo === "estructuras") {
+    avisos.unshift(`${mensajeTipoDePlano(tipoPlano)}`);
+  }
+  const noEstructurable = problemas.some((p) => ["ejes", "columnas", "tipo"].includes(p.codigo));
+  const estado = noEstructurable ? "no" : problemas.length ? "parcial" : "lista";
   return {
     estado,
-    resumen: estado === "lista" ? `Listo para estructurar: ${conColumnas.length} vista(s) con ejes y columnas.`
+    tipoPlano: {tipo: tipoPlano.tipo, confianza: tipoPlano.confianza, nombre: tipoPlano.nombre},
+    resumen: problemas.some((p) => p.codigo === "tipo") ? `No es una planta de arquitectura: parece ${tipoPlano.nombre}.`
+      : estado === "lista" ? `Listo para estructurar: ${conColumnas.length} vista(s) con ejes y columnas.`
       : estado === "parcial" ? "Puedo estructurarlo, pero falta información del DWG: revisa los problemas." : "Aún no puedo estructurar este plano.",
     unidades: UNIDADES[database?.insunits] ?? `INSUNITS ${database?.insunits}`,
     entidades: {total: r.total, leidas, informativas, proxies: nProxies, porTipo: top(r.porTipo, 10)},

@@ -17,6 +17,7 @@ El usuario abrió una planta de arquitectura y pide el plano de estructuras ("es
 |---|---|---|
 | `vista` | string | Opcional: número o parte del título de la vista de arquitectura, ej. 'primer nivel' |
 | `cimentacion` | string (auto, zapatas, platea) | Opcional: tipo de cimentación; por defecto auto |
+| `columnas_en_cruces` | string | Opcional: sección 'bxh' en m (ej. '0.25x0.25') de las columnas de concreto que van en los cruces de ejes donde la arquitectura solo tiene postes (estructura liviana). Solo si el ingeniero la indicó. |
 | `conservar` | boolean | Solo si el usuario pide expresamente conservar las láminas anteriores y agregar otra copia. Para arreglar, corregir o rehacer, NO lo uses: las láminas se rehacen en su lugar. |
 | `hz` | number | Hz: peralte de platea o zapata en m (estudio de suelos), ej. 0.60 |
 | `df` | number | Df: profundidad de desplante en m, ej. 2.50 |

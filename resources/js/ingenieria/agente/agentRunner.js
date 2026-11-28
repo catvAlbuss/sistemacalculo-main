@@ -190,6 +190,9 @@ export function rutaDirecta(texto) {
   if (/^[¿]?\s*(en que vamos|que falta|que (llevas|tenemos|decidiste|hiciste)|estado del proyecto|resumen del proyecto)\b/.test(t)) return {tool: "estado_proyecto", args: {}};
   // Revisión de las láminas contra la norma (revisorNorma.js).
   if (/\brevisa\w*\b.*\b(como ingeniero|contra la norma|con la norma)\b|\bque (le )?falta\w*\b.*\blaminas?\b|\bchecklist\b/.test(t)) return {tool: "revisar_norma", args: {}};
+  // Estructura liviana (postes en los cruces): «columnas de 0.25x0.25 en los cruces» → láminas con ellas.
+  const enCruces = /\bcolumnas?\b.*?\b(\d+(?:[.,]\d+)?)\s*(?:x|por)\s*(\d+(?:[.,]\d+)?)\b.*\b(cruces?|postes?|ejes)\b/.exec(t);
+  if (enCruces) return {tool: "plano_estructuras", args: {columnas_en_cruces: `${enCruces[1].replace(",", ".")}x${enCruces[2].replace(",", ".")}`}};
   // Estilo del despacho aprendido de sus planos terminados (skills/estiloDespacho.js).
   if (/\b(olvida|borra)\w*\b.*\bestilo\b/.test(t)) return {tool: "olvidar_estilo", args: {}};
   if (/\bque estilo\b|\b(aprendiste|has aprendido)\b.*\bestilo\b/.test(t)) return {tool: "estado_estilo", args: {}};

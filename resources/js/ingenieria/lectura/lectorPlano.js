@@ -636,6 +636,19 @@ export function tiposDeColumna(columnas) {
   return lista.map(([, t]) => t);
 }
 
+// Postes de una estructura liviana → columnas de concreto con la sección que indicó el ingeniero
+// («columnas de 0.25x0.25 en los cruces»): mismas posiciones y ejes, contorno centrado en el poste.
+export function columnasDesdePostes(postes = [], {b, h}) {
+  const columnas = postes.map((p) => ({
+    x: p.x, y: p.y, b, h, area: b * h, forma: "rectangular", eje: p.eje, nodo: {x: p.x, y: p.y}, capas: [p.capa ?? "0"],
+    contorno: [{x: p.x - b / 2, y: p.y - h / 2}, {x: p.x + b / 2, y: p.y - h / 2}, {x: p.x + b / 2, y: p.y + h / 2}, {x: p.x - b / 2, y: p.y + h / 2}],
+    desdePoste: true,
+  }));
+  columnas.sort((p, q) => (Math.abs(p.y - q.y) > 0.3 ? p.y - q.y : p.x - q.x));
+  columnas.forEach((c, i) => { c.id = `C${i + 1}`; });
+  return {columnas, tipos: tiposDeColumna(columnas)};
+}
+
 // Lectura completa de una vista: ejes, columnas y tipos.
 export function leerVista(items, vista, k = 1) {
   const columnas = columnasEnVista(items, vista, k);
