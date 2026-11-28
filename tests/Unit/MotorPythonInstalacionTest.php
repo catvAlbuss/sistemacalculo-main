@@ -64,6 +64,28 @@ class MotorPythonInstalacionTest extends TestCase
         $this->assertFalse($d['instalando']);
         $this->assertArrayHasKey('openBasedir', $d);
         $this->assertArrayNotHasKey('log', MotorPython::diagnostico(false), 'sin rol de administrador, sin rutas ni log');
+        // Llega un arreglo del script de instalación: el fallo anterior ya no hace esperar.
+        $this->script('echo "arreglado"; exit 1');
+        $this->assertNull(MotorPython::fallo());
+        $this->assertFalse(MotorPython::instalando());
+    }
+
+    public function test_sin_carpeta_configurada_el_script_recibe_las_candidatas_en_orden(): void
+    {
+        config(['services.python_backend.venv' => null]);
+        $candidatas = MotorPython::candidatas();
+        $entorno = MotorPython::entornoInstalacion();
+        if (PHP_OS_FAMILY === 'Windows') {
+            $this->assertSame([$this->dir.'/home/venv'], $candidatas);
+        } else {
+            $this->assertSame(dirname(base_path()).'/motor-python/venv', $candidatas[count($candidatas) - 2]);
+            $this->assertSame($this->dir.'/home/venv', end($candidatas), 'python-backend/venv, de último recurso');
+            $this->assertSame(implode(':', $candidatas), $entorno['MOTOR_VENVS']);
+        }
+        // Con PYTHON_ENGINE_VENV en .env, solo esa.
+        config(['services.python_backend.venv' => $this->dir.'/fijo']);
+        $this->assertSame([$this->dir.'/fijo'], MotorPython::candidatas());
+        $this->assertSame($this->dir.'/fijo', MotorPython::entornoInstalacion()['MOTOR_VENV']);
     }
 
     public function test_otra_instalacion_en_curso_no_es_un_fallo(): void
