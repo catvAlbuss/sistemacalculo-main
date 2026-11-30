@@ -1,4 +1,4 @@
-# Plan para continuar en otra PC (28/11/2026)
+# Plan para continuar (28/11, actualizado 30/11/2026)
 
 ## 1. Estado al salir
 
@@ -24,23 +24,16 @@ Los dos commits sin subir están probados en local; **se suben juntos con el pas
 
 ## 3. Siguiente trabajo, en orden
 
-### 3.1 Análisis sísmico en lote (lo que el usuario siente lento) — PRIORIDAD
-- **Problema medido** (MODULO 15, 6 casos espectrales): cada caso es una llamada aparte (~13 s en local, más en el servidor) y repite modelo, modal y ~100 estáticos por modo.
-- **Ya hecho:** `seismic/cache_modal.py` guarda la respuesta por modo con Sa = 1 (reacciones, pier, torsión) y la escala por el Sa de cada caso. Solo sirve si los casos corren **en el mismo proceso**.
-- **Falta:**
-  1. Modo `seismic-analyze-batch` en `python-backend/cli_entry.py` (y ruta Flask en `app.py`): `{items: [payload…]}` → `{success, results: [...]}`, corriendo cada caso con la misma validación que `seismic-analyze`. Copiar el patrón de `_run_lote` (columnas).
-  2. `PythonEngineController::HTTP_ENDPOINTS` + ruta `/api/backend/seismic/analyze-batch` en `routes/web.php`.
-  3. En `resources/js/cad/mixins/analysis/seismic/core.js` (`runSeismicAnalysis`, bucle `for (const rc of runCases)`): armar todos los payloads y enviarlos con `crearLote` (`resources/js/cad/engine/motorBackend.js`), igual que `rcColumnDesign.js`. Ojo: hoy se procesan en serie; mantener el orden de `order`/`byCase`.
-  4. Medir: `scratchpad/medir6.py` (o reescribirlo): 6 payloads de `probar-analisis-cad.mjs` con `GUARDAR_LLAMADAS=<carpeta>`, sin y con caché. Esperado: de ~80 s a ~25 s en local.
-  5. Pruebas: `python-backend/tests` (regresión a 1e-9) + una prueba del lote como `tests/test_lote_columnas.py`.
-- Subir a Emes **con permiso del usuario** (pasos de la sección 5).
+### 3.1 Análisis sísmico en lote — HECHO (30/11), sin subir
+- `seismic-analyze-batch`: los casos en una llamada, el modelo viaja una vez. MODULO 15: motor 73 → 27 s, CAD completo 235 → 60 s, los 6 casos idénticos. **En el servidor no está medido.** Si el proxy corta la petición larga, el CAD cae a un caso por vez.
+- Queda margen: el modal corre 2 veces por caso (~1.9 s).
 
-### 3.2 Componente vertical (U3) de los casos espectrales
-- Hoy se avisa en 5 líneas casi iguales ("Se analizaron con una salvedad"). Mínimo: **agrupar en un solo aviso** (`_seismicCaseWarnings` en `core.js`).
-- Completo: dirección Z en el motor (RSA con masas verticales). Medido en C2 de MODULO 01: aporta ~0.4 % del axial; no urgente.
+### 3.2 Componente vertical (U3)
+- El aviso ya es uno solo. Falta la dirección Z en el motor. El «≈0.4 %» que decía venía de otro modelo; un comentario de `core.js` mide ahí mismo 40.99 contra 44.93 t de ETABS (~9 %): **medirlo antes de llamarlo chico**.
 
-### 3.3 Check Model contra el modelo del usuario
-- Correr Check Model en MODULO 15 en ryaie.com después de subir: los 47 "Isolated joint" deben desaparecer o salir como "Unused points" (info). Si salen como puntos sueltos, el análisis viejo de ese modelo estaba afectado (ver `tests/test_nudos_sueltos.py`).
+### 3.3 Nudos sueltos — corregido (30/11), sin subir
+- **Producción (`d611226`) tiene un error:** un nudo suelto CON MASA se fija pero su masa sigue contando en el cortante (+3.6 % en la prueba) y no vibra. Corregido en `seismic/inputs.py`; prueba con referencia independiente en `tests/test_nudos_sueltos.py`.
+- MODULO 15 no está afectado: 0 nudos aislados, resultados iguales antes y después. Los 47 avisos eran falsa alarma.
 
 ### 3.4 Dibujo / entrenamiento (lo que venía antes)
 - Métrica interna de dibujo: 70 % global, 56 % por elemento (`node scripts/agente/evaluar-dibujo.mjs --json=<archivo>`). Lo que falta son decisiones por módulo del ingeniero (no reglas): pedir al ingeniero que califique y pruebe «aprende mi estilo de este plano» con 2–3 planos suyos.
@@ -60,6 +53,7 @@ Paso a paso (un comando combinado lo bloquea el modo automático):
 5. En el servidor el motor no se reinstala (sigue en `~/motor-python`). Si cambia `requirements.txt`: `php artisan motor:instalar --forzar` por SSH. Estado: `/api/backend/motor-estado` (root o gerencia).
 
 ## 6. Reglas que no hay que olvidar
+- **Nunca correr la suite PHP completa sin `DB_CONNECTION=sqlite DB_DATABASE=:memory:`**: `phpunit.xml` tiene la base de pruebas comentada y 2 pruebas usan `RefreshDatabase` (borra y recrea las tablas del MySQL de desarrollo).
 - Commits archivo por archivo (`git add <archivo>`), nunca por carpeta: otras sesiones editan el repo.
 - Nada de datos de clientes ni DWG en Git ni a proveedores de IA; claves solo en el `.env` del servidor.
 - No presentar métricas internas como calidad: la nota que vale es la del ingeniero.
