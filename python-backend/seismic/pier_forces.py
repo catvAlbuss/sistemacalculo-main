@@ -489,7 +489,7 @@ def run_pier_forces_rsa(
 
     from .inputs import build_model_3d
     from .solver import _cqc_combine, _srss_combine, interpolate_spectrum
-    from .cache_modal import respuesta_unitaria
+    from .cache_modal import cargas_modales, firma_modelo, respuesta_unitaria
 
     if ops is None or not (data.get("walls") or []):
         return []
@@ -535,6 +535,11 @@ def run_pier_forces_rsa(
     # BAJABA a P1 un 12 %, porque el giro del piso descarga un muro mientras
     # carga al otro. Con un solo signo P1 pasaba de -12 % a -22.9 % contra ETABS.
     signos = (1, -1) if cuplas else (0,)
+    firma = firma_modelo(data)
+    # El dominio se comparte entre modos: antes de cada uno se quita el patrón VIGENTE. Con `tag - 1`
+    # no alcanza: si el modo anterior salió de la caché, el que quedó puesto es otro y sus cargas se
+    # sumarían a las de este.
+    patron_vigente = [None]
 
     for paso, signo in enumerate(signos):
         modal_paso: dict = {}
@@ -547,11 +552,12 @@ def run_pier_forces_rsa(
             def _unitaria(n=n, gamma=gamma, paso=paso, signo=signo):
                 tag = paso * (len(modal_info) + 1) + n + 1
                 ops.wipeAnalysis()
-                if tag > 1:
+                if patron_vigente[0] is not None:
                     try:
-                        ops.remove("loadPattern", tag - 1)
+                        ops.remove("loadPattern", patron_vigente[0])
                     except Exception:
                         pass
+                patron_vigente[0] = tag
                 ops.setTime(0.0)
                 ops.reset()
                 ops.timeSeries("Linear", tag)
@@ -599,7 +605,8 @@ def run_pier_forces_rsa(
                 return [(_clave(fila), fila, [fila[c] for c in componentes]) for fila in leer_pier_forces(data)]
 
             filas = respuesta_unitaria(
-                data, ("pier", direction, round(float(ecc_ratio), 12), signo, n, round(float(mi["period"]), 12)), _unitaria
+                firma, ("pier", direction, round(float(ecc_ratio), 12), signo, n),
+                cargas_modales(gamma, m_x, m_y, phi_x[n], phi_y[n]), _unitaria,
             )
             if filas is None:
                 continue

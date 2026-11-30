@@ -16,7 +16,7 @@ except ImportError:
 from .utils import *  # noqa: F401,F403
 from .inputs import *  # noqa: F401,F403
 from .section_principal import girar_fuerzas_a_seccion
-from .cache_modal import respuesta_unitaria
+from .cache_modal import cargas_modales, firma_modelo, respuesta_unitaria
 from .accidental_mass import (
     cuplas_nodales,
     grupos_excentricos,
@@ -776,6 +776,7 @@ def run_joint_reactions_rsa(
     scale = g if sa_in_g else 1.0
     ndof = 6
     modal_R = {sid: np.zeros((num_modes, ndof)) for sid in support_ids}
+    firma = firma_modelo(data)
 
     for n, mi in enumerate(modal_info):
         Sa_n = interpolate_spectrum(spectrum, mi["period"]) * scale
@@ -821,7 +822,8 @@ def run_joint_reactions_rsa(
             return fuera
 
         unitaria = respuesta_unitaria(
-            data, ("reacciones", direction, n, round(float(mi["period"]), 12), tuple(support_ids)), _unitaria
+            firma, ("reacciones", direction, n, tuple(support_ids)),
+            cargas_modales(gamma, m_x, m_y, phi_x[n], phi_y[n]), _unitaria,
         )
         if unitaria is None:
             continue
@@ -937,6 +939,7 @@ def run_accidental_torsion_rsa(
     # vertical, sin brazo). Se combinan entre modos abajo (CQC/SRSS) para dar el
     # aporte accidental a la reacción MZ de base — el mismo que ETABS suma al MZ.
     base_torsion_modal = [0.0] * num_modes
+    firma = firma_modelo(data)
 
     for n, mi in enumerate(modal_info):
         Sa_n = interpolate_spectrum(spectrum, mi["period"]) * scale
@@ -1010,7 +1013,8 @@ def run_accidental_torsion_rsa(
             return ux, uy, base
 
         ux, uy, base = respuesta_unitaria(
-            data, ("torsion", direction, round(float(ecc_ratio), 12), n, round(float(mi["period"]), 12)), _unitaria
+            firma, ("torsion", direction, round(float(ecc_ratio), 12), n),
+            cargas_modales(gamma, m_x, m_y, phi_x[n], phi_y[n]), _unitaria,
         )
         base_torsion_modal[n] += Sa_n * base
         if ux is None:
