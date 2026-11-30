@@ -157,7 +157,7 @@ export function vanosDesdeArquitectura(items, k = 1) {
 // entrepisos: pisos de los niveles superiores (NPT, m) en edificios de varios niveles: en cada
 // uno van su viga y su losa, y muros, columnetas y estribos se dibujan por nivel.
 // losaTecho: false cuando el último nivel lleva solo cobertura (sin losa de techo).
-export function planoPortico({eje, columnas, altura = 3, espesorLosa = 0.2, viga = {b: 0.25, h: 0.4}, cimentacion = {tipo: "zapatas"}, columnetas = [], cumbrera = null, pendiente = CRITERIOS.techo.pendiente, vanos = [], entrepisos = [], losaTecho = true, nivelCumbrera = null, techo = null}) {
+export function planoPortico({eje, columnas, altura = 3, espesorLosa = 0.2, viga = {b: 0.25, h: 0.4}, cimentacion = {tipo: "zapatas"}, columnetas = [], cumbrera = null, pendiente = CRITERIOS.techo.pendiente, vanos = [], entrepisos = [], losaTecho = true, nivelCumbrera = null, techo = null, armados = null}) {
   const ux = eje.q.x - eje.p.x, uy = eje.q.y - eje.p.y, l = Math.hypot(ux, uy) || 1;
   const u = {x: ux / l, y: uy / l};
   const proy = (p) => (p.x - eje.p.x) * u.x + (p.y - eje.p.y) * u.y;
@@ -365,7 +365,30 @@ export function planoPortico({eje, columnas, altura = 3, espesorLosa = 0.2, viga
   // ---- Despiece de cada viga (E.060): acero corrido con ganchos de 90° en los apoyos extremos
   // (12 db, 7.1), zona de confinamiento 2h acotada en el primer apoyo (21.5.3.1) y su llamada con la
   // regla de empalmes (sin empalmes a menos de 2h de la cara de los apoyos, 21.5.2.3).
-  const armadoViga = criteriosMetrado(cimentacion?.tipo).vigas;
+  // armados(nivel, columna, columna): acero diseñado del tramo (diseno/viga.js); nivel 0 = primer entrepiso,
+  // el último = techo. Sin él, las corridas del despacho.
+  const primero = armados ? lista.slice(1).map((x, i) => armados(Math.max(0, pisos.length - 1), lista[i].c, x.c)).find(Boolean) : null;
+  const armadoViga = primero ? {barras: 2 * primero.corridas.n, barra: primero.corridas.barra} : criteriosMetrado(cimentacion?.tipo).vigas;
+  const distribucionViga = primero?.distribucion ?? V.distribucion;
+  // Bastones de cada apoyo (arriba) y refuerzo del tramo (abajo), con su largo, como el despiece del ingeniero.
+  const bastones = (nivel, yTop) => {
+    if (!armados) return;
+    for (let i = 0; i < lista.length - 1; i++) {
+      const a = lista[i].s1, b = lista[i + 1].s0, A = b - a > 0.3 ? armados(nivel, lista[i].c, lista[i + 1].c) : null;
+      if (!A) continue;
+      const ha = Math.max(0.09, h * 0.3), dibujar = (x0, x1, dy, t, dt, xTxt = null) => {
+        prim.push(line(L.ACERO_LONG, pt(x0, yTop(x0) + dy), pt(x1, yTop(x1) + dy)));
+        const xm = xTxt ?? (x0 + x1) / 2, pend = (Math.atan2(yTop(x1) - yTop(x0), x1 - x0) * 180) / Math.PI;
+        prim.push(text(L.ESTRIBOS, pt(xm, yTop(xm) + dy + dt), t, Math.min(ha, (Math.abs(x1 - x0) * 0.95) / (t.length * 0.72)), Math.round(pend * 10) / 10));
+      };
+      const rotulo = (q) => `${q.n}Ø${q.barra} L=${q.largo.toFixed(2)}`;
+      if (A.sup.izq.n) dibujar(a, Math.min(a + A.sup.izq.largo, b), -rec - 0.05, rotulo(A.sup.izq), rec + 0.05 + (nivel >= pisos.length - 1 ? 0.06 : 0) + ha * 0.9);
+      if (A.sup.der.n) dibujar(Math.max(b - A.sup.der.largo, a), b, -rec - 0.05, rotulo(A.sup.der), rec + 0.05 + (nivel >= pisos.length - 1 ? 0.06 : 0) + ha * 0.9);
+      if (A.inf.med.n) dibujar((a + b - A.inf.med.largo) / 2, (a + b + A.inf.med.largo) / 2, -vh + rec + 0.05, rotulo(A.inf.med), b - a >= 3.6 ? -rec - 0.05 - ha * 0.9 : ha * 0.8, b - a >= 3.6 ? a + 0.8 * (b - a) : null);
+      if (A.inf.izq.n && !A.inf.med.n) dibujar(a, Math.min(a + A.inf.izq.largo, b), -vh + rec + 0.05, rotulo(A.inf.izq), ha * 0.8);
+      if (A.inf.der.n && !A.inf.med.n) dibujar(Math.max(b - A.inf.der.largo, a), b, -vh + rec + 0.05, rotulo(A.inf.der), ha * 0.8);
+    }
+  };
   const porCaraViga = Math.max(2, Math.ceil(armadoViga.barras / 2));
   const db = ({'1/2"': 0.0127, '5/8"': 0.015875, '3/4"': 0.01905, '1"': 0.0254})[armadoViga.barra] ?? 0.015875;
   const gancho = Math.min(12 * db, vh - 2 * rec);
@@ -386,13 +409,14 @@ export function planoPortico({eje, columnas, altura = 3, espesorLosa = 0.2, viga
   for (let i = 0; i < lista.length - 1; i++) {
     const a = lista[i].s1, b = lista[i + 1].s0;
     if (b - a < 0.2) continue;
-    for (const xx of posicionesEstribos(V.distribucion, b - a)) prim.push(line(L.ESTRIBOS, pt(a + xx, y(a + xx) - vh + rec * 0.6), pt(a + xx, y(a + xx) - rec * 0.6)));
+    for (const xx of posicionesEstribos(distribucionViga, b - a)) prim.push(line(L.ESTRIBOS, pt(a + xx, y(a + xx) - vh + rec * 0.6), pt(a + xx, y(a + xx) - rec * 0.6)));
   }
   const tramo0 = {a: lista[0].s1, b: lista[1]?.s0 ?? xb};
   const xl = dosAguas ? (tramo0.a + xr) / 2 : (tramo0.a + tramo0.b) / 2;
   prim.push(text(L.VIGAS, pt(xl, y(xl) - vh - h * 0.55), `V-101 (${viga.b.toFixed(2)}x${vh.toFixed(2)})`, h * 0.45));
-  prim.push(text(L.ESTRIBOS, pt(xl, y(xl) - vh - h * 1.15), textoEstribos(V.estribo, V.distribucion), h * 0.3));
+  prim.push(text(L.ESTRIBOS, pt(xl, y(xl) - vh - h * 1.15), textoEstribos(V.estribo, distribucionViga), h * 0.3));
   despieceViga(y);
+  bastones(pisos.length - 1, y);
 
   // ---- Entrepisos: viga y losa en el piso de cada nivel superior ----
   const e = espesorLosa;
@@ -404,12 +428,13 @@ export function planoPortico({eje, columnas, altura = 3, espesorLosa = 0.2, viga
     for (let i = 0; i < lista.length - 1; i++) {
       const a = lista[i].s1, b = lista[i + 1].s0;
       if (b - a < 0.2) continue;
-      for (const xx of posicionesEstribos(V.distribucion, b - a)) prim.push(line(L.ESTRIBOS, pt(a + xx, z - vh + rec * 0.6), pt(a + xx, z - rec * 0.6)));
+      for (const xx of posicionesEstribos(distribucionViga, b - a)) prim.push(line(L.ESTRIBOS, pt(a + xx, z - vh + rec * 0.6), pt(a + xx, z - rec * 0.6)));
     }
     // En el paño más ancho entre columnas y columnetas: el rótulo no cruza ninguna.
     const xm = ancho ? (ancho.a + ancho.b) / 2 : (lista[0].s1 + (lista[1]?.s0 ?? xb)) / 2;
     prim.push(text(L.VIGAS, pt(xm, z - vh - h * 0.55), `${nombreViga} (${viga.b.toFixed(2)}x${vh.toFixed(2)}) · LOSA E=${Math.round(e * 100)}CM`, h * 0.4));
     despieceViga(() => z);
+    bastones(n, () => z);
   });
 
   // ---- Losa aligerada (inclinada si hay cumbrera), cobertura TR4 y canaletas ----
@@ -475,7 +500,7 @@ export function planoPortico({eje, columnas, altura = 3, espesorLosa = 0.2, viga
   // Sección de la viga (como VB1/VB2 del expediente), arriba a la izquierda.
   // La nota del despiece va a la derecha de la sección y no debe llegar a la burbuja del primer eje
   // (en techo plano el alero es corto y la nota la cruzaba).
-  const notaViga = [`${armadoViga.barras}Ø${armadoViga.barra}: ${porCaraViga} sup. + ${porCaraViga} inf. corridos`, textoEstribos(V.estribo, V.distribucion), "Gancho 90° (12db) en apoyos extremos", `Sin empalmes a < 2h = ${(2 * vh).toFixed(2)} m de los apoyos`];
+  const notaViga = [`${armadoViga.barras}Ø${armadoViga.barra}: ${porCaraViga} sup. + ${porCaraViga} inf. corridos`, textoEstribos(V.estribo, distribucionViga), "Gancho 90° (12db) en apoyos extremos", `Sin empalmes a < 2h = ${(2 * vh).toFixed(2)} m de los apoyos`];
   const anchoNota = Math.max(...notaViga.map((t) => t.length)) * h * 0.28 * 0.62;
   const sx = Math.min(xa - alero - 1.15, lista[0].sn - rb - 0.15 - anchoNota - 0.12 - viga.b), sy = Math.max(T, H) + 0.35, st = sy + vh;
   prim.push(rect(L.VIGAS, sx, sy, sx + viga.b, st));

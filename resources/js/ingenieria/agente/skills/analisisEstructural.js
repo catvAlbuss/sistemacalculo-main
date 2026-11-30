@@ -124,6 +124,7 @@ export const ANALISIS_SKILLS = [
       }
       ctx.memoria.disenoColumnas = paquete.columnas;
       ctx.memoria.reaccionesColumnas = Array.isArray(paquete.reacciones) && paquete.reacciones.length ? paquete.reacciones : null;
+      ctx.memoria.vigasAnalisis = Array.isArray(paquete.vigas) && paquete.vigas.length ? paquete.vigas : null;
       ctx.memoria.revisionAnalisis = paquete.revision ?? null;
       ctx.memoria.resultadosSismicos = paquete.sismo ?? null;
       const lineas = textoDiseno(paquete.columnas);
@@ -131,6 +132,7 @@ export const ANALISIS_SKILLS = [
         const t = ctx.memoria.reaccionesColumnas.reduce((s, r) => ({pd: s.pd + r.pd, pl: s.pl + r.pl}), {pd: 0, pl: 0});
         lineas.push(`Reacciones de ${ctx.memoria.reaccionesColumnas.length} apoyos (CM ${t.pd.toFixed(1)} t, CV ${t.pl.toFixed(1)} t en total): con ellas se dimensionan las zapatas.`);
       }
+      if (ctx.memoria.vigasAnalisis) lineas.push(`Fuerzas de ${ctx.memoria.vigasAnalisis.length} vigas (envolvente E.060 con sismo): con ellas se diseña el acero de cada tramo.`);
       const revision = paquete.revision?.texto ? `Revisión E.030: ${paquete.revision.texto}` : "";
       const plano = ctx.memoria.ultimaGeneracion ? (await import("./estructuraPlano.js")).ESTRUCTURA_SKILLS.find((x) => x.name === "plano_estructuras") : null;
       if (!plano) {

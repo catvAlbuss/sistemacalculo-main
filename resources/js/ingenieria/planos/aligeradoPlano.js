@@ -9,6 +9,8 @@ import {CRITERIOS, espesorPorLuz} from "../criterios/criteriosEstructurales.js";
 import {ubicarSinEncimar, cajasDeTextos} from "../laminas/colocarTextos.js";
 import {receta} from "../aprendizaje/recetas.js";
 import {disenarVigueta, textoBarras} from "../diseno/vigueta.js";
+import {disenarMaciza} from "../diseno/platea.js";
+import {demandaAnalisis, demandaGravedad, disenarVigas} from "../diseno/viga.js";
 import {seccionVigaPorLuz, seccionVigaDespacho} from "../diseno/estructura.js";
 import {REGLAS_DESPACHO, reglasPara} from "../metrado/reglasDespacho.js";
 
@@ -469,7 +471,7 @@ export function ambientesDeLosa({lectura, items = [], k = 1}) {
 // termina en la cara de la viga (alero 0), como la dibuja el ingeniero.
 // panosMacizos: paños [["33–37´", "H–E´"], …] donde el ingeniero confirmó losa maciza (los que nombró la
 // pregunta del agente): van macizos aunque esta planta no rotule el baño.
-export function planoAligerado({lectura, items = [], k = 1, espesorFijo = null, losaMaciza = true, panosMacizos = null, conVacios = true, volados = [], alero: aleroPedido = null, tipoCimentacion = null, pisos = 1, vigaSecundaria = null, aleroParaleloA = null, columnetas = false, cargas = null}) {
+export function planoAligerado({lectura, items = [], k = 1, espesorFijo = null, losaMaciza = true, panosMacizos = null, conVacios = true, volados = [], alero: aleroPedido = null, tipoCimentacion = null, pisos = 1, vigaSecundaria = null, aleroParaleloA = null, columnetas = false, cargas = null, barrasAnalisis = null, corridasVigas = null, peralteExtra = null}) {
   const columnas = lectura.columnas;
   // Con volado los ejes pasan su borde (las burbujas quedan fuera de la losa).
   const bordeVolado = (() => {
@@ -514,6 +516,9 @@ export function planoAligerado({lectura, items = [], k = 1, espesorFijo = null, 
     const principal = t.cargaLosa && (lineaMayor.get(t.eje) ?? 0) >= 0.8 * luzMayor;
     // La regla del despacho vale con platea y con zapatas (se midió en vinchos y en ilo, que es de zapatas).
     t.seccion = seccionVigaDespacho({luzMayor, principal, pisos, secundaria: vigaSecundaria, apoyos: [t.desde, t.hasta]}, reglasVigas, CRITERIOS.vigas);
+    // Peralte que pidió el diseño cuando la sección de la regla no alcanzó (laminasPlantilla).
+    t.claveRegla = `${t.seccion.b.toFixed(2)}x${t.seccion.h.toFixed(2)}`;
+    if (peralteExtra?.[t.claveRegla]) t.seccion = {...t.seccion, h: Math.round((t.seccion.h + peralteExtra[t.claveRegla]) * 100) / 100};
     t.medida = `${t.seccion.b.toFixed(2)}x${t.seccion.h.toFixed(2)}`;
   }
   // Ancho de las vigas interiores (sobre muros, cumbrera): el más usado en los ejes.
@@ -821,15 +826,62 @@ export function planoAligerado({lectura, items = [], k = 1, espesorFijo = null, 
           if (tramo) prim.push(line(L.MALLA, pt(tramo[0]), pt(tramo[1])));
         }
       }
-      const valor = `LOSA MACIZA E=${Math.round(espesor * 100)}CM`;
-      const sitio = ubicarSinEncimar({valor, variantes: [`MACIZA E=${Math.round(espesor * 100)}`], h: hp, preferido: centro, zona: Pin, ocupadas: cajasDeTextos([...base.primitivas, ...prim])});
+      // Acero de la losa maciza (diseno/platea.js): abajo y arriba, en las dos direcciones.
+      const [mu0, mu1] = rango(Pin, u), [mv0, mv1] = rango(Pin, v);
+      c.diseno = cargas?.cmMaciza ? disenarMaciza({ancho: mu1 - mu0, largo: mv1 - mv0, h: espesor, cm: cargas.cmMaciza(espesor), cv: cargas.cv, fc: CRITERIOS.concreto.vigas}) : null;
+      const acero = c.diseno?.cumple ? `\\PINF. Ø${c.diseno.inferior.barra} @${c.diseno.inferior.sep.toFixed(2)} · SUP. Ø${c.diseno.superior.barra} @${c.diseno.superior.sep.toFixed(2)}` : "";
+      const valor = `LOSA MACIZA E=${Math.round(espesor * 100)}CM${acero}`;
+      const sitio = ubicarSinEncimar({valor, variantes: [`MACIZA E=${Math.round(espesor * 100)}${acero}`, `LOSA MACIZA E=${Math.round(espesor * 100)}CM`, `MACIZA E=${Math.round(espesor * 100)}`], h: Math.max(hp, 0.1), preferido: centro, zona: Pin, ocupadas: cajasDeTextos([...base.primitivas, ...prim])});
       prim.push(text(L.TEXTO_LOSA, pt(sitio), sitio.valor, sitio.h));
     } else {
       const [a, b, c2, d] = Pin.length === 4 ? Pin : [Pin[0], Pin[1], Pin[Math.floor(Pin.length / 2)], Pin.at(-1)];
       prim.push(line(L.ALIGERADO, pt(a), pt(c2)), line(L.ALIGERADO, pt(b), pt(d)));
       prim.push(text(L.TEXTO_LOSA, pt({x: centro.x, y: centro.y + hp * 1.5}), c.motivo === "escalera" ? "ESCALERA" : "VACÍO", hp));
     }
-    especialesModelo.push({tipo: c.tipo, area: areaDe(Pin), motivo: c.motivo});
+    especialesModelo.push({tipo: c.tipo, area: areaDe(Pin), motivo: c.motivo, ...(c.diseno ? {ancho: rango(Pin, u)[1] - rango(Pin, u)[0], largo: rango(Pin, v)[1] - rango(Pin, v)[0], cumple: c.diseno.cumple, inferior: c.diseno.inferior, superior: c.diseno.superior} : {})});
+  }
+
+  // Vigas de los ejes: carga que reciben de sus paños, demanda (análisis o gravedad) y acero.
+  let disenoVigas = null;
+  if (cargas) {
+    const cmLosa = cargas.cm(espesor), normales = fichas.map((f) => ({...f, dir: f.corta === "u" ? u : v, rep: f.corta === "u" ? v : u}));
+    const cajasEsp = especiales.filter((c) => c.tipo === "maciza").map((c) => { const [a0, a1] = rango(c.P, u), [b0, b1] = rango(c.P, v); return {a0, a1, b0, b1}; });
+    const solape = (p0, p1, q0, q1) => Math.max(0, Math.min(p1, q1) - Math.max(p0, q0));
+    for (const t of tramos) {
+      let area = 0; // m² de losa que carga el tramo
+      for (const f of normales) {
+        const perpendicular = Math.abs(proy(t.d, f.dir)) < 0.2;
+        const eje = perpendicular ? f.rep : f.dir, otra = perpendicular ? f.dir : f.rep;
+        const s0 = Math.min(proy(t.a, eje), proy(t.b, eje)), s1 = Math.max(proy(t.a, eje), proy(t.b, eje)), pos = proy(t.a, otra);
+        const [e0, e1, o0, o1] = perpendicular ? [f.r0, f.r1, f.d0, f.d1] : [f.d0, f.d1, f.r0, f.r1];
+        const toca = Math.min(Math.abs(pos - o0), Math.abs(pos - o1)) < 0.45 || (pos > o0 && pos < o1);
+        // Las que reciben las viguetas cargan media luz; las paralelas, la franja de una vigueta y media.
+        if (toca) area += solape(s0, s1, e0, e1) * (perpendicular ? (pos > o0 + 0.45 && pos < o1 - 0.45 ? (o1 - o0) : (o1 - o0) / 2) : 0.6);
+      }
+      for (const c of cajasEsp) {
+        const enU = Math.abs(proy(t.d, u)) > 0.7, [p0, p1, o0, o1] = enU ? [c.a0, c.a1, c.b0, c.b1] : [c.b0, c.b1, c.a0, c.a1];
+        const eje = enU ? u : v, otra = enU ? v : u, pos = proy(t.a, otra);
+        if (Math.min(Math.abs(pos - o0), Math.abs(pos - o1)) >= 0.45) continue;
+        area += solape(Math.min(proy(t.a, eje), proy(t.b, eje)), Math.max(proy(t.a, eje), proy(t.b, eje)), p0, p1) * Math.min(o1 - o0, p1 - p0) / 2;
+      }
+      const ancho = area / Math.max(0.3, t.largo);
+      t.wcm = ancho * cmLosa + t.seccion.b * t.seccion.h * 2.4;
+      t.wcv = ancho * cargas.cv;
+    }
+    // Líneas continuas: tramos del mismo eje que comparten columna.
+    const lineas = [];
+    for (const t of tramos) {
+      const l = lineas.find((x) => x.at(-1).eje === t.eje && x.at(-1).hasta === t.desde);
+      if (l) l.push(t); else lineas.push([t]);
+    }
+    for (const l of lineas) {
+      const porGravedad = demandaGravedad(l.map((t) => ({luz: luzEjesDe(t), libre: t.largo, wcm: t.wcm, wcv: t.wcv})));
+      l.forEach((t, i) => { t.demanda = (barrasAnalisis?.length ? demandaAnalisis({a: t.a, b: t.b, seccion: t.seccion}, barrasAnalisis) : null) ?? porGravedad[i]; });
+      // El acero negativo pasa sobre la columna: los dos lados llevan el mayor.
+      for (let i = 1; i < l.length; i++) { const M = Math.max(l[i - 1].demanda.neg[2], l[i].demanda.neg[0]); l[i - 1].demanda.neg[2] = M; l[i].demanda.neg[0] = M; }
+    }
+    disenoVigas = disenarVigas(tramos.map((t) => Object.assign(t, {b: t.seccion.b, h: t.seccion.h, libre: t.largo})), {fc: CRITERIOS.concreto.vigas, ...(corridasVigas ? {base: corridasVigas} : {})});
+    tramos.forEach((t, i) => { t.armado = disenoVigas.tramos[i]; });
   }
 
   // Alero y canaletas: con viga de cumbrera, el agua cae a los aleros paralelos a ella.
@@ -866,7 +918,7 @@ export function planoAligerado({lectura, items = [], k = 1, espesorFijo = null, 
     `${CRITERIOS.aligerado.ladrillo} · f'c = ${CRITERIOS.concreto.vigas} kg/cm²`,
   ];
   return {
-    sinSolucion, espesor, luz, viguetas, panos: datosPanos, vigas: tramos.length + vigasInternas.length,
+    noAlcanzan: [...new Set(tramos.filter((t) => t.armado && !t.armado.cumple).map((t) => t.claveRegla))], sinSolucion, tiposArmado: disenoVigas?.tipos ?? null, espesor, luz, viguetas, panos: datosPanos, vigas: tramos.length + vigasInternas.length,
     // Para el metrado: vigas por eje (largo libre entre caras) e internas, y el área de losa.
     modelo: {
       // Las vigas paralelas a la cumbrera llegan al alero en los dos extremos (módulo 14:
@@ -874,12 +926,13 @@ export function planoAligerado({lectura, items = [], k = 1, espesorFijo = null, 
       vigas: [...tramos.map((t) => {
         const cumbrera = vigasInternas.find((x) => x.nombre === "VCUMBRERA");
         const paralela = cumbrera && Math.abs(t.d.x * cumbrera.d.x + t.d.y * cumbrera.d.y) > 0.9;
-        return {tipo: t.tipo, eje: t.eje, b: t.seccion.b, h: t.seccion.h, largo: t.largo, alero: paralela ? 2 * alero : 0};
+        return {tipo: t.tipo, eje: t.eje, b: t.seccion.b, h: t.seccion.h, largo: t.largo, alero: paralela ? 2 * alero : 0, ...(t.armado ? {armado: t.armado, entre: [t.desde.eje, t.hasta.eje]} : {})};
       }),
         ...vigasInternas.map((v) => ({tipo: v.nombre, eje: "", b: v.sec.b, h: v.sec.h, largo: Math.hypot(v.tramo[1].x - v.tramo[0].x, v.tramo[1].y - v.tramo[0].y)})),
         ...vigasVolado],
       losa: {espesor, areaBruta: areaDe(losa), areaPanos: datosPanos.reduce((s, p) => s + (p.area ?? 0), 0), panos: datosPanos.map((p) => ({luz: p.luz, viguetas: p.viguetas, area: p.area, ancho: p.ancho, ...(p.armado ? {armado: p.armado} : {})})),
         maciza: especialesModelo.filter((x) => x.tipo === "maciza").reduce((s, x) => s + x.area, 0) + (cisternaUnica ? areaDe(pano) : 0),
+        panosMacizos: especialesModelo.filter((x) => x.tipo === "maciza"),
         vacios: especialesModelo.filter((x) => x.tipo === "abertura").reduce((s, x) => s + x.area, 0),
         // Paños macizos dibujados por motivo (baños, descanso de escalera, cisterna): el mensaje
         // del agente los nombra igual que el plano.

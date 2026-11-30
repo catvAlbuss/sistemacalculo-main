@@ -45,12 +45,19 @@ Los dos commits sin subir están probados en local; **se suben juntos con el pas
 - **Cron:** antes de encenderlo, `php artisan produccion:simular-cron`. Tras meses apagado puede dar de baja cuentas vencidas sin su aviso previo (el aviso también lo manda el cron).
 - La prueba de interfaz a 1480 px falla porque su compilado pierde los estilos de `App.vue`; producción los tiene. Arreglar la prueba, no la interfaz.
 
-### 3.6 Diseño que antes no existía (30/11, tarde; en la rama, sin subir a Emes)
+### 3.6 Diseño que antes no existía (30/11, tarde; en producción, Emes 6192621)
 - **Error de seguridad corregido:** las zapatas cargaban los pisos del formulario (1 si estaba vacío) aunque el agente hubiera leído 2, 3 o 9 niveles.
 - `diseno/zapata.js` y `diseno/vigueta.js` (E.060, artículos leídos en el texto): acero y verificaciones; se dibuja y se metra el mismo acero. Si el ingeniero no fijó Hz, el agente sube el peralte hasta que cumplan.
 - `agente/estadoDeUso.js`: NO USAR / BORRADOR / LISTO PARA REVISIÓN, en el resumen del chat.
 - Metrado contra los Excel del ingeniero: 18 → 19 % de partidas dentro de ±5 % (33 → 37 % dentro de ±15 %). Partidas que faltaban: 46 → 20. Medianas: cimentación concreto −14 → 0, solado −36 → −3, cimiento +29 → +3, eliminación −72 → −17.
 - **Siguiente, por peso:** 1) diseño de vigas con las fuerzas del análisis (su acero sale −40 %); 2) platea; 3) losa maciza; 4) columnas con diseño por defecto. VSa, sobrecimiento y área de losa (neta o bruta) dependen del criterio de cada proyecto: preguntarlo.
+
+### 3.7 Vigas, platea y losa maciza (30/11, noche; en la rama, sin subir a Emes)
+- `diseno/viga.js`: corridas por sección y bastones por apoyo (E.060 21.5), cortante por capacidad. Demanda del análisis (`vigas` en el paquete del CAD, envolventes ENV Max/Min) o, sin él, de la gravedad. Solo usa fuerzas de la MISMA sección. Si la sección no alcanza, se peralta de 5 en 5 cm y se avisa.
+- `diseno/platea.js`: platea (método rígido) y losa maciza.
+- Estado de uso: exige además la revisión E.030 en regla. **VINCHOS 8 llega a LISTO** con el ciclo completo (motor real, datos supuestos). Los módulos con zapatas aún no: falta diseñar la viga de cimentación; tampoco los que tienen vigas chatas, de borde o cumbrera.
+- Metrado: acero de vigas −40 → −28 %, concreto −10 → −6 %. Global igual: 19 % a ±5 %, 36 % a ±15 %.
+- Ciclo en un módulo con placas (ILO 7): no terminó en 10 min en local; medir y acelerar el diseño de columnas.
 
 ## 4. Cómo verificar en local
 - Análisis completo en el navegador real: `npx vite --port 5173 --strictPort` y

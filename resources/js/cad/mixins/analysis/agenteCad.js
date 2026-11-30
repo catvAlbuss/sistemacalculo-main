@@ -84,7 +84,7 @@ export const agenteCadMixin = {
       }
       case "enviarDiseno": {
         const p = this.enviarDisenoAlAgente();
-        return {texto: p ? `Diseño enviado: ${Object.keys(p.columnas).length} tipo(s) de columna y ${p.reacciones.length} reacciones. En NovaCad pide «aplica el diseño».` : "Primero diseña las columnas («diseña las columnas»).", accion: "enviarDiseno"};
+        return {texto: p ? `Diseño enviado: ${Object.keys(p.columnas).length} tipo(s) de columna ${p.vigas.length ? `, fuerzas de ${p.vigas.length} vigas` : ""} y ${p.reacciones.length} reacciones. En NovaCad pide «aplica el diseño».` : "Primero diseña las columnas («diseña las columnas»).", accion: "enviarDiseno"};
       }
       case "dato": {
         const r = responderDato(texto, this._revisionAgenteActual());

@@ -100,9 +100,46 @@ export function resultadosSismicos(revision) {
   return out.Tx || out.Ty ? out : null;
 }
 
+// Envolventes de diseño (E.060, ± sismo) de las vigas, en t y m y coordenadas del modelo, para que el
+// agente las diseñe tramo por tramo. resultados: frameForceResults (kN, kN·m). Una viga sin su registro
+// de envolvente no se manda: el agente no la da por diseñada.
+// seccionDe(barra): {b, h} en metros; el agente solo usa las fuerzas si su viga tiene esa misma sección.
+export function vigasParaAgente({shapes, resultados, seccionDe, estaciones = 11}) {
+  const T = 1 / 9.80665, env = new Map();
+  for (const f of resultados?.frameForces ?? []) {
+    const cual = /^env\s*max$/i.test(String(f.comboId ?? "")) ? "max" : /^env\s*min$/i.test(String(f.comboId ?? "")) ? "min" : null;
+    if (!cual) continue;
+    const k = String(f.frameId ?? f.id);
+    (env.get(k) ?? env.set(k, {}).get(k))[cual] = f;
+  }
+  const valor = (registro, r, comp) => {
+    const st = registro?.stations ?? [];
+    let mejor = null, dist = Infinity;
+    for (const x of st) { const d = Math.abs(Number(x.relativeStation ?? 0) - r); if (d < dist) { dist = d; mejor = x; } }
+    return dist <= 0.06 ? Number(mejor[comp]) * T : NaN;
+  };
+  const vigas = [];
+  for (const f of shapes ?? []) {
+    const a = f?.node1?.position, b = f?.node2?.position;
+    if (!a || !b || /column/i.test(String(f.type || f.elementType || ""))) continue;
+    const largo = Math.hypot(b.x - a.x, b.y - a.y);
+    if (largo < 0.05 || Math.abs(b.z - a.z) > 1.2 * largo) continue; // vertical
+    const e = env.get(String(f.id));
+    if (!e?.max || !e?.min) continue;
+    const r = Array.from({length: estaciones}, (_, i) => i / (estaciones - 1));
+    const M = r.map((x) => [redondea(valor(e.max, x, "M3"), 3), redondea(valor(e.min, x, "M3"), 3)]);
+    const V = r.map((x) => redondea(Math.max(Math.abs(valor(e.max, x, "V2")), Math.abs(valor(e.min, x, "V2"))), 3));
+    const completo = r.every((x) => Number.isFinite(valor(e.max, x, "M3")) && Number.isFinite(valor(e.min, x, "M3")) && Number.isFinite(valor(e.max, x, "V2")));
+    const sec = seccionDe?.(f);
+    if (!completo || !(sec?.b > 0 && sec?.h > 0)) continue;
+    vigas.push({b: redondea(sec.b, 3), h: redondea(sec.h, 3), z: redondea((a.z + b.z) / 2, 3), x1: redondea(a.x, 3), y1: redondea(a.y, 3), x2: redondea(b.x, 3), y2: redondea(b.y, 3), r: r.map((x) => redondea(x, 3)), M, V});
+  }
+  return vigas;
+}
+
 // Lo que viaja al agente: diseño por tipo y el resumen de la revisión E.030 (sin datos del cliente).
 // reacciones: [{x, y, pd, pl, ps}] por apoyo, en t y en las coordenadas del modelo (metros).
-export function paqueteParaAgente({columnas, revision = null, modelo = "", reacciones = [], fecha = new Date().toISOString()}) {
+export function paqueteParaAgente({columnas, revision = null, modelo = "", reacciones = [], vigas = [], fecha = new Date().toISOString()}) {
   const tipos = disenoPorTipo(columnas);
   const r = revision?.resumen;
   return {
@@ -110,6 +147,7 @@ export function paqueteParaAgente({columnas, revision = null, modelo = "", reacc
     columnas: tipos,
     revision: r ? {texto: r.texto, noCumple: r.noCumple ?? 0, acciones: r.acciones ?? []} : null,
     reacciones: (reacciones || []).map((r) => ({x: redondea(r.x, 3), y: redondea(r.y, 3), pd: redondea(r.pd, 2), pl: redondea(r.pl, 2), ps: redondea(r.ps, 2)})),
+    vigas,
     sismo: resultadosSismicos(revision),
     derivas: (revision?.verificaciones || []).filter((v) => /deriva/i.test(v.titulo)).map((v) => ({grupo: v.grupo, valor: v.valor, estado: v.estado})),
   };
