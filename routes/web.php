@@ -262,6 +262,9 @@ Route::middleware(["auth", "verified", "check.subscription", "throttle:calculati
         // Aprendizaje del agente por uso: correcciones del ingeniero a las decisiones del agente.
         Route::post('/etabs/agente/aprendizaje', [\App\Http\Controllers\AgenteAprendizajeController::class, 'guardar'])->name('etabs.agente.aprendizaje.guardar');
         Route::get('/etabs/agente/aprendizaje', [\App\Http\Controllers\AgenteAprendizajeController::class, 'listar'])->name('etabs.agente.aprendizaje.listar');
+        // Qué le falta al agente en este servidor, con los límites de PHP de la web (no los de consola).
+        Route::get('/etabs/agente/estado-produccion', fn (\App\Support\DiagnosticoAgente $d) => response()->json(['filas' => $d->revisar()]))
+            ->middleware('role_or_permission:root|gerencia')->name('etabs.agente.estado-produccion');
         // Tablero de progreso del agente (métricas internas + nota del ingeniero).
         Route::get('/etabs/agente/progreso', [\App\Http\Controllers\AgenteProgresoController::class, 'index'])
             ->middleware('role_or_permission:root|gerencia|agente.aprendizaje.aprobar')->name('etabs.agente.progreso');

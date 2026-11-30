@@ -8,6 +8,8 @@ Schedule::command('payments:dispatch-pending')->everyMinute()->withoutOverlappin
 Schedule::command('payments:reconcile')->everyFiveMinutes()->withoutOverlapping();
 // Sin daemons en hosting compartido: cada minuto se vacía la cola y el proceso termina.
 Schedule::command('queue:work', ['media', '--queue=media', '--stop-when-empty', '--tries=2', '--timeout=900'])->everyMinute()->withoutOverlapping(20)->runInBackground();
+// Latido: agente:verificar lo mira para saber si el cron del servidor está vivo.
+Schedule::call(fn () => \App\Support\DiagnosticoAgente::latido())->everyMinute()->name('agente-latido');
 // Motor de cálculo (OpenSeesPy): si un deploy lo dejó sin venv o cambió requirements.txt, se reinstala solo.
 Schedule::command('motor:instalar')->everyTenMinutes()->withoutOverlapping(30)->runInBackground();
 Schedule::command('subscriptions:remind')->dailyAt('08:30')->timezone('America/Lima')->withoutOverlapping();
