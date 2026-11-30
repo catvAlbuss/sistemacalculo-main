@@ -23,7 +23,7 @@ export const ACABADOS = 100, TABIQUERIA_EQUIVALENTE = 100;
 // E.030 art. 26: porcentaje de la carga viva en el peso sísmico.
 const FRACCION_VIVA_MASA = {A1: 0.5, A2: 0.5, B: 0.5, C: 0.25};
 
-const pesoAligerado = (e) => {
+export const pesoAligerado = (e) => {
   const claves = Object.keys(PESO_ALIGERADO).map(Number).sort((a, b) => a - b);
   const k = claves.find((c) => e <= c + 1e-6) ?? claves.at(-1);
   return PESO_ALIGERADO[k];

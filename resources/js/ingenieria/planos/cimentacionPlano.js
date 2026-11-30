@@ -7,6 +7,7 @@
 import {L, line, pline, circle, text, cota, hatch, escalonarCadena} from "../cad/primitives.js";
 import {predimensionarZapatas, CARGAS_POR_DEFECTO} from "../diseno/estructura.js";
 import {CRITERIOS} from "../criterios/criteriosEstructurales.js";
+import {combinarTraslapadas, cajaColumna, disenarZapata} from "../diseno/zapata.js";
 import {recortar, direccionPrincipal, desplazarPoligono} from "./aligeradoPlano.js";
 
 export const CAPAS_MURO = /muro|tabique|wall|albañ|alban|ladrillo/i;
@@ -334,7 +335,7 @@ export function planoCimentacion({lectura, items, caja, k = 1, titulo = ""}, opc
   // tributaria en las columnas que se pudieron emparejar.
   const conReacciones = o.reacciones?.length ? asignarReacciones(lectura.columnas, o.reacciones) : null;
   const columnas = conReacciones?.columnas ?? lectura.columnas;
-  const {zapatas, traslapes, opciones: cargas} = predimensionarZapatas(columnas, {pisos: o.pisos, qadm: o.qadm, cargaMuerta: o.cargaMuerta, cargaViva: o.cargaViva});
+  const {zapatas: aisladas, traslapes, opciones: cargas} = predimensionarZapatas(columnas, {pisos: o.pisos, qadm: o.qadm, cargaMuerta: o.cargaMuerta, cargaViva: o.cargaViva});
   if (conReacciones) {
     const n = conReacciones.emparejadas, total = lectura.columnas.length;
     avisos.push(`Zapatas con las reacciones del análisis (${n} de ${total} columnas; CM + CV en servicio y CM + CV + 0.8·sismo ≤ 1.3·qadm, E.060 15.2), qadm = ${(cargas.qadm / 10).toFixed(2)} kg/cm²${o.qadmDelEms ? " del EMS" : " ASUMIDO: indícalo en ▤ Datos del proyecto"}. Sin excentricidad por momentos: verifícalas en Calcular zapatas.`);
@@ -345,7 +346,7 @@ export function planoCimentacion({lectura, items, caja, k = 1, titulo = ""}, opc
   const nodos = columnas.flatMap((c) => c.contorno);
   const huella = huellaColumnas(columnas);
   const areaHuella = areaPoligono(huella);
-  const areaZapatas = zapatas.reduce((s, z) => s + z.B * z.L, 0);
+  const areaZapatas = aisladas.reduce((s, z) => s + z.B * z.L, 0);
   let tipo = String(o.tipo).toLowerCase();
   if (tipo !== "zapatas" && tipo !== "platea") {
     // Módulos chicos (casetas, SS.HH., guardianías): platea, como en el expediente de referencia.
@@ -366,16 +367,27 @@ export function planoCimentacion({lectura, items, caja, k = 1, titulo = ""}, opc
   // cara de la columna y creciendo hacia adentro, como las dibuja el despacho. La excentricidad la
   // toma la viga de cimentación que las une con las interiores.
   if (tipo === "zapatas" && o.zapatasExcentricas !== false) {
-    const excentricas = excentrizarZapatas(zapatas, columnas);
+    const excentricas = excentrizarZapatas(aisladas, columnas);
     if (excentricas) avisos.push(`${excentricas} zapata(s) del perímetro excéntricas (medianeras/esquineras): la viga de cimentación toma el momento por excentricidad; verifícalas en Calcular zapatas.`);
+  }
+
+  // Zapatas que se traslapan: una combinada (nunca dos zapatas dibujadas una sobre otra), y cada una
+  // con su acero y sus verificaciones por resistencia (diseno/zapata.js).
+  const zapatas = tipo === "zapatas" ? combinarTraslapadas(aisladas, columnas) : aisladas;
+  if (tipo === "zapatas") {
+    const combinadas = zapatas.filter((z) => z.combinada);
+    if (combinadas.length) avisos.push(`${combinadas.length} zapata(s) combinada(s): las aisladas se traslapaban.`);
+    const ocupa = zapatas.reduce((s, z) => s + z.B * z.L, 0) / (areaHuella || 1);
+    if (ocupa > 0.5) avisos.push(`Las zapatas ocupan el ${Math.round(100 * ocupa)} % de la planta: evalúa una platea.`);
   }
 
   // Límites de cada tramo: la zapata (si hay) o la columna.
   const limites = new Map();
-  if (tipo === "zapatas") zapatas.forEach((z, i) => limites.set(columnas[i], [{x: z.x0, y: z.y0}, {x: z.x1, y: z.y0}, {x: z.x1, y: z.y1}, {x: z.x0, y: z.y1}]));
+  if (tipo === "zapatas") for (const z of zapatas) for (const c of z.columnas) limites.set(c, [{x: z.x0, y: z.y0}, {x: z.x1, y: z.y0}, {x: z.x1, y: z.y1}, {x: z.x0, y: z.y1}]);
   const tramos = tramosEntreColumnas(columnas, limites);
   const muros = segmentosMuro(items, caja, k);
-  const qLinea = cargas.pisos * ((cargas.cargaMuerta + cargas.cargaViva) * o.anchoTributario + o.pesoMuro * cargas.alturaPiso);
+  // Los muros son tabiques del pórtico: cada piso los cuelga de sus vigas; el cimiento no suma pisos.
+  const qLinea = (o.pisosMuro ?? cargas.pisos) * ((cargas.cargaMuerta + cargas.cargaViva) * o.anchoTributario + o.pesoMuro * cargas.alturaPiso);
   const anchoCimiento = Math.max(0.4, Math.ceil(((1.1 * qLinea) / cargas.qadm) / 0.05) * 0.05);
   for (const t of tramos) {
     const muro = coberturaMuro(t, muros);
@@ -421,7 +433,7 @@ export function planoCimentacion({lectura, items, caja, k = 1, titulo = ""}, opc
   // en su planta de cimentación (o.muros === false los quita).
   if (o.muros !== false) {
     // Candidatos con sus rasgos: decide el modelo aprendido (o.decidirMuro) o la regla de siempre.
-    const candidatos = candidatosMuro({lectura, items, k, tipo, niveles: o.pisos ?? 1});
+    const candidatos = candidatosMuro({lectura, items, k, tipo, niveles: o.pisosMuro ?? o.pisos ?? 1});
     if (globalThis.__capturaMurosCimentacion) globalThis.__capturaMurosCimentacion.push({lectura, tipo, candidatos: candidatos.map(({a, b, rasgos, regla}) => ({a, b, rasgos, regla}))});
     const clave = (a, b) => `${a.x},${a.y},${b.x},${b.y}`;
     const decision = new Map(candidatos.map((c) => [clave(c.a, c.b), o.todosLosMuros === true || (o.decidirMuro ? o.decidirMuro(c.rasgos, c.regla) : c.regla)]));
@@ -541,7 +553,31 @@ export function planoCimentacion({lectura, items, caja, k = 1, titulo = ""}, opc
   } else {
     zapatas.forEach((z) => { z.medida = `${z.B.toFixed(2)}x${z.L.toFixed(2)}`; });
   }
-  const tiposZapata = tipo === "zapatas" ? tiposPor(zapatas, (z) => z.medida, "Z") : [];
+  // Diseño de cada zapata; las de la misma medida comparten tipo si llevan el mismo acero.
+  const disenarTodas = (hz) => zapatas.map((z) => disenarZapata(z, z.columnas.map(cajaColumna), {h: hz, fc: CRITERIOS.concreto.vigas}));
+  if (tipo === "zapatas") {
+    let disenos = disenarTodas(o.peralteZapata);
+    // Si el ingeniero no fijó Hz, el agente propone el peralte que hace cumplir a todas (hasta 1.20 m).
+    if (!o.hzFijo && disenos.some((d) => !d.cumple)) {
+      const desde = o.peralteZapata;
+      for (let hz = Math.round((desde + 0.05) * 100) / 100; hz <= 1.2 + 1e-9; hz = Math.round((hz + 0.05) * 100) / 100) {
+        const prueba = disenarTodas(hz);
+        if (!prueba.every((d) => d.cumple)) continue;
+        o.peralteZapata = hz; disenos = prueba;
+        avisos.push(`Subí Hz de ${desde.toFixed(2)} a ${hz.toFixed(2)} m para que todas las zapatas cumplan flexión, cortante y punzonamiento: confírmalo.`);
+        break;
+      }
+    }
+    zapatas.forEach((z, i) => { z.diseno = disenos[i]; });
+  }
+  const aceroDe = (a) => (a ? `Ø${a.barra} @${a.sep.toFixed(2)}` : "—");
+  const armado = (z) => ({x: aceroDe(z.diseno.x.inferior), y: aceroDe(z.diseno.y.inferior), superior: z.diseno.x.superior || z.diseno.y.superior ? [z.diseno.x.superior && `${aceroDe(z.diseno.x.superior)} en x`, z.diseno.y.superior && `${aceroDe(z.diseno.y.superior)} en y`].filter(Boolean).join(" · ") : null});
+  const tiposZapata = tipo === "zapatas" ? tiposPor(zapatas, (z) => `${z.medida}|${Object.values(armado(z)).join("|")}`, "Z").map((t) => {
+    const z = zapatas.find((q) => q.tipo === t.tipo);
+    return {...t, medida: z.medida, B: z.B, L: z.L, h: o.peralteZapata, combinada: Boolean(z.combinada), ...armado(z)};
+  }) : [];
+  const noCumplen = tipo === "zapatas" ? [...new Set(zapatas.filter((z) => !z.diseno.cumple).map((z) => `${z.tipo}: ${z.diseno.avisos.join(", ")}`))] : [];
+  if (noCumplen.length) avisos.push(`Zapatas que NO cumplen con h = ${o.peralteZapata.toFixed(2)} m → ${noCumplen.slice(0, 5).join("; ")}${noCumplen.length > 5 ? `; y ${noCumplen.length - 5} tipo(s) más` : ""}. Corrige Hz o la zapata antes de usarla.`);
   if (tipo === "zapatas") {
     for (const z of zapatas) {
       prim.push(pline(L.ZAPATAS, [{x: z.x0, y: z.y0}, {x: z.x1, y: z.y0}, {x: z.x1, y: z.y1}, {x: z.x0, y: z.y1}].map(pt), true));
@@ -568,7 +604,7 @@ export function planoCimentacion({lectura, items, caja, k = 1, titulo = ""}, opc
   return {
     tipo, avisos, zapatas, tiposZapata, huella, anchoCimiento, candidatosMuro: candidatosDibujo,
     // Para el metrado: la platea (huella de las columnas) o las zapatas, y las vigas de cimentación.
-    modelo: {huella, area: areaHuella, zapatas: tipo === "zapatas" ? zapatas.map((z) => ({B: z.B, L: z.L, ...(z.fuente ? {fuente: z.fuente, pd: z.pd, pl: z.pl, ps: z.ps} : {})})) : [], vigas: vigas.map((t) => ({eje: t.eje, largo: t.largo})),
+    modelo: {huella, area: areaHuella, zapatas: tipo === "zapatas" ? zapatas.map((z) => ({tipo: z.tipo, B: z.B, L: z.L, acero: {x: z.diseno.x.inferior, y: z.diseno.y.inferior, supX: z.diseno.x.superior, supY: z.diseno.y.superior}, cumple: z.diseno.cumple, ...(z.fuente ? {fuente: z.fuente, pd: z.pd, pl: z.pl, ps: z.ps} : {})})) : [], vigas: vigas.map((t) => ({eje: t.eje, largo: t.largo, b: o.vigaB, h: o.vigaH})), pisos: cargas.pisos,
       ...(conReacciones ? {reacciones: {emparejadas: conReacciones.emparejadas, total: lectura.columnas.length, qadm: cargas.qadm, qadmDelEms: Boolean(o.qadmDelEms)}} : {})},
     df: tipo === "platea" ? o.dfPlatea : o.df, peralte: tipo === "platea" ? o.espesorPlatea : o.peralteZapata,
     cimientos: cimientos.length, vigas: vigas.length, muros: muros.length,
@@ -669,7 +705,8 @@ export function planoCimientoCorrido({lectura, items, caja, k = 1}, opciones = {
     columnetas: [...codigos].map(([medida, codigo]) => ({codigo, medida})),
     tramos: tramos.length, ancho, avisos,
     // Para el metrado: cada tramo de muro con su largo y espesor, y los vanos de puerta.
-    modelo: {tramos: tramos.map((t) => ({largo: t.largo, espesor: t.espesor, exterior: Boolean(t.exterior), conPuerta: Boolean(t.conPuerta), eje: ejeDelTramo(t, lectura.ejes)}))},
+    // largo: del muro entre columnas (sin lo que ocupan columnas y placas); cimiento: además sin las zapatas.
+    modelo: {tramos: tramos.map((t) => ({largo: largoFuera(t, columnas.map((c) => c.contorno)), cimiento: largoFuera(t, [...columnas.map((c) => c.contorno), ...(o.zapatas ?? []).map(contornoZapata)]), espesor: t.espesor, exterior: Boolean(t.exterior), conPuerta: Boolean(t.conPuerta), eje: ejeDelTramo(t, lectura.ejes)})).filter((t) => t.largo > 0.1)},
     cortes: [...new Set(tramos.map((t) => t.corte))].sort(),
     // Por corte: espesor típico del muro que lleva encima y si es exterior o con puerta (para
     // dibujar su detalle con los datos de este proyecto, laminas/corteCimiento.js).
@@ -682,6 +719,28 @@ export function planoCimientoCorrido({lectura, items, caja, k = 1}, opciones = {
       notas: [`Cimiento corrido ${ancho.toFixed(2)} x ${CRITERIOS.cimientoCorrido.alto.toFixed(2)} m bajo todos los muros · ${CRITERIOS.concreto.cimientoCorrido}`],
     },
   };
+}
+
+const contornoZapata = (z) => [{x: z.x0, y: z.y0}, {x: z.x1, y: z.y0}, {x: z.x1, y: z.y1}, {x: z.x0, y: z.y1}];
+function dentroPoligono(p, P) {
+  let dentro = false;
+  for (let i = 0, j = P.length - 1; i < P.length; j = i++) {
+    if ((P[i].y > p.y) !== (P[j].y > p.y) && p.x < ((P[j].x - P[i].x) * (p.y - P[i].y)) / (P[j].y - P[i].y) + P[i].x) dentro = !dentro;
+  }
+  return dentro;
+}
+// Largo del tramo que no cae dentro de ninguno de los contornos (columnas, placas, zapatas).
+export function largoFuera(t, contornos) {
+  const P = contornos.filter((c) => c?.length >= 3);
+  const total = len(sub(t.b, t.a));
+  if (!(total > 0)) return t.largo ?? 0;
+  const n = Math.max(1, Math.round(total / 0.02));
+  let fuera = 0;
+  for (let i = 0; i < n; i++) {
+    const s = (i + 0.5) / n, p = {x: t.a.x + (t.b.x - t.a.x) * s, y: t.a.y + (t.b.y - t.a.y) * s};
+    if (!P.some((c) => dentroPoligono(p, c))) fuera++;
+  }
+  return r2s((total * fuera) / n);
 }
 
 // Código de cada columneta por su medida (pa, pb…), como el cuadro de columnetas: las que difieren
@@ -791,7 +850,7 @@ export function murosDelEdificio({columnas, items, k = 1, cerrarPuertas = true})
   const puertas = items.filter((it) => it.tipo !== "texto" && /puerta|door/i.test(it.bloque ?? "")).flatMap((it) => (it.puntos ?? [it.centro]).map(enMetros)).filter((p) => dentroConvexo(p, zona));
   quitarEscaleras(geometria);
   if (cerrarPuertas) geometria.push(...cerrarVanos(geometria, puertas));
-  const tramos = tramosDeMuro(geometria);
+  const tramos = sinPeldanos(tramosDeMuro(geometria));
   const centroide = huella.reduce((acc, p) => ({x: acc.x + p.x / huella.length, y: acc.y + p.y / huella.length}), {x: 0, y: 0});
   for (const t of tramos) {
     const m = {x: (t.a.x + t.b.x) / 2, y: (t.a.y + t.b.y) / 2};
@@ -802,6 +861,25 @@ export function murosDelEdificio({columnas, items, k = 1, cerrarPuertas = true})
     t.adentro = dot(sub(centroide, m), n) >= 0 ? n : {x: -n.x, y: -n.y};
   }
   return {geometria, tramos, huella, centroide, puertas};
+}
+
+// Huellas de escalera leídas como muros: 3 o más franjas cortas paralelas, del mismo largo y del ancho de
+// una huella (0.22–0.35 m), una junto a otra. No llevan cimiento (ILO 4 rotulaba «Cimiento corrido» en ellas).
+export function sinPeldanos(tramos) {
+  const es = (t) => t.espesor >= 0.22 && t.espesor <= 0.35 && t.largo >= 0.8 && t.largo <= 2.6;
+  const centro = (t) => ({x: (t.a.x + t.b.x) / 2, y: (t.a.y + t.b.y) / 2});
+  const juntas = (p, q) => {
+    const d = sub(centro(q), centro(p)), n = {x: -p.d.y, y: p.d.x};
+    return Math.abs(dot(p.d, q.d)) > 0.999 && Math.abs(p.largo - q.largo) < 0.1 && Math.abs(dot(d, p.d)) < 0.15 && Math.abs(dot(d, n)) > 0.1 && Math.abs(dot(d, n)) < 0.75;
+  };
+  const cand = tramos.filter(es), quitar = new Set();
+  for (const t of cand) {
+    if (quitar.has(t)) continue;
+    const grupo = [t];
+    for (let i = 0; i < grupo.length; i++) for (const o of cand) if (!grupo.includes(o) && juntas(grupo[i], o)) grupo.push(o);
+    if (grupo.length >= 3) grupo.forEach((g) => quitar.add(g));
+  }
+  return quitar.size ? tramos.filter((t) => !quitar.has(t)) : tramos;
 }
 
 // Peldaños de escalera (no son muros): 5 o más trazos rectos paralelos del mismo largo,

@@ -2918,5 +2918,221 @@
       "_pdfmake-B_GtB5oL.js",
       "_vfs_fonts-Be6jv1MV.js"
     ]
+  },
+  "resources/img/programs/arco-techo.webp": {
+    "file": "assets/arco-techo-BfbihMun.webp",
+    "src": "resources/img/programs/arco-techo.webp"
+  },
+  "resources/img/programs/predim.webp": {
+    "file": "assets/predim-Bd2FE7Iw.webp",
+    "src": "resources/img/programs/predim.webp"
+  },
+  "resources/img/programs/modelador-estructural.webp": {
+    "file": "assets/modelador-estructural-C5x9R-fD.webp",
+    "src": "resources/img/programs/modelador-estructural.webp"
+  },
+  "resources/img/programs/aligerados-v2.webp": {
+    "file": "assets/aligerados-v2-D5ClfPCQ.webp",
+    "src": "resources/img/programs/aligerados-v2.webp"
+  },
+  "resources/img/programs/vigas.webp": {
+    "file": "assets/vigas-CBkDr1oZ.webp",
+    "src": "resources/img/programs/vigas.webp"
+  },
+  "resources/img/programs/columnas.webp": {
+    "file": "assets/columnas-D8Er749M.webp",
+    "src": "resources/img/programs/columnas.webp"
+  },
+  "resources/img/programs/losas-macizas.webp": {
+    "file": "assets/losas-macizas-BDD0zw0V.webp",
+    "src": "resources/img/programs/losas-macizas.webp"
+  },
+  "resources/img/programs/escaleras.webp": {
+    "file": "assets/escaleras-OEIvLX1H.webp",
+    "src": "resources/img/programs/escaleras.webp"
+  },
+  "resources/img/programs/cimentacion-v2.webp": {
+    "file": "assets/cimentacion-v2-DJrs4b2M.webp",
+    "src": "resources/img/programs/cimentacion-v2.webp"
+  },
+  "resources/img/programs/zapatas.webp": {
+    "file": "assets/zapatas-CL0GBclx.webp",
+    "src": "resources/img/programs/zapatas.webp"
+  },
+  "resources/img/programs/zapata-combinada.webp": {
+    "file": "assets/zapata-combinada-B-iolrVF.webp",
+    "src": "resources/img/programs/zapata-combinada.webp"
+  },
+  "resources/img/programs/muros-contencion.webp": {
+    "file": "assets/muros-contencion-DPoPvY2S.webp",
+    "src": "resources/img/programs/muros-contencion.webp"
+  },
+  "resources/img/programs/albanileria.webp": {
+    "file": "assets/albanileria-C3Ufhn-D.webp",
+    "src": "resources/img/programs/albanileria.webp"
+  },
+  "resources/img/programs/armaduras.webp": {
+    "file": "assets/armaduras-BfZIkKfq.webp",
+    "src": "resources/img/programs/armaduras.webp"
+  },
+  "resources/img/programs/espectro-sismico.webp": {
+    "file": "assets/espectro-sismico-CyH0Sz6U.webp",
+    "src": "resources/img/programs/espectro-sismico.webp"
+  },
+  "resources/img/programs/acero.webp": {
+    "file": "assets/acero-DORjp4Q9.webp",
+    "src": "resources/img/programs/acero.webp"
+  },
+  "resources/img/programs/madera.webp": {
+    "file": "assets/madera-F3ZT1JHO.webp",
+    "src": "resources/img/programs/madera.webp"
+  },
+  "resources/img/programs/vigas-simple.webp": {
+    "file": "assets/vigas-simple-BAzwIfL2.webp",
+    "src": "resources/img/programs/vigas-simple.webp"
+  },
+  "resources/img/programs/losas-aligeradas.webp": {
+    "file": "assets/losas-aligeradas-Bn_8dIMv.webp",
+    "src": "resources/img/programs/losas-aligeradas.webp"
+  },
+  "resources/img/programs/cimiento-corrido.webp": {
+    "file": "assets/cimiento-corrido-Eh2uqpmA.webp",
+    "src": "resources/img/programs/cimiento-corrido.webp"
+  },
+  "resources/img/programs/zapata-conectada.webp": {
+    "file": "assets/zapata-conectada-DNQDmrHL.webp",
+    "src": "resources/img/programs/zapata-conectada.webp"
+  },
+  "resources/img/programs/placas-l.webp": {
+    "file": "assets/placas-l-GMAPcW5z.webp",
+    "src": "resources/img/programs/placas-l.webp"
+  },
+  "resources/img/programs/cerco-perimetrico.webp": {
+    "file": "assets/cerco-perimetrico-D8EdEIk9.webp",
+    "src": "resources/img/programs/cerco-perimetrico.webp"
+  },
+  "resources/img/programs/irregularidades.webp": {
+    "file": "assets/irregularidades-Dxysj6GL.webp",
+    "src": "resources/img/programs/irregularidades.webp"
+  },
+  "resources/img/programs/viga-t.webp": {
+    "file": "assets/viga-t-BPmxEDkK.webp",
+    "src": "resources/img/programs/viga-t.webp"
+  },
+  "resources/img/programs/metrados.webp": {
+    "file": "assets/metrados-vWJqvryb.webp",
+    "src": "resources/img/programs/metrados.webp"
+  },
+  "resources/img/programs/escaleras-cav2.webp": {
+    "file": "assets/escaleras-cav2-C-d8H4Ac.webp",
+    "src": "resources/img/programs/escaleras-cav2.webp"
+  },
+  "resources/img/programs/zapatas-cav2.webp": {
+    "file": "assets/zapatas-cav2-B2jtT2XR.webp",
+    "src": "resources/img/programs/zapatas-cav2.webp"
+  },
+  "resources/img/programs/combinacion-cargas.webp": {
+    "file": "assets/combinacion-cargas-Vi3RbcnR.webp",
+    "src": "resources/img/programs/combinacion-cargas.webp"
+  },
+  "resources/img/programs/viguetas.webp": {
+    "file": "assets/viguetas-bVZHC49g.webp",
+    "src": "resources/img/programs/viguetas.webp"
+  },
+  "resources/img/programs/voladitos.webp": {
+    "file": "assets/voladitos-xI44JzM7.webp",
+    "src": "resources/img/programs/voladitos.webp"
+  },
+  "resources/img/programs/deflexiones.webp": {
+    "file": "assets/deflexiones-CsVz7M2C.webp",
+    "src": "resources/img/programs/deflexiones.webp"
+  },
+  "resources/img/programs/aligerados-cav2.webp": {
+    "file": "assets/aligerados-cav2-BB8cZZ1I.webp",
+    "src": "resources/img/programs/aligerados-cav2.webp"
+  },
+  "resources/img/programs/distribucion-acero.webp": {
+    "file": "assets/distribucion-acero-vOoiqpFy.webp",
+    "src": "resources/img/programs/distribucion-acero.webp"
+  },
+  "resources/img/programs/vigas-continuas.webp": {
+    "file": "assets/vigas-continuas-DVWGkRTW.webp",
+    "src": "resources/img/programs/vigas-continuas.webp"
+  },
+  "resources/img/programs/esfuerzos-suelos.webp": {
+    "file": "assets/esfuerzos-suelos-B2-i3KpR.webp",
+    "src": "resources/img/programs/esfuerzos-suelos.webp"
+  },
+  "resources/img/programs/anclaje.webp": {
+    "file": "assets/anclaje-cGyDEZd4.webp",
+    "src": "resources/img/programs/anclaje.webp"
+  },
+  "resources/img/programs/bases-dinamicas.webp": {
+    "file": "assets/bases-dinamicas-5ApqLyLl.webp",
+    "src": "resources/img/programs/bases-dinamicas.webp"
+  },
+  "resources/img/programs/estribos-columna-placa.webp": {
+    "file": "assets/estribos-columna-placa-_p2PWyUp.webp",
+    "src": "resources/img/programs/estribos-columna-placa.webp"
+  },
+  "resources/img/programs/estribos-placa.webp": {
+    "file": "assets/estribos-placa-DZx8q7Go.webp",
+    "src": "resources/img/programs/estribos-placa.webp"
+  },
+  "resources/img/programs/predimensionamiento-viga.webp": {
+    "file": "assets/predimensionamiento-viga-DTdSM7Xm.webp",
+    "src": "resources/img/programs/predimensionamiento-viga.webp"
+  },
+  "resources/img/programs/verificacion-viga.webp": {
+    "file": "assets/verificacion-viga-LooETqTs.webp",
+    "src": "resources/img/programs/verificacion-viga.webp"
+  },
+  "resources/img/programs/correas-madera.webp": {
+    "file": "assets/correas-madera-BnNY4Hwj.webp",
+    "src": "resources/img/programs/correas-madera.webp"
+  },
+  "resources/img/programs/madera-flexocompresion.webp": {
+    "file": "assets/madera-flexocompresion-CBIrJB7z.webp",
+    "src": "resources/img/programs/madera-flexocompresion.webp"
+  },
+  "resources/img/programs/madera-compresion.webp": {
+    "file": "assets/madera-compresion-BnHnwxpa.webp",
+    "src": "resources/img/programs/madera-compresion.webp"
+  },
+  "resources/img/programs/madera-traccion.webp": {
+    "file": "assets/madera-traccion-DczuHi6c.webp",
+    "src": "resources/img/programs/madera-traccion.webp"
+  },
+  "resources/img/programs/madera-flexotraccion.webp": {
+    "file": "assets/madera-flexotraccion-CeoJ3Ayc.webp",
+    "src": "resources/img/programs/madera-flexotraccion.webp"
+  },
+  "resources/img/programs/acero-compresion.webp": {
+    "file": "assets/acero-compresion-BJwymeoo.webp",
+    "src": "resources/img/programs/acero-compresion.webp"
+  },
+  "resources/img/programs/acero-traccion.webp": {
+    "file": "assets/acero-traccion-BEPcoXV7.webp",
+    "src": "resources/img/programs/acero-traccion.webp"
+  },
+  "resources/img/brand/diseno-estructural.webp": {
+    "file": "assets/diseno-estructural-Bq1qd6N6.webp",
+    "src": "resources/img/brand/diseno-estructural.webp"
+  },
+  "resources/img/brand/software-estructural.webp": {
+    "file": "assets/software-estructural-CdMnuQpQ.webp",
+    "src": "resources/img/brand/software-estructural.webp"
+  },
+  "resources/img/brand/planos-estructurales.webp": {
+    "file": "assets/planos-estructurales-BvywQHFT.webp",
+    "src": "resources/img/brand/planos-estructurales.webp"
+  },
+  "resources/img/brand/metrados-estructurales.webp": {
+    "file": "assets/metrados-estructurales-Cxnb9oyQ.webp",
+    "src": "resources/img/brand/metrados-estructurales.webp"
+  },
+  "resources/img/brand/equipo-rizabal.webp": {
+    "file": "assets/equipo-rizabal-B5RsnBHu.webp",
+    "src": "resources/img/brand/equipo-rizabal.webp"
   }
 }
