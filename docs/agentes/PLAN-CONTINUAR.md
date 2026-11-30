@@ -52,12 +52,20 @@ Los dos commits sin subir están probados en local; **se suben juntos con el pas
 - Metrado contra los Excel del ingeniero: 18 → 19 % de partidas dentro de ±5 % (33 → 37 % dentro de ±15 %). Partidas que faltaban: 46 → 20. Medianas: cimentación concreto −14 → 0, solado −36 → −3, cimiento +29 → +3, eliminación −72 → −17.
 - **Siguiente, por peso:** 1) diseño de vigas con las fuerzas del análisis (su acero sale −40 %); 2) platea; 3) losa maciza; 4) columnas con diseño por defecto. VSa, sobrecimiento y área de losa (neta o bruta) dependen del criterio de cada proyecto: preguntarlo.
 
-### 3.7 Vigas, platea y losa maciza (30/11, noche; en la rama, sin subir a Emes)
+### 3.7 Vigas, platea y losa maciza (30/11, noche; en producción, Emes e7bee72)
 - `diseno/viga.js`: corridas por sección y bastones por apoyo (E.060 21.5), cortante por capacidad. Demanda del análisis (`vigas` en el paquete del CAD, envolventes ENV Max/Min) o, sin él, de la gravedad. Solo usa fuerzas de la MISMA sección. Si la sección no alcanza, se peralta de 5 en 5 cm y se avisa.
 - `diseno/platea.js`: platea (método rígido) y losa maciza.
 - Estado de uso: exige además la revisión E.030 en regla. **VINCHOS 8 llega a LISTO** con el ciclo completo (motor real, datos supuestos). Los módulos con zapatas aún no: falta diseñar la viga de cimentación; tampoco los que tienen vigas chatas, de borde o cumbrera.
 - Metrado: acero de vigas −40 → −28 %, concreto −10 → −6 %. Global igual: 19 % a ±5 %, 36 % a ±15 %.
 - Ciclo en un módulo con placas (ILO 7): no terminó en 10 min en local; medir y acelerar el diseño de columnas.
+
+### 3.8 Vigas de cimentación, secundarias y velocidad (30/11, noche; en la rama, sin subir a Emes)
+- `diseno/viga.js`: viga de cimentación con Pu·e de cada zapata (E.060 21.12.3) y secundarias (volado, chata, cumbrera). Bajo una zapata excéntrica nunca va cimiento ciclópeo. La medianera se alarga junto al lindero.
+- Dos ejes con el mismo nombre (ILO 7): `distinguirRepetidos` los separa («14A») y avisa; antes salían vigas en diagonal.
+- Velocidad del diseño de columnas (`_refinar_las_que_gobiernan`): solo refina los signos que pueden gobernar. Resultado IDÉNTICO (50 982 números, diferencia 0). VINCHOS 8: 95 → 43 s el ciclo; ILO 7: de no terminar en 10 min a 3 min 26 s. En el servidor no está medido.
+- Corregido: dos L de la misma caja y distinto espesor compartían la superficie DIBUJADA en un lote (el D/C no estaba afectado).
+- ILO 7 con el motor real: no cumple deriva (0.0165) ni columnas (1.80): falta proponer placas o secciones mayores.
+- **Siguiente:** que el agente proponga el sistema resistente cuando no cumple deriva (placas/secciones) y repita el ciclo; vigas internas sobre muros; metrado (19 % a ±5 %).
 
 ## 4. Cómo verificar en local
 - Análisis completo en el navegador real: `npx vite --port 5173 --strictPort` y

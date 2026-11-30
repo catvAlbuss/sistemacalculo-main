@@ -370,6 +370,32 @@ function cruce(a, b) {
 }
 const unitario2 = (a, b) => { const l = dist(a, b) || 1; return {x: (b.x - a.x) / l, y: (b.y - a.y) / l}; };
 
+// Dos ejes paralelos distintos con el mismo nombre (ILO módulo 7 trae dos «14»): todo lo que agrupa por
+// nombre unía columnas de los dos y dibujaba vigas en diagonal. El más cercano al resto de ejes de su
+// dirección conserva el nombre; los demás pasan a «14A», «14B». Devuelve [{nombre, nuevos}].
+export function distinguirRepetidos(ejes) {
+  const dir = (e) => { const x = e.q.x - e.p.x, y = e.q.y - e.p.y, l = Math.hypot(x, y) || 1; return {x: x / l, y: y / l}; };
+  const medio = (e) => ({x: (e.p.x + e.q.x) / 2, y: (e.p.y + e.q.y) / 2});
+  const paralelos = (a, b) => Math.abs(dir(a).x * dir(b).y - dir(a).y * dir(b).x) < 0.1;
+  const separacion = (a, b) => { const d = dir(a), m = medio(a), n = medio(b); return Math.abs((n.x - m.x) * -d.y + (n.y - m.y) * d.x); };
+  const cambios = [];
+  for (const nombre of new Set(ejes.map((e) => e.nombre))) {
+    const iguales = ejes.filter((e) => e.nombre === nombre);
+    const distintos = iguales.filter((e, i) => !iguales.slice(0, i).some((o) => paralelos(o, e) && separacion(o, e) < 2 * e.radio));
+    if (distintos.length < 2 || !distintos.slice(1).every((e) => paralelos(distintos[0], e))) continue;
+    const otros = ejes.filter((e) => e.nombre !== nombre && paralelos(e, distintos[0]));
+    const lejos = (e) => otros.reduce((t, o) => t + separacion(o, e), 0);
+    const orden = [...distintos].sort((a, b) => lejos(a) - lejos(b));
+    const nuevos = orden.slice(1).map((e, i) => {
+      const letra = String.fromCharCode(65 + i), nuevo = ejes.some((q) => q.nombre === `${nombre}${letra}`) ? `${nombre}-${letra}` : `${nombre}${letra}`; // «14A» cabe en la burbuja
+      for (const x of iguales) if (x !== orden[0] && paralelos(x, e) && separacion(x, e) < 2 * e.radio) x.nombre = nuevo;
+      return nuevo;
+    });
+    cambios.push({nombre, nuevos});
+  }
+  return cambios;
+}
+
 // Vistas = grillas: componentes de ejes que se cruzan entre sí. Las elevaciones
 // (solo ejes paralelos) quedan fuera. A cada grilla se le busca su título.
 export function detectarVistas(items) {
@@ -394,6 +420,7 @@ export function detectarVistas(items) {
   for (const indices of grupos.values()) {
     const propios = cruces.filter((c) => indices.includes(c.i));
     if (indices.length < 2 || !propios.length) continue;
+    const ejesRepetidos = distinguirRepetidos(indices.map((i) => ejes[i]));
     const pts = indices.flatMap((i) => [ejes[i].p, ejes[i].q]);
     const caja = {x0: Math.min(...pts.map((p) => p.x)), y0: Math.min(...pts.map((p) => p.y)), x1: Math.max(...pts.map((p) => p.x)), y1: Math.max(...pts.map((p) => p.y))};
     const radio = Math.max(...indices.map((i) => ejes[i].radio));
@@ -412,7 +439,7 @@ export function detectarVistas(items) {
       titulo,
       ejes: indices.map((i) => ejes[i]),
       intersecciones: propios.map((c) => ({ejes: [ejes[c.i].nombre, ejes[c.j].nombre], ...c.punto})),
-      caja, radio,
+      caja, radio, ...(ejesRepetidos.length ? {ejesRepetidos} : {}),
     });
   }
   // Orden de lectura: de arriba hacia abajo y de izquierda a derecha.

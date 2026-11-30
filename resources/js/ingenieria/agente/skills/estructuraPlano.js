@@ -163,6 +163,7 @@ function leerEstructura(ctx, capasTexto, vistaPedida) {
     const columnas = areasTributarias(lectura.columnas.map((c) => ({...c, id: `${c.tipo} ${c.eje}`})));
     const estructura = {
       columnas, escala: k, vista: `#${vista.indice} ${vista.titulo || "sin título"}`,
+      ...(vista.ejesRepetidos ? {ejesRepetidos: vista.ejesRepetidos} : {}),
       ejesNombrados: lectura.ejes, tipos: lectura.tipos, columnetas: lectura.columnetas, listaColumnetas: lectura.listaColumnetas,
       caja: vista.caja, titulo: vista.titulo,
       ejes: {x: [], y: []}, ignorados: {bloques: 0, sombreados: 0}, capas: [...new Set(columnas.flatMap((c) => c.capas))],
@@ -1073,6 +1074,7 @@ async function generarLaminas(args, ctx, {e, guardados, invalidos, quitadas}) {
           const quedan = textosEncimados(textosAgente());
           if (quedan) extra.push(`Quedan ${quedan} pares de textos muy juntos; revísalos o pídeme "ordena la lámina".`);
         }
+        for (const x of ctx.memoria.estructura?.ejesRepetidos ?? []) extra.push(`La arquitectura repite el nombre del eje ${x.nombre} en ejes distintos: ${x.nuevos.length > 1 ? "a los otros" : "al otro"} lo llamé ${x.nuevos.join(", ")}. Corrige el nombre en la arquitectura o dímelo.`);
         const s = r.resumen;
         // Lo que dice el agente lo dice el plano: cada dato del mensaje se busca en los textos
         // dibujados; lo que no aparece se informa como diferencia, no se afirma.

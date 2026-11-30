@@ -176,6 +176,19 @@ export function cuadroZapatas(tipos, {df = 1.5, fc = CRITERIOS.concreto.vigas} =
   return {titulo: "CUADRO DE ZAPATAS", sinEscala: true, primitivas: prim, marco: {x0: 0, y0: -0.2 - notas.length * 0.17, x1: W, y1: H}};
 }
 
+// Sección de la viga de cimentación con su acero (diseno/viga.js), en metros a 1/10.
+export function detalleVigaCimentacion(v) {
+  const h = 0.05, r = 0.07, prim = [rect(L.VIGAS_CIM, 0, 0, v.b, v.h), rect(L.ESTRIBOS, r, r, v.b - r, v.h - r)];
+  const fila = (a, y) => { for (let i = 0; i < a.n; i++) prim.push(circle(L.ESTRIBOS, [r + 0.02 + (i * (v.b - 2 * r - 0.04)) / Math.max(1, a.n - 1), y], 0.009)); };
+  fila(v.sup, v.h - r - 0.02); fila(v.inf, r + 0.02);
+  const x = v.b + 0.06;
+  prim.push(text(L.TEXTO, [x, v.h - r - 0.02], `${v.sup.n}Ø${v.sup.barra} SUPERIOR CORRIDOS`, h, 0, "izq"), text(L.TEXTO, [x, r + 0.02], `${v.inf.n}Ø${v.inf.barra} INFERIOR CORRIDOS`, h, 0, "izq"));
+  prim.push(text(L.TEXTO, [x, v.h / 2], `□ ${v.estribo}Ø: ${v.distribucion}`, h, 0, "izq"));
+  prim.push(text(L.COTAS_E, [v.b / 2, -0.05], v.b.toFixed(2), h), text(L.COTAS_E, [-0.05, v.h / 2], v.h.toFixed(2), h, 90));
+  prim.push(text(L.TEXTO, [0, -0.12], `f'c=${CRITERIOS.concreto.vigas} kg/cm² · recubrimiento 7 cm · anclada en las zapatas (E.060 21.12.3)`, h * 0.9, 0, "izq"));
+  return {titulo: `VIGA DE CIMENTACIÓN VC ${v.b.toFixed(2)}x${v.h.toFixed(2)}`, primitivas: prim, marco: {x0: -0.1, y0: -0.16, x1: Math.max(1.4, x + 0.95), y1: v.h + 0.05}};
+}
+
 // Corte típico de zapata con los niveles de ESTE proyecto (metros, a 1/25).
 export function detalleZapata({hz = 0.6, df = 1.5, solado = 0.1} = {}) {
   const h = 0.045, B = 1.4, c = 0.3, prim = [], yb = -df, yt = -df + hz, npt = CRITERIOS.terreno.npt, rec = 0.075;

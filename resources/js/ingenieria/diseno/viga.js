@@ -166,4 +166,42 @@ export function disenarVigas(tramos, {fc = 210, fy = 4200, base = {n: 3, barra: 
   return {tramos: tramos.map((t) => salida.get(t)), tipos};
 }
 
+// Viga que no es parte del pórtico sismorresistente (chata, de borde, cumbrera, volado, cimentación): barras
+// corridas arriba y abajo que cubren el mayor momento de cada cara, mínimo 10.5.2 y estribos por cortante
+// (11.5). Msup y Minf: momentos que traccionan arriba y abajo (t·m); Vu en t. sMax: tope extra de estribos.
+export function disenarSecundaria({b, h, Msup = 0, Minf = 0, Vu = 0, fc = 210, fy = 4200, barras = ['1/2"', '5/8"', '3/4"', '1"'], recubrimiento = 0.04, sMax = 0.3}) {
+  const op = {fc, fy}, d = h - recubrimiento - 0.02, min = aceroMinimo(b, d, op), max = aceroMaximo(b, d, op), avisos = [];
+  const pide = (M) => Math.max(min, aceroFlexion(M, b, d, op) ?? Infinity);
+  const cara = (M) => {
+    const As = pide(M);
+    if (As > max + 0.05) return null;
+    const entra = (barra) => Math.floor((b - 2 * (recubrimiento + ESTRIBO.db) + 0.025) / (V(barra).db + 0.025) + 1e-9);
+    for (const barra of barras) { const n = Math.max(2, Math.ceil(As / V(barra).area - 0.01)); if (n <= entra(barra)) return {n, barra, As: n * V(barra).area}; }
+    return null;
+  };
+  const sup = cara(Msup), inf = cara(Minf);
+  if (!sup || !inf) avisos.push("el acero no entra en la sección");
+  const Vc = 0.17 * raizMPa(fc) * T_M2 * b * d, Vs = Vu / FI_CORTE - Vc;
+  if (Vs > 0.66 * raizMPa(fc) * T_M2 * b * d) avisos.push("el cortante pide más sección (E.060 11.5.7.9)");
+  const s = Math.min(d / 2, sMax, Vs > 0 ? (2 * ESTRIBO.area * (fy / 1000) * d) / Vs : Infinity, (2 * ESTRIBO.area * fy * 0.0980665) / (0.35 * b * 1e4));
+  const paso = Math.floor(s / 0.025 + 1e-6) * 0.025;
+  if (paso < 0.05 - 1e-9) avisos.push("los estribos salen a menos de 5 cm");
+  return {sup, inf, estribo: ESTRIBO.d, distribucion: `1@0.05, Rto.@${Math.max(0.05, paso).toFixed(3).replace(/0$/, "")} C/E`, Vu, avisos, cumple: !avisos.length};
+}
+
+// Viga de cimentación entre dos zapatas. excentricidades: {M0, M1} = Pu·e en cada extremo (t·m, con el signo
+// que tracciona arriba); la viga lo toma y lo lleva al otro extremo (varía linealmente). wu: peso propio y
+// muro (t/m), que además la flexiona hacia abajo como continua. Pu: la mayor carga de sus columnas, para el
+// 10 % de tracción con que amarra las zapatas. E.060 21.12.3.1 y 21.12.3.2 (acero continuo, dimensión menor
+// ≥ L/20 sin pasar de 0.40 m, estribos ≤ la menor dimensión, 0.30 m y 16 db).
+export function disenarVigaCimentacion({b, h, libre, entreColumnas, M0 = 0, M1 = 0, wu = 0, Pu = 0, fc = 210, fy = 4200}) {
+  const M = Math.max(M0, M1), q = (wu * libre ** 2) / 10;
+  const amarre = (0.1 * Pu * 1000) / (FI_FLEXION * fy) / 2; // cm² por cara
+  const r = disenarSecundaria({b, h, Msup: M + q, Minf: Math.max(q, M / 2), Vu: Math.abs(M0 - M1) / Math.max(0.3, libre) + (wu * libre) / 2, fc, fy, barras: ['5/8"', '3/4"', '1"'], recubrimiento: 0.07, sMax: Math.min(b, h, 0.3, 16 * V('5/8"').db)});
+  for (const k of ["sup", "inf"]) if (r[k] && r[k].As < amarre) r[k] = {...r[k], n: Math.ceil(amarre / V(r[k].barra).area - 0.01), As: Math.ceil(amarre / V(r[k].barra).area - 0.01) * V(r[k].barra).area};
+  const minima = Math.min(0.4, (entreColumnas ?? libre) / 20);
+  if (Math.min(b, h) < minima - 1e-6) { r.avisos.push(`el ancho ${b.toFixed(2)} m es menor que L/20 = ${minima.toFixed(2)} m (E.060 21.12.3.2)`); r.cumple = false; }
+  return {...r, M, minima};
+}
+
 export {FI_FLEXION};
