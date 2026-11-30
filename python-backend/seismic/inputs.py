@@ -2807,23 +2807,28 @@ def build_model_3d(data: dict):
     data["_frames_without_section"] = missing_section
 
     # ── Nudos sueltos ─────────────────────────────────────
-    # Un nudo que no toca ningún elemento (barra, muro, losa) ni tiene apoyo deja 6 grados de
-    # libertad sin rigidez: el modal da modos falsos (T de miles de segundos) y el cortante basal
-    # sale equivocado, sin error. ETABS ignora esos puntos; aquí se fijan (no aportan nada) y no
-    # entran al diafragma. El modelo del usuario no se toca.
+    # Un nudo que no toca ningún elemento (barra, muro, losa) ni tiene apoyo deja grados de libertad
+    # sin rigidez: el modal da modos falsos (T de miles de segundos) sin error. Según lo que lleve:
+    #   · sin masa → se fija y no entra al diafragma (no aporta nada; ETABS lo ignora);
+    #   · con masa y en un diafragma (p. ej. un maestro en el CM) → SIGUE en el diafragma, que le da
+    #     UX, UY (y RZ): solo se fijan los grados que el diafragma no amarra, y su masa vibra;
+    #   · con masa y fuera de todo diafragma → no puede vibrar: se fija, su masa sale de los totales
+    #     (si quedara, el cortante basal contaría una masa que no participa) y se informa.
     conectados = set()
     for et in ops.getEleTags():
         for nt in ops.eleNodes(et):
             conectados.add(int(nt))
     apoyados = {int(s["node"]) for s in supports}
-    sueltos = sorted(int(n["id"]) for n in nodes if int(n["id"]) not in conectados and int(n["id"]) not in apoyados)
-    for tag in sueltos:
-        ops.fix(tag, 1, 1, 1, 1, 1, 1)
-    if sueltos:
-        preview = ", ".join(str(i) for i in sueltos[:10])
-        print(f"⚠️ {len(sueltos)} nudo(s) sin conexión a ningún elemento (ids {preview}{'…' if len(sueltos) > 10 else ''}): se fijan y no entran al análisis.")
-    data["_isolated_nodes"] = sueltos
-    nodos_activos = [n for n in nodes if int(n["id"]) not in set(sueltos)]
+
+    def _lleva_masa(n):
+        return any(abs(float(n.get(k) or 0)) > 1e-9 for k in (
+            "_effective_mass_x", "_effective_mass_y", "_effective_mass_z", "mass_rz"))
+
+    sueltos = [n for n in nodes if int(n["id"]) not in conectados and int(n["id"]) not in apoyados]
+    sueltos_con_masa = {int(n["id"]) for n in sueltos if _lleva_masa(n)}
+    sueltos_sin_masa = {int(n["id"]) for n in sueltos} - sueltos_con_masa
+    nodos_activos = [n for n in nodes if int(n["id"]) not in sueltos_sin_masa]
+    nodos_base = [n for n in nodos_activos if int(n["id"]) not in sueltos_con_masa]
 
     # ── Apoyos ────────────────────────────────────────────
     if supports:
@@ -2838,9 +2843,9 @@ def build_model_3d(data: dict):
                 int(s.get("rz", 0)),
             )
     else:
-        if nodos_activos:
-            min_z = min(float(n.get("z", 0)) for n in nodos_activos)
-            base_nodes = [n for n in nodos_activos if abs(float(n.get("z", 0)) - min_z) < 0.01]
+        if nodos_base:
+            min_z = min(float(n.get("z", 0)) for n in nodos_base)
+            base_nodes = [n for n in nodos_base if abs(float(n.get("z", 0)) - min_z) < 0.01]
 
             for n in base_nodes:
                 ops.fix(int(n["id"]), 1, 1, 1, 1, 1, 1)
@@ -2848,8 +2853,46 @@ def build_model_3d(data: dict):
     # ── Diafragmas rígidos ─────────────────────────────────
     diaphragm_report = _apply_rigid_diaphragms(data, nodos_activos, supports)
     data["_rigid_diaphragm_report"] = diaphragm_report
+    data["_isolated_nodes"] = _resolver_nudos_sueltos(data, nodes, sueltos_sin_masa, sueltos_con_masa, diaphragm_report)
 
     return nodes, elements
+
+
+def _resolver_nudos_sueltos(data, nodes, sin_masa, con_masa, diaphragm_report):
+    """Fija los grados sin rigidez de los nudos sueltos (ver «Nudos sueltos» en build_model_3d)."""
+    con_giro, sin_giro = set(), set()
+    for g in (diaphragm_report or {}).get("applied") or []:
+        destino = con_giro if g.get("method") == "rigidDiaphragm_z" else sin_giro
+        destino.update(int(x) for x in g.get("node_ids") or [])
+        if g.get("retained") is not None:
+            destino.add(int(g["retained"]))
+    por_id = {int(n["id"]): n for n in nodes}
+    en_diafragma, sin_lugar, masa_fuera = [], [], 0.0
+    for tag in sorted(sin_masa):
+        ops.fix(tag, 1, 1, 1, 1, 1, 1)
+    for tag in sorted(con_masa):
+        if tag in con_giro or tag in sin_giro:
+            ops.fix(tag, 0, 0, 1, 1, 1, 0 if tag in con_giro else 1)
+            en_diafragma.append(tag)
+            continue
+        ops.fix(tag, 1, 1, 1, 1, 1, 1)
+        ops.mass(tag, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0)
+        n = por_id[tag]
+        masa_fuera += abs(float(n.get("_effective_mass_x") or 0))
+        for k in ("_effective_mass_x", "_effective_mass_y", "_effective_mass_z", "_effective_mass_rz"):
+            n[k] = 0.0
+        sin_lugar.append(tag)
+    if sin_lugar:
+        rep = data.get("_effective_mass_report") or {}
+        for row in rep.get("rows", []):
+            if int(row["node"]) in sin_lugar:
+                row.update(effective_mx=0.0, effective_my=0.0, effective_mz=0.0)
+        for eje in ("mx", "my", "mz"):
+            rep.setdefault("summary", {})["total_effective_" + eje] = sum(r["effective_" + eje] for r in rep.get("rows", []))
+        print(f"⚠️ {len(sin_lugar)} nudo(s) con masa sin conexión ni diafragma ({sin_lugar[:10]}): "
+              f"su masa ({masa_fuera:.1f} kg) no puede vibrar y no entra al análisis.")
+    return {"sin_masa": sorted(sin_masa), "en_diafragma": en_diafragma,
+            "con_masa_sin_diafragma": sin_lugar, "masa_excluida": masa_fuera}
 
 def _rotar_vecxz(vecxz, ni: int, nj: int, nodes: list, angulo: float) -> list[float]:
     """Gira `vecxz` un ángulo alrededor del EJE DEL ELEMENTO (Rodrigues).
