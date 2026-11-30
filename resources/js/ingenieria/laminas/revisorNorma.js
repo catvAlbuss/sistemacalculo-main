@@ -77,7 +77,10 @@ export function revisarContraNorma(textos, {encimados = null, datos = {}} = {}) 
   r.push(p(12, ali === 3 ? 1 : ali ? 0.5 : 0, `Viguetas ${vig ? "sí" : "no"}, temperatura ${temp ? "sí" : "no"}, bastones ${bast ? "sí" : "no"}.`, ali === 3 ? "" : [!vig && "viguetas", !temp && "acero de temperatura", !bast && "bastones con su longitud"].filter(Boolean).join(", ")));
   // 13. Cimentación
   const planta = hay(T, /PLANO DE CIMENTACION/), cortes = cuenta(T, /CORTE\s+\d/);
-  r.push(p(13, planta && cortes >= 2 && df ? 1 : planta ? 0.5 : 0, `Planta ${planta ? "sí" : "no"}, ${cortes} corte(s), Df ${df ? "sí" : "no"}.`, planta && cortes >= 2 && df ? "" : "cortes de cimentación con Df"));
+  // Con zapatas (rótulos Z1, Z2…), además su cuadro con el acero: sin él la zapata no se puede construir (E.060 1.2.4).
+  const conZapatas = cuenta(T, /^Z\d+$/) > 0, cuadroZap = !conZapatas || (hay(T, /CUADRO DE ZAPATAS/) && cuenta(T, /[Ø∅]\s*\d\/\d"?\s*@/) > 0);
+  const ok13 = planta && cortes >= 2 && df && cuadroZap;
+  r.push(p(13, ok13 ? 1 : planta ? 0.5 : 0, `Planta ${planta ? "sí" : "no"}, ${cortes} corte(s), Df ${df ? "sí" : "no"}${conZapatas ? `, acero de zapatas ${cuadroZap ? "sí" : "no"}` : ""}.`, ok13 ? "" : [(cortes < 2 || !df) && "cortes de cimentación con Df", !cuadroZap && "cuadro de zapatas con su acero"].filter(Boolean).join(", ")));
   // 14. Escalas y encimados
   const escalas = cuenta(T, /ESC(ALA)?\s*:?\s*1\s*\/\s*\d+|SIN ESCALA/);
   const v14 = escalas >= 3 && encimados === 0 ? 1 : escalas >= 3 || encimados === 0 ? 0.5 : 0;

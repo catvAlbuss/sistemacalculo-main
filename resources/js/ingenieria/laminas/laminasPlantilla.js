@@ -15,6 +15,7 @@ import {predimensionarEscalera, detalleEscalera, detallesEscaleraPorTramo} from 
 import {direccionPrincipal} from "../planos/aligeradoPlano.js";
 import {planoAligerado, seccionViga} from "../planos/aligeradoPlano.js";
 import {cuadroColumnas, cuadroColumnetas, cuadroVigas} from "./cuadroColumnas.js";
+import {ACABADOS, CARGA_VIVA, TABIQUERIA_EQUIVALENTE, pesoAligerado} from "../analisis/modeloE2k.js";
 import {criteriosMetrado} from "../metrado/metrado.js";
 import {datosDesdeArquitectura, textoEnCasilla, anchoTexto} from "./rotulo.js";
 import {aplicarEstilo} from "../criterios/estiloLaminas.js";
@@ -38,7 +39,7 @@ import {componerPaqueteLaminas} from "./componerPaquete.js";
 import {notasTecnicas} from "./formatoDespacho.js";
 import {corteCimientoCorrido} from "./corteCimiento.js";
 import {detallesEstandar} from "./detallesEstandar.js";
-import {detalleTipicoAligerado, detalleEmpalmesGanchos, cuadroLongitudesDesarrollo, tablaDesencofrado, especificacionLadrillo, cuadroViguetas} from "./detallesTipicos.js";
+import {cuadroZapatas, detalleZapata, detalleTipicoAligerado, detalleEmpalmesGanchos, cuadroLongitudesDesarrollo, tablaDesencofrado, especificacionLadrillo, cuadroViguetas} from "./detallesTipicos.js";
 
 const r4 = (v) => Math.round(v * 10000) / 10000;
 const MESES = ["ENERO", "FEBRERO", "MARZO", "ABRIL", "MAYO", "JUNIO", "JULIO", "AGOSTO", "SETIEMBRE", "OCTUBRE", "NOVIEMBRE", "DICIEMBRE"];
@@ -211,13 +212,16 @@ export function laminasConPlantilla({lectura, items, caja, k = 1, config, ciment
   // Con platea solo va la cara exterior del edificio (el ingeniero dibuja el borde) y sin las
   // columnetas interiores; con zapatas, los muros y las vigas de cimentación corridas bajo el muro
   // paralelo (≤ 0.35 m). Medido el 25/11/2026 en 23 módulos: cimentación 62 → 66 % (planoCimentacion).
-  const cim = planoCimentacion({lectura, items, caja, k, titulo: lectura.titulo}, {tipo: cimentacion, ...dp.cimentacion, malla: estructura.mallaCimentacion, muros: estructura.murosEnCimentacion !== false,
+  const cim = planoCimentacion({lectura, items, caja, k, titulo: lectura.titulo}, {tipo: cimentacion, ...dp.cimentacion,
+    // Pisos que cargan la cimentación: los del formulario y, si no, los que el agente leyó (con 1 por
+    // defecto las zapatas de un edificio de 2 o más pisos salían a la mitad del área necesaria).
+    pisos: dp.cimentacion.pisos ?? Math.max(1, Number(estructura.niveles) || 1), pisosMuro: dp.cimentacion.pisos ?? 1, hzFijo: Number(datos?.hz) > 0, malla: estructura.mallaCimentacion, muros: estructura.murosEnCimentacion !== false,
     reacciones: estructura.reaccionesColumnas ?? null, qadmDelEms: dp.qadmDelEms, decidirMuro: estructura.decidirMuro ?? decidirMuroAprendido,
     // Las caras de los muros en la cimentación solo con el criterio aprendido de un cliente (muro por muro).
     murosCaras: Boolean(estructura.decidirMuro) || estiloOp.murosCimentacion === true,
     // Estilo aprendido de los planos del despacho: columnetas en la cimentación si siempre las dibuja.
     ...(estiloOp.columnetasCimentacion ? {columnetasEnCimentacion: true} : {})});
-  const cc = planoCimientoCorrido({lectura, items, caja, k}, {columnetas: lectura.columnetas ?? [], ...(dp.cimentacion.pisos ? {pisos: dp.cimentacion.pisos} : {})});
+  const cc = planoCimientoCorrido({lectura, items, caja, k}, {columnetas: lectura.columnetas ?? [], ...(dp.cimentacion.pisos ? {pisos: dp.cimentacion.pisos} : {}), zapatas: cim.tipo === "zapatas" ? cim.zapatas : []});
   const volados = estructura.volados ?? [];
   // Baños en losa maciza solo en losas de entrepiso (con baños encima); en un nivel la losa es techo.
   // Alero solo si la arquitectura lo anota o el techo es inclinado (PTE=…%, cumbrera: módulo XIV,
@@ -239,6 +243,10 @@ export function laminasConPlantilla({lectura, items, caja, k = 1, config, ciment
   // zona 4 (así en los dos proyectos del despacho: Z=0.25 → 0.40, Z=0.45 → 0.50). Propuesta.
   const vigaSecundaria = Number(datos?.vigaSecundaria) > 0 ? Number(datos.vigaSecundaria) : (dp.sismo?.Z >= 0.45 ? 0.5 : 0.4);
   const vigasProyecto = {pisos: nivelesLosa, vigaSecundaria};
+  // Cargas de la losa (E.020), las mismas del modelo de análisis: con ellas se diseñan las viguetas.
+  const categoriaUso = String(datos?.categoria || "").toUpperCase();
+  const cargasLosa = (techo) => ({cv: (techo ? CARGA_VIVA.techo : CARGA_VIVA[categoriaUso] ?? CARGA_VIVA.C) / 1000,
+    cm: (e) => (pesoAligerado(e) + ACABADOS + (techo ? 0 : TABIQUERIA_EQUIVALENTE)) / 1000});
   // Lados del techo que llevan alero: los que tienen CANALETA escrita junto a ellos en la
   // arquitectura; si no hay, los lados cortos (el ingeniero deja el alero en los extremos y termina
   // los lados largos en la cara de la viga: VINCHOS 1, 4 y 8; medido 25/11: 1 63→72 %, 8 74→76 %,
@@ -264,7 +272,7 @@ export function laminasConPlantilla({lectura, items, caja, k = 1, config, ciment
   })();
   // El alero es del techo: con varios niveles, la losa de entrepiso termina en la cara de la viga
   // (el pasillo en volado sí sigue: va en `volados`).
-  const ali = planoAligerado({lectura: plantaEntrepiso?.lectura ?? lectura, items, k: plantaEntrepiso?.k ?? k, espesorFijo: estructura.espesorLosa ?? null, losaMaciza: estructura.losaMaciza ?? Number(estructura.niveles) >= 2, panosMacizos: estructura.panosMacizos ?? null, volados, alero: nivelesLosa > 1 ? 0 : alero, tipoCimentacion: cim.tipo, ...vigasProyecto, aleroParaleloA, columnetas: estiloOp.columnetasLosa === true});
+  const ali = planoAligerado({cargas: cargasLosa(nivelesLosa <= 1), lectura: plantaEntrepiso?.lectura ?? lectura, items, k: plantaEntrepiso?.k ?? k, espesorFijo: estructura.espesorLosa ?? null, losaMaciza: estructura.losaMaciza ?? Number(estructura.niveles) >= 2, panosMacizos: estructura.panosMacizos ?? null, volados, alero: nivelesLosa > 1 ? 0 : alero, tipoCimentacion: cim.tipo, ...vigasProyecto, aleroParaleloA, columnetas: estiloOp.columnetasLosa === true});
   const planoAligeradoTieneCumbrera = Boolean(ali.cumbrera);
   const cuadro = cuadroColumnas(lectura.columnas, {niveles: Math.max(1, Number(estructura.niveles) || 1), diseno: estructura.disenoColumnas ?? null}); // en NIVEL, los pisos que cubre
   // Con placas y columnas, el ingeniero hace dos cuadros: "CUADRO DE PLACAS" y "CUADRO DE COLUMNAS"
@@ -292,12 +300,18 @@ export function laminasConPlantilla({lectura, items, caja, k = 1, config, ciment
   // (los niveles con la misma tabiquería van en un solo plano: "2° Y 3° PISO").
   const extras = [];
   // Losas que quedan dibujadas (para que el mensaje diga lo mismo que el plano).
+  // Plantas de losa y vigas con los niveles que cubre cada una, para el metrado: la losa de techo se
+  // metra con su propio dibujo, no con la del entrepiso repetida.
+  const plantasLosa = [{niveles: nNiveles > 1 && losaTecho ? nNiveles - 1 : nNiveles, losas: sinLosa ? 0 : nNiveles > 1 ? nNiveles - 1 : 1, modelo: ali.modelo}];
+  const sinArmado = !sinLosa && ali.sinSolucion?.length ? [`${ali.contenido.titulo}: paño(s) ${ali.sinSolucion.join(", ")}`] : [];
   const losasDibujadas = sinLosa ? [] : [{titulo: ali.contenido.titulo, espesor: ali.espesor, viguetas: ali.viguetas, macizas: ali.modelo?.losa?.macizas ?? {}}];
   if (nNiveles > 1 && losaTecho) {
     const plantaTecho = plantaNivel(nNiveles);
-    const aliT = planoAligerado({lectura: plantaTecho?.lectura ?? lectura, items, k: plantaTecho?.k ?? k, espesorFijo: estructura.espesorLosa ?? null, losaMaciza: estructura.losaMaciza ?? Number(estructura.niveles) >= 2, conVacios: false, volados, alero, tipoCimentacion: cim.tipo, ...vigasProyecto, aleroParaleloA, columnetas: estiloOp.columnetasLosa === true});
+    const aliT = planoAligerado({cargas: cargasLosa(true), lectura: plantaTecho?.lectura ?? lectura, items, k: plantaTecho?.k ?? k, espesorFijo: estructura.espesorLosa ?? null, losaMaciza: estructura.losaMaciza ?? Number(estructura.niveles) >= 2, conVacios: false, volados, alero, tipoCimentacion: cim.tipo, ...vigasProyecto, aleroParaleloA, columnetas: estiloOp.columnetasLosa === true});
     aliT.contenido.titulo = "PLANO DE LOSA ALIGERADA TECHO";
     extras.push(aliT.contenido);
+    plantasLosa.push({niveles: 1, losas: 1, modelo: aliT.modelo});
+    if (aliT.sinSolucion?.length) sinArmado.push(`${aliT.contenido.titulo}: paño(s) ${aliT.sinSolucion.join(", ")}`);
     losasDibujadas.push({titulo: aliT.contenido.titulo, espesor: aliT.espesor, viguetas: aliT.viguetas, macizas: aliT.modelo?.losa?.macizas ?? {}});
   }
   const columnetasExtra = [];
@@ -344,7 +358,7 @@ export function laminasConPlantilla({lectura, items, caja, k = 1, config, ciment
     }
     if (propias.length >= 4 && propias.length < 0.6 * lectura.columnas.length) {
       try {
-        const aliA = planoAligerado({lectura: az.lectura, items, k: az.k, espesorFijo: estructura.espesorLosa ?? null, losaMaciza: false, conVacios: false, alero: 0, tipoCimentacion: cim.tipo, ...vigasProyecto});
+        const aliA = planoAligerado({cargas: cargasLosa(true), lectura: az.lectura, items, k: az.k, espesorFijo: estructura.espesorLosa ?? null, losaMaciza: false, conVacios: false, alero: 0, tipoCimentacion: cim.tipo, ...vigasProyecto});
         aliA.contenido.titulo = "PLANO DE LOSA ALIGERADA AZOTEA (CASETA)";
         extras.push(aliA.contenido);
         losasDibujadas.push({titulo: aliA.contenido.titulo, espesor: aliA.espesor, viguetas: aliA.viguetas, macizas: aliA.modelo?.losa?.macizas ?? {}});
@@ -479,6 +493,9 @@ export function laminasConPlantilla({lectura, items, caja, k = 1, config, ciment
       ...porticosDibujo.map((p, i) => ({id: `portico${i + 1}`, tipo: 'portico', contenido: p.contenido, nominal: 1, titulado: true})),
       // Cuadro de vigas (22 de 28 expedientes lo tienen): una columna por sección del modelo.
       {id: 'cuadroVigas', tipo: 'cuadroVigas', contenido: cuadroVigas(ali.modelo?.vigas ?? [], {niveles: nNiveles, armado: criteriosMetrado(cim.tipo).vigas})?.contenido ?? null, nominal: 1},
+      // Zapatas: cuadro con el acero de cada tipo y corte típico, como el ingeniero (en planta solo el contorno).
+      ...(cim.tiposZapata?.length ? [{id: 'cuadroZapatas', tipo: 'cuadroColumnas', contenido: cuadroZapatas(cim.tiposZapata, {df: cim.df}), nominal: 1, titulado: true},
+        {id: 'detalleZapata', tipo: 'corte', contenido: detalleZapata({hz: cim.peralte, df: cim.df}), nominal: 2, titulado: true}] : []),
       {id: 'cuadroColumnas', tipo: 'cuadroColumnas', contenido: contenidos.cuadroColumnas, nominal: 1},
       {id: 'cuadroPlacas', tipo: 'cuadroColumnas', contenido: contenidos.cuadroPlacas, nominal: 1},
       {id: 'cuadroColumnetas', tipo: 'cuadroColumnetas', contenido: contenidos.cuadroColumnetas, nominal: 1},
@@ -655,6 +672,8 @@ export function laminasConPlantilla({lectura, items, caja, k = 1, config, ciment
   if (nNiveles > 1 && fuenteNiveles !== "visible") avisos.push(fuenteNiveles === "capa oculta"
     ? `Los niveles (NPT +${[...entrepisos, altura].map((z) => z.toFixed(2)).join(", +")}) los tomé de capas apagadas de la arquitectura: confírmalos.`
     : `La arquitectura no rotula los NPT de los niveles superiores: supuse +${[...entrepisos, altura].map((z) => z.toFixed(2)).join(", +")} (altura del 1er nivel). Dímelos para corregir.`);
+  if (sinArmado.length) avisos.push(`Viguetas sin armado posible con ese espesor (${sinArmado.join("; ")}): aumenta el espesor de la losa o agrega una viga; en el plano dice «ACERO POR DEFINIR».`);
+  if (!sinLosa && nNiveles > 1 && !CARGA_VIVA[categoriaUso]) avisos.push(`Sin la categoría de uso diseñé las viguetas con CV = ${CARGA_VIVA.C} kg/m² (vivienda): indícala en ▤ Datos del proyecto.`);
   if (!cc.tramos) avisos.push("No encontré muros sobre los ejes: el plano de cimiento corrido quedó sin cimientos.");
   return {
     desplazamiento: O, copias, excluirPlantilla, primitivas: prim, laminas, proyecto, avisos: [...avisos, ...(fueraDeLamina.length ? [`Se sale del marco de la lámina: ${fueraDeLamina.join("; ")}. Revísalo antes de entregar.`] : [])], revisionInterna, ubicaciones, fueraDeLamina,
@@ -707,6 +726,7 @@ export function laminasConPlantilla({lectura, items, caja, k = 1, config, ciment
         ...(dosAguas && techoPortico ? {linea: techoPortico.linea, pendientes: techoPortico.pendientes, ejeCumbrera: techoPortico.eje, nivelCumbrera: techoPortico.H, fuente: "cortes de la arquitectura"} : techoDePorticos(porticos, cumbrera))} : null,
       vigas: ali.modelo?.vigas ?? [],
       losa: ali.modelo?.losa ?? null,
+      plantas: plantasLosa.filter((x) => x.modelo).map((x) => ({niveles: x.niveles, losas: x.losas, vigas: x.modelo.vigas ?? [], losa: x.modelo.losa ?? null})),
       vigaPeralte: vigaTipo.h,
     },
   };

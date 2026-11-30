@@ -164,3 +164,39 @@ export function cuadroViguetas(espesor = 0.2, fc = null) {
   prim.push(text(L.TEXTO, [0.1, 0.08], `1° PISO · f'c=${fcv} kg/cm² · estribo Ø1/4": 1@0.05, Rto.@0.25`, h * 0.82, 0, "izq"));
   return {titulo: "CUADRO DE VIGUETAS", sinEscala: false, primitivas: prim, marco: {x0: -0.05, y0: y0 - 0.22, x1: 2.3, y1: 0.2}};
 }
+
+// Cuadro de zapatas: medidas, peralte y acero de cada tipo (diseno/zapata.js).
+export function cuadroZapatas(tipos, {df = 1.5, fc = CRITERIOS.concreto.vigas} = {}) {
+  const conSuperior = tipos.some((t) => t.superior);
+  const cols = [["TIPO", 0.7], ["CANT.", 0.6], ["B x L (m)", 1.15], ["h (m)", 0.6], ["ACERO EN B", 1.35], ["ACERO EN L", 1.35], ...(conSuperior ? [["ACERO SUPERIOR", 2.6]] : []), ["N.F.Z.", 0.75]];
+  const filas = tipos.map((t) => [t.tipo, t.cantidad, `${t.B.toFixed(2)} x ${t.L.toFixed(2)}`, t.h.toFixed(2), t.x, t.y, ...(conSuperior ? [t.superior ?? "—"] : []), `-${df.toFixed(2)}`]);
+  const {prim, W, H} = tablaLamina(cols, filas);
+  const notas = [`Concreto f'c=${fc} kg/cm², acero fy=4200 kg/cm², recubrimiento 7.5 cm (E.060 7.7.1).`, "B: lado horizontal en la planta; L: lado vertical. Acero inferior, barras con gancho en los dos extremos."];
+  notas.forEach((t, i) => prim.push(text(L.TEXTO, [0, -0.2 - i * 0.17], t, 0.085, 0, "izq")));
+  return {titulo: "CUADRO DE ZAPATAS", sinEscala: true, primitivas: prim, marco: {x0: 0, y0: -0.2 - notas.length * 0.17, x1: W, y1: H}};
+}
+
+// Corte típico de zapata con los niveles de ESTE proyecto (metros, a 1/25).
+export function detalleZapata({hz = 0.6, df = 1.5, solado = 0.1} = {}) {
+  const h = 0.045, B = 1.4, c = 0.3, prim = [], yb = -df, yt = -df + hz, npt = CRITERIOS.terreno.npt, rec = 0.075;
+  prim.push(rect(L.ZAPATAS, -B / 2, yb, B / 2, yt), rect(L.ACHURADO, -B / 2 - 0.05, yb - solado, B / 2 + 0.05, yb));
+  prim.push(hatch(L.ACHURADO, [[-B / 2 - 0.05, yb - solado], [B / 2 + 0.05, yb - solado], [B / 2 + 0.05, yb], [-B / 2 - 0.05, yb]], {patron: "AR-CONC", escala: 0.008}));
+  // Columna y su refuerzo, con la pata apoyada en la parrilla.
+  prim.push(line(L.COLUMNAS, [-c / 2, yt], [-c / 2, npt + 0.35]), line(L.COLUMNAS, [c / 2, yt], [c / 2, npt + 0.35]));
+  for (const s of [-1, 1]) prim.push({type: "pline", layer: L.ESTRIBOS, points: [[s * (c / 2 - 0.05), npt + 0.35], [s * (c / 2 - 0.05), yb + rec + 0.03], [s * (c / 2 + 0.25), yb + rec + 0.03]], closed: false});
+  // Parrilla: barra con ganchos en los extremos y las perpendiculares en punta.
+  prim.push({type: "pline", layer: L.ESTRIBOS, points: [[-B / 2 + rec, yb + rec + 0.2], [-B / 2 + rec, yb + rec], [B / 2 - rec, yb + rec], [B / 2 - rec, yb + rec + 0.2]], closed: false});
+  for (let x = -B / 2 + rec + 0.06; x < B / 2 - rec; x += 0.15) prim.push(circle(L.ESTRIBOS, [x, yb + rec + 0.014], 0.008));
+  // Niveles, cotas y leyendas.
+  const xi = -B / 2 - 0.55, xd = B / 2 + 0.25;
+  const nivel = (x, y, t) => prim.push(line(L.NIVELES, [x - 0.3, y], [x + 0.3, y]), {type: "pline", layer: L.NIVELES, points: [[x - 0.06, y + 0.08], [x + 0.06, y + 0.08], [x, y]], closed: true}, text(L.NIVELES, [x - 0.32, y + 0.13], t, h, 0, "izq"));
+  nivel(xi, npt, `N.P.T. +${npt.toFixed(2)}`);
+  nivel(xi, yb, `N.F.Z. -${df.toFixed(2)}`);
+  const cotaV = (x, y0, y1, t) => prim.push(line(L.COTAS_E, [x, y0], [x, y1]), line(L.COTAS_E, [x - 0.05, y0], [x + 0.05, y0]), line(L.COTAS_E, [x - 0.05, y1], [x + 0.05, y1]), text(L.COTAS_E, [x + h, (y0 + y1) / 2], t, h, 90));
+  cotaV(xd, yb, yt, `h=${hz.toFixed(2)}`);
+  cotaV(xd + 0.22, yb, 0, `Df=${df.toFixed(2)}`);
+  const xl = xd + 0.5;
+  const leyendas = [[yt + (0 - yt) * 0.55, CRITERIOS.terreno.relleno.toUpperCase().replace(/Ó/g, "O")], [yb + hz * 0.6, "ZAPATA: VER MEDIDAS Y ACERO EN EL CUADRO DE ZAPATAS"], [yb + 0.04, "RECUBRIMIENTO 7.5 cm"], [yb - solado / 2, `SOLADO f'c=100 kg/cm², e=${solado.toFixed(2)} m`]];
+  for (const [y, t] of leyendas) prim.push(text(L.TEXTO, [xl, y], t, h * 0.85, 0, "izq"));
+  return {titulo: "DETALLE TÍPICO DE ZAPATA", primitivas: prim, marco: {x0: xi - 0.4, y0: yb - solado - 0.1, x1: xl + 2.6, y1: npt + 0.45}};
+}

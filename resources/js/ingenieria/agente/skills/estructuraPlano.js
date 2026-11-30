@@ -27,6 +27,7 @@ import {cargarEstiloDespacho} from './estiloDespacho.js';
 import {preferenciasDe, registroDe} from './justificacion.js';
 import {resumenRegistro} from '../../criterios/justificacion.js';
 import {revisarContraNorma, textoRevisorNorma} from '../../laminas/revisorNorma.js';
+import {estadoDeUso, textoEstadoDeUso} from '../estadoDeUso.js';
 
 const r2 = (value) => Math.round(value * 100) / 100;
 const listaCapas = (value) => String(value ?? "").split(/[,;]/).map((capa) => capa.trim()).filter(Boolean);
@@ -1081,6 +1082,9 @@ async function generarLaminas(args, ctx, {e, guardados, invalidos, quitadas}) {
         const revisionNorma = revisarContraNorma(textosAgente().map((x) => x.contents ?? x.textString ?? ""),
           {encimados: textosEncimados(textosAgente()), datos: ctx.datosProyecto?.() ?? {}});
         ctx.memoria.revisionNorma = revisionNorma;
+        // Hasta dónde se puede usar: qué está calculado, qué es supuesto y qué no cumple.
+        const uso = estadoDeUso({modelo: r.modelo, datos: ctx.datosProyecto?.() ?? {}, coherencia, encimados: textosEncimados(textosAgente()), fueraDeLamina: r.fueraDeLamina ?? []});
+        ctx.memoria.estadoDeUso = uso;
         // Resumen para el ingeniero (lo que lee en el chat): lo esencial en pocas líneas. El
         // mensaje largo sigue para el modelo de IA y el detalle técnico.
         const m = r.modelo;
@@ -1090,6 +1094,7 @@ async function generarLaminas(args, ctx, {e, guardados, invalidos, quitadas}) {
         const cuadrosColocados = (r.secciones ?? []).filter((s) => s.tipo === 'cuadroColumnas');
         const justificado = resumenRegistro(registroDe(ctx));
         const resumenCorto = [
+          textoEstadoDeUso(uso),
           `Listo: láminas ${lista(r.laminas.map((l) => l.codigo))} de ${r.proyecto}${s.niveles > 1 ? ` (${s.niveles} niveles)` : ""}.`,
           `• Cimentación: ${s.cimentacion} (Hz ${s.hz.toFixed(2)} m, Df ${s.df.toFixed(2)} m) · ${losaTxt}${m.escalera ? ` · escalera de ${m.escalera.contrapasos} contrapasos` : ""}.`,
           `• ${s.columnas.length} tipos de columna, ${s.porticos.length} pórticos${Object.values(s.porticosSimilares ?? {}).some((x) => x.length) ? " (los iguales, una vez)" : ""}${(m.planos ?? []).some((t) => /TABIQUER/.test(t)) ? ", tabiquería por nivel" : ""}.`,
@@ -1111,6 +1116,7 @@ async function generarLaminas(args, ctx, {e, guardados, invalidos, quitadas}) {
           laminas: r.laminas.map((l) => l.codigo),
           coherencia,
           revisionNorma,
+          estadoDeUso: uso,
           fueraDeLamina: r.fueraDeLamina ?? [],
           avisos: [...extra, ...r.avisos],
           // Sin panel que preguntara: lo que el ingeniero debe confirmar, con la recomendación usada.
