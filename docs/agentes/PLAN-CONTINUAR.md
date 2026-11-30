@@ -24,20 +24,25 @@ Los dos commits sin subir están probados en local; **se suben juntos con el pas
 
 ## 3. Siguiente trabajo, en orden
 
-### 3.1 Análisis sísmico en lote — HECHO (30/11), sin subir
+### 3.1 Análisis sísmico en lote — HECHO y en producción (Emes bb1e8b1, 30/11)
 - `seismic-analyze-batch`: los casos en una llamada, el modelo viaja una vez. MODULO 15: motor 73 → 27 s, CAD completo 235 → 60 s, los 6 casos idénticos. **En el servidor no está medido.** Si el proxy corta la petición larga, el CAD cae a un caso por vez.
 - Queda margen: el modal corre 2 veces por caso (~1.9 s).
 
 ### 3.2 Componente vertical (U3)
 - El aviso ya es uno solo. Falta la dirección Z en el motor. El «≈0.4 %» que decía venía de otro modelo; un comentario de `core.js` mide ahí mismo 40.99 contra 44.93 t de ETABS (~9 %): **medirlo antes de llamarlo chico**.
 
-### 3.3 Nudos sueltos — corregido (30/11), sin subir
-- **Producción (`d611226`) tiene un error:** un nudo suelto CON MASA se fija pero su masa sigue contando en el cortante (+3.6 % en la prueba) y no vibra. Corregido en `seismic/inputs.py`; prueba con referencia independiente en `tests/test_nudos_sueltos.py`.
+### 3.3 Nudos sueltos — corregido y en producción (Emes bb1e8b1, 30/11)
+- **`d611226` tenía un error:** un nudo suelto CON MASA se fija pero su masa sigue contando en el cortante (+3.6 % en la prueba) y no vibra. Corregido en `seismic/inputs.py`; prueba con referencia independiente en `tests/test_nudos_sueltos.py`.
 - MODULO 15 no está afectado: 0 nudos aislados, resultados iguales antes y después. Los 47 avisos eran falsa alarma.
 
 ### 3.4 Dibujo / entrenamiento (lo que venía antes)
 - Métrica interna de dibujo: 70 % global, 56 % por elemento (`node scripts/agente/evaluar-dibujo.mjs --json=<archivo>`). Lo que falta son decisiones por módulo del ingeniero (no reglas): pedir al ingeniero que califique y pruebe «aprende mi estilo de este plano» con 2–3 planos suyos.
 - Planos nuevos: `node scripts/agente/probar-flujo-completo.mjs` (todos los planos, incluidos los sueltos). Hoy: 36 OK, `dc04` reconocido como cuadro de refuerzo, ILO 11 con «columnas de 0.25x0.25 en todos los cruces».
+
+### 3.5 Para producción (30/11)
+- `php artisan agente:verificar` en el servidor: motor (análisis real), biblioteca, IA, cron, límites, persistencia. Página equivalente: `/software/etabs/agente/estado-produccion` (root o gerencia).
+- **Decisión del usuario:** el rol `cliente` (el que paga) no está en `AGENTE_BIBLIOTECA_ROLES`: sus láminas salen con ~1 100 elementos menos (sin los detalles del despacho).
+- La prueba de interfaz a 1480 px falla porque su compilado pierde los estilos de `App.vue`; producción los tiene. Arreglar la prueba, no la interfaz.
 
 ## 4. Cómo verificar en local
 - Análisis completo en el navegador real: `npx vite --port 5173 --strictPort` y
@@ -45,15 +50,16 @@ Los dos commits sin subir están probados en local; **se suben juntos con el pas
 - Láminas en el visor real: `AGENTE_DXF=x.dxf node scripts/agente/probar-laminas.mjs "<arq.dwg>" "primer nivel" x.svg` y `VISOR_DEV=1 node scripts/agente/ver-en-visor.mjs x.dxf <carpeta>`.
 
 ## 5. Subir a producción (solo cuando el usuario lo pida)
-Paso a paso (un comando combinado lo bloquea el modo automático):
-1. `npm run build` en `entrenamiento-90`.
-2. `git fetch origin Emes` · `git worktree add <temporal> Emes` · en el worktree: `git merge --ff-only origin/Emes` y `git merge --no-ff entrenamiento-90`.
-3. Copiar `public/build` al worktree, verificar el manifiesto, `git add -A public/build`, commit, `git push origin Emes`.
-4. En la carpeta principal: `git checkout -- public/build && git clean -fdq public/build` · `git worktree remove <temporal>`.
-5. En el servidor el motor no se reinstala (sigue en `~/motor-python`). Si cambia `requirements.txt`: `php artisan motor:instalar --forzar` por SSH. Estado: `/api/backend/motor-estado` (root o gerencia).
+Compilar en una copia aparte, NUNCA en la carpeta principal: ahí otras sesiones tienen trabajo sin commit que se publicaría, y `git clean public/build` borraría su compilado.
+1. `git worktree add C:/laragon/www/_emes-deploy Emes`; dentro: `git merge --ff-only origin/Emes` y `git merge --no-ff entrenamiento-90`.
+2. Junctions a `node_modules` y `vendor` (PowerShell `New-Item -ItemType Junction`), `npm run build`.
+3. Comparar con el compilado anterior (entradas, archivos, tamaños) y correr pytest. `app.css` sale ~12 KB menor: son clases de la pantalla de errores de Laravel que venían de vistas en caché.
+4. `git add public/build`, commit, `git push origin Emes`.
+5. Quitar SOLO los enlaces (`[System.IO.Directory]::Delete(ruta, $false)`) y después `git worktree remove`. Nunca `rm -rf` con los enlaces puestos: borra los originales.
+6. Comprobar que `https://ryaie.com/build/manifest.json` coincide con el publicado y, en el servidor, `php artisan agente:verificar`.
 
 ## 6. Reglas que no hay que olvidar
-- **Nunca correr la suite PHP completa sin `DB_CONNECTION=sqlite DB_DATABASE=:memory:`**: `phpunit.xml` tiene la base de pruebas comentada y 2 pruebas usan `RefreshDatabase` (borra y recrea las tablas del MySQL de desarrollo).
+- Las pruebas PHP ya solo corren con sqlite en memoria (`phpunit.xml` + barrera en `tests/TestCase.php`); no quitar ninguna de las dos.
 - Commits archivo por archivo (`git add <archivo>`), nunca por carpeta: otras sesiones editan el repo.
 - Nada de datos de clientes ni DWG en Git ni a proveedores de IA; claves solo en el `.env` del servidor.
 - No presentar métricas internas como calidad: la nota que vale es la del ingeniero.
