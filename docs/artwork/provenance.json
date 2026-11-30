@@ -1,0 +1,745 @@
+{
+  "collection": "Rizabal — visualizaciones técnicas originales",
+  "source": "scripts/artwork/scenes.mjs",
+  "definitions": "config/program-artwork.php",
+  "license": "docs/artwork/LICENCIA.md",
+  "externalModels": false,
+  "externalTextures": false,
+  "images": {
+    "arco-techo": {
+      "file": "resources/img/programs/arco-techo.webp",
+      "sha256": "902ea816107f0377164f9c6274b2c9a7b7d58e151ae1d907e1e473c48414da5c",
+      "width": 1600,
+      "height": 900,
+      "scene": {
+        "type": "roof",
+        "variant": "arch",
+        "labels": [
+          "Luz de la cubierta",
+          "Flecha del arco",
+          "Geometría longitudinal"
+        ]
+      }
+    },
+    "predim": {
+      "file": "resources/img/programs/predim.webp",
+      "sha256": "634ff571148e91cb320fcf25dbf60888df85b1c03bc90a91cc5ddcb5934e7429",
+      "width": 1600,
+      "height": 900,
+      "scene": {
+        "type": "frame",
+        "variant": "predim",
+        "labels": [
+          "Columnas y vigas",
+          "Losas y cimentación",
+          "Dimensiones preliminares"
+        ]
+      }
+    },
+    "modelador-estructural": {
+      "file": "resources/img/programs/modelador-estructural.webp",
+      "sha256": "4426b68fd679382124bfc2479233cc34e0119f38b01d25c93b96430e95e9e955",
+      "width": 1600,
+      "height": 900,
+      "scene": {
+        "type": "frame",
+        "variant": "cad",
+        "labels": [
+          "Pórticos espaciales",
+          "Nudos y elementos",
+          "Geometría del proyecto"
+        ]
+      }
+    },
+    "aligerados-v2": {
+      "file": "resources/img/programs/aligerados-v2.webp",
+      "sha256": "0ecf89cc6d50e96be43d77a07d87baf023fb20be1d77810f54e98756d4e06916",
+      "width": 1600,
+      "height": 900,
+      "scene": {
+        "type": "slab",
+        "variant": "ribbed",
+        "labels": [
+          "Losa de compresión",
+          "Viguetas y aligerantes",
+          "Refuerzo longitudinal"
+        ]
+      }
+    },
+    "vigas": {
+      "file": "resources/img/programs/vigas.webp",
+      "sha256": "10c6ec3fe3cefc762c5e9c3483fbbd877bc3acfd045e91dca9c8c6b3df108497",
+      "width": 1600,
+      "height": 900,
+      "scene": {
+        "type": "beam",
+        "variant": "reinforced",
+        "labels": [
+          "Sección de concreto",
+          "Acero longitudinal",
+          "Estribos de confinamiento"
+        ]
+      }
+    },
+    "columnas": {
+      "file": "resources/img/programs/columnas.webp",
+      "sha256": "f06e32f5a9ebb734d96bdf29d1f190d6ed69b61dc59236f36c11e92d3dc917ad",
+      "width": 1600,
+      "height": 900,
+      "scene": {
+        "type": "column",
+        "variant": "concrete",
+        "labels": [
+          "Sección y materiales",
+          "Armadura longitudinal",
+          "Confinamiento transversal"
+        ]
+      }
+    },
+    "losas-macizas": {
+      "file": "resources/img/programs/losas-macizas.webp",
+      "sha256": "813ec4b204d82f3373863aadff9fca7c980d051539c36f45a3e04d7d1e9fe8bf",
+      "width": 1600,
+      "height": 900,
+      "scene": {
+        "type": "slab",
+        "variant": "solid",
+        "labels": [
+          "Losa de concreto",
+          "Refuerzo en dos direcciones",
+          "Geometría y cargas"
+        ]
+      }
+    },
+    "escaleras": {
+      "file": "resources/img/programs/escaleras.webp",
+      "sha256": "01a5d99897498a7595605ae2fb024e5a9b044a0dcc15ee5357136fe03b921444",
+      "width": 1600,
+      "height": 900,
+      "scene": {
+        "type": "stairs",
+        "variant": "landing",
+        "labels": [
+          "Tramo y descanso",
+          "Losa inclinada",
+          "Acero de refuerzo"
+        ]
+      }
+    },
+    "cimentacion-v2": {
+      "file": "resources/img/programs/cimentacion-v2.webp",
+      "sha256": "f312a9e28e5543bb0e5129311a6b1ceedc36307adb446d1ec1cf1017995e8112",
+      "width": 1600,
+      "height": 900,
+      "scene": {
+        "type": "foundation",
+        "variant": "group",
+        "labels": [
+          "Columnas y pedestales",
+          "Conexión de cimentaciones",
+          "Suelo de apoyo"
+        ]
+      }
+    },
+    "zapatas": {
+      "file": "resources/img/programs/zapatas.webp",
+      "sha256": "ab5be5746ce06f4da449ecfd512695f2d882a9ee6e92ca1322253d79197b14b2",
+      "width": 1600,
+      "height": 900,
+      "scene": {
+        "type": "foundation",
+        "variant": "isolated",
+        "labels": [
+          "Columna y pedestal",
+          "Parrilla de refuerzo",
+          "Superficie de apoyo"
+        ]
+      }
+    },
+    "zapata-combinada": {
+      "file": "resources/img/programs/zapata-combinada.webp",
+      "sha256": "1d2618282761629e232fafd15f971e9005ab2f7256ff1a72a421ccfaf9b7aa5d",
+      "width": 1600,
+      "height": 900,
+      "scene": {
+        "type": "foundation",
+        "variant": "combined",
+        "labels": [
+          "Dos columnas",
+          "Zapata compartida",
+          "Refuerzo de cimentación"
+        ]
+      }
+    },
+    "muros-contencion": {
+      "file": "resources/img/programs/muros-contencion.webp",
+      "sha256": "21d862311810954a4321c4c502cf9a236c952a58212ba9a94bc8ac1e4fd72dce",
+      "width": 1600,
+      "height": 900,
+      "scene": {
+        "type": "wall",
+        "variant": "retaining",
+        "labels": [
+          "Pantalla de concreto",
+          "Talón y puntera",
+          "Relleno y drenaje"
+        ]
+      }
+    },
+    "albanileria": {
+      "file": "resources/img/programs/albanileria.webp",
+      "sha256": "961f023ad84a4c9fb7f232ad1f35a6eae5b33bf62374536d049fe564354d1b52",
+      "width": 1600,
+      "height": 900,
+      "scene": {
+        "type": "wall",
+        "variant": "masonry",
+        "labels": [
+          "Paño de albañilería",
+          "Confinamiento de borde",
+          "Viga de amarre"
+        ]
+      }
+    },
+    "armaduras": {
+      "file": "resources/img/programs/armaduras.webp",
+      "sha256": "3c63834ec92611dd251f692e919b7b811e491e9bbbb1eef7cad70f3d878afdfe",
+      "width": 1600,
+      "height": 900,
+      "scene": {
+        "type": "truss",
+        "variant": "bridge",
+        "labels": [
+          "Barras y nudos",
+          "Cordones y diagonales",
+          "Condiciones de apoyo"
+        ]
+      }
+    },
+    "espectro-sismico": {
+      "file": "resources/img/programs/espectro-sismico.webp",
+      "sha256": "8e9db757d6d14ea1cc7ad1b9d498decdc10f669910e81b669aed43aa3a0dfd32",
+      "width": 1600,
+      "height": 900,
+      "scene": {
+        "type": "analysis",
+        "variant": "spectrum",
+        "labels": [
+          "Período estructural",
+          "Forma espectral",
+          "Respuesta sísmica"
+        ]
+      }
+    },
+    "acero": {
+      "file": "resources/img/programs/acero.webp",
+      "sha256": "ba55aa9e0a5b5e02818ca7ea5378fcf6eea936dc1d864d65a3eef83a855fd602",
+      "width": 1600,
+      "height": 900,
+      "scene": {
+        "type": "steel",
+        "variant": "column",
+        "labels": [
+          "Perfil de acero",
+          "Placa base y anclajes",
+          "Solicitaciones del elemento"
+        ]
+      }
+    },
+    "madera": {
+      "file": "resources/img/programs/madera.webp",
+      "sha256": "ec35472e5d1ee7add1feea0156f600968eb2ea0374911b441d943c2f606259c0",
+      "width": 1600,
+      "height": 900,
+      "scene": {
+        "type": "timber",
+        "variant": "frame",
+        "labels": [
+          "Elementos de madera",
+          "Sección y orientación",
+          "Uniones estructurales"
+        ]
+      }
+    },
+    "vigas-simple": {
+      "file": "resources/img/programs/vigas-simple.webp",
+      "sha256": "f78e5313fe6117883a33b31c83b1e595500a935ebff03658d25cbe78be14d8ac",
+      "width": 1600,
+      "height": 900,
+      "scene": {
+        "type": "beam",
+        "variant": "simple",
+        "labels": [
+          "Tramo de viga",
+          "Apoyos del elemento",
+          "Detalle de armadura"
+        ]
+      }
+    },
+    "losas-aligeradas": {
+      "file": "resources/img/programs/losas-aligeradas.webp",
+      "sha256": "e59438d28b17fddf888e197413e8ddd91274518dc5d9db9f8b14f02e0aed3595",
+      "width": 1600,
+      "height": 900,
+      "scene": {
+        "type": "slab",
+        "variant": "joists",
+        "labels": [
+          "Viguetas resistentes",
+          "Bloques aligerantes",
+          "Capa de compresión"
+        ]
+      }
+    },
+    "cimiento-corrido": {
+      "file": "resources/img/programs/cimiento-corrido.webp",
+      "sha256": "f2303fd835472e248af5b322bc235fd8c935791b52f72e45ff22e1d8617ed8ea",
+      "width": 1600,
+      "height": 900,
+      "scene": {
+        "type": "foundation",
+        "variant": "strip",
+        "labels": [
+          "Muro portante",
+          "Cimiento longitudinal",
+          "Terreno de apoyo"
+        ]
+      }
+    },
+    "zapata-conectada": {
+      "file": "resources/img/programs/zapata-conectada.webp",
+      "sha256": "39f18805039baf698f39b765a7e8659aec019bebeffc61460f2b9be85341cd6b",
+      "width": 1600,
+      "height": 900,
+      "scene": {
+        "type": "foundation",
+        "variant": "strap",
+        "labels": [
+          "Zapata excéntrica",
+          "Viga de conexión",
+          "Zapata interior"
+        ]
+      }
+    },
+    "placas-l": {
+      "file": "resources/img/programs/placas-l.webp",
+      "sha256": "dc7479bc33df56e7aa8df74015048123532c9b322b0ef6dfb5e09c0f30deaf44",
+      "width": 1600,
+      "height": 900,
+      "scene": {
+        "type": "wall",
+        "variant": "l-section",
+        "labels": [
+          "Sección en L",
+          "Elementos de borde",
+          "Armadura de la placa"
+        ]
+      }
+    },
+    "cerco-perimetrico": {
+      "file": "resources/img/programs/cerco-perimetrico.webp",
+      "sha256": "da7b9b617b5d2086ad500b92c2d2087551ccf9697d3f7962fcc7365462067463",
+      "width": 1600,
+      "height": 900,
+      "scene": {
+        "type": "wall",
+        "variant": "fence",
+        "labels": [
+          "Paños del cerco",
+          "Columnas de confinamiento",
+          "Cimiento del conjunto"
+        ]
+      }
+    },
+    "irregularidades": {
+      "file": "resources/img/programs/irregularidades.webp",
+      "sha256": "015d84aaf8032fb8148553a383b7e2e29935164ddf90a2701a4463c4ffaea7df",
+      "width": 1600,
+      "height": 900,
+      "scene": {
+        "type": "frame",
+        "variant": "setback",
+        "labels": [
+          "Configuración en altura",
+          "Cambio de rigidez",
+          "Distribución del sistema"
+        ]
+      }
+    },
+    "viga-t": {
+      "file": "resources/img/programs/viga-t.webp",
+      "sha256": "68554f2187883d7b56c5869100e16de9df959f19b807bc1e0f13e4b238408386",
+      "width": 1600,
+      "height": 900,
+      "scene": {
+        "type": "beam",
+        "variant": "t-section",
+        "labels": [
+          "Ala de compresión",
+          "Alma resistente",
+          "Refuerzo longitudinal"
+        ]
+      }
+    },
+    "metrados": {
+      "file": "resources/img/programs/metrados.webp",
+      "sha256": "86e83501f9e4d5b6846d68f984ff77dc4238779fc799c2ab47d265c70ef1924e",
+      "width": 1600,
+      "height": 900,
+      "scene": {
+        "type": "frame",
+        "variant": "quantity",
+        "labels": [
+          "Elementos de concreto",
+          "Componentes del proyecto",
+          "Geometría para metrados"
+        ]
+      }
+    },
+    "escaleras-cav2": {
+      "file": "resources/img/programs/escaleras-cav2.webp",
+      "sha256": "aab634d73c8937e449d7462726ff4fab03799b38fac446486e4943d0b52e4f7f",
+      "width": 1600,
+      "height": 900,
+      "scene": {
+        "type": "stairs",
+        "variant": "double",
+        "labels": [
+          "Tramos de escalera",
+          "Descanso intermedio",
+          "Geometría y refuerzo"
+        ]
+      }
+    },
+    "zapatas-cav2": {
+      "file": "resources/img/programs/zapatas-cav2.webp",
+      "sha256": "3271d9917f39ce52e4a099b13609026450d4c101a2bfb4d1292e9c8d824d648b",
+      "width": 1600,
+      "height": 900,
+      "scene": {
+        "type": "foundation",
+        "variant": "stepped",
+        "labels": [
+          "Pedestal de concreto",
+          "Base escalonada",
+          "Parrilla inferior"
+        ]
+      }
+    },
+    "combinacion-cargas": {
+      "file": "resources/img/programs/combinacion-cargas.webp",
+      "sha256": "4bc2767903047965263c6bed7e5f540effe728ab84d53f65c9f928008e003773",
+      "width": 1600,
+      "height": 900,
+      "scene": {
+        "type": "frame",
+        "variant": "loads",
+        "labels": [
+          "Acciones verticales",
+          "Acciones laterales",
+          "Combinación de solicitaciones"
+        ]
+      }
+    },
+    "viguetas": {
+      "file": "resources/img/programs/viguetas.webp",
+      "sha256": "8d9a050fe18f50de0f275dedcd668bcb2069a659863170d0b6d08d06794a5bd9",
+      "width": 1600,
+      "height": 900,
+      "scene": {
+        "type": "beam",
+        "variant": "joist",
+        "labels": [
+          "Vigueta de concreto",
+          "Armadura inferior",
+          "Refuerzo transversal"
+        ]
+      }
+    },
+    "voladitos": {
+      "file": "resources/img/programs/voladitos.webp",
+      "sha256": "bf981ef5a90162c4734c4e3e36f0e60bd143b81d641531dcffa60aae182e346f",
+      "width": 1600,
+      "height": 900,
+      "scene": {
+        "type": "slab",
+        "variant": "cantilever",
+        "labels": [
+          "Borde de empotramiento",
+          "Losa en voladizo",
+          "Armadura superior"
+        ]
+      }
+    },
+    "deflexiones": {
+      "file": "resources/img/programs/deflexiones.webp",
+      "sha256": "c68cf2e42926827d26bf69d74416910f08711069b86586b1f2c40a5e98483ded",
+      "width": 1600,
+      "height": 900,
+      "scene": {
+        "type": "analysis",
+        "variant": "deflection",
+        "labels": [
+          "Geometría del tramo",
+          "Forma deformada ilustrativa",
+          "Condiciones de apoyo"
+        ]
+      }
+    },
+    "aligerados-cav2": {
+      "file": "resources/img/programs/aligerados-cav2.webp",
+      "sha256": "7b1e536fd7d7e6f18102af8b1c8f464726db58282a3f944a20fa9736a5f12f4f",
+      "width": 1600,
+      "height": 900,
+      "scene": {
+        "type": "slab",
+        "variant": "cutaway",
+        "labels": [
+          "Sección de la losa",
+          "Distribución de viguetas",
+          "Acero de continuidad"
+        ]
+      }
+    },
+    "distribucion-acero": {
+      "file": "resources/img/programs/distribucion-acero.webp",
+      "sha256": "7095133d62443a45d6e43e019dd5da42275c1e180dcb394c8bf732cbc72c59a8",
+      "width": 1600,
+      "height": 900,
+      "scene": {
+        "type": "reinforcement",
+        "variant": "sections",
+        "labels": [
+          "Diámetros y cantidades",
+          "Distribución de barras",
+          "Sección de concreto"
+        ]
+      }
+    },
+    "vigas-continuas": {
+      "file": "resources/img/programs/vigas-continuas.webp",
+      "sha256": "be4601d4f17672aeb1ad855c7d172cc054be1126cd3089ccf6e0cf16a50e5706",
+      "width": 1600,
+      "height": 900,
+      "scene": {
+        "type": "beam",
+        "variant": "continuous",
+        "labels": [
+          "Continuidad por tramos",
+          "Refuerzo sobre apoyos",
+          "Armadura en el vano"
+        ]
+      }
+    },
+    "esfuerzos-suelos": {
+      "file": "resources/img/programs/esfuerzos-suelos.webp",
+      "sha256": "14b8279f95002b66b2669b7f0625c027fc66ca40a1587a8d8ac8675c59daac77",
+      "width": 1600,
+      "height": 900,
+      "scene": {
+        "type": "analysis",
+        "variant": "soil",
+        "labels": [
+          "Carga sobre la cimentación",
+          "Profundidad de análisis",
+          "Distribución de esfuerzos"
+        ]
+      }
+    },
+    "anclaje": {
+      "file": "resources/img/programs/anclaje.webp",
+      "sha256": "181e039feb16a51913620220af906eb8d478b6e76b762a37704a671d21e24b38",
+      "width": 1600,
+      "height": 900,
+      "scene": {
+        "type": "reinforcement",
+        "variant": "anchorage",
+        "labels": [
+          "Barra de refuerzo",
+          "Desarrollo y anclaje",
+          "Elemento de concreto"
+        ]
+      }
+    },
+    "bases-dinamicas": {
+      "file": "resources/img/programs/bases-dinamicas.webp",
+      "sha256": "6860719bfcfd227d335fef1c2b643f29739567df2012f0721f7c8b0a7258f642",
+      "width": 1600,
+      "height": 900,
+      "scene": {
+        "type": "foundation",
+        "variant": "machine",
+        "labels": [
+          "Equipo y apoyos",
+          "Bloque de cimentación",
+          "Acción dinámica"
+        ]
+      }
+    },
+    "estribos-columna-placa": {
+      "file": "resources/img/programs/estribos-columna-placa.webp",
+      "sha256": "d90cff759ce08e9a1497d371d661af839a4067d2c108c46a679f87d264bf3ebc",
+      "width": 1600,
+      "height": 900,
+      "scene": {
+        "type": "reinforcement",
+        "variant": "boundary",
+        "labels": [
+          "Elemento de borde",
+          "Barras longitudinales",
+          "Estribos y grapas"
+        ]
+      }
+    },
+    "estribos-placa": {
+      "file": "resources/img/programs/estribos-placa.webp",
+      "sha256": "aa767870be62d248992be325c25be1d4f30abff6a4f77594b57bb83dc960e519",
+      "width": 1600,
+      "height": 900,
+      "scene": {
+        "type": "reinforcement",
+        "variant": "wall",
+        "labels": [
+          "Refuerzo vertical",
+          "Refuerzo horizontal",
+          "Confinamiento de borde"
+        ]
+      }
+    },
+    "predimensionamiento-viga": {
+      "file": "resources/img/programs/predimensionamiento-viga.webp",
+      "sha256": "bcc385ccdd65139566460082b97beab3abc4608cd6c023a5eb442598d3d203c3",
+      "width": 1600,
+      "height": 900,
+      "scene": {
+        "type": "beam",
+        "variant": "sizing",
+        "labels": [
+          "Luz del elemento",
+          "Sección preliminar",
+          "Condición de continuidad"
+        ]
+      }
+    },
+    "verificacion-viga": {
+      "file": "resources/img/programs/verificacion-viga.webp",
+      "sha256": "3fb72afc8982ca11d0a286c9ffcb4dd52b8290b28351a77a9590d83bc07ee9b4",
+      "width": 1600,
+      "height": 900,
+      "scene": {
+        "type": "beam",
+        "variant": "verification",
+        "labels": [
+          "Peralte de la sección",
+          "Carga del elemento",
+          "Condición de apoyo"
+        ]
+      }
+    },
+    "correas-madera": {
+      "file": "resources/img/programs/correas-madera.webp",
+      "sha256": "6b2b0a8f209df82082add7a2bbe0c9c1fdbccb93333529914aae207f1176c584",
+      "width": 1600,
+      "height": 900,
+      "scene": {
+        "type": "timber",
+        "variant": "purlins",
+        "labels": [
+          "Correas de cubierta",
+          "Sección de madera",
+          "Apoyos del elemento"
+        ]
+      }
+    },
+    "madera-flexocompresion": {
+      "file": "resources/img/programs/madera-flexocompresion.webp",
+      "sha256": "696ba84ead52f7976d03d5b5cfb76f0f22c52abb039d36ab55c17b1c462e5833",
+      "width": 1600,
+      "height": 900,
+      "scene": {
+        "type": "timber",
+        "variant": "bending-compression",
+        "labels": [
+          "Sección de madera",
+          "Compresión axial",
+          "Flexión del elemento"
+        ]
+      }
+    },
+    "madera-compresion": {
+      "file": "resources/img/programs/madera-compresion.webp",
+      "sha256": "c3437d24064e8aa7401fd7cfdb7d25528bbd7f8d882aeb08be1e2ae313c73768",
+      "width": 1600,
+      "height": 900,
+      "scene": {
+        "type": "timber",
+        "variant": "compression",
+        "labels": [
+          "Elemento comprimido",
+          "Sección transversal",
+          "Apoyos y longitud"
+        ]
+      }
+    },
+    "madera-traccion": {
+      "file": "resources/img/programs/madera-traccion.webp",
+      "sha256": "6c34a22f180176b6cf697c4e5e105c43b2078d12cc63d97aa3291d51b7ccc610",
+      "width": 1600,
+      "height": 900,
+      "scene": {
+        "type": "timber",
+        "variant": "tension",
+        "labels": [
+          "Elemento traccionado",
+          "Unión con placas",
+          "Dirección de la fibra"
+        ]
+      }
+    },
+    "madera-flexotraccion": {
+      "file": "resources/img/programs/madera-flexotraccion.webp",
+      "sha256": "edc8b27a9ef971cc5f597b1a0bcca6098b069837daa59ac2431bdaa77a184085",
+      "width": 1600,
+      "height": 900,
+      "scene": {
+        "type": "timber",
+        "variant": "bending-tension",
+        "labels": [
+          "Elemento de madera",
+          "Tracción axial",
+          "Flexión combinada"
+        ]
+      }
+    },
+    "acero-compresion": {
+      "file": "resources/img/programs/acero-compresion.webp",
+      "sha256": "e6c686f63f3e85f69f3f9c6d8f2d8419be13c433bb1f166d2a9332f95bf83375",
+      "width": 1600,
+      "height": 900,
+      "scene": {
+        "type": "steel",
+        "variant": "compression",
+        "labels": [
+          "Perfil estructural",
+          "Compresión axial",
+          "Placa de apoyo"
+        ]
+      }
+    },
+    "acero-traccion": {
+      "file": "resources/img/programs/acero-traccion.webp",
+      "sha256": "8c5c9cb56f2042b1561f17bbfe4c885105c9e3c578e5ac449a04d189524828f6",
+      "width": 1600,
+      "height": 900,
+      "scene": {
+        "type": "steel",
+        "variant": "tension",
+        "labels": [
+          "Elemento de acero",
+          "Placas y pernos",
+          "Tracción axial"
+        ]
+      }
+    }
+  }
+}

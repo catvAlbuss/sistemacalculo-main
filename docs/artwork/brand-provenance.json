@@ -1,0 +1,85 @@
+{
+  "collection": "Rizabal — visualizaciones técnicas originales",
+  "source": "scripts/artwork/scenes.mjs",
+  "definitions": "config/brand-artwork.php",
+  "license": "docs/artwork/LICENCIA.md",
+  "externalModels": false,
+  "externalTextures": false,
+  "images": {
+    "diseno-estructural": {
+      "file": "resources/img/brand/diseno-estructural.webp",
+      "sha256": "fecd20601c8d7d5fa024ae38eece9cb1f4b16f776f19177d34c612274b5e7112",
+      "width": 1600,
+      "height": 900,
+      "scene": {
+        "type": "documentation",
+        "variant": "design",
+        "labels": [
+          "Sistema resistente",
+          "Cimentación y elementos",
+          "Desarrollo del proyecto"
+        ]
+      }
+    },
+    "software-estructural": {
+      "file": "resources/img/brand/software-estructural.webp",
+      "sha256": "2917cfa1ca1e9d4e4ab1ff05f1099d49b86a60541598887339cb1e2b3d4e4555",
+      "width": 1600,
+      "height": 900,
+      "scene": {
+        "type": "documentation",
+        "variant": "software",
+        "labels": [
+          "Modelo geométrico",
+          "Datos y solicitaciones",
+          "Herramientas especializadas"
+        ]
+      }
+    },
+    "planos-estructurales": {
+      "file": "resources/img/brand/planos-estructurales.webp",
+      "sha256": "1171aae21fe946d79d46c1e98f49a9169bba2ee1878050f37e3ea66cf356602a",
+      "width": 1600,
+      "height": 900,
+      "scene": {
+        "type": "documentation",
+        "variant": "drawings",
+        "labels": [
+          "Planta de cimentaciones",
+          "Secciones y detalles",
+          "Documentación del proyecto"
+        ]
+      }
+    },
+    "metrados-estructurales": {
+      "file": "resources/img/brand/metrados-estructurales.webp",
+      "sha256": "5809754db2f5ba8900840d3f9a7bed3c4d8e3ad45526ffd831cd1ed385213be6",
+      "width": 1600,
+      "height": 900,
+      "scene": {
+        "type": "documentation",
+        "variant": "takeoff",
+        "labels": [
+          "Elementos del proyecto",
+          "Concreto y refuerzo",
+          "Cuantificación de materiales"
+        ]
+      }
+    },
+    "equipo-rizabal": {
+      "file": "resources/img/brand/equipo-rizabal.webp",
+      "sha256": "fd5e577f0c5c47525cb3c402591468018fbcff108f8777b265291cd411f120d1",
+      "width": 1600,
+      "height": 900,
+      "scene": {
+        "type": "documentation",
+        "variant": "coordination",
+        "labels": [
+          "Ingeniería estructural",
+          "Herramientas de cálculo",
+          "Atención a tu proyecto"
+        ]
+      }
+    }
+  }
+}

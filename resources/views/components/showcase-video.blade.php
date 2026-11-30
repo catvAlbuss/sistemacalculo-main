@@ -9,7 +9,7 @@
             <p class="sc-media-error" data-youtube-error hidden>No se pudo reproducir aquí. Revisa si el video sigue disponible y permite su inserción.</p>
         </div>
     @elseif($video)
-        <video class="sc-video" playsinline preload="none" poster="{{ $video->getFirstMediaUrl('poster') }}"
+        <video class="sc-video" playsinline preload="none" poster="{{ Vite::asset($image) }}"
             aria-label="{{ $video->title }}" @if($hero) muted loop data-ambient @else controls @endif>
             <source data-src="{{ $video->getFirstMediaUrl('mobile') }}" media="(max-width: 767px)" type="video/mp4">
             <source data-src="{{ $video->getFirstMediaUrl('desktop') }}" type="video/mp4">
@@ -18,8 +18,8 @@
         <button class="sc-play" type="button" data-video-toggle aria-label="Reproducir {{ $video->title }}"><span aria-hidden="true">▶</span> <span data-video-label>Reproducir {{ $hero ? 'portada' : 'tráiler' }}</span></button>
         <p class="sc-media-error" data-video-error hidden>No se pudo reproducir el video. Puedes revisar la información del programa o volver a intentarlo.</p>
     @else
-        <img src="{{ Vite::asset($image) }}" alt="{{ $title }}" width="1600" height="900" {{ $hero ? 'fetchpriority=high' : 'loading=lazy' }}>
-        <span class="sc-media-caption">{{ $hero ? 'RIZABAL / INGENIERÍA ESTRUCTURAL' : 'VISTA DEL PROGRAMA' }}</span>
+        <img src="{{ Vite::asset($image) }}" alt="Visualización técnica original de {{ $title }} — Rizabal" width="1600" height="900" {{ $hero ? 'fetchpriority=high' : 'loading=lazy' }} decoding="async">
+        <span class="sc-media-caption">Visualización técnica · Rizabal & Asociados</span>
     @endif
 </div>
 @if($video?->source_type === 'youtube')<p class="sc-note sc-video-secondary">Reproduce el video aquí. <a class="en-inline-link" href="https://www.youtube.com/watch?v={{ $video->youtube_id }}" target="_blank" rel="noopener noreferrer">Ver en YouTube ↗</a></p>@endif

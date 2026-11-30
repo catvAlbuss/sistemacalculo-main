@@ -24,7 +24,7 @@
           </header>
           <div class="en-plan-body">
             @php($media = config('plans.images.'.$plan->slug, config('plans.default_image')))
-            <img src="{{ Vite::asset($media['image']) }}" alt="{{ $media['alt'] }}" class="en-plan-image" loading="lazy" width="480" height="144">
+            <img src="{{ Vite::asset($media['image']) }}" alt="{{ $media['alt'] }}" class="en-plan-image" loading="lazy" decoding="async" width="1600" height="900">
             <dl class="pr-capacity">
               <div><dt>Usuarios incluidos</dt><dd>{{ $plan->max_users ?? 'Por definir' }}</dd></div>
             </dl>

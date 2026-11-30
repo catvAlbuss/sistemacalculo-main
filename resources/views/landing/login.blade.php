@@ -11,14 +11,9 @@
         <p class="pr-description">Análisis, diseño y verificación estructural en un solo espacio de trabajo. Accede a tus herramientas y continúa con tus proyectos.</p>
         </div>
         <div class="en-intro-support">
-        <div class="en-login-visual" aria-hidden="true">
-          <svg viewBox="0 0 440 170" fill="none" stroke="currentColor" stroke-width="1.4">
-            <path d="M45 142h350M75 142V47h290v95M75 47l145-28 145 28M75 80h290M75 111h290M133 36v106M191 25v117M249 25v117M307 36v106M75 47l58 33 58-33 58 33 58-33 58 33M75 80l58 31 58-31 58 31 58-31 58 31M75 111l58 31 58-31 58 31 58-31 58 31"/>
-            <path d="M45 157h350M45 152v10M395 152v10M30 19v123M25 19h10M25 142h10" stroke-dasharray="3 3"/>
-            <path d="m68 148 7-6 7 6m44 0 7-6 7 6m44 0 7-6 7 6m44 0 7-6 7 6m44 0 7-6 7 6m44 0 7-6 7 6"/>
-          </svg>
-          <span class="en-visual-label">ANÁLISIS / DISEÑO / VERIFICACIÓN</span>
-        </div>
+        <figure class="en-login-visual en-login-artwork">
+          <img src="{{ Vite::asset('resources/img/programs/modelador-estructural.webp') }}" alt="Visualización técnica original de NovaCad: pórticos espaciales de Rizabal" width="1600" height="900" decoding="async">
+        </figure>
         <ul class="en-intro-points">
           <li><span>01</span><div><strong>Calcula y diseña.</strong> Herramientas para el desarrollo de tus proyectos estructurales.</div></li>
           <li><span>02</span><div><strong>Organiza tu trabajo.</strong> Consulta las herramientas y los proyectos disponibles en tu cuenta.</div></li>

@@ -2,8 +2,8 @@
 @section('service-code', 'S.03')
 @section('service-title', 'Elaboración de planos estructurales')
 @section('service-description', 'Documentación gráfica para comunicar los detalles de tu proyecto estructural, desde las cimentaciones hasta los techos.')
-@section('service-image', Vite::asset('resources/img/desingra/fontplanosestr.png'))
-@section('service-image-alt', 'Documentación de planos estructurales')
+@section('service-image', Vite::asset('resources/img/brand/planos-estructurales.webp'))
+@section('service-image-alt', 'Visualización original de Rizabal: planta de cimentaciones y secciones estructurales')
 @section('service-content')
   <p class="pr-eyebrow">01 / Enfoque del servicio</p>
   <h2 style="margin-top:12px">Cada detalle, en su lugar.</h2>

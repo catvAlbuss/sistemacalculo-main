@@ -2,8 +2,8 @@
 @section('service-code', 'S.04')
 @section('service-title', 'Elaboración de metrados estructurales')
 @section('service-description', 'Cuantificación de materiales para organizar los recursos y el presupuesto de tu proyecto. Comparte tus planos para revisar la información disponible.')
-@section('service-image', Vite::asset('resources/img/desingra/Elaboraci.png'))
-@section('service-image-alt', 'Planificación y metrados estructurales')
+@section('service-image', Vite::asset('resources/img/brand/metrados-estructurales.webp'))
+@section('service-image-alt', 'Visualización original de Rizabal: componentes separados para el metrado estructural')
 @section('service-content')
   <p class="pr-eyebrow">01 / Enfoque del servicio</p>
   <h2 style="margin-top:12px">Cantidades claras para planificar mejor.</h2>

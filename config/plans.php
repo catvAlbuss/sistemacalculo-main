@@ -4,12 +4,12 @@
 // Clave: slug del plan. 'image' es una ruta de resources/img (se publica con Vite).
 return [
     'images' => [
-        'prueba-gratuita' => ['image' => 'resources/img/desingra/hojacalculopredim.png', 'alt' => 'Hoja de cálculo de predimensionamiento incluida en la prueba gratuita'],
-        'plan-mensual' => ['image' => 'resources/img/calc/viga.png', 'alt' => 'Diseño de vigas de concreto armado'],
-        'plan-trimestral' => ['image' => 'resources/img/calc/columna.png', 'alt' => 'Diseño de columnas de concreto armado'],
-        'plan-semestral' => ['image' => 'resources/img/marketing/cimentacion.svg', 'alt' => 'Diseño de cimentaciones'],
-        'plan-anual' => ['image' => 'resources/img/desingra/desingEstructuralview.png', 'alt' => 'Modelador estructural'],
-        'de-por-vida' => ['image' => 'resources/img/desingra/predim.png', 'alt' => 'Predimensionamiento gráfico de elementos estructurales'],
+        'prueba-gratuita' => ['image' => 'resources/img/programs/predim.webp', 'alt' => 'Visualización original de predimensionamiento de Rizabal'],
+        'plan-mensual' => ['image' => 'resources/img/programs/vigas.webp', 'alt' => 'Visualización original de vigas de concreto armado de Rizabal'],
+        'plan-trimestral' => ['image' => 'resources/img/programs/columnas.webp', 'alt' => 'Visualización original de columnas de concreto armado de Rizabal'],
+        'plan-semestral' => ['image' => 'resources/img/programs/cimentacion-v2.webp', 'alt' => 'Visualización original de cimentaciones de Rizabal'],
+        'plan-anual' => ['image' => 'resources/img/programs/modelador-estructural.webp', 'alt' => 'Visualización original de modelado estructural de Rizabal'],
+        'de-por-vida' => ['image' => 'resources/img/programs/metrados.webp', 'alt' => 'Visualización original de elementos estructurales de Rizabal'],
     ],
-    'default_image' => ['image' => 'resources/img/desingra/hojacalculapre.png', 'alt' => 'Herramientas de diseño estructural de Rizabal'],
+    'default_image' => ['image' => 'resources/img/programs/modelador-estructural.webp', 'alt' => 'Visualización original de las herramientas estructurales de Rizabal'],
 ];

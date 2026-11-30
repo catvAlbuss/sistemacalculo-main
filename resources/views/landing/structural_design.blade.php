@@ -2,8 +2,8 @@
 @section('service-code', 'S.01')
 @section('service-title', 'Diseño estructural')
 @section('service-description', 'Soluciones estructurales para edificaciones, puentes y muros de sostenimiento. Cuéntanos las características de tu proyecto para revisar su alcance.')
-@section('service-image', Vite::asset('resources/img/desingra/desingEstructuralview-removebg-preview.png'))
-@section('service-image-alt', 'Diseño y análisis de una estructura')
+@section('service-image', Vite::asset('resources/img/brand/diseno-estructural.webp'))
+@section('service-image-alt', 'Visualización original de Rizabal: sistema resistente y sección de concreto armado')
 @section('service-content')
   <p class="pr-eyebrow">01 / Enfoque del servicio</p>
   <h2 style="margin-top:12px">De la idea al desarrollo estructural.</h2>
