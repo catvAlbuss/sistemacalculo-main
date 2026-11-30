@@ -35,7 +35,9 @@ export function estadoDeUso({modelo = null, datos = {}, coherencia = null, encim
     if (mal.length) add("Zapatas", "no cumple", `${mal.length} de ${z.length} no pasan flexión, cortante o punzonamiento (${[...new Set(mal.map((x) => x.tipo).filter(Boolean))].slice(0, 6).join(", ")})`, "sube Hz o agranda la zapata");
     else if (!z.length || sin.length) add("Zapatas", "falta", `${sin.length} de ${z.length} sin acero`);
     else add("Zapatas", conAnalisis ? "calculado" : "supuesto", conAnalisis ? "acero y verificaciones con las reacciones del análisis" : "acero y verificaciones calculados con cargas por área tributaria, sin sismo", conAnalisis ? null : ANALISIS);
-    if ((c.vigas ?? []).length) add("Vigas de cimentación", "supuesto", "sección y armado del despacho, sin diseño por excentricidad", "Calcular zapatas");
+    const vc = c.vigas ?? [];
+    if (vc.some((v) => v.armado?.cumple === false)) add("Vigas de cimentación", "no cumple", `${vc.filter((v) => v.armado?.cumple === false).length} de ${vc.length} no toman la excentricidad de sus zapatas`, "agranda la sección");
+    else if (vc.length) { const todas = vc.every((v) => v.armado?.cumple); add("Vigas de cimentación", todas && conAnalisis ? "calculado" : "supuesto", todas ? `${vc.length} diseñadas con la excentricidad de sus zapatas${conAnalisis ? " y las reacciones del análisis" : ", con cargas por área tributaria"}` : "sección y armado del despacho, sin diseño por excentricidad", todas && conAnalisis ? null : ANALISIS); }
   } else if (c.tipo === "platea") {
     const conAnalisis = Boolean(c.reacciones) && c.reacciones.emparejadas === c.reacciones.total;
     if (c.platea?.cumple === false) add("Platea", "no cumple", c.platea.avisos.slice(0, 3).join("; "), "sube Hz, cambia la malla o amplía la platea");
@@ -62,7 +64,9 @@ export function estadoDeUso({modelo = null, datos = {}, coherencia = null, encim
     if (mal.length) add("Vigas", "no cumple", `${mal.length} de ${con.length} tramos (ejes ${[...new Set(mal.map((v) => v.eje))].slice(0, 6).join(", ")}) no pasan flexión o cortante`, "cambia la sección");
     else if (con.length && con.length === deEjes.length && delAnalisis.length === con.length) add("Vigas", "calculado", `${con.length} tramos diseñados con las fuerzas del análisis`);
     else add("Vigas", "supuesto", !con.length ? "sección por luz y armado del despacho, sin diseño" : delAnalisis.length ? `${delAnalisis.length} de ${deEjes.length} tramos con las fuerzas del análisis; el resto, solo por gravedad` : `${con.length} tramos diseñados por gravedad y con el detalle sísmico mínimo; falta el sismo`, ANALISIS);
-    if (todasV.length > deEjes.length) add("Vigas chatas, de borde y cumbrera", "supuesto", "sección y armado del despacho");
+    const sec = todasV.filter((v) => !v.eje), malSec = sec.filter((v) => v.secundaria?.cumple === false), conSec = sec.filter((v) => v.secundaria?.cumple);
+    if (malSec.length) add("Vigas chatas, de volado y cumbrera", "no cumple", `${malSec.length} de ${sec.length} no pasan flexión o cortante`, "cambia la sección");
+    else if (sec.length) add("Vigas chatas, de volado y cumbrera", conSec.length === sec.length ? "calculado" : "supuesto", conSec.length === sec.length ? `${sec.length} diseñadas por gravedad` : "sección y armado del despacho");
   }
   const conLosa = (modelo.plantas ?? []).filter((p) => p.losas > 0), panos = conLosa.flatMap((p) => p.losa?.panos ?? []);
   if (panos.length) {

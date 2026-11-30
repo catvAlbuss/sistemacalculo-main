@@ -9,6 +9,7 @@ import {predimensionarZapatas, CARGAS_POR_DEFECTO} from "../diseno/estructura.js
 import {CRITERIOS} from "../criterios/criteriosEstructurales.js";
 import {combinarTraslapadas, cajaColumna, disenarZapata} from "../diseno/zapata.js";
 import {verificarPlatea} from "../diseno/platea.js";
+import {disenarVigaCimentacion} from "../diseno/viga.js";
 import {recortar, direccionPrincipal, desplazarPoligono} from "./aligeradoPlano.js";
 
 export const CAPAS_MURO = /muro|tabique|wall|albañ|alban|ladrillo/i;
@@ -271,6 +272,20 @@ export function excentrizarZapatas(zapatas, columnas) {
     const izq = !fila.some((o) => o.x < c.x - 0.05), der = !fila.some((o) => o.x > c.x + 0.05);
     const abj = !col.some((o) => o.y < c.y - 0.05), arr = !col.some((o) => o.y > c.y + 0.05);
     let cambio = false;
+    // Medianera: más corta hacia adentro y más larga a lo largo del lindero (hasta 1 a 1.6, misma área),
+    // para que la excentricidad —y la viga de cimentación que la toma— sea menor. Solo si el largo no
+    // se acerca a las vecinas de su línea.
+    const enX = izq !== der && fila.length > 0, enY = abj !== arr && col.length > 0;
+    if (enX !== enY) {
+      const [perp, par, vecinas, eje] = enX ? ["B", "L", col, "y"] : ["L", "B", fila, "x"], A = z.B * z.L, minimo = (enX ? k.x1 - k.x0 : k.y1 - k.y0) + 0.2;
+      const p5 = (v) => Math.ceil(v / 0.05 - 1e-9) * 0.05;
+      const corto = Math.max(0.8, minimo, p5(Math.sqrt(A / 1.6))), largo = p5(A / corto);
+      const separacion = Math.min(Infinity, ...vecinas.map((o) => Math.abs(o[eje] - c[eje])));
+      if (corto < z[perp] - 0.01 && largo < 0.6 * separacion) {
+        z[perp] = r3(corto); z[par] = r3(largo);
+        if (eje === "y") { z.y0 = r3(c.y - largo / 2); z.y1 = r3(c.y + largo / 2); } else { z.x0 = r3(c.x - largo / 2); z.x1 = r3(c.x + largo / 2); }
+      }
+    }
     // Exterior por un solo lado (una columna sola en su fila queda centrada).
     if (izq !== der && fila.length) { cambio = true; if (izq) { z.x0 = r3(k.x0); z.x1 = r3(k.x0 + z.B); } else { z.x1 = r3(k.x1); z.x0 = r3(k.x1 - z.B); } }
     if (abj !== arr && col.length) { cambio = true; if (abj) { z.y0 = r3(k.y0); z.y1 = r3(k.y0 + z.L); } else { z.y1 = r3(k.y1); z.y0 = r3(k.y1 - z.L); } }
@@ -412,7 +427,18 @@ export function planoCimentacion({lectura, items, caja, k = 1, titulo = ""}, opc
   const anchoCimiento = Math.max(0.4, Math.ceil(((1.1 * qLinea) / cargas.qadm) / 0.05) * 0.05);
   for (const t of tramos) {
     const muro = coberturaMuro(t, muros);
-    t.elemento = tipo === "zapatas" && muro.fraccion >= 0.5 ? "cimiento" : "viga";
+    // Momento por la excentricidad de la zapata en cada extremo (Pu·e): lo toma una viga de cimentación,
+    // nunca un cimiento corrido de concreto ciclópeo.
+    const enExtremo = (col, sentido) => {
+      const z = tipo === "zapatas" ? zapatas.find((q) => q.columnas.includes(col)) : null;
+      if (!z || z.combinada) return {M: 0, Pu: 0};
+      const c = cajaColumna(col), e = (((z.x0 + z.x1) / 2 - (c.x0 + c.x1) / 2) * t.d.x + ((z.y0 + z.y1) / 2 - (c.y0 + c.y1) / 2) * t.d.y) * sentido;
+      const Pu = Math.max(1.4 * z.pd + 1.7 * z.pl, 1.25 * (z.pd + z.pl) + (z.ps ?? 0));
+      return {M: e > 0.03 ? Pu * e : 0, Pu, z};
+    };
+    t.extremos = [enExtremo(t.desde, 1), enExtremo(t.hasta, -1)];
+    t.elemento = tipo === "zapatas" && muro.fraccion >= 0.5 && !t.extremos.some((x) => x.M > 0) ? "cimiento" : "viga";
+    t.conMuro = muro.fraccion >= 0.5;
     if (t.elemento === "cimiento") {
       // Eje del muro: pasa por el centro del tramo desplazado y sigue la dirección del muro.
       const s = Math.max(-0.3, Math.min(0.3, muro.desplazamiento));
@@ -609,6 +635,32 @@ export function planoCimentacion({lectura, items, caja, k = 1, titulo = ""}, opc
   if (tipo !== "platea") for (const t of cimientos) prim.push(banda(L.CIMIENTO, t.a, t.b, anchoCimiento));
   // Con platea no hay vigas de cimentación (la platea las reemplaza), como en el expediente.
   if (tipo === "platea") vigas.length = 0;
+  // Diseño de las vigas de cimentación: una sección para todas; si no alcanza, se agranda y se avisa.
+  if (tipo === "zapatas" && vigas.length) {
+    const entre = (t) => Math.hypot(t.hasta.nodo.x - t.desde.nodo.x, t.hasta.nodo.y - t.desde.nodo.y);
+    const todas = (b, hv) => vigas.map((t) => disenarVigaCimentacion({b, h: hv, libre: t.largo, entreColumnas: entre(t), M0: t.extremos[0].M, M1: t.extremos[1].M, Pu: Math.max(t.extremos[0].Pu, t.extremos[1].Pu),
+      wu: 1.4 * (2.4 * b * hv + (t.conMuro ? o.pesoMuro * cargas.alturaPiso : 0)), fc: CRITERIOS.concreto.vigas}));
+    const desde = `${o.vigaB.toFixed(2)}x${o.vigaH.toFixed(2)}`;
+    let disenos = todas(o.vigaB, o.vigaH);
+    for (let i = 0; i < 24 && disenos.some((x) => !x.cumple); i++) {
+      if (Math.max(...disenos.map((x) => x.minima)) > o.vigaB + 1e-6 || o.vigaH >= 3 * o.vigaB - 1e-6) o.vigaB = Math.round((o.vigaB + 0.05) * 100) / 100; else o.vigaH = Math.round((o.vigaH + 0.05) * 100) / 100;
+      if (o.vigaB > 0.5 || o.vigaH > 1.2) break;
+      disenos = todas(o.vigaB, o.vigaH);
+    }
+    vigas.forEach((t, i) => { t.armado = disenos[i]; });
+    if (desde !== `${o.vigaB.toFixed(2)}x${o.vigaH.toFixed(2)}`) avisos.push(`Vigas de cimentación de ${desde} a ${o.vigaB.toFixed(2)}x${o.vigaH.toFixed(2)} m para tomar la excentricidad de las zapatas: confírmalo.`);
+    const mal = vigas.filter((t) => !t.armado.cumple);
+    if (mal.length) avisos.push(`${mal.length} viga(s) de cimentación NO cumplen (ejes ${[...new Set(mal.map((t) => t.eje))].join(", ")}): ${mal[0].armado.avisos.join(", ")}.`);
+  }
+  // Zapata excéntrica sin viga que tome su momento en esa dirección.
+  const sinViga = tipo !== "zapatas" ? [] : zapatas.filter((z) => z.excentrica && !z.combinada && ["x", "y"].some((k) => {
+    const c = cajaColumna(z.columnas[0]), e = Math.abs((z[`${k}0`] + z[`${k}1`]) / 2 - (c[`${k}0`] + c[`${k}1`]) / 2);
+    return e > 0.1 && !vigas.some((t) => Math.abs(t.d[k]) > 0.7 && t.extremos.some((x) => x.z === z && x.M > 0));
+  }));
+  if (sinViga.length) avisos.push(`Zapatas excéntricas sin viga de cimentación que tome su momento: ${[...new Set(sinViga.map((z) => z.tipo))].join(", ")}. Agrega la viga o céntralas.`);
+  for (const z of sinViga) { z.diseno.cumple = false; z.diseno.avisos.push("excéntrica sin viga de cimentación"); }
+  const VCmax = vigas.filter((t) => t.armado?.sup && t.armado?.inf).sort((p, q) => q.armado.sup.As + q.armado.inf.As - p.armado.sup.As - p.armado.inf.As)[0]?.armado ?? null;
+  if (VCmax) for (const t of vigas) if (t.armado?.cumple) Object.assign(t.armado, {sup: VCmax.sup, inf: VCmax.inf, distribucion: vigas.map((q) => q.armado.distribucion).sort((p, q) => Number(/Rto\.@([\d.]+)/.exec(p)[1]) - Number(/Rto\.@([\d.]+)/.exec(q)[1]))[0]});
   for (const t of vigas) prim.push(banda(L.VIGAS_CIM, t.a, t.b, o.vigaB));
   if (tipo !== "platea") prim.push(...rotularTramos(cimientos, L.CIMIENTO, `CC ${anchoCimiento.toFixed(2)}`, anchoCimiento, h));
   prim.push(...rotularTramos(vigas, L.VIGAS_CIM, `VC ${o.vigaB.toFixed(2)}x${o.vigaH.toFixed(2)}`, o.vigaB, h));
@@ -623,9 +675,9 @@ export function planoCimentacion({lectura, items, caja, k = 1, titulo = ""}, opc
   ];
 
   return {
-    tipo, avisos, zapatas, tiposZapata, huella, anchoCimiento, candidatosMuro: candidatosDibujo,
+    tipo, avisos, zapatas, tiposZapata, vigaCimentacion: VCmax && tipo === "zapatas" ? {b: o.vigaB, h: o.vigaH, sup: VCmax.sup, inf: VCmax.inf, estribo: VCmax.estribo, distribucion: vigas.find((t) => t.armado?.cumple)?.armado.distribucion ?? VCmax.distribucion} : null, huella, anchoCimiento, candidatosMuro: candidatosDibujo,
     // Para el metrado: la platea (huella de las columnas) o las zapatas, y las vigas de cimentación.
-    modelo: {huella, area: areaHuella, ...(platea ? {platea: {cumple: platea.cumple, avisos: platea.avisos, qneta: platea.qneta, punzonamiento: platea.punzonamiento}} : {}), zapatas: tipo === "zapatas" ? zapatas.map((z) => ({tipo: z.tipo, B: z.B, L: z.L, acero: {x: z.diseno.x.inferior, y: z.diseno.y.inferior, supX: z.diseno.x.superior, supY: z.diseno.y.superior}, cumple: z.diseno.cumple, ...(z.fuente ? {fuente: z.fuente, pd: z.pd, pl: z.pl, ps: z.ps} : {})})) : [], vigas: vigas.map((t) => ({eje: t.eje, largo: t.largo, b: o.vigaB, h: o.vigaH})), pisos: cargas.pisos,
+    modelo: {huella, area: areaHuella, ...(platea ? {platea: {cumple: platea.cumple, avisos: platea.avisos, qneta: platea.qneta, punzonamiento: platea.punzonamiento}} : {}), zapatas: tipo === "zapatas" ? zapatas.map((z) => ({tipo: z.tipo, B: z.B, L: z.L, acero: {x: z.diseno.x.inferior, y: z.diseno.y.inferior, supX: z.diseno.x.superior, supY: z.diseno.y.superior}, cumple: z.diseno.cumple, ...(z.fuente ? {fuente: z.fuente, pd: z.pd, pl: z.pl, ps: z.ps} : {})})) : [], vigas: vigas.map((t) => ({eje: t.eje, largo: t.largo, b: o.vigaB, h: o.vigaH, ...(t.armado ? {armado: t.armado} : {})})), pisos: cargas.pisos,
       ...(conReacciones ? {reacciones: {emparejadas: conReacciones.emparejadas, total: lectura.columnas.length, qadm: cargas.qadm, qadmDelEms: Boolean(o.qadmDelEms)}} : {})},
     df: tipo === "platea" ? o.dfPlatea : o.df, peralte: tipo === "platea" ? o.espesorPlatea : o.peralteZapata,
     cimientos: cimientos.length, vigas: vigas.length, muros: muros.length,

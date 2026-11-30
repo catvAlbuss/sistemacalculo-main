@@ -87,9 +87,14 @@ from .column_interaction import (
     compute_pn_mn_at,
     normalize_design_code,
 )
-from .wall_ratio import corte_mas_cercano, malla_de_superficie
+from .wall_ratio import corte_mas_cercano, cortes_mas_cercanos, malla_de_superficie
 
-__all__ = ["ratio_pmm", "curva_radial", "limpiar_cache"]
+__all__ = ["ratio_pmm", "ratios_gruesos", "MARGEN_GRUESO", "curva_radial", "limpiar_cache"]
+
+# Cuanto puede superar el ratio refinado al del corte con la malla sin refinar. Medido en el modulo 8
+# (9406 demandas) y en 12 secciones L, T, rectangulares y circulares con E.060 y ACI 318: el maximo fue
+# 1.042. Con 1.08 se descartan solo las combinaciones de signo que no pueden gobernar.
+MARGEN_GRUESO = 1.08
 
 _CACHE = OrderedDict()
 _CACHE_MAX = 32
@@ -272,6 +277,34 @@ def ratio_pmm(b, h, fc, fy, cover, bar_diameter, n3, n2, bar_area,
     }
 
 
+def ratios_gruesos(demandas, b, h, fc, fy, cover, bar_diameter, n3, n2, bar_area,
+                   beta1=None, nx=30, ny=30, confine_bar_diameter=0.0,
+                   code=DEFAULT_DESIGN_CODE, tied=None, shape="rect", diameter=None,
+                   num_bars=None, flange_thick=None, web_thick=None,
+                   mirror2=False, mirror3=False, num_angulos=36, num_c=41):
+    """
+    D/C de cada (P, M2, M3) contra la malla SIN refinar, todos a la vez. `ratio_pmm` da el exacto;
+    esto solo sirve para saber cuales vale la pena refinar (ver MARGEN_GRUESO). Devuelve una lista
+    con None donde no hay corte (esas demandas las resuelve `ratio_pmm`).
+    """
+    if beta1 is None:
+        beta1 = beta1_from_fc(fc)
+    if tied is None:
+        tied = not str(shape or "rect").lower().startswith("circ")
+    guardado = _malla_cacheada(b, h, fc, fy, cover, bar_diameter, n3, n2,
+                               bar_area, confine_bar_diameter, nx, ny, code,
+                               tied, shape, diameter, num_bars, flange_thick,
+                               web_thick, mirror2, mirror3, beta1,
+                               num_angulos, num_c)
+    if guardado is None:
+        return [None] * len(demandas)
+    largos = [math.sqrt(p * p + m2 * m2 + m3 * m3) for p, m2, m3 in demandas]
+    dirs = [(p / k, -m2 / k, m3 / k) if k > 0 else (0.0, 0.0, 0.0)
+            for (p, m2, m3), k in zip(demandas, largos)]
+    cortes = cortes_mas_cercanos(dirs, guardado[1])
+    return [float(k / t) if k > 0 and t == t else None for k, t in zip(largos, cortes)]
+
+
 def curva_radial(theta_momento_deg, b, h, fc, fy, cover, bar_diameter, n3, n2,
                  bar_area, beta1=None, nx=30, ny=30, confine_bar_diameter=0.0,
                  code=DEFAULT_DESIGN_CODE, tied=None,
@@ -350,10 +383,18 @@ def _refinar(sec, fc, fy, beta1, code, tied, d, theta0, c0, iters=40):
               fiber_dx=sec["fiber_du"], fiber_dy=sec["fiber_dv"])
     c_min, c_max = sec["max_dim"] * 1e-4, sec["max_dim"] * 8.0
 
+    pbs = {}
+
     def punto(theta, c):
         # pb (transición de φ de la E.060) depende del ángulo, así que se
         # recalcula: es justamente el parámetro que acá SÍ se mueve.
-        pb = balanced_pn(fc, fy, fibers, bars, 0.0, theta, beta1, code) if es_e060 else None
+        # La derivada respecto de c repite el mismo angulo: ahi se reusa.
+        if not es_e060:
+            pb = None
+        elif theta in pbs:
+            pb = pbs[theta]
+        else:
+            pb = pbs[theta] = balanced_pn(fc, fy, fibers, bars, 0.0, theta, beta1, code)
         pt = compute_pn_mn_at(fc, fy, fibers, bars, 0.0, theta, c, beta1, pb=pb, **kw)
         f = pt["phi"]
         return pt, (f * pt["Pn"], f * pt["M2n"], f * pt["M3n"])

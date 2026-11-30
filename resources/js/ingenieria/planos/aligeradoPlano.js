@@ -10,7 +10,7 @@ import {ubicarSinEncimar, cajasDeTextos} from "../laminas/colocarTextos.js";
 import {receta} from "../aprendizaje/recetas.js";
 import {disenarVigueta, textoBarras} from "../diseno/vigueta.js";
 import {disenarMaciza} from "../diseno/platea.js";
-import {demandaAnalisis, demandaGravedad, disenarVigas} from "../diseno/viga.js";
+import {demandaAnalisis, demandaGravedad, disenarSecundaria, disenarVigas} from "../diseno/viga.js";
 import {seccionVigaPorLuz, seccionVigaDespacho} from "../diseno/estructura.js";
 import {REGLAS_DESPACHO, reglasPara} from "../metrado/reglasDespacho.js";
 
@@ -590,11 +590,11 @@ export function planoAligerado({lectura, items = [], k = 1, espesorFijo = null, 
     for (const b of posiciones) {
       prim.push(banda(L.VIGAS, P(lim, b), P(borde - s * 0.1, b), 0.25));
       prim.push(text(L.VIGAS, pt(P(lim + s * vo.ancho * 0.5, b + h * 0.45)), "V VARIABLE", h * 0.32, vo.lado[0] === "u" ? 0 : 90));
-      vigasVolado.push({tipo: "V VARIABLE", eje: "", b: 0.25, h: 0.4, largo: vo.ancho});
+      vigasVolado.push({tipo: "V VARIABLE", eje: "", b: 0.25, h: 0.4, largo: vo.ancho, trib: (() => { const q = [...posiciones].sort((m, n) => m - n), i = q.indexOf(b); return ((q[i + 1] ?? b) - (q[i - 1] ?? b)) / 2; })()});
     }
     prim.push(banda(L.VIGAS, P(borde - s * 0.1, o0), P(borde - s * 0.1, o1), 0.2));
     prim.push(text(L.VIGAS, pt(P(borde + s * h * 0.6, (o0 + o1) / 2)), "VCH(20x20cm)", h * 0.32, vo.lado[0] === "u" ? 90 : 0));
-    vigasVolado.push({tipo: "VCH", eje: "", b: 0.2, h: 0.2, largo: o1 - o0});
+    vigasVolado.push({tipo: "VCH", eje: "", b: 0.2, h: 0.2, largo: o1 - o0, luz: Math.max(0.5, ...[...posiciones].sort((m, n) => m - n).map((q, i, t) => (i ? q - t[i - 1] : 0)))});
   }
   const centroPano = pano.reduce((acc, p) => ({x: acc.x + p.x / pano.length, y: acc.y + p.y / pano.length}), {x: 0, y: 0});
 
@@ -882,6 +882,29 @@ export function planoAligerado({lectura, items = [], k = 1, espesorFijo = null, 
     }
     disenoVigas = disenarVigas(tramos.map((t) => Object.assign(t, {b: t.seccion.b, h: t.seccion.h, libre: t.largo})), {fc: CRITERIOS.concreto.vigas, ...(corridasVigas ? {base: corridasVigas} : {})});
     tramos.forEach((t, i) => { t.armado = disenoVigas.tramos[i]; });
+    // Secundarias: no son del pórtico sismorresistente, se diseñan por gravedad. Parapeto de 0.27 t/m en el borde.
+    const PARAPETO = 0.27, fcV = CRITERIOS.concreto.vigas, uu = (cm, cv) => 1.4 * cm + 1.7 * cv;
+    for (const q of vigasVolado) {
+      if (q.tipo === "V VARIABLE") {
+        const w = uu(q.trib * cmLosa + 2.4 * q.b * q.h, q.trib * cargas.cv), P = 1.4 * q.trib * (PARAPETO + 2.4 * 0.04);
+        const disenar = (hv) => disenarSecundaria({b: q.b, h: hv, Msup: (w * q.largo ** 2) / 2 + P * q.largo, Vu: w * q.largo + P, fc: fcV, barras: ['5/8"', '3/4"', '1"']});
+        q.armado = disenar(q.h);
+        while (!q.armado.cumple && q.h < 0.7 - 1e-6) { q.h = Math.round((q.h + 0.05) * 100) / 100; q.armado = disenar(q.h); }
+      } else {
+        const w = uu(PARAPETO + 2.4 * q.b * q.h + 0.3 * cmLosa, 0.3 * cargas.cv), M = (w * q.luz ** 2) / 10;
+        q.armado = disenarSecundaria({b: q.b, h: q.h, Msup: M, Minf: M, Vu: (w * q.luz) / 2, fc: fcV});
+        while (!q.armado.cumple && q.b < 0.5 - 1e-6) { q.b = Math.round((q.b + 0.05) * 100) / 100; q.armado = disenarSecundaria({b: q.b, h: q.h, Msup: M, Minf: M, Vu: (w * q.luz) / 2, fc: fcV}); }
+      }
+    }
+    for (const q of vigasInternas) {
+      const l = Math.max(0.5, Math.hypot(q.tramo[1].x - q.tramo[0].x, q.tramo[1].y - q.tramo[0].y));
+      // Apoyada en las vigas que cruza: la luz es la mayor entre ellas (o su largo, si no cruza ninguna).
+      const cruces = tramos.filter((t) => Math.abs(proy(t.d, q.d)) < 0.2).map((t) => proy(t.a, q.d)).sort((m, n) => m - n).filter((x, i, t) => i === 0 || x - t[i - 1] > 0.5);
+      if (cruces.length < 2 || q.nombre !== "VCUMBRERA") continue; // sobre un muro no se sabe en qué se apoya: queda como supuesto
+      const luz = Math.min(l, Math.max(...cruces.slice(1).map((x, i) => x - cruces[i])));
+      const w = uu(0.6 * cmLosa + 2.4 * q.sec.b * q.sec.h, 0.6 * cargas.cv), M = (w * luz ** 2) / 8;
+      q.armado = disenarSecundaria({b: q.sec.b, h: q.sec.h, Msup: M / 2, Minf: M, Vu: (w * luz) / 2, fc: fcV, barras: ['1/2"', '5/8"', '3/4"', '1"']});
+    }
   }
 
   // Alero y canaletas: con viga de cumbrera, el agua cae a los aleros paralelos a ella.
@@ -928,8 +951,8 @@ export function planoAligerado({lectura, items = [], k = 1, espesorFijo = null, 
         const paralela = cumbrera && Math.abs(t.d.x * cumbrera.d.x + t.d.y * cumbrera.d.y) > 0.9;
         return {tipo: t.tipo, eje: t.eje, b: t.seccion.b, h: t.seccion.h, largo: t.largo, alero: paralela ? 2 * alero : 0, ...(t.armado ? {armado: t.armado, entre: [t.desde.eje, t.hasta.eje]} : {})};
       }),
-        ...vigasInternas.map((v) => ({tipo: v.nombre, eje: "", b: v.sec.b, h: v.sec.h, largo: Math.hypot(v.tramo[1].x - v.tramo[0].x, v.tramo[1].y - v.tramo[0].y)})),
-        ...vigasVolado],
+        ...vigasInternas.map((v) => ({tipo: v.nombre, eje: "", b: v.sec.b, h: v.sec.h, largo: Math.hypot(v.tramo[1].x - v.tramo[0].x, v.tramo[1].y - v.tramo[0].y), ...(v.armado ? {secundaria: v.armado} : {})})),
+        ...vigasVolado.map(({trib, luz, armado, ...q}) => ({...q, ...(armado ? {secundaria: armado} : {})}))],
       losa: {espesor, areaBruta: areaDe(losa), areaPanos: datosPanos.reduce((s, p) => s + (p.area ?? 0), 0), panos: datosPanos.map((p) => ({luz: p.luz, viguetas: p.viguetas, area: p.area, ancho: p.ancho, ...(p.armado ? {armado: p.armado} : {})})),
         maciza: especialesModelo.filter((x) => x.tipo === "maciza").reduce((s, x) => s + x.area, 0) + (cisternaUnica ? areaDe(pano) : 0),
         panosMacizos: especialesModelo.filter((x) => x.tipo === "maciza"),

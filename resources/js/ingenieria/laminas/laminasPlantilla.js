@@ -39,7 +39,7 @@ import {componerPaqueteLaminas} from "./componerPaquete.js";
 import {notasTecnicas} from "./formatoDespacho.js";
 import {corteCimientoCorrido} from "./corteCimiento.js";
 import {detallesEstandar} from "./detallesEstandar.js";
-import {cuadroZapatas, detalleZapata, detalleTipicoAligerado, detalleEmpalmesGanchos, cuadroLongitudesDesarrollo, tablaDesencofrado, especificacionLadrillo, cuadroViguetas} from "./detallesTipicos.js";
+import {cuadroZapatas, detalleVigaCimentacion, detalleZapata, detalleTipicoAligerado, detalleEmpalmesGanchos, cuadroLongitudesDesarrollo, tablaDesencofrado, especificacionLadrillo, cuadroViguetas} from "./detallesTipicos.js";
 
 const r4 = (v) => Math.round(v * 10000) / 10000;
 const MESES = ["ENERO", "FEBRERO", "MARZO", "ABRIL", "MAYO", "JUNIO", "JULIO", "AGOSTO", "SETIEMBRE", "OCTUBRE", "NOVIEMBRE", "DICIEMBRE"];
@@ -546,6 +546,7 @@ export function laminasConPlantilla({lectura, items, caja, k = 1, config, ciment
       // Zapatas: cuadro con el acero de cada tipo y corte típico, como el ingeniero (en planta solo el contorno).
       ...(cim.tiposZapata?.length ? [{id: 'cuadroZapatas', tipo: 'cuadroColumnas', contenido: cuadroZapatas(cim.tiposZapata, {df: cim.df}), nominal: 1, titulado: true},
         {id: 'detalleZapata', tipo: 'corte', contenido: detalleZapata({hz: cim.peralte, df: cim.df}), nominal: 2, titulado: true}] : []),
+      ...(cim.vigaCimentacion ? [{id: 'vigaCimentacion', tipo: 'corte', contenido: detalleVigaCimentacion(cim.vigaCimentacion), nominal: 5, titulado: true}] : []),
       {id: 'cuadroColumnas', tipo: 'cuadroColumnas', contenido: contenidos.cuadroColumnas, nominal: 1},
       {id: 'cuadroPlacas', tipo: 'cuadroColumnas', contenido: contenidos.cuadroPlacas, nominal: 1},
       {id: 'cuadroColumnetas', tipo: 'cuadroColumnetas', contenido: contenidos.cuadroColumnetas, nominal: 1},

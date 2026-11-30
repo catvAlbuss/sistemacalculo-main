@@ -22,7 +22,7 @@ from design.column_interaction import (
     beta1_from_fc,
     normalize_design_code,
 )
-from design.column_ratio import curva_radial, ratio_pmm
+from design.column_ratio import curva_radial, MARGEN_GRUESO, ratio_pmm, ratios_gruesos
 from design.column_slenderness import magnify_nonsway, minimum_eccentricity_variants
 from design.column_shear import column_shear_design
 from design.wall_section import construir_seccion
@@ -1689,6 +1689,30 @@ def _variantes_de_signo(pt):
     return salida
 
 
+def _refinar_las_que_gobiernan(candidatas, seccion):
+    """
+    (P, M2, M3, detalle, etiqueta, resultado) de las combinaciones que PUEDEN gobernar, en el orden
+    en que llegan. Cada demanda trae hasta 64 (signos del espectro, cuadrantes y excentricidad
+    minima) y refinarlas todas era el 85 % del tiempo del diseño. Se refina primero la de mayor
+    ratio grueso y se descartan las que ni con MARGEN_GRUESO alcanzan a la mejor ya refinada: el
+    maximo es el mismo que refinando todas (tests/test_poda_de_signos.py).
+    """
+    gruesos = ([None] * len(candidatas) if len(candidatas) <= 2
+               else ratios_gruesos([(c[0], c[1], c[2]) for c in candidatas], **seccion))
+    orden = sorted(range(len(candidatas)),
+                   key=lambda i: -(gruesos[i] if gruesos[i] is not None else math.inf))
+    hechas, mejor = {}, 0.0
+    for i in orden:
+        if gruesos[i] is not None and gruesos[i] * MARGEN_GRUESO < mejor:
+            break
+        p, m2, m3 = candidatas[i][:3]
+        r = ratio_pmm(target_p=p, target_m2=m2, target_m3=m3, **seccion)
+        if r is not None:
+            hechas[i] = r
+            mejor = max(mejor, r["ratio"])
+    return [(*candidatas[i], hechas[i]) for i in sorted(hechas)]
+
+
 def _run_column_interaction(data):
     """
     Diagrama de interacción P-M-M biaxial (ACI-318) para una columna
@@ -1787,6 +1811,8 @@ def _run_column_interaction(data):
         int(data.get("numAngles", 24)), int(data.get("numC", 21)),
         confine_bar_diameter, code,
         shape, diameter, num_bars,
+        # Sin los espesores y los espejos, dos L de la misma caja compartian la superficie dibujada.
+        flange_thick, web_thick, mirror2, mirror3,
     )
     surface = _SURFACE_CACHE.get(surf_key)
     if surface is None:
@@ -1898,6 +1924,7 @@ def _run_column_interaction(data):
             p_u = m2_u = m3_u = 0.0
             signo_gana = None
 
+            candidatas = []
             for p_s, m2_s, m3_s, t2_s, t3_s, etiqueta in _variantes_de_signo(pt):
                 det_s = None
                 variantes = [(m2_s, m3_s)]
@@ -1928,27 +1955,27 @@ def _run_column_interaction(data):
                         m2_con, m2_sin, m3_con, m3_sin)
 
                 for v2, v3 in variantes:
-                    r = ratio_pmm(
-                        b=b, h=h, fc=fc, fy=fy, cover=cover,
-                        bar_diameter=bar_diameter,
-                        n3=n3, n2=n2, bar_area=bar_area, beta1=beta1,
-                        target_p=p_s, target_m2=v2, target_m3=v3,
-                        confine_bar_diameter=confine_bar_diameter,
-                        code=code, tied=tied,
-                        nx=_DEMAND_FIBER_GRID, ny=_DEMAND_FIBER_GRID,
-                        shape=shape, diameter=diameter, num_bars=num_bars,
-                        flange_thick=flange_thick, web_thick=web_thick,
-                        mirror2=mirror2, mirror3=mirror3,
-                    )
-                    if r is None:
-                        continue
-                    # Un empate (variantes simétricas: mismo ratio salvo redondeo) se
-                    # lo queda la primera, sin depender del último bit.
-                    if result is None or r["ratio"] > result["ratio"] * (1 + 1e-9):
-                        result = r
-                        p_u, m2_u, m3_u = p_s, v2, v3
-                        slender_detail = det_s
-                        signo_gana = etiqueta
+                    candidatas.append((p_s, v2, v3, det_s, etiqueta))
+
+            seccion = dict(
+                b=b, h=h, fc=fc, fy=fy, cover=cover,
+                bar_diameter=bar_diameter,
+                n3=n3, n2=n2, bar_area=bar_area, beta1=beta1,
+                confine_bar_diameter=confine_bar_diameter,
+                code=code, tied=tied,
+                nx=_DEMAND_FIBER_GRID, ny=_DEMAND_FIBER_GRID,
+                shape=shape, diameter=diameter, num_bars=num_bars,
+                flange_thick=flange_thick, web_thick=web_thick,
+                mirror2=mirror2, mirror3=mirror3,
+            )
+            for p_s, v2, v3, det_s, etiqueta, r in _refinar_las_que_gobiernan(candidatas, seccion):
+                # Un empate (variantes simétricas: mismo ratio salvo redondeo) se
+                # lo queda la primera, sin depender del último bit.
+                if result is None or r["ratio"] > result["ratio"] * (1 + 1e-9):
+                    result = r
+                    p_u, m2_u, m3_u = p_s, v2, v3
+                    slender_detail = det_s
+                    signo_gana = etiqueta
 
             if result is None:
                 demand_checks.append({"error": "sin capacidad calculable"})

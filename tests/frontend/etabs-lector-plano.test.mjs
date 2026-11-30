@@ -86,11 +86,11 @@ test('without the template, plano_estructuras draws a simple sheet below the arc
   const nuevas = db.tables.blockTable.modelSpace.newIterator().toArray().slice(antes);
   const capa = (n) => nuevas.filter((e) => e.layer === n);
   const polilineas = (n) => capa(n).filter((e) => e instanceof dm.AcDbPolyline).length;
-  // Cimentación (auto: zapatas, cimiento corrido bajo los 3 muros, VC donde hay puertas).
+  // Cimentación: las 4 zapatas son esquineras (excéntricas): todos sus tramos llevan VC, también bajo los muros.
   assert.equal(polilineas('E-ZAPATAS'), 4);
-  assert.equal(polilineas('E-CIMIENTO-CORRIDO'), 3);
-  // La VC de la puerta y, bajo los muros, sus caras en la capa de vigas de cimentación.
-  assert.equal(polilineas('E-VIGAS-CIMENTACION'), 6);
+  assert.equal(polilineas('E-CIMIENTO-CORRIDO'), 0);
+  // Las 4 VC y, bajo los muros, sus caras en la misma capa.
+  assert.equal(polilineas('E-VIGAS-CIMENTACION'), 9);
   // Aligerado: vigas en los 4 tramos de ejes, paño y viguetas.
   assert.equal(polilineas('E-VIGAS'), 4);
   assert.equal(polilineas('E-ALIGERADO'), 1, 'one slab panel');

@@ -232,6 +232,39 @@ def corte_mas_cercano(dir_, malla):
     return float(t[i]), int(K[i]), int(J[i])
 
 
+_NORMALES_NP = {}
+
+
+def cortes_mas_cercanos(direcciones, malla):
+    """`corte_mas_cercano` de muchos rayos a la vez: la distancia t de cada uno (nan si no corta).
+
+    Todo lo que no depende del rayo se calcula una vez (producto triple): sirve para descartar
+    en bloque las demandas que no pueden gobernar antes de refinarlas.
+    """
+    A, B, C, _K, _J = _triangulos_np(malla)
+    D = np.asarray(direcciones, dtype=float).reshape(-1, 3).T
+    if not len(A) or not D.size:
+        return np.full(D.shape[1], np.nan)
+    guardado = _NORMALES_NP.get(id(A))
+    if guardado is None or guardado[0] is not A:
+        e1, e2, tv = B - A, C - A, -A
+        q = np.cross(tv, e1)
+        guardado = (A, np.cross(e2, e1), np.cross(e2, tv), q, np.einsum("ij,ij->i", e2, q)[:, None])
+        if len(_NORMALES_NP) > 256:
+            _NORMALES_NP.clear()
+        _NORMALES_NP[id(A)] = guardado
+    _A, n_det, n_u, q, t_num = guardado
+    det = n_det @ D
+    ok = np.abs(det) >= 1e-12
+    inv = np.divide(1.0, det, out=np.zeros_like(det), where=ok)
+    u = (n_u @ D) * inv
+    v = (q @ D) * inv
+    t = t_num * inv
+    ok &= (u >= -1e-9) & (u <= 1 + 1e-9) & (v >= -1e-9) & (u + v <= 1 + 1e-9) & (t > 1e-12)
+    t = np.where(ok, t, np.inf).min(axis=0)
+    return np.where(np.isfinite(t), t, np.nan)
+
+
 def ratio_de_demanda(seccion, fc, fy, demanda, code=DEFAULT_DESIGN_CODE, tied=True,
                      malla=None, con_phi=True):
     """

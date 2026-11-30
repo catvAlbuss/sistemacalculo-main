@@ -273,8 +273,13 @@ export function metradoEstructuras(modelo, {terminos = {}} = {}) {
       partida("02.03.03.01", "CONCRETO EN VIGAS DE CIMENTACION F'C=210 KG/CM2", "m3", vigasCim.map((v) => fila(nv(v), {largo: v.largo, ancho: vcB(v), alto: vcH(v)}))),
       partida("02.03.03.02", "ENCOFRADO Y DESENCOFRADO EN VIGAS DE CIMENTACION", "m2", vigasCim.map((v) => fila(nv(v), {largo: v.largo, alto: vcH(v), veces: 2}))),
       partida("02.03.03.03", "ACERO EN VIGAS DE CIMENTACION CON F'Y=4200 KG/CM2", "kg", vigasCim.flatMap((v) => [
+        ...(v.armado?.sup && v.armado?.inf ? [
+          ...[["superior", v.armado.sup], ["inferior", v.armado.inf]].map(([cara, a]) => filaAcero(`${nv(v)}: ${a.n}Ø${a.barra} ${cara} corridos`, {longitud: v.largo + V0.anclaje, gancho: V0.gancho, varillas: a.n, diametro: a.barra})),
+          filaAcero(`${nv(v)}: estribos Ø${v.armado.estribo}`, {longitud: 2 * (vcB(v) + vcH(v)) - 8 * 0.07, gancho: V0.ganchoEstribo, varillas: posicionesEstribos(v.armado.distribucion, v.largo).length, diametro: v.armado.estribo}),
+        ] : [
         propuesta(filaAcero(`${nv(v)}: ${V0.barras}Ø${V0.barra}`, {longitud: v.largo + V0.anclaje, gancho: V0.gancho, varillas: V0.barras, diametro: V0.barra}), motivo),
         propuesta(filaAcero(`${nv(v)}: estribos Ø${CRITERIOS.vigas.estribo}`, {longitud: 2 * (vcB(v) + vcH(v)) - 8 * V0.recubrimiento, gancho: V0.ganchoEstribo, varillas: posicionesEstribos(CRITERIOS.vigas.distribucion, v.largo).length, diametro: CRITERIOS.vigas.estribo}), motivo),
+        ]),
       ])),
       partida("02.03.03.04", "CURADO DE CONCRETO EN VIGAS DE CIMENTACION", "m2", vigasCim.map((v) => fila(nv(v), {largo: v.largo, alto: vcH(v), veces: 2}))));
   }
@@ -325,7 +330,10 @@ export function metradoEstructuras(modelo, {terminos = {}} = {}) {
     partidas.push(titulo("02.03.07", "VIGAS"),
       partida("02.03.07.01.01", "CONCRETO EN VIGAS F'C=210 KG/CM2", "m3", [...vigas.map(concretoViga), ...borde]),
       partida("02.03.07.01.02", "ENCOFRADO Y DESENCOFRADO EN VIGAS", "m2", [...vigas.map(caraViga), ...bordeCara]),
-      partida("02.03.07.01.03", "ACERO EN VIGAS CON F'Y=4200 KG/CM2", "kg", [...vigas.flatMap((v) => esCumbrera(v) ? [
+      partida("02.03.07.01.03", "ACERO EN VIGAS CON F'Y=4200 KG/CM2", "kg", [...vigas.flatMap((v) => v.secundaria?.sup && v.secundaria?.inf && !esCumbrera(v) ? [
+        ...[["superior", v.secundaria.sup], ["inferior", v.secundaria.inf]].map(([cara, a]) => filaAcero(`${nombreViga(v)}: ${a.n}Ø${a.barra} ${cara}`, {simil: v.n, longitud: v.largo, gancho: V.gancho, varillas: a.n, diametro: a.barra})),
+        filaAcero(`${nombreViga(v)}: estribos Ø${v.secundaria.estribo}`, {simil: v.n, longitud: 2 * (v.b + v.h) - 8 * V.recubrimiento, gancho: V.ganchoEstribo, varillas: posicionesEstribos(v.secundaria.distribucion, v.largo).length, diametro: v.secundaria.estribo}),
+      ] : esCumbrera(v) ? [
         // Cumbrera: su armado propio (planillas del despacho), no el de las vigas.
         filaAcero(`${nombreViga(v)}: ${M.cumbrera.barras}Ø${M.cumbrera.barra}`, {simil: v.n, longitud: v.largo, gancho: M.cumbrera.gancho, varillas: M.cumbrera.barras, diametro: M.cumbrera.barra}),
         filaAcero(`${nombreViga(v)}: estribos Ø${CRITERIOS.vigas.estribo}`, {simil: v.n, longitud: M.cumbrera.perimetro - 0.15, gancho: V.ganchoEstribo, varillas: Math.ceil(v.largo / M.cumbrera.separacionEstribo) + 1, diametro: CRITERIOS.vigas.estribo}),

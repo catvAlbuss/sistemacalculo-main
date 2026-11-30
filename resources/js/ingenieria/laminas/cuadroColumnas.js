@@ -437,7 +437,9 @@ export function cuadroVigas(vigas, {niveles = 1, armado = {barras: 6, barra: '5/
   tipos.sort((p, q) => q.h - p.h || q.b - p.b);
   const V = CRITERIOS.vigas;
   const disenada = (t) => diseno?.[`${t.b.toFixed(2)}x${t.h.toFixed(2)}`];
-  const armadoDe = (t) => (disenada(t) ? {barras: 2 * disenada(t).corridas.n, barra: disenada(t).corridas.barra, estribo: disenada(t).estribo, distribucion: disenada(t).distribucion} : t.h < 0.35 ? CHATA : {barras: Math.max(4, armado.barras ?? 6), barra: armado.barra ?? '5/8"', estribo: V.estribo, distribucion: V.distribucion});
+  // Secundarias (chatas, volado, internas): el mayor de las de esa sección.
+  const secundaria = (t) => (vigas ?? []).filter((q) => q.secundaria?.sup && q.secundaria?.inf && Math.abs(q.b - t.b) < 0.01 && Math.abs(q.h - t.h) < 0.01).map((q) => q.secundaria).sort((p, q) => q.sup.As + q.inf.As - p.sup.As - p.inf.As)[0];
+  const armadoDe = (t) => (!disenada(t) && secundaria(t) ? (({sup, inf, estribo, distribucion}) => { const m = sup.As >= inf.As ? sup : inf; return {barras: 2 * m.n, barra: m.barra, estribo, distribucion}; })(secundaria(t)) : disenada(t) ? {barras: 2 * disenada(t).corridas.n, barra: disenada(t).corridas.barra, estribo: disenada(t).estribo, distribucion: disenada(t).distribucion} : t.h < 0.35 ? CHATA : {barras: Math.max(4, armado.barras ?? 6), barra: armado.barra ?? '5/8"', estribo: V.estribo, distribucion: V.distribucion});
   const den = 25, fs = 50 / den;
   // Filas: título, nombre de la sección, sección (alto según la viga más peraltada), refuerzo.
   const hMax = Math.max(...tipos.map((t) => t.h));
