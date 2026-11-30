@@ -145,27 +145,27 @@ test('cada losa se metra con su propio dibujo y el piso no depende de los paños
 
 test('estado de uso: no deja pasar lo que no cumple ni llama calculado a un supuesto', () => {
   const datos = {zona: 4, suelo: 'S1', categoria: 'C', hz: 0.6, df: 1.5, qadm: 2};
-  const panos = [{armado: {}}];
-  const bueno = {niveles: 1, refuerzoColumnas: [{tipo: 'C1', verificado: {cumple: true}}], vigas: [{verificado: true}], plantas: [{losas: 1, losa: {panos}}],
+  const panos = [{armado: {}}], revision = {noCumple: 0}, estado = (x) => estadoDeUso({revision, ...x});
+  const bueno = {niveles: 1, refuerzoColumnas: [{tipo: 'C1', verificado: {cumple: true}}], plantas: [{losas: 1, losa: {panos}, vigas: [{eje: 'A', armado: {fuente: 'análisis', cumple: true}}]}],
     cimentacion: {tipo: 'zapatas', hz: 0.6, df: 1.5, vigas: [], reacciones: {emparejadas: 4, total: 4}, zapatas: [{tipo: 'Z1', cumple: true, acero: {x: {}, y: {}}}]}};
-  assert.equal(estadoDeUso({modelo: bueno, datos}).nivel, 'REVISAR');
-  assert.equal(estadoDeUso({modelo: null}).nivel, 'NO_USAR');
-  for (const campo of Object.keys(datos)) assert.equal(estadoDeUso({modelo: bueno, datos: {...datos, [campo]: ''}}).nivel, 'BORRADOR', `sin ${campo}`);
+  assert.equal(estado({modelo: bueno, datos}).nivel, 'REVISAR');
+  assert.equal(estado({modelo: null}).nivel, 'NO_USAR');
+  for (const campo of Object.keys(datos)) assert.equal(estado({modelo: bueno, datos: {...datos, [campo]: ''}}).nivel, 'BORRADOR', `sin ${campo}`);
   const con = (c) => ({...bueno, cimentacion: {...bueno.cimentacion, ...c}});
-  assert.equal(estadoDeUso({modelo: con({reacciones: null}), datos}).nivel, 'BORRADOR', 'sin reacciones del análisis');
-  assert.equal(estadoDeUso({modelo: con({reacciones: {emparejadas: 3, total: 4}}), datos}).nivel, 'BORRADOR', 'reacciones incompletas');
-  assert.equal(estadoDeUso({modelo: con({zapatas: [{tipo: 'Z1', cumple: false, acero: {x: {}, y: {}}}]}), datos}).nivel, 'NO_USAR', 'zapata que no cumple');
-  assert.equal(estadoDeUso({modelo: con({zapatas: [{tipo: 'Z1', cumple: true, acero: {}}]}), datos}).nivel, 'NO_USAR', 'zapata sin acero');
-  assert.equal(estadoDeUso({modelo: con({tipo: 'platea'}), datos}).nivel, 'BORRADOR', 'platea sin diseño');
-  assert.equal(estadoDeUso({modelo: {...bueno, plantas: [{losas: 1, losa: {panos: [{}]}}]}, datos}).nivel, 'NO_USAR', 'paño sin acero');
-  assert.equal(estadoDeUso({modelo: {...bueno, refuerzoColumnas: [{tipo: 'C1'}]}, datos}).nivel, 'BORRADOR', 'columna sin verificar');
-  assert.equal(estadoDeUso({modelo: {...bueno, refuerzoColumnas: [{tipo: 'C1', verificado: {cumple: false}}]}, datos}).nivel, 'NO_USAR', 'columna que no cumple');
-  assert.equal(estadoDeUso({modelo: bueno, datos, encimados: 1}).nivel, 'NO_USAR');
-  assert.equal(estadoDeUso({modelo: bueno, datos, fueraDeLamina: ['E-01']}).nivel, 'NO_USAR');
-  assert.equal(estadoDeUso({modelo: bueno, datos, coherencia: {faltan: ['Hz']}}).nivel, 'NO_USAR');
+  assert.equal(estado({modelo: con({reacciones: null}), datos}).nivel, 'BORRADOR', 'sin reacciones del análisis');
+  assert.equal(estado({modelo: con({reacciones: {emparejadas: 3, total: 4}}), datos}).nivel, 'BORRADOR', 'reacciones incompletas');
+  assert.equal(estado({modelo: con({zapatas: [{tipo: 'Z1', cumple: false, acero: {x: {}, y: {}}}]}), datos}).nivel, 'NO_USAR', 'zapata que no cumple');
+  assert.equal(estado({modelo: con({zapatas: [{tipo: 'Z1', cumple: true, acero: {}}]}), datos}).nivel, 'NO_USAR', 'zapata sin acero');
+  assert.equal(estado({modelo: con({tipo: 'platea'}), datos}).nivel, 'BORRADOR', 'platea sin diseño');
+  assert.equal(estado({modelo: {...bueno, plantas: [{losas: 1, losa: {panos: [{}]}}]}, datos}).nivel, 'NO_USAR', 'paño sin acero');
+  assert.equal(estado({modelo: {...bueno, refuerzoColumnas: [{tipo: 'C1'}]}, datos}).nivel, 'BORRADOR', 'columna sin verificar');
+  assert.equal(estado({modelo: {...bueno, refuerzoColumnas: [{tipo: 'C1', verificado: {cumple: false}}]}, datos}).nivel, 'NO_USAR', 'columna que no cumple');
+  assert.equal(estado({modelo: bueno, datos, encimados: 1}).nivel, 'NO_USAR');
+  assert.equal(estado({modelo: bueno, datos, fueraDeLamina: ['E-01']}).nivel, 'NO_USAR');
+  assert.equal(estado({modelo: bueno, datos, coherencia: {faltan: ['Hz']}}).nivel, 'NO_USAR');
   const t = textoEstadoDeUso(estadoDeUso({modelo: modelo(), datos: {}}));
   assert.match(t, /BORRADOR/); assert.match(t, /estudio de suelos/);
-  assert.doesNotMatch(textoEstadoDeUso(estadoDeUso({modelo: bueno, datos})), /construir/i);
+  assert.doesNotMatch(textoEstadoDeUso(estado({modelo: bueno, datos})), /construir/i);
 });
 
 test('el revisor exige el acero de las zapatas', () => {

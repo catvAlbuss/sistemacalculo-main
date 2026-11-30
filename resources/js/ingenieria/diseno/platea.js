@@ -1,0 +1,73 @@
+// Verificación de la platea y de la losa maciza por resistencia (E.060, DS 010-2009-VIVIENDA).
+// Platea, método rígido (reparto lineal de presiones por carga y excentricidad): presión en el suelo en
+// servicio (15.2, con sismo ≤ 1.3 qadm), punzonamiento de cada columna 11.12.2.1, cortante en una dirección
+// 11.3.1.1 y flexión de las franjas entre líneas de columnas, con el acero mínimo de 9.7.2 y 10.5.4.
+// No reemplaza un análisis con balasto (interacción suelo–estructura): sirve para plateas rígidas como
+// las del despacho (Hz ≥ 0.60 m). Unidades: t, m; f'c y fy en kg/cm².
+
+import {aceroFlexion, armadoPorMetro, disenarZapata, FI_CORTE, VARILLAS} from "./zapata.js";
+
+const raizMPa = (fc) => Math.sqrt(fc * 0.0980665), T_M2 = 101.97162;
+
+// columnas: [{x, y, x0, y0, x1, y1, pd, pl, ps}] (centro, caja y cargas de servicio); huella: {x0, y0, x1, y1, area};
+// malla: {barra, sep} de cada cara y dirección. qadm en t/m²; relleno: peso sobre la platea (t/m²).
+export function verificarPlatea({columnas, huella, h, qadm, malla, df = 1.5, fc = 210, fy = 4200, recubrimiento = 0.075}) {
+  const avisos = [];
+  const A = huella.area, B = huella.x1 - huella.x0, L = huella.y1 - huella.y0;
+  if (!columnas.length || !(A > 0)) return {cumple: false, avisos: ["sin columnas o sin área"]};
+  const suma = (f) => columnas.reduce((t, c) => t + f(c), 0);
+  const cx = (huella.x0 + huella.x1) / 2, cy = (huella.y0 + huella.y1) / 2;
+  const peso = 2.4 * h * A + 1.8 * Math.max(0, df - h) * A * 0.9; // platea y relleno (descontando elementos)
+  const enServicio = (fs) => {
+    const P = suma((c) => c.pd + c.pl + fs * (c.ps ?? 0)), N = P + peso;
+    const ex = suma((c) => (c.pd + c.pl + fs * (c.ps ?? 0)) * (c.x - cx)) / N, ey = suma((c) => (c.pd + c.pl + fs * (c.ps ?? 0)) * (c.y - cy)) / N;
+    return {N, ex, ey, q: (N / A) * (1 + (6 * Math.abs(ex)) / B + (6 * Math.abs(ey)) / L)};
+  };
+  const s = enServicio(0), e = enServicio(0.8);
+  // Presión neta: el EMS da qadm a la profundidad Df; el peso del suelo retirado no la aumenta.
+  const qneta = s.q - 1.8 * df, qsismo = e.q - 1.8 * df;
+  if (qneta > qadm + 1e-6) avisos.push(`la presión neta ${(qneta / 10).toFixed(2)} kg/cm² pasa qadm ${(qadm / 10).toFixed(2)}`);
+  if (qsismo > 1.3 * qadm + 1e-6) avisos.push(`la presión neta con sismo ${(qsismo / 10).toFixed(2)} kg/cm² pasa 1.3 qadm`);
+  // Cargas últimas: la presión que flexiona la platea es la de las columnas (el peso propio se equilibra solo).
+  const Pu = (c) => Math.max(1.4 * c.pd + 1.7 * c.pl, 1.25 * (c.pd + c.pl) + (c.ps ?? 0));
+  const qu = (suma(Pu) / A) * (1 + (6 * Math.abs(s.ex)) / B + (6 * Math.abs(s.ey)) / L);
+  const d = h - recubrimiento - 0.019;
+  let punzonamiento = 0;
+  for (const c of columnas) {
+    const z = {x0: huella.x0, y0: huella.y0, x1: huella.x1, y1: huella.y1, B: huella.x1 - huella.x0, L: huella.y1 - huella.y0, pd: Pu(c) / 1.4, pl: 0, ps: 0};
+    punzonamiento = Math.max(punzonamiento, disenarZapata(z, [c], {h, fc, fy, recubrimiento}).punzonamiento);
+  }
+  if (punzonamiento > 1) avisos.push(`el punzonamiento llega al ${Math.round(100 * punzonamiento)} % de la resistencia (E.060 11.12.2.1)`);
+  // Franjas: luz mayor entre líneas de columnas y volado mayor, en cada dirección.
+  const direccion = (eje) => {
+    const lineas = [];
+    for (const c of [...columnas].sort((p, q) => p[eje] - q[eje])) { const u = lineas.at(-1); if (u && c[eje] - u.p < 0.6) u.cara1 = Math.max(u.cara1, c[`${eje}1`]); else lineas.push({p: c[eje], cara0: c[`${eje}0`], cara1: c[`${eje}1`]}); }
+    let libre = 0;
+    for (let i = 1; i < lineas.length; i++) libre = Math.max(libre, lineas[i].cara0 - lineas[i - 1].cara1);
+    const volado = Math.max(0, lineas[0].cara0 - huella[`${eje}0`], huella[`${eje}1`] - lineas.at(-1).cara1);
+    const mu = Math.max((qu * libre ** 2) / 10, (qu * volado ** 2) / 2), vu = qu * Math.max(0, Math.max(libre / 2, volado) - d);
+    // 10.5.4: 0.0018 b h entre las dos caras, con al menos 0.0012 en la de tracción.
+    const As = Math.max(aceroFlexion(mu, 1, d, {fc, fy}) ?? Infinity, 0.0012 * 100 * h * 100);
+    return {libre, volado, mu, vu, As, corte: vu / (FI_CORTE * 0.17 * raizMPa(fc) * T_M2 * d)};
+  };
+  const x = direccion("x"), y = direccion("y");
+  const puesto = VARILLAS.find((v) => v.d === malla.barra).area / malla.sep;
+  for (const [k, r] of [["x", x], ["y", y]]) {
+    if (r.As > puesto + 0.01) avisos.push(`la flexión en ${k} pide ${Number.isFinite(r.As) ? `${r.As.toFixed(1)} cm²/m` : "más peralte"} y la malla Ø${malla.barra} @${malla.sep.toFixed(2)} da ${puesto.toFixed(1)}`);
+    if (r.corte > 1) avisos.push(`el cortante en ${k} llega al ${Math.round(100 * r.corte)} % de la resistencia (E.060 11.3.1.1)`);
+  }
+  return {cumple: !avisos.length, avisos, qneta, qsismo, qu, punzonamiento, x, y, puesto, d};
+}
+
+// Losa maciza apoyada en sus bordes: franja de 1 m de la luz corta, w·l²/10 en apoyos y w·l²/12 en el
+// centro (del lado de la seguridad frente a su trabajo en dos direcciones), con el mínimo de 9.7.2 en las
+// dos direcciones. largo y ancho en m; cm y cv en t/m².
+export function disenarMaciza({ancho, largo, h, cm, cv, fc = 210, fy = 4200}) {
+  const l = Math.max(0.3, Math.min(ancho, largo)), wu = 1.4 * (cm + 0) + 1.7 * cv, d = h - 0.03;
+  const min = 0.0018 * 100 * h * 100;
+  const neg = aceroFlexion((wu * l ** 2) / 10, 1, d, {fc, fy}), pos = aceroFlexion((wu * l ** 2) / 12, 1, d, {fc, fy});
+  const op = {minima: '3/8"', preferidas: ['3/8"', '1/2"', '5/8"'], sepMax: 0.25};
+  const superior = neg === null ? null : armadoPorMetro(Math.max(neg, min / 2), h, op), inferior = pos === null ? null : armadoPorMetro(Math.max(pos, min / 2), h, op);
+  const vu = wu * (l / 2 - d), corte = Math.max(0, vu) / (FI_CORTE * 0.17 * raizMPa(fc) * T_M2 * d);
+  return {luz: l, wu, superior, inferior, corte, cumple: Boolean(superior && inferior) && corte <= 1};
+}

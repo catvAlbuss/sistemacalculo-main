@@ -34,9 +34,10 @@ export function momentosApoyos(luces, w) {
 // Envolvente con la carga muerta en todos los tramos y la viva en todas sus combinaciones de tramos.
 export function envolvente(luces, wd, wl) {
   const n = luces.length, combos = n <= 8 ? 2 ** n : 2 ** 8;
+  const de = (w, i) => (Array.isArray(w) ? w[i] : w); // una carga para todos los tramos o una por tramo
   const out = {apoyos: Array(n + 1).fill(0), tramos: Array(n).fill(0), cortes: Array.from({length: n}, () => [0, 0])};
   for (let k = 0; k < combos; k++) {
-    const w = luces.map((_, i) => wd + ((k >> (i % 8)) & 1 ? wl : 0)), M = momentosApoyos(luces, w);
+    const w = luces.map((_, i) => de(wd, i) + ((k >> (i % 8)) & 1 ? de(wl, i) : 0)), M = momentosApoyos(luces, w);
     M.forEach((m, i) => { out.apoyos[i] = Math.min(out.apoyos[i], m); });
     luces.forEach((l, i) => {
       const Vi = (w[i] * l) / 2 + (M[i + 1] - M[i]) / l, Vd = w[i] * l - Vi;

@@ -13,7 +13,8 @@ export const NIVELES_USO = {
 const vacio = (v) => v === undefined || v === null || String(v).trim() === "";
 const ANALISIS = "Análisis Estructural ▸ Enviar diseño al agente";
 
-export function estadoDeUso({modelo = null, datos = {}, coherencia = null, encimados = 0, fueraDeLamina = []} = {}) {
+// revision: el resumen de la revisión E.030 que llegó con el diseño ({texto, noCumple}); null = no hay análisis.
+export function estadoDeUso({modelo = null, datos = {}, coherencia = null, encimados = 0, fueraDeLamina = [], revision = null} = {}) {
   const partes = [];
   const add = (elemento, estado, detalle, accion = null) => partes.push({elemento, estado, detalle, ...(accion ? {accion} : {})});
   if (!modelo) return {nivel: "NO_USAR", titulo: NIVELES_USO.NO_USAR, partes: [{elemento: "Láminas", estado: "falta", detalle: "no hay láminas generadas"}]};
@@ -35,7 +36,16 @@ export function estadoDeUso({modelo = null, datos = {}, coherencia = null, encim
     else if (!z.length || sin.length) add("Zapatas", "falta", `${sin.length} de ${z.length} sin acero`);
     else add("Zapatas", conAnalisis ? "calculado" : "supuesto", conAnalisis ? "acero y verificaciones con las reacciones del análisis" : "acero y verificaciones calculados con cargas por área tributaria, sin sismo", conAnalisis ? null : ANALISIS);
     if ((c.vigas ?? []).length) add("Vigas de cimentación", "supuesto", "sección y armado del despacho, sin diseño por excentricidad", "Calcular zapatas");
-  } else if (c.tipo === "platea") add("Platea", "supuesto", "espesor y malla del despacho, sin diseño con las reacciones", ANALISIS);
+  } else if (c.tipo === "platea") {
+    const conAnalisis = Boolean(c.reacciones) && c.reacciones.emparejadas === c.reacciones.total;
+    if (c.platea?.cumple === false) add("Platea", "no cumple", c.platea.avisos.slice(0, 3).join("; "), "sube Hz, cambia la malla o amplía la platea");
+    else add("Platea", c.platea && conAnalisis ? "calculado" : "supuesto", !c.platea ? "espesor y malla del despacho, sin diseño" : `presión, punzonamiento, cortante y flexión verificados ${conAnalisis ? "con las reacciones del análisis" : "con cargas por área tributaria, sin sismo"}`, c.platea && conAnalisis ? null : ANALISIS);
+  }
+
+  // Revisión E.030 (derivas, cortante mínimo, irregularidades) del análisis que se aplicó.
+  if (!revision) add("Análisis sísmico", "supuesto", "sin análisis espectral ni revisión E.030", ANALISIS);
+  else if (Number(revision.noCumple) > 0) add("Análisis sísmico", "no cumple", `la revisión E.030 tiene ${revision.noCumple} punto(s) que no cumplen${revision.texto ? `: ${String(revision.texto).slice(0, 160)}` : ""}`, "corrige la estructura y vuelve a analizar");
+  else add("Análisis sísmico", "calculado", "análisis espectral con la revisión E.030 en regla");
 
   // Columnas y placas: verificadas en Análisis Estructural o con el acero mínimo.
   const ref = modelo.refuerzoColumnas ?? [], ver = ref.filter((r) => r.verificado), todas = ref.length > 0 && ver.length === ref.length;
@@ -44,9 +54,15 @@ export function estadoDeUso({modelo = null, datos = {}, coherencia = null, encim
   else add("Columnas y placas", todas ? "calculado" : "supuesto", ver.length ? `${ver.length} de ${ref.length} tipos verificados en Análisis Estructural` : "acero mínimo (1 %), sin análisis sísmico", todas ? null : ANALISIS);
 
   // Vigas y losas.
-  if ((modelo.vigas ?? []).length) {
-    const todasVigas = modelo.vigas.every((v) => v.verificado);
-    add("Vigas", todasVigas ? "calculado" : "supuesto", todasVigas ? "diseñadas con las fuerzas del análisis" : "sección por luz y armado del despacho, sin diseño con las fuerzas del análisis", todasVigas ? null : ANALISIS);
+  const todasV = (modelo.plantas?.length ? modelo.plantas.flatMap((p) => p.vigas ?? []) : modelo.vigas ?? []);
+  if (todasV.length) {
+    // Las de los ejes se diseñan; chatas, cumbrera y volado van con el armado del despacho.
+    const con = todasV.filter((v) => v.armado), mal = con.filter((v) => v.armado.cumple === false), delAnalisis = con.filter((v) => v.armado.fuente === "análisis");
+    const deEjes = todasV.filter((v) => v.eje);
+    if (mal.length) add("Vigas", "no cumple", `${mal.length} de ${con.length} tramos (ejes ${[...new Set(mal.map((v) => v.eje))].slice(0, 6).join(", ")}) no pasan flexión o cortante`, "cambia la sección");
+    else if (con.length && con.length === deEjes.length && delAnalisis.length === con.length) add("Vigas", "calculado", `${con.length} tramos diseñados con las fuerzas del análisis`);
+    else add("Vigas", "supuesto", !con.length ? "sección por luz y armado del despacho, sin diseño" : delAnalisis.length ? `${delAnalisis.length} de ${deEjes.length} tramos con las fuerzas del análisis; el resto, solo por gravedad` : `${con.length} tramos diseñados por gravedad y con el detalle sísmico mínimo; falta el sismo`, ANALISIS);
+    if (todasV.length > deEjes.length) add("Vigas chatas, de borde y cumbrera", "supuesto", "sección y armado del despacho");
   }
   const conLosa = (modelo.plantas ?? []).filter((p) => p.losas > 0), panos = conLosa.flatMap((p) => p.losa?.panos ?? []);
   if (panos.length) {
@@ -54,7 +70,12 @@ export function estadoDeUso({modelo = null, datos = {}, coherencia = null, encim
     if (sin) add("Viguetas del aligerado", "no cumple", `${sin} de ${panos.length} paños sin acero posible con ese espesor`, "aumenta el espesor o agrega una viga");
     else add("Viguetas del aligerado", sinUso ? "supuesto" : "calculado", `${panos.length} paños diseñados por flexión y cortante${sinUso ? " con sobrecarga de vivienda" : ""}`, sinUso ? panel : null);
   }
-  if (conLosa.some((p) => p.losa?.maciza > 0)) add("Losa maciza", "supuesto", "acero por el ratio de las planillas del despacho, sin diseño");
+  const macizos = conLosa.flatMap((p) => p.losa?.panosMacizos ?? []);
+  if (macizos.some((q) => q.cumple === false)) add("Losa maciza", "no cumple", `${macizos.filter((q) => q.cumple === false).length} de ${macizos.length} paños no pasan con ese espesor`, "aumenta el espesor");
+  else if (conLosa.some((p) => p.losa?.maciza > 0)) {
+    const todas = macizos.length > 0 && macizos.every((q) => q.cumple), sinUso = vacio(datos.categoria) && (modelo.niveles ?? 1) > 1;
+    add("Losa maciza", todas && !sinUso ? "calculado" : "supuesto", todas ? `${macizos.length} paños diseñados por flexión y cortante${sinUso ? " con sobrecarga de vivienda" : ""}` : "acero por el ratio de las planillas del despacho, sin diseño");
+  }
 
   // El dibujo.
   if (coherencia?.faltan?.length) add("Láminas", "no cumple", `el mensaje dice algo que no está dibujado: ${coherencia.faltan.slice(0, 4).join("; ")}`);

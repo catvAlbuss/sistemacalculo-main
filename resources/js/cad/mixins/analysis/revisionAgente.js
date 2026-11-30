@@ -3,7 +3,7 @@
 // es modals/revision-agente-modal.blade.php (evento open-revision-agente-modal).
 import {revisarModelo, revisarResultados, revisarIrregularidades, revisarGeometria, revisarPisoDebil, revisarDiseno, resumirRevision, rDelEspectro, mensajesExplicacion} from "../../engine/revisionE030.js";
 import {nodeHasRestraints} from "../../model/nodeSupports.js";
-import {DISENO_DEL_AGENTE, buscarArmado, paqueteParaAgente, ratioDe, totalDePatron, tipoDeSeccion} from "../../engine/disenoAgente.js";
+import {DISENO_DEL_AGENTE, buscarArmado, paqueteParaAgente, vigasParaAgente, ratioDe, totalDePatron, tipoDeSeccion} from "../../engine/disenoAgente.js";
 import {armadosMayores} from "../../../ingenieria/diseno/patronColumna.js";
 import {buildZapataColumnRows} from "../../engine/foundationContract.js";
 
@@ -188,7 +188,10 @@ export const revisionAgenteMixin = {
       reacciones = buildZapataColumnRows(apoyos, this).map((f) => ({x: f.x, y: f.y, pd: f.pd1, pl: f.pl1, ps: f.sismo1}))
         .filter((r) => r.pd + r.pl > 0);
     } catch (error) { console.warn("Reacciones para el agente:", error); }
-    const paquete = paqueteParaAgente({columnas, revision, reacciones, modelo: this.modelName || this.currentModelName || ""});
+    // Fuerzas de las vigas (las mismas con que se diseñaron las columnas).
+    let vigas = [];
+    try { vigas = vigasParaAgente({shapes: this.shapes, resultados: this.frameForceResults, seccionDe: (f) => { const q = this._rcResolveFrameSection(f); return {b: q.b / 100, h: q.h / 100}; }}); } catch (error) { console.warn("Vigas para el agente:", error); }
+    const paquete = paqueteParaAgente({columnas, revision, reacciones, vigas, modelo: this.modelName || this.currentModelName || ""});
     try { localStorage.setItem(DISENO_DEL_AGENTE, JSON.stringify(paquete)); } catch { /* sin almacenamiento */ }
     const tipos = Object.values(paquete.columnas);
     this.showMessage?.(`🤖 Diseño enviado al agente: ${tipos.length} tipo(s) de columna (${tipos.filter((t) => t.aumentado).length} con más acero) y ${paquete.reacciones.length} reacción(es) para las zapatas. Vuelve a NovaCad y pide «aplica el diseño».`, "success");

@@ -8,6 +8,7 @@ import {L, line, pline, circle, text, cota, hatch, escalonarCadena} from "../cad
 import {predimensionarZapatas, CARGAS_POR_DEFECTO} from "../diseno/estructura.js";
 import {CRITERIOS} from "../criterios/criteriosEstructurales.js";
 import {combinarTraslapadas, cajaColumna, disenarZapata} from "../diseno/zapata.js";
+import {verificarPlatea} from "../diseno/platea.js";
 import {recortar, direccionPrincipal, desplazarPoligono} from "./aligeradoPlano.js";
 
 export const CAPAS_MURO = /muro|tabique|wall|albañ|alban|ladrillo/i;
@@ -381,6 +382,26 @@ export function planoCimentacion({lectura, items, caja, k = 1, titulo = ""}, opc
     if (ocupa > 0.5) avisos.push(`Las zapatas ocupan el ${Math.round(100 * ocupa)} % de la planta: evalúa una platea.`);
   }
 
+  // Platea: verificación con las cargas de sus columnas. Si el ingeniero no fijó Hz, se sube hasta cumplir.
+  let platea = null;
+  if (tipo === "platea") {
+    const xs = huella.map((q) => q.x), ys = huella.map((q) => q.y);
+    const caja = {x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys), area: areaHuella};
+    const cols = aisladas.map((z, i) => ({...cajaColumna(columnas[i]), x: columnas[i].x, y: columnas[i].y, pd: z.pd, pl: z.pl, ps: z.ps ?? 0}));
+    const verificar = (hz) => verificarPlatea({columnas: cols, huella: caja, h: hz, qadm: cargas.qadm, malla: {barra: '3/4"', sep: 0.15}, df: o.dfPlatea, fc: CRITERIOS.concreto.vigas});
+    platea = verificar(o.espesorPlatea);
+    if (!platea.cumple && !o.hzFijo) {
+      const desde = o.espesorPlatea;
+      for (let hz = Math.round((desde + 0.05) * 100) / 100; hz <= 1.2 + 1e-9 && !platea.cumple; hz = Math.round((hz + 0.05) * 100) / 100) {
+        const prueba = verificar(hz);
+        if (!prueba.cumple) continue;
+        platea = prueba; o.espesorPlatea = hz;
+        avisos.push(`Subí Hz de la platea de ${desde.toFixed(2)} a ${hz.toFixed(2)} m para que cumpla flexión, cortante y punzonamiento: confírmalo.`);
+      }
+    }
+    if (!platea.cumple) avisos.push(`La platea NO cumple con Hz = ${o.espesorPlatea.toFixed(2)} m: ${platea.avisos.join("; ")}.`);
+  }
+
   // Límites de cada tramo: la zapata (si hay) o la columna.
   const limites = new Map();
   if (tipo === "zapatas") for (const z of zapatas) for (const c of z.columnas) limites.set(c, [{x: z.x0, y: z.y0}, {x: z.x1, y: z.y0}, {x: z.x1, y: z.y1}, {x: z.x0, y: z.y1}]);
@@ -604,7 +625,7 @@ export function planoCimentacion({lectura, items, caja, k = 1, titulo = ""}, opc
   return {
     tipo, avisos, zapatas, tiposZapata, huella, anchoCimiento, candidatosMuro: candidatosDibujo,
     // Para el metrado: la platea (huella de las columnas) o las zapatas, y las vigas de cimentación.
-    modelo: {huella, area: areaHuella, zapatas: tipo === "zapatas" ? zapatas.map((z) => ({tipo: z.tipo, B: z.B, L: z.L, acero: {x: z.diseno.x.inferior, y: z.diseno.y.inferior, supX: z.diseno.x.superior, supY: z.diseno.y.superior}, cumple: z.diseno.cumple, ...(z.fuente ? {fuente: z.fuente, pd: z.pd, pl: z.pl, ps: z.ps} : {})})) : [], vigas: vigas.map((t) => ({eje: t.eje, largo: t.largo, b: o.vigaB, h: o.vigaH})), pisos: cargas.pisos,
+    modelo: {huella, area: areaHuella, ...(platea ? {platea: {cumple: platea.cumple, avisos: platea.avisos, qneta: platea.qneta, punzonamiento: platea.punzonamiento}} : {}), zapatas: tipo === "zapatas" ? zapatas.map((z) => ({tipo: z.tipo, B: z.B, L: z.L, acero: {x: z.diseno.x.inferior, y: z.diseno.y.inferior, supX: z.diseno.x.superior, supY: z.diseno.y.superior}, cumple: z.diseno.cumple, ...(z.fuente ? {fuente: z.fuente, pd: z.pd, pl: z.pl, ps: z.ps} : {})})) : [], vigas: vigas.map((t) => ({eje: t.eje, largo: t.largo, b: o.vigaB, h: o.vigaH})), pisos: cargas.pisos,
       ...(conReacciones ? {reacciones: {emparejadas: conReacciones.emparejadas, total: lectura.columnas.length, qadm: cargas.qadm, qadmDelEms: Boolean(o.qadmDelEms)}} : {})},
     df: tipo === "platea" ? o.dfPlatea : o.df, peralte: tipo === "platea" ? o.espesorPlatea : o.peralteZapata,
     cimientos: cimientos.length, vigas: vigas.length, muros: muros.length,

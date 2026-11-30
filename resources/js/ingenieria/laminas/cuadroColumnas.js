@@ -422,7 +422,8 @@ const anchoAprox = (s) => [...String(s)].reduce((a, ch) => a + (/[A-Z0-9@]/.test
 //   como el ingeniero. Es predimensionamiento: el diseño por flexión y cortante lo verifica el ingeniero.
 const CHATA = {barras: 4, barra: '1/2"', estribo: '3/8"', distribucion: "1@0.05, 4@0.10, Rto.@0.20 C/E"};
 const cm = (v) => Math.round(v * 100);
-export function cuadroVigas(vigas, {niveles = 1, armado = {barras: 6, barra: '5/8"'}} = {}) {
+// diseno: {"0.30x0.60": {corridas, estribo, distribucion, …}} (diseno/viga.js); los bastones van en los pórticos.
+export function cuadroVigas(vigas, {niveles = 1, armado = {barras: 6, barra: '5/8"'}, diseno = null} = {}) {
   const tipos = [];
   for (const v of vigas ?? []) {
     if (!(v?.b > 0 && v?.h > 0)) continue;
@@ -435,7 +436,8 @@ export function cuadroVigas(vigas, {niveles = 1, armado = {barras: 6, barra: '5/
   if (!tipos.length) return null;
   tipos.sort((p, q) => q.h - p.h || q.b - p.b);
   const V = CRITERIOS.vigas;
-  const armadoDe = (t) => (t.h < 0.35 ? CHATA : {barras: Math.max(4, armado.barras ?? 6), barra: armado.barra ?? '5/8"', estribo: V.estribo, distribucion: V.distribucion});
+  const disenada = (t) => diseno?.[`${t.b.toFixed(2)}x${t.h.toFixed(2)}`];
+  const armadoDe = (t) => (disenada(t) ? {barras: 2 * disenada(t).corridas.n, barra: disenada(t).corridas.barra, estribo: disenada(t).estribo, distribucion: disenada(t).distribucion} : t.h < 0.35 ? CHATA : {barras: Math.max(4, armado.barras ?? 6), barra: armado.barra ?? '5/8"', estribo: V.estribo, distribucion: V.distribucion});
   const den = 25, fs = 50 / den;
   // Filas: título, nombre de la sección, sección (alto según la viga más peraltada), refuerzo.
   const hMax = Math.max(...tipos.map((t) => t.h));
@@ -486,13 +488,14 @@ export function cuadroVigas(vigas, {niveles = 1, armado = {barras: 6, barra: '5/
     out.push(...cota(L.COTAS_E, [X(b / 2), Y(hh / 2)], [X(b / 2), Y(-hh / 2)], hc * 1.1, hc, cotaCorta(hh)));
     // Llamadas a la izquierda: arriba y abajo, cada una con su línea a la primera varilla de su cara.
     const llamada = `${porCara}Ø${A.barra}`;
+    const conBastones = (vigas ?? []).some((q) => q.armado && Math.abs(q.b - t.b) < 0.01 && Math.abs(q.h - t.h) < 0.01 && [q.armado.sup.izq, q.armado.sup.der, q.armado.inf.med, q.armado.inf.izq, q.armado.inf.der].some((x) => x.n > 0));
     const xFin = r4(x0 + 0.12), xe = r4(xFin + anchoLlamada + hc * 0.3);
     for (const [k, yy] of caras.entries()) {
       const yTxt = r4(Y(yy) + (k === 0 ? hc * 0.9 : -hc * 0.9));
       out.push(line(L.COTAS_E, [X(xb(0)), Y(yy)], [xe, yTxt]), line(L.COTAS_E, [xe, yTxt], [xFin, yTxt]));
       out.push(text(L.COTAS_E, [xFin, r4(yTxt + hc * 0.3)], llamada, hc, 0, "izq"));
     }
-    const refuerzo = `${porCara * 2}Ø${A.barra}`;
+    const refuerzo = `${porCara * 2}Ø${A.barra}${conBastones ? " + bastones" : ""}`;
     const [inicio, resto] = A.distribucion.split(", Rto");
     out.push(...renglones([refuerzo, `□ ${A.estribo}Ø: ${inicio},`, `Rto${resto ?? ".@0.20 C/E"}`], xm, (y[3] + y[4]) / 2, (w * 0.9) / HOLGURA_VISOR, hT * 0.36));
     return {seccion: `${cm(t.b)}x${cm(t.h)}`, cantidad: t.cantidad, codigos: [...t.codigos], refuerzo, estribos: textoEstribos(A.estribo, A.distribucion), escala: `1/${den}`};

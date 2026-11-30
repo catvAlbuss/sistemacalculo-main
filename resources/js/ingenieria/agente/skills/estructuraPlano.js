@@ -714,7 +714,7 @@ export const ESTRUCTURA_SKILLS = [
       const firma = firmaDeGeneracion({arquitectura: lectura.itemsArquitectura ?? lectura.items, titulo: e.titulo || e.vista,
         datos: ctx.datosProyecto?.() ?? {}, cimentacion: args.cimentacion ?? 'auto',
         decisiones: ctx.memoria.consultas?.elegido ?? {}, decisionesSesion: ctx.memoria.decisionesSesion ?? [],
-        disenoColumnas: ctx.memoria.disenoColumnas ?? null, reaccionesColumnas: ctx.memoria.reaccionesColumnas ?? null,
+        disenoColumnas: ctx.memoria.disenoColumnas ?? null, reaccionesColumnas: ctx.memoria.reaccionesColumnas ?? null, vigasAnalisis: ctx.memoria.vigasAnalisis ?? null,
         resultadosSismicos: ctx.memoria.resultadosSismicos ?? null,
         // Un pedido del cliente ("sin columnas en el aligerado") cambia el dibujo: entra en la firma.
         preferencias: preferenciasDe(ctx).map((p) => `${p.pedido}:${p.opcion}`),
@@ -1007,6 +1007,7 @@ async function generarLaminas(args, ctx, {e, guardados, invalidos, quitadas}) {
           ...(ctx.memoria.disenoColumnas ? {disenoColumnas: ctx.memoria.disenoColumnas} : {}),
           // Reacciones de servicio por apoyo (CM, CV, sismo) del análisis: dimensionan las zapatas.
           ...(ctx.memoria.reaccionesColumnas?.length ? {reaccionesColumnas: ctx.memoria.reaccionesColumnas} : {}),
+          ...(ctx.memoria.vigasAnalisis?.length ? {vigasAnalisis: ctx.memoria.vigasAnalisis} : {}),
           // T, cortante basal y deriva del análisis (E.030-2026 art. 9.2), para las notas técnicas.
           ...(ctx.memoria.resultadosSismicos ? {resultadosSismicos: ctx.memoria.resultadosSismicos} : {}),
           // Muros de la cimentación con el criterio aprendido del cliente, si ya le gana a la regla.
@@ -1083,7 +1084,7 @@ async function generarLaminas(args, ctx, {e, guardados, invalidos, quitadas}) {
           {encimados: textosEncimados(textosAgente()), datos: ctx.datosProyecto?.() ?? {}});
         ctx.memoria.revisionNorma = revisionNorma;
         // Hasta dónde se puede usar: qué está calculado, qué es supuesto y qué no cumple.
-        const uso = estadoDeUso({modelo: r.modelo, datos: ctx.datosProyecto?.() ?? {}, coherencia, encimados: textosEncimados(textosAgente()), fueraDeLamina: r.fueraDeLamina ?? []});
+        const uso = estadoDeUso({modelo: r.modelo, datos: ctx.datosProyecto?.() ?? {}, coherencia, encimados: textosEncimados(textosAgente()), fueraDeLamina: r.fueraDeLamina ?? [], revision: ctx.memoria.revisionAnalisis ?? null});
         ctx.memoria.estadoDeUso = uso;
         // Resumen para el ingeniero (lo que lee en el chat): lo esencial en pocas líneas. El
         // mensaje largo sigue para el modelo de IA y el detalle técnico.
