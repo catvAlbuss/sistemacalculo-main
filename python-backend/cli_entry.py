@@ -10,7 +10,7 @@
 # Contrato:
 #   argv[1]  = modo (analyze | analyze-3d | seismic-analyze | seismic-modal
 #              | frame-forces | column-interaction | column-shear
-#              | column-interaction-batch | column-shear-batch
+#              | column-interaction-batch | column-shear-batch | seismic-analyze-batch
 #              | seismic-parse-spectrum | zapata-shell-design
 #              | zapata-shell-combined-design | zapata-shell-trapezoidal-design
 #              | zapata-shell-l-design | zapata-shell-poligono-design
@@ -105,22 +105,10 @@ def _dispatch(mode, data, flask_app, sa):
         return flask_app.run_opensees_3d_analysis(data)
 
     if mode == "seismic-analyze":
-        if not flask_app.OPENSEES_AVAILABLE:
-            return {"success": False, "error": "OpenSeesPy no está disponible"}
-        if not data.get("nodes"):
-            return {"success": False, "error": "Se requiere al menos un nodo"}
-        if not data.get("elements"):
-            return {"success": False, "error": "Se requiere al menos un elemento"}
-        if not data.get("spectrum_x") and not data.get("spectrum_y"):
-            return {
-                "success": False,
-                "error": "Se requiere al menos un espectro (spectrum_x o spectrum_y)",
-            }
-        for key in ("spectrum_x", "spectrum_y"):
-            spec = data.get(key)
-            if spec and isinstance(spec[0], dict):
-                data[key] = [(float(p["T"]), float(p["Sa"])) for p in spec]
-        return sa.run_full_seismic_analysis(data)
+        return flask_app._run_seismic_caso(data)
+
+    if mode == "seismic-analyze-batch":
+        return flask_app._run_seismic_lote(data)
 
     if mode == "seismic-modal":
         if not flask_app.OPENSEES_AVAILABLE:

@@ -22,7 +22,7 @@ import {
   validateSeismicContract,
 } from "../../../engine/seismicContract.js";
 import { BACKEND_URL, USE_MOCK_SEISMIC, DRIFT_LIMITS } from "./_constants.js";
-import { fetchMotor } from "../../../engine/motorBackend.js";
+import { analizarCasosSismicos } from "../../../engine/motorBackend.js";
 
 export const seismicCoreMixin = {
 
@@ -314,6 +314,19 @@ export const seismicCoreMixin = {
       const byCase = {};
       const order = [];
       const errors = [];
+      const payloads = []; // [{rc, payload}] de los casos que van al motor
+      const anotar = (rc, result) => {
+        if (result && result.success) {
+          result._caseId = rc.id;
+          result._caseName = rc.name;
+          // Chequeo normativo de escalado dinámico/estático del cortante basal.
+          result.scaling = this._computeBaseShearScaling(result, rc, cfg);
+          byCase[rc.id] = result;
+          order.push({ id: rc.id, name: rc.name });
+        } else {
+          errors.push(`${rc.name}: ${result?.error || "error desconocido"}`);
+        }
+      };
 
       for (const rc of runCases) {
         let result;
@@ -336,6 +349,7 @@ export const seismicCoreMixin = {
             ...cfg,
             spectrumX: rc.spectrumX,
             spectrumY: rc.spectrumY || [],
+            direccionesDelCaso: rc.direccionesDelCaso === true,
             combination: rc.combination,
             dampingRatio: rc.dampingRatio,
             // Excentricidad accidental E.030 del caso (input del diálogo del caso RS).
@@ -349,36 +363,42 @@ export const seismicCoreMixin = {
           // payload es UN caso espectral (sus dos espectros ya traen los
           // factores 100/30 de la dirección), no dos casos.
           payload.seismicCaseName = rc.name || rc.id || "RS";
-          const resp = await fetchMotor(`${BACKEND_URL}/seismic/analyze`, {
-            method: "POST",
-            // cache:"no-store" → nunca servir una respuesta cacheada. Sin esto el
-            // navegador devolvía un análisis viejo (mismo URL/headers) y la tabla
-            // de derivas quedaba "congelada" aunque el backend recalculara bien.
-            cache: "no-store",
-            headers: { ...csrfHeaders(),
-              "Content-Type": "application/json",
-              "Cache-Control": "no-cache, no-store, must-revalidate",
-              "Pragma": "no-cache",
-            },
-            body: JSON.stringify(payload),
-          });
-          result = await resp.json();
+          payloads.push({ rc, payload });
+          continue;
+        }
+        anotar(rc, result);
+      }
 
+      // Todos los casos en UNA llamada: el modelo viaja una vez y el motor reutiliza las respuestas por
+      // modo entre casos (solo cambia el espectro). cache:"no-store": sin esto el navegador devolvía un
+      // análisis viejo y la tabla de derivas quedaba "congelada" aunque el backend recalculara bien.
+      if (payloads.length) {
+        const resultados = await analizarCasosSismicos(payloads.map((x) => x.payload), {
+          urlLote: `${BACKEND_URL}/seismic/analyze-batch`,
+          urlSola: `${BACKEND_URL}/seismic/analyze`,
+          cabeceras: () => ({ ...csrfHeaders(),
+            "Content-Type": "application/json",
+            "Cache-Control": "no-cache, no-store, must-revalidate",
+            "Pragma": "no-cache",
+          }),
+        });
+        payloads.forEach(({ rc }, i) => {
+          const result = resultados[i];
           const check = validateSeismicContract(result);
           if (!check.ok) console.warn(`⚠️ [${rc.name}] backend no cumple el contrato:`, check.missing);
           if (check.warnings?.length) console.info(`ℹ️ [${rc.name}] campos opcionales ausentes:`, check.warnings);
-        }
+          anotar(rc, result);
+        });
+      }
 
-        if (result && result.success) {
-          result._caseId = rc.id;
-          result._caseName = rc.name;
-          // Chequeo normativo de escalado dinámico/estático del cortante basal.
-          result.scaling = this._computeBaseShearScaling(result, rc, cfg);
-          byCase[rc.id] = result;
-          order.push({ id: rc.id, name: rc.name });
-        } else {
-          errors.push(`${rc.name}: ${result?.error || "error desconocido"}`);
-        }
+      // Nudos sueltos con masa: no pueden vibrar y el motor los dejó fuera. El ingeniero debe saberlo.
+      const sueltos = Object.values(byCase).map((r) => r?.isolated_nodes).find((x) => x?.con_masa_sin_diafragma?.length);
+      if (sueltos) {
+        this._seismicCaseWarnings.push(
+          `${sueltos.con_masa_sin_diafragma.length} nudo(s) con masa no están conectados a ningún elemento ni diafragma ` +
+          `(${sueltos.con_masa_sin_diafragma.slice(0, 8).join(", ")}): ${(Number(sueltos.masa_excluida) / 1000).toFixed(2)} t ` +
+          `quedaron FUERA del análisis. Conéctalos o bórralos`,
+        );
       }
 
       if (USE_MOCK_SEISMIC) await new Promise((r) => setTimeout(r, 250)); // breve "procesando…"
@@ -523,6 +543,7 @@ export const seismicCoreMixin = {
 
     this._seismicCaseSkips = [];    // casos que NO se corren
     this._seismicCaseWarnings = []; // casos que SÍ se corren pero con algo incompleto
+    const conVertical = []; // con componente U3, que el motor todavía no corre (un solo aviso)
 
     const out = [];
     for (const c of (this.responseSpectrumCases?.items || [])) {
@@ -621,18 +642,16 @@ export const seismicCoreMixin = {
         // Meterlo entre los omitidos hacía que el cartel dijera "6 casos no se
         // analizaron" cuando solo 2 quedaron afuera de verdad — un cartel que
         // miente es peor que no tenerlo.
-        this._seismicCaseWarnings.push(
-          `"${c.name}" tiene componente VERTICAL (U3 "${uz.functionId}", factor ` +
-          `${Number(uz.scaleFactor) || 0}) que el motor todavía no corre: el caso se ` +
-          `analiza con U1/U2. Medido contra ETABS en C2 del MODULO 01, el vertical ` +
-          `aporta ~0.16 tonf sobre un axial de diseño de ~45 tonf (≈0.4 %), así que ` +
-          `el efecto es chico — pero conviene saberlo`,
-        );
+        conVertical.push(c.name);
       }
 
       out.push({
         id: c.id, name: c.name, direction,
         spectrumX: sx, spectrumY: sy.length >= 2 ? sy : null,
+        // Un caso de ETABS define SUS direcciones: sin U2 no hay sismo en Y. El motor, si no recibe
+        // espectro Y, usa el de X en las dos direcciones (sirve al diálogo simple, no a estos casos):
+        // DER XX (solo U1, SF 44.145) salía con el mismo sismo también en Y.
+        direccionesDelCaso: true,
         combination: combOf(c), dampingRatio: dampOf(c),
         // Excentricidad accidental E.030 del caso (input "Ecc. Ratio (All Diaph.)"
         // del diálogo del caso RS, como ETABS ECCENRATIOTYPICAL). 0 = desactivada.
@@ -643,6 +662,14 @@ export const seismicCoreMixin = {
         // (Sin esto había doble escala: ×9.81 aquí y ×9.81 en run_rsa.)
         saInG: false,
       });
+    }
+
+    if (conVertical.length) {
+      this._seismicCaseWarnings.push(
+        `${conVertical.length === 1 ? "Un caso tiene" : `${conVertical.length} casos tienen`} componente VERTICAL (U3), que el motor ` +
+        `todavía no corre: se analizan con U1 y U2 (${conVertical.join(", ")}). El axial de columnas sale sin el aporte ` +
+        `vertical que ETABS sí suma; su tamaño en este modelo no está medido`,
+      );
     }
 
     if (out.length) return out;

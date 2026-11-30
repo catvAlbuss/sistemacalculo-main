@@ -425,6 +425,13 @@ Route::prefix('api/backend')
             return response($body, $status)->header('Content-Type', 'application/json');
         });
 
+        // Todos los casos espectrales del modelo en una llamada (un proceso, el modelo viaja una vez).
+        Route::post('/seismic/analyze-batch', function () use ($jsonPayload) {
+            [$status, $body] = PythonEngineController::run('seismic-analyze-batch', $jsonPayload());
+
+            return response($body, $status)->header('Content-Type', 'application/json');
+        });
+
         Route::post('/seismic/analyze', function () use ($jsonPayload) {
             [$status, $body] = PythonEngineController::run('seismic-analyze', $jsonPayload());
 

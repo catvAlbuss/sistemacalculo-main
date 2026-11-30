@@ -28,6 +28,7 @@ class PythonEngineController extends Controller
         'analyze' => ['POST', '/api/analyze'],
         'analyze-3d' => ['POST', '/api/analyze-3d'],
         'seismic-analyze' => ['POST', '/api/seismic/analyze'],
+        'seismic-analyze-batch' => ['POST', '/api/seismic/analyze-batch'],
         'seismic-modal' => ['POST', '/api/seismic/modal'],
         'frame-forces' => ['POST', '/api/frame-forces'],
         'column-interaction' => ['POST', '/api/column-interaction'],
@@ -98,10 +99,14 @@ class PythonEngineController extends Controller
             return self::motorNoDisponible(is_file($cliEntry));
         }
 
+        // stderr va a un archivo temporal, no a una tubería: aquí se lee stdout hasta el final y la
+        // tubería de stderr se llena a los 64 KB; el motor quedaba esperando que alguien la leyera y
+        // PHP esperando al motor, para siempre (un lote o un análisis que no converge escriben mucho).
+        $errores = tmpfile();
         $descriptorSpec = [
             0 => ['pipe', 'r'],
             1 => ['pipe', 'wb'],
-            2 => ['pipe', 'w'],
+            2 => $errores ?: ['file', PHP_OS_FAMILY === 'Windows' ? 'NUL' : '/dev/null', 'w'],
         ];
 
         $command = escapeshellarg($python) . ' ' . escapeshellarg($cliEntry) . ' ' . escapeshellarg($mode);
@@ -115,11 +120,15 @@ class PythonEngineController extends Controller
         fclose($pipes[0]);
 
         $stdout = stream_get_contents($pipes[1]);
-        $stderr = stream_get_contents($pipes[2]);
         fclose($pipes[1]);
-        fclose($pipes[2]);
 
         $exitCode = proc_close($process);
+        $stderr = '';
+        if ($errores) {
+            rewind($errores);
+            $stderr = (string) stream_get_contents($errores);
+            fclose($errores);
+        }
 
         if ($exitCode !== 0 || trim((string) $stdout) === '') {
             Log::error("PythonEngine CLI error [{$mode}]: exit={$exitCode} stderr={$stderr}");

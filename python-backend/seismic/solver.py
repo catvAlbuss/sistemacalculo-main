@@ -16,6 +16,7 @@ except ImportError:
 from .utils import *  # noqa: F401,F403
 from .inputs import *  # noqa: F401,F403
 from .section_principal import girar_fuerzas_a_seccion
+from .cache_modal import cargas_modales, firma_modelo, respuesta_unitaria
 from .accidental_mass import (
     cuplas_nodales,
     grupos_excentricos,
@@ -775,44 +776,59 @@ def run_joint_reactions_rsa(
     scale = g if sa_in_g else 1.0
     ndof = 6
     modal_R = {sid: np.zeros((num_modes, ndof)) for sid in support_ids}
+    firma = firma_modelo(data)
 
     for n, mi in enumerate(modal_info):
         Sa_n = interpolate_spectrum(spectrum, mi["period"]) * scale
         gamma = mi["gamma_x"] if direction == "x" else mi["gamma_y"]
 
-        # Modelo propio y limpio por modo (aislado, como run_frame_force_results).
-        build_model_3d(data)
+        # Respuesta con Sa = 1 (lineal en Sa): se calcula una vez por modelo y se escala por el Sa
+        # de cada caso (seismic/cache_modal.py).
+        def _unitaria(n=n, gamma=gamma):
+            # Modelo propio y limpio por modo (aislado, como run_frame_force_results).
+            build_model_3d(data)
 
-        ops.timeSeries("Linear", 1)
-        ops.pattern("Plain", 1, 1)
+            ops.timeSeries("Linear", 1)
+            ops.pattern("Plain", 1, 1)
 
-        applied = False
-        for i, nid in enumerate(node_ids):
-            fx = gamma * Sa_n * float(m_x[i]) * float(phi_x[n][i])
-            fy = gamma * Sa_n * float(m_y[i]) * float(phi_y[n][i])
-            if fx != 0.0 or fy != 0.0:
-                ops.load(int(nid), fx, fy, 0.0, 0.0, 0.0, 0.0)
-                applied = True
+            applied = False
+            for i, nid in enumerate(node_ids):
+                fx = gamma * float(m_x[i]) * float(phi_x[n][i])
+                fy = gamma * float(m_y[i]) * float(phi_y[n][i])
+                if fx != 0.0 or fy != 0.0:
+                    ops.load(int(nid), fx, fy, 0.0, 0.0, 0.0, 0.0)
+                    applied = True
 
-        if not applied:
+            if not applied:
+                return None
+
+            ops.constraints("Transformation")
+            ops.numberer("RCM")
+            _sistema_lineal()
+            ops.test("NormDispIncr", 1e-8, 50)
+            ops.algorithm("Linear")
+            ops.integrator("LoadControl", 1.0)
+            ops.analysis("Static")
+            ops.analyze(1)
+            ops.reactions()
+
+            fuera = {}
+            for sid in support_ids:
+                try:
+                    r = ops.nodeReaction(sid)
+                except Exception:
+                    r = []
+                fuera[sid] = np.array([float(r[k]) if k < len(r) else 0.0 for k in range(ndof)])
+            return fuera
+
+        unitaria = respuesta_unitaria(
+            firma, ("reacciones", direction, n, tuple(support_ids)),
+            cargas_modales(gamma, m_x, m_y, phi_x[n], phi_y[n]), _unitaria,
+        )
+        if unitaria is None:
             continue
-
-        ops.constraints("Transformation")
-        ops.numberer("RCM")
-        _sistema_lineal()
-        ops.test("NormDispIncr", 1e-8, 50)
-        ops.algorithm("Linear")
-        ops.integrator("LoadControl", 1.0)
-        ops.analysis("Static")
-        ops.analyze(1)
-        ops.reactions()
-
         for sid in support_ids:
-            try:
-                r = ops.nodeReaction(sid)
-            except Exception:
-                r = []
-            modal_R[sid][n] = [float(r[k]) if k < len(r) else 0.0 for k in range(ndof)]
+            modal_R[sid][n] = Sa_n * unitaria[sid]
 
     combo = str(combination or "SRSS").upper()
     out = {}
@@ -923,71 +939,88 @@ def run_accidental_torsion_rsa(
     # vertical, sin brazo). Se combinan entre modos abajo (CQC/SRSS) para dar el
     # aporte accidental a la reacción MZ de base — el mismo que ETABS suma al MZ.
     base_torsion_modal = [0.0] * num_modes
+    firma = firma_modelo(data)
 
     for n, mi in enumerate(modal_info):
         Sa_n = interpolate_spectrum(spectrum, mi["period"]) * scale
         gamma = mi["gamma_x"] if direction == "x" else mi["gamma_y"]
 
-        build_model_3d(data)  # modelo fresco por modo (diafragmas ya aplicados)
-        ops.timeSeries("Linear", 1)
-        ops.pattern("Plain", 1, 1)
+        # Respuesta con Sa = 1 (momentos y desplazamientos lineales en Sa): una vez por modelo y
+        # excentricidad, escalada por el Sa de cada caso (seismic/cache_modal.py).
+        def _unitaria(n=n, gamma=gamma):
+            build_model_3d(data)  # modelo fresco por modo (diafragmas ya aplicados)
+            ops.timeSeries("Linear", 1)
+            ops.pattern("Plain", 1, 1)
 
-        applied = False
-        for retained, nids, e in story_masters:
-            f_story = 0.0
-            for nid in nids:
-                i = idx_of.get(nid)
-                if i is None:
-                    continue
-                if direction == "x":
-                    f_story += gamma * Sa_n * float(m_x[i]) * float(phi_x[n][i])
-                else:
-                    f_story += gamma * Sa_n * float(m_y[i]) * float(phi_y[n][i])
-            m_acc = e * f_story  # momento torsor accidental del piso (modo n)
-            base_torsion_modal[n] += m_acc
-            if abs(m_acc) > 1e-12:
-                ops.load(int(retained), 0.0, 0.0, 0.0, 0.0, 0.0, m_acc)
-                applied = True
-
-        for grupo in cuplas:
-            f_story = 0.0
-            for nid in grupo["node_ids"]:
-                i = idx_of.get(nid)
-                if i is None:
-                    continue
-                if direction == "x":
-                    f_story += gamma * Sa_n * float(m_x[i]) * float(phi_x[n][i])
-                else:
-                    f_story += gamma * Sa_n * float(m_y[i]) * float(phi_y[n][i])
-            m_acc = grupo["e"] * f_story
-            base_torsion_modal[n] += m_acc
-            if abs(m_acc) <= 1e-12:
-                continue
-            for nid, (cx, cy) in grupo["coef"].items():
-                fx, fy = m_acc * cx, m_acc * cy
-                if abs(fx) > 1e-12 or abs(fy) > 1e-12:
-                    ops.load(int(nid), fx, fy, 0.0, 0.0, 0.0, 0.0)
+            applied = False
+            base = 0.0
+            for retained, nids, e in story_masters:
+                f_story = 0.0
+                for nid in nids:
+                    i = idx_of.get(nid)
+                    if i is None:
+                        continue
+                    if direction == "x":
+                        f_story += gamma * float(m_x[i]) * float(phi_x[n][i])
+                    else:
+                        f_story += gamma * float(m_y[i]) * float(phi_y[n][i])
+                m_acc = e * f_story  # momento torsor accidental del piso (modo n, Sa = 1)
+                base += m_acc
+                if abs(m_acc) > 1e-12:
+                    ops.load(int(retained), 0.0, 0.0, 0.0, 0.0, 0.0, m_acc)
                     applied = True
 
-        if not applied:
+            for grupo in cuplas:
+                f_story = 0.0
+                for nid in grupo["node_ids"]:
+                    i = idx_of.get(nid)
+                    if i is None:
+                        continue
+                    if direction == "x":
+                        f_story += gamma * float(m_x[i]) * float(phi_x[n][i])
+                    else:
+                        f_story += gamma * float(m_y[i]) * float(phi_y[n][i])
+                m_acc = grupo["e"] * f_story
+                base += m_acc
+                if abs(m_acc) <= 1e-12:
+                    continue
+                for nid, (cx, cy) in grupo["coef"].items():
+                    fx, fy = m_acc * cx, m_acc * cy
+                    if abs(fx) > 1e-12 or abs(fy) > 1e-12:
+                        ops.load(int(nid), fx, fy, 0.0, 0.0, 0.0, 0.0)
+                        applied = True
+
+            if not applied:
+                return None, None, base
+
+            ops.constraints("Transformation")
+            ops.numberer("RCM")
+            _sistema_lineal()
+            ops.test("NormDispIncr", 1e-8, 50)
+            ops.algorithm("Linear")
+            ops.integrator("LoadControl", 1.0)
+            ops.analysis("Static")
+            ops.analyze(1)
+
+            ux, uy = [], []
+            for nid in node_ids:
+                try:
+                    d = ops.nodeDisp(int(nid))
+                except Exception:
+                    d = []
+                ux.append(float(d[0]) if len(d) > 0 else 0.0)
+                uy.append(float(d[1]) if len(d) > 1 else 0.0)
+            return ux, uy, base
+
+        ux, uy, base = respuesta_unitaria(
+            firma, ("torsion", direction, round(float(ecc_ratio), 12), n),
+            cargas_modales(gamma, m_x, m_y, phi_x[n], phi_y[n]), _unitaria,
+        )
+        base_torsion_modal[n] += Sa_n * base
+        if ux is None:
             continue
-
-        ops.constraints("Transformation")
-        ops.numberer("RCM")
-        _sistema_lineal()
-        ops.test("NormDispIncr", 1e-8, 50)
-        ops.algorithm("Linear")
-        ops.integrator("LoadControl", 1.0)
-        ops.analysis("Static")
-        ops.analyze(1)
-
-        for k, nid in enumerate(node_ids):
-            try:
-                d = ops.nodeDisp(int(nid))
-            except Exception:
-                d = []
-            md_x[n][k] = float(d[0]) if len(d) > 0 else 0.0
-            md_y[n][k] = float(d[1]) if len(d) > 1 else 0.0
+        md_x[n] = [Sa_n * v for v in ux]
+        md_y[n] = [Sa_n * v for v in uy]
 
     # Combinación modal (CQC/SRSS) del momento torsor accidental de base.
     if str(combination or "").upper() == "CQC":

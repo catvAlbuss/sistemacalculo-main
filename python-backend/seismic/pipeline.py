@@ -87,6 +87,8 @@ def run_full_seismic_analysis(data: dict) -> dict:
     }
 
     results["mass_source"] = data.get("_mass_source_report", {})
+    # Nudos sin conexión: qué se hizo con cada uno (el CAD avisa si alguno llevaba masa).
+    results["isolated_nodes"] = data.get("_isolated_nodes", {})
     results["effective_mass"] = data.get("_effective_mass_report", {})
     # ── B10.1: auditoría física del modelo ─────────────────
     results["model_quality"] = _b10_build_model_quality_report(data, results)

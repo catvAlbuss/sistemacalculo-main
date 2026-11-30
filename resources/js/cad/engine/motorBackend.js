@@ -49,13 +49,20 @@ export function crearLote({urlLote, urlSola, cabeceras = () => ({"Content-Type":
       return;
     }
     let resultados = null;
+    let sinMotor = null;
     try {
       const res = await pedir(urlLote, {method: "POST", headers: cabeceras(), cache: "no-store", body: JSON.stringify({items: lote.map((x) => x.payload)})});
       const body = await res.json().catch(() => null);
       if (res.ok && body?.success && Array.isArray(body.results) && body.results.length === lote.length) resultados = body.results;
+      else if (res.status === 503) sinMotor = body?.error || "Motor de cálculo no disponible.";
     } catch { /* abajo: una por una */ }
+    if (sinMotor) {
+      for (const x of lote) x.error(new Error(sinMotor));
+      return;
+    }
     if (!resultados) {
-      for (const x of lote) sola(x.payload).then(x.ok, x.error);
+      // Una tras otra: en paralelo serían N procesos en la CPU compartida justo cuando ya no daba.
+      for (const x of lote) await sola(x.payload).then(x.ok, x.error);
       return;
     }
     lote.forEach((x, i) => {
@@ -68,4 +75,34 @@ export function crearLote({urlLote, urlSola, cabeceras = () => ({"Content-Type":
     cola.push({payload, ok, error});
     if (!reloj) reloj = setTimeout(enviar, ventanaMs);
   });
+}
+
+// Lo común a todos los casos (el modelo) y lo propio de cada uno (espectros, nombre, excentricidad…):
+// el modelo viaja una sola vez.
+export function separarComun(payloads) {
+  const comun = {}, propias = [];
+  for (const k of Object.keys(payloads[0] ?? {})) {
+    const texto = JSON.stringify(payloads[0][k]);
+    if (texto !== undefined && payloads.every((p) => JSON.stringify(p[k]) === texto)) comun[k] = payloads[0][k];
+  }
+  for (const p of payloads) propias.push(Object.fromEntries(Object.entries(p).filter(([k]) => !(k in comun))));
+  return {comun, items: propias};
+}
+
+// Analiza los casos espectrales de un modelo en una sola llamada. Devuelve un resultado por payload, en
+// el mismo orden ({success: false, error} si ese caso falla). Si la ruta por lotes no está o no responde,
+// los casos van de uno en uno; si el motor no está disponible (503) se informa sin repetir la espera.
+export async function analizarCasosSismicos(payloads, {urlLote, urlSola, cabeceras = () => ({"Content-Type": "application/json"}), pedir = fetchMotor}) {
+  const enviar = (url, cuerpo) => pedir(url, {method: "POST", cache: "no-store", headers: cabeceras(), body: JSON.stringify(cuerpo)});
+  if (payloads.length > 1) {
+    try {
+      const res = await enviar(urlLote, separarComun(payloads));
+      const body = await res.json().catch(() => null);
+      if (res.ok && body?.success && Array.isArray(body.results) && body.results.length === payloads.length) return body.results;
+      if (res.status === 503) return payloads.map(() => ({success: false, error: body?.error || "Motor de cálculo no disponible."}));
+    } catch { /* de uno en uno */ }
+  }
+  const out = [];
+  for (const p of payloads) out.push(await (await enviar(urlSola, p)).json());
+  return out;
 }

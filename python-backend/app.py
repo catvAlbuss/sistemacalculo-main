@@ -11,6 +11,7 @@ os.environ.setdefault("MKL_NUM_THREADS", "1")
 
 from flask import Flask, request, jsonify
 from flask_cors import CORS
+import copy
 import traceback
 import seismic_analysis as sa
 import math
@@ -2271,6 +2272,53 @@ def _run_lote(data, runner):
         except Exception as e:  # noqa: BLE001 — se informa por columna
             resultados.append({"success": False, "error": str(e)})
     return {"success": True, "results": resultados}
+
+
+_CASOS_MAXIMO = 40
+
+
+def _run_seismic_caso(data):
+    """Un caso espectral (lo que hace `seismic-analyze`), con su validación."""
+    if not OPENSEES_AVAILABLE:
+        return {"success": False, "error": "OpenSeesPy no está disponible"}
+    if not data.get("nodes"):
+        return {"success": False, "error": "Se requiere al menos un nodo"}
+    if not data.get("elements"):
+        return {"success": False, "error": "Se requiere al menos un elemento"}
+    if not data.get("spectrum_x") and not data.get("spectrum_y"):
+        return {"success": False, "error": "Se requiere al menos un espectro (spectrum_x o spectrum_y)"}
+    for key in ("spectrum_x", "spectrum_y"):
+        spec = data.get(key)
+        if spec and isinstance(spec[0], dict):
+            data[key] = [(float(p["T"]), float(p["Sa"])) for p in spec]
+    return sa.run_full_seismic_analysis(data)
+
+
+def _run_seismic_lote(data):
+    """Los casos espectrales de un modelo en UNA llamada: `comun` (el modelo, que viaja una vez) y en
+    `items` lo propio de cada caso (espectros, nombre…). Un solo proceso, así que las respuestas por
+    modo se calculan una vez (seismic/cache_modal.py). El error de un caso no tumba a los demás."""
+    comun, items = data.get("comun") or {}, data.get("items")
+    if not isinstance(comun, dict) or not isinstance(items, list) or not items:
+        return {"success": False, "error": "Falta items (lista de casos)."}
+    if len(items) > _CASOS_MAXIMO:
+        return {"success": False, "error": f"Máximo {_CASOS_MAXIMO} casos por lote."}
+    resultados = []
+    for item in items:
+        try:
+            # El análisis escribe marcas en el payload: cada caso parte de su propia copia.
+            caso = copy.deepcopy(comun)
+            caso.update(item if isinstance(item, dict) else {})
+            resultados.append(_run_seismic_caso(caso))
+        except Exception as e:  # noqa: BLE001 — se informa por caso
+            resultados.append({"success": False, "error": str(e), "traceback": traceback.format_exc()})
+    return {"success": True, "results": resultados}
+
+
+@app.route("/api/seismic/analyze-batch", methods=["POST"])
+def seismic_analyze_batch():
+    response = _run_seismic_lote(request.get_json(force=True) or {})
+    return jsonify(response), 200 if response.get("success") else 400
 
 
 @app.route("/api/column-interaction-batch", methods=["POST"])
