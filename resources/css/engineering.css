@@ -24,6 +24,8 @@
 .en-login-intro > .pr-description { font-size:15px; }
 .en-login-visual { height:230px; border:1px solid var(--pr-line); border-radius:10px; margin:30px 0 24px; display:grid; place-items:center; background-color:var(--pr-soft); background-image:linear-gradient(var(--pr-line) 1px,transparent 1px),linear-gradient(90deg,var(--pr-line) 1px,transparent 1px); background-size:24px 24px; color:var(--pr-blue); position:relative; }
 .en-login-visual svg { width:min(85%,420px); height:170px; }
+.en-login-visual.en-login-artwork { height:auto; aspect-ratio:16/9; display:block; overflow:hidden; background:#0d2032; }
+.en-login-artwork img { display:block; width:100%; height:auto; object-fit:contain; }
 .en-visual-label { position:absolute; bottom:14px; left:18px; font:10px ui-monospace,monospace; letter-spacing:.12em; color:var(--pr-muted); }
 .en-intro-points { display:grid; gap:14px; }
 .en-intro-points li { display:flex; align-items:baseline; gap:13px; font-size:13px; line-height:1.7; color:var(--pr-muted); }
@@ -57,7 +59,7 @@
 .en-service-tabs a { display:inline-flex; align-items:center; padding:10px 15px; border:1px solid var(--pr-line); border-radius:5px; color:var(--pr-muted); background:var(--pr-panel); font-size:12px; font-weight:600; }
 .en-service-tabs a[aria-current] { border-color:var(--pr-blue); color:var(--pr-blue); background:var(--pr-soft); }
 .en-service-layout { display:grid; grid-template-columns:minmax(0,1.6fr) minmax(340px,1fr); gap:26px; align-items:start; }
-.en-service-image { width:100%; height:300px; object-fit:contain; padding:22px; background:#eef3f8; border-bottom:1px solid var(--pr-line); }
+.en-service-image { width:100%; height:auto; aspect-ratio:16/9; object-fit:contain; padding:0; background:#0d2032; border-bottom:1px solid var(--pr-line); display:block; }
 .en-service-body { padding:28px; }
 .en-service-body h2 { font-size:20px; font-weight:700; margin-bottom:14px; }
 .en-service-body p { color:var(--pr-muted); font-size:14px; line-height:1.9; }
@@ -83,7 +85,7 @@
 .en-plan-price.en-price-custom { font-size:22px; }
 .en-plan-discount { font-size:11px; color:var(--pr-blue); margin-top:9px; line-height:1.6; font-weight:600; }
 .en-plan-body { padding:18px; display:flex; flex-direction:column; flex:1; }
-.en-plan-image { width:100%; height:110px; object-fit:contain; background:#eef3f8; border:1px solid var(--pr-line); border-radius:5px; padding:8px; margin-bottom:20px; }
+.en-plan-image { width:100%; height:auto; aspect-ratio:16/9; object-fit:contain; background:#0d2032; border:1px solid var(--pr-line); border-radius:5px; padding:0; margin-bottom:20px; }
 .en-plan-body .pr-capacity { gap:10px; }
 .en-plan-body .pr-capacity div+div { padding-left:10px; }
 .en-plan-body .pr-capacity dd { font-size:20px; }
@@ -101,6 +103,14 @@
 .en-channel-card p { color:var(--pr-muted); font-size:13px; line-height:1.7; overflow-wrap:anywhere; }
 .en-channel-arrow { margin-left:auto; color:var(--pr-blue); }
 .en-business-details { padding:26px; }
+.en-contact-visual { margin:0 0 26px; }
+.en-contact-visual img { display:block; width:100%; height:auto; aspect-ratio:16/9; border:1px solid var(--pr-line); border-radius:5px; background:#0d2032; }
+.en-contact-visual figcaption { margin-top:10px; color:var(--pr-muted); font-size:11px; line-height:1.7; }
+.en-experience-invitation { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:28px; padding:28px; margin-top:28px; scroll-margin-top:24px; }
+.en-experience-invitation h2 { font-size:22px; font-weight:600; line-height:1.35; margin-bottom:12px; }
+.en-experience-invitation p { max-width:80ch; font-size:13px; line-height:1.85; color:var(--pr-muted); }
+.en-experience-invitation p+p { margin-top:8px; }
+@media(max-width:767px) { .en-experience-invitation { grid-template-columns:1fr; padding:22px; gap:20px; } .en-experience-invitation>.pr-button { justify-self:start; } }
 .en-business-details h2 { font-size:17px; font-weight:700; margin:12px 0 22px; }
 .en-business-details dl { display:grid; gap:18px; }
 .en-business-details dt { font:10px ui-monospace,monospace; text-transform:uppercase; letter-spacing:.08em; color:var(--pr-muted); margin-bottom:6px; }
@@ -199,7 +209,7 @@
  .en-login-bottom { padding:18px 22px; }
  .en-label-row { flex-wrap:wrap; }
  .en-service-body,.en-inquiry-form,.en-business-details { padding:22px; }
- .en-service-image { height:220px; padding:16px; }
+ .en-service-image { height:auto; padding:0; }
  .en-service-tabs a { flex:1 1 calc(50% - 8px); justify-content:center; font-size:11px; text-align:center; }
  .en-channel-card { padding:22px; gap:14px; align-items:flex-start; }
  .en-channel-card h2 { font-size:16px; }

@@ -16,6 +16,7 @@
         </a>
       </section>
       <section class="pr-panel en-business-details" aria-labelledby="provider-heading">
+        <figure class="en-contact-visual"><img src="{{ Vite::asset('resources/img/brand/equipo-rizabal.webp') }}" alt="Visualización original de Rizabal: coordinación de un modelo estructural y sus planos" width="1600" height="900" loading="lazy" decoding="async"><figcaption>Ingeniería, herramientas y atención para tu proyecto.</figcaption></figure>
         <p class="pr-eyebrow">Información de la empresa</p><h2 id="provider-heading">Rizabal & Asociados</h2>
         <dl>
           <div><dt>Razón social</dt><dd>{{ config('legal.provider.name') }}</dd></div>
@@ -25,6 +26,10 @@
         <a href="{{ route('complaints.create') }}" class="en-inline-link">Acceder al Libro de Reclamaciones ↗︎</a>
       </section>
     </div>
+    <section class="en-experience-invitation pr-panel" id="compartir-experiencia" aria-labelledby="share-experience-heading">
+      <div><h2 id="share-experience-heading">Comparte tu experiencia con Rizabal</h2><p>Si formas parte de nuestro equipo de ingenieros o utilizas el sistema, cuéntanos qué herramienta o servicio has usado y cómo acompaña tu trabajo.</p><p>Incluye tu nombre, cargo y si autorizas la publicación. Revisaremos el comentario contigo antes de destacarlo.</p></div>
+      <a class="pr-button pr-button-secondary" href="mailto:{{ config('legal.provider.email') }}?subject={{ rawurlencode('Mi experiencia con Rizabal') }}&amp;body={{ rawurlencode("Nombre:\nCargo o relación con Rizabal:\nPrograma o servicio utilizado:\nMi opinión:\nAutorizo la publicación de mi comentario y nombre (sí/no):\n") }}">Enviar mi opinión <span aria-hidden="true">↗</span></a>
+    </section>
     <div class="en-callout"><div><p class="pr-eyebrow">Acceso a herramientas</p><h2>¿Quieres contratar un plan?</h2><p>Revisa precios y capacidades, elige tu acceso y continúa al registro.</p></div><a href="{{ route(!empty($internal) ? 'plans.catalog' : 'landing.plans') }}" class="pr-button">Ver planes <span aria-hidden="true">↗︎</span></a></div>
   </div>
 </main>

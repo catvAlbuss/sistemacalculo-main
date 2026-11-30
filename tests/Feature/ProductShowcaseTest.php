@@ -23,6 +23,8 @@ class ProductShowcaseTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp(); $this->withoutVite();
+        // Exercise the existing upload/publication workflow; welcome tests cover original-only mode.
+        config(['welcome.original_hero' => false]);
         foreach (['root', 'gerencia', 'cliente'] as $role) Role::create(['name' => $role, 'guard_name' => 'web']);
         Storage::fake('local'); Storage::fake('showcase_public'); Queue::fake();
     }

@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="540" viewBox="0 0 960 540" fill="none">
+  <title>Predim — ilustración original de Rizabal</title>
+  <rect width="960" height="540" fill="#EDF3FB"/>
+  <rect x="45" y="40" width="870" height="440" rx="15" fill="#fff" stroke="#D4E1F2"/>
+  <text x="90" y="105" fill="#2E5D97" font-family="Arial,sans-serif" font-size="22">Predim</text>
+  <text x="90" y="132" fill="#607A9B" font-family="Arial,sans-serif" font-size="14">Una primera aproximación a tus elementos estructurales</text>
+  <path d="M150 175h390v210H150Z" fill="#EDF3FB"/>
+  <g stroke="#D4E1F2" stroke-width="1.5"><path d="M150 245h390M150 315h390M280 175v210M410 175v210"/></g>
+  <g stroke="#4678B6" stroke-width="3"><path d="M150 175h390v210H150ZM150 280h390M345 175v210"/></g>
+  <g fill="#3479D5"><path d="M140 165h20v20h-20Zm195 0h20v20h-20Zm195 0h20v20h-20ZM140 270h20v20h-20Zm195 0h20v20h-20Zm195 0h20v20h-20ZM140 375h20v20h-20Zm195 0h20v20h-20Zm195 0h20v20h-20Z"/></g>
+  <path d="M150 410h390M150 402v16m195-16v16m195-16v16M115 175v210m-8-210h16m-16 105h16m-16 105h16" stroke="#9CB5D3" stroke-width="2"/>
+  <path d="M660 190h160v30H660Zm50 30h60v110h-60ZM665 330h150v45H665Z" fill="#E5EDF7" stroke="#3479D5" stroke-width="3"/>
+  <path d="M640 397h200M685 220v110m-8-110h16m-16 110h16" stroke="#9CB5D3" stroke-width="2"/>
+  <text x="90" y="451" fill="#607A9B" font-family="Arial,sans-serif" font-size="15">Columnas · Vigas · Zapatas · Losas</text>
+  <text x="735" y="451" fill="#2E5D97" font-family="Arial,sans-serif" font-size="13">Rizabal &amp; Asociados</text>
+</svg>

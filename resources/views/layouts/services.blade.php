@@ -10,7 +10,7 @@
     </nav>
     <div class="en-service-layout">
       <article class="pr-panel">
-        <img src="@yield('service-image')" alt="@yield('service-image-alt')" class="en-service-image">
+        <img src="@yield('service-image')" alt="@yield('service-image-alt')" class="en-service-image" width="1600" height="900" decoding="async">
         <div class="en-service-body">@yield('service-content')</div>
       </article>
       <aside class="pr-panel en-inquiry" aria-labelledby="inquiry-heading">

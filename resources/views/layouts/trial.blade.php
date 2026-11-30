@@ -6,7 +6,7 @@
     <x-engineering-header eyebrow="Programas / Presentación" :title="trim($__env->yieldContent('trial-title'))" :description="trim($__env->yieldContent('trial-description'))" />
     <div class="en-service-layout">
       <article class="pr-panel">
-        <img src="@yield('trial-image')" alt="@yield('trial-image-alt')" class="en-service-image">
+        <img src="@yield('trial-image')" alt="@yield('trial-image-alt')" class="en-service-image" width="1600" height="900" decoding="async">
         <div class="en-service-body">@yield('trial-content')</div>
       </article>
       <aside class="pr-panel wk-card" style="padding:26px;color:var(--pr-text)">

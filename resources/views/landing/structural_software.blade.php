@@ -2,8 +2,8 @@
 @section('service-code', 'S.02')
 @section('service-title', 'Desarrollo de software estructural')
 @section('service-description', 'Herramientas digitales para apoyar el análisis, el diseño y la verificación estructural. Conversemos sobre las necesidades de tu equipo.')
-@section('service-image', Vite::asset('resources/img/desingra/servcios-it-desarrollo-software.webp'))
-@section('service-image-alt', 'Desarrollo de herramientas de software estructural')
+@section('service-image', Vite::asset('resources/img/brand/software-estructural.webp'))
+@section('service-image-alt', 'Visualización original de Rizabal: modelo espacial con nudos, elementos y solicitaciones')
 @section('service-content')
   <p class="pr-eyebrow">01 / Enfoque del servicio</p>
   <h2 style="margin-top:12px">Tecnología para tu proceso de ingeniería.</h2>

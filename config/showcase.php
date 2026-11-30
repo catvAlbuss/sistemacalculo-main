@@ -28,9 +28,6 @@ $showcase = [
     ],
 ];
 
-$showcase['products']['aligerados-v2']['homepage_image'] = 'resources/img/marketing/aligerados.svg';
-$showcase['products']['cimentacion-v2']['homepage_image'] = 'resources/img/marketing/cimentacion.svg';
-
 // Additional calculation sheets share the same presentation and upload workflow.
 foreach ([
     ['vigas-simple', 'Diseño de vigas', 'Concreto armado', 'calculadora.asistente.vigas'],
@@ -73,5 +70,12 @@ foreach ([
         'features' => ['Ingreso de los parámetros del elemento', 'Cálculo desde tu navegador', 'Resultados organizados para revisión técnica'],
     ];
 }
+
+// Marketing artwork is original and specific to each program. Calculation assets stay unchanged.
+foreach ($showcase['products'] as $slug => &$product) {
+    $product['image'] = 'resources/img/programs/'.$slug.'.webp';
+    $product['homepage_image'] = $product['image'];
+}
+unset($product);
 
 return $showcase;

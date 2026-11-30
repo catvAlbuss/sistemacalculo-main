@@ -9,7 +9,7 @@ const root = resolve('.');
 const work = join(root, 'storage/app/home-overview-build');
 const output = join(root, 'public/assets/marketing');
 mkdirSync(work, { recursive: true }); mkdirSync(output, { recursive: true });
-const php = spawnSync('php', ['-r', "require 'vendor/autoload.php'; $data = require 'config/showcase.php'; echo json_encode($data['products'], JSON_UNESCAPED_UNICODE);"], { encoding: 'utf8', windowsHide: true });
+const php = spawnSync('php', ['-r', "require 'vendor/autoload.php'; $data = require 'config/showcase.php'; $welcome = require 'config/welcome.php'; foreach ($welcome['images'] as $slug => $image) { $data['products'][$slug]['homepage_image'] = $image; } echo json_encode($data['products'], JSON_UNESCAPED_UNICODE);"], { encoding: 'utf8', windowsHide: true });
 if (php.status !== 0) throw Error(php.stderr);
 const products = JSON.parse(php.stdout);
 const slugs = ['modelador-estructural', 'aligerados-v2', 'vigas', 'cimentacion-v2', 'predim', 'arco-techo'];

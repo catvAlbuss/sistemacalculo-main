@@ -41,7 +41,8 @@ Los dos commits sin subir están probados en local; **se suben juntos con el pas
 
 ### 3.5 Para producción (30/11)
 - `php artisan agente:verificar` en el servidor: motor (análisis real), biblioteca, IA, cron, límites, persistencia. Página equivalente: `/software/etabs/agente/estado-produccion` (root o gerencia).
-- **Decisión del usuario:** el rol `cliente` (el que paga) no está en `AGENTE_BIBLIOTECA_ROLES`: sus láminas salen con ~1 100 elementos menos (sin los detalles del despacho).
+- **Decidido y en producción (Emes d8fd936):** el rol `cliente` recibe solo `estandar` y `corte_cimiento`. NO usar `AGENTE_BIBLIOTECA_ROLES=…,cliente` para abrir más: los otros tipos son proyectos reales completos.
+- **Cron:** antes de encenderlo, `php artisan produccion:simular-cron`. Tras meses apagado puede dar de baja cuentas vencidas sin su aviso previo (el aviso también lo manda el cron).
 - La prueba de interfaz a 1480 px falla porque su compilado pierde los estilos de `App.vue`; producción los tiene. Arreglar la prueba, no la interfaz.
 
 ## 4. Cómo verificar en local
