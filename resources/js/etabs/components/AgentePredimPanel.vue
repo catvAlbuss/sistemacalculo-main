@@ -348,6 +348,7 @@ import {cargarEventosPendientes, registrarEvento, resolverEventoPendiente} from 
 import {crearRevisionDePlano} from "../agente/revisionesPlano.js";
 import {crearSesionDeDocumento, vincularDocumento} from "../agente/sesionDocumento.js";
 import {irAlModelo} from "../visor/espacioModelo.js";
+import {crearCargadorDetalles} from "../agente/detallesDespacho.js";
 import {referenciaDelDocumento} from "../../ingenieria/agente/referenciasProyecto.js";
 
 const emit = defineEmits(["close", "foundation"]);
@@ -553,21 +554,11 @@ const cargarBibliotecaPorticos = () => {
 // Detalles estándar del despacho (estribos, empalmes, nudo viga-columna, isométrico del aligerado…):
 // aparte de los pórticos; con 403/404 o sin red las láminas salen sin ellos.
 let estandarActivo = false;
-let estandarPromise = null;
-const piezasDe = (tipo) => fetch(`/software/etabs/agente/biblioteca/${tipo}`, {headers: {Accept: "application/json"}, credentials: "same-origin"})
-  .then(async (r) => (r.status === 200 ? (await r.json())?.piezas ?? null : null))
-  .catch(() => null);
-const cargarDetallesEstandar = () => {
-  if (!estandarActivo) return Promise.resolve(null);
-  return estandarPromise ??= piezasDe("estandar");
-};
+const detallesDespacho = crearCargadorDetalles({activo: () => estandarActivo});
+const cargarDetallesEstandar = () => detallesDespacho.cargar("estandar");
 // Cortes de cimiento corrido del despacho adaptados al proyecto (97 % de semejanza con los del
 // ingeniero frente a 76 % los generados; evaluar-detalles.mjs, sin piezas del mismo proyecto).
-let cortesPromise = null;
-const cargarCortesDespacho = () => {
-  if (!estandarActivo) return Promise.resolve(null);
-  return cortesPromise ??= piezasDe("corte_cimiento");
-};
+const cargarCortesDespacho = () => detallesDespacho.cargar("corte_cimiento");
 
 // ---- Contexto del documento abierto (creado una vez) ----
 let contextPromise = null;
@@ -611,6 +602,7 @@ const getContext = () => {
       if (estandar?.length) ctx.detallesEstandar = estandar;
       const cortes = await cargarCortesDespacho();
       if (cortes?.length) ctx.bibliotecaDetalles = {piezas: cortes};
+      ctx.avisoDetalles = detallesDespacho.falta();
       return {db: null, config: {modo: 'adaptativa', escalaPlanos: 1}};
     },
   });

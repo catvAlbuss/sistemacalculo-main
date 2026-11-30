@@ -919,7 +919,7 @@ async function generarLaminas(args, ctx, {e, guardados, invalidos, quitadas}) {
     guardados.length ? `Guardé ${guardados.map((k) => ETIQUETA[k]).join(", ")} en Datos del proyecto.` : "",
     quitadas ? "Reemplacé las láminas anteriores." : "",
   ].filter(Boolean).join(" ");
-  const extra = [...(ctx.memoria.avisoVista ? [ctx.memoria.avisoVista] : []), ...(ctx.memoria.avisoInventados ? [ctx.memoria.avisoInventados] : []), ...(invalidos.length ? [`No guardé (fuera de rango o mal escrito): ${invalidos.join("; ")}.`] : [])];
+  const extra = [...(ctx.avisoDetalles ? [ctx.avisoDetalles] : []), ...(ctx.memoria.avisoVista ? [ctx.memoria.avisoVista] : []), ...(ctx.memoria.avisoInventados ? [ctx.memoria.avisoInventados] : []), ...(invalidos.length ? [`No guardé (fuera de rango o mal escrito): ${invalidos.join("; ")}.`] : [])];
   {
     {
       if (!e.ejesNombrados) throw new Error("Para estructurar el plano necesito la planta de arquitectura con ejes con nombre (burbujas con rótulo, ej. 8, 10, Y´).");
