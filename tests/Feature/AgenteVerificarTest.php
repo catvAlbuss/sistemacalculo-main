@@ -50,14 +50,13 @@ class AgenteVerificarTest extends TestCase
         $this->assertSame('ok', $this->fila('Biblioteca del despacho', 'estandar: 1 piezas')['nivel']);
     }
 
-    public function test_avisa_si_los_clientes_no_reciben_los_detalles_del_despacho(): void
+    public function test_avisa_si_los_clientes_no_reciben_los_detalles_o_si_la_biblioteca_queda_abierta(): void
     {
-        config(['agente.biblioteca_roles' => ['root', 'gerencia', 'asistente']]);
-        $this->assertSame('aviso', $this->fila('Quién ve la biblioteca')['nivel']);
-        foreach ([['*'], ['root', 'cliente']] as $roles) {
-            config(['agente.biblioteca_roles' => $roles]);
-            $this->assertSame('ok', $this->fila('Quién ve la biblioteca')['nivel']);
-        }
+        $this->assertSame('ok', $this->fila('Quién ve la biblioteca', 'clientes: estandar, corte_cimiento')['nivel']);
+        config(['agente.biblioteca_roles' => ['*']]);
+        $this->assertSame('aviso', $this->fila('Quién ve la biblioteca', 'CUALQUIER')['nivel']);
+        config(['agente.biblioteca_roles' => ['root'], 'agente.biblioteca_tipos_cliente' => []]);
+        $this->assertSame('aviso', $this->fila('Quién ve la biblioteca', 'clientes: nada')['nivel']);
     }
 
     public function test_detecta_el_motor_que_falta_y_no_muestra_la_clave_de_ia(): void

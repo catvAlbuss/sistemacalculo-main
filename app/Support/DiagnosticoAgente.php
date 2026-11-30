@@ -116,9 +116,12 @@ class DiagnosticoAgente
             }
         }
         $roles = (array) config('agente.biblioteca_roles', []);
-        $cliente = in_array('*', $roles, true) || in_array('cliente', $roles, true);
-        $this->fila($cliente ? 'ok' : 'aviso', 'Quién ve la biblioteca', implode(', ', $roles).(config('agente.biblioteca_activa') ? ' · pórticos del despacho activos' : ' · pórticos del generador'),
-            'Los clientes que pagan (rol cliente) reciben láminas SIN los detalles del despacho. Si deben verlos: AGENTE_BIBLIOTECA_ROLES=root,gerencia,asistente,cliente en .env y php artisan config:clear.');
+        $tipos = (array) config('agente.biblioteca_tipos_cliente', []);
+        $reciben = in_array('cliente', (array) config('agente.biblioteca_roles_cliente', []), true) && in_array('estandar', $tipos, true);
+        $todos = in_array('*', $roles, true);
+        $this->fila($reciben && ! $todos ? 'ok' : 'aviso', 'Quién ve la biblioteca',
+            $todos ? 'CUALQUIER usuario, completa' : 'completa: '.implode(', ', array_diff($roles, ['cliente'])).' · clientes: '.($reciben ? implode(', ', $tipos) : 'nada'),
+            $todos ? 'AGENTE_BIBLIOTECA_ROLES=* abre a todos los pórticos reales del despacho: quítalo del .env.' : 'Los clientes reciben láminas sin los detalles del despacho: revisa config/agente.php.');
         $dibujo = $disco->exists('agente/dibujo/base-muro-cimentacion.json');
         $this->fila($dibujo ? 'ok' : 'aviso', 'Base de aprendizaje', $dibujo ? 'presente' : 'no está', 'Sin ella el agente aprende solo de las correcciones de cada usuario. Sube storage/app/private/agente/dibujo/base-muro-cimentacion.json.');
         $usuarios = count($disco->directories('agente/dibujo/usuarios'));

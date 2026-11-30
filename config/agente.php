@@ -23,6 +23,12 @@ return [
         ? ['*']
         : array_values(array_filter(array_map('trim', explode(',', $roles)))),
 
+    // Los clientes reciben SOLO lo que usan sus láminas: detalles genéricos, sin nada de un proyecto.
+    // Los pórticos, escaleras, cuadros y notas (proyectos reales completos) son internos: el rol de
+    // cliente no los obtiene aunque alguien lo agregue a AGENTE_BIBLIOTECA_ROLES.
+    'biblioteca_roles_cliente' => ['cliente'],
+    'biblioteca_tipos_cliente' => ['estandar', 'corte_cimiento'],
+
     // Lista blanca de tipos servibles (también los que publica el comando).
     'biblioteca_tipos' => [
         'portico', 'corte_cimiento', 'corte_otro', 'escalera',

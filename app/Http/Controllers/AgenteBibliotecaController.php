@@ -17,7 +17,8 @@ use Symfony\Component\HttpFoundation\Response;
  */
 class AgenteBibliotecaController extends Controller
 {
-    public static function puedeVer($user): bool
+    /** ¿Puede ver la biblioteca completa o, si se indica, ese tipo? */
+    public static function puedeVer($user, ?string $tipo = null): bool
     {
         if (! $user) {
             return false;
@@ -26,8 +27,18 @@ class AgenteBibliotecaController extends Controller
         if (in_array('*', $roles, true)) {
             return true;
         }
+        if (! method_exists($user, 'hasAnyRole')) {
+            return false;
+        }
+        $clientes = (array) config('agente.biblioteca_roles_cliente', []);
+        $internos = array_values(array_diff($roles, $clientes));
+        if ($internos !== [] && $user->hasAnyRole($internos)) {
+            return true;
+        }
 
-        return $roles !== [] && method_exists($user, 'hasAnyRole') && $user->hasAnyRole($roles);
+        return $tipo !== null && $clientes !== []
+            && in_array($tipo, (array) config('agente.biblioteca_tipos_cliente', []), true)
+            && $user->hasAnyRole($clientes);
     }
 
     public function mostrar(Request $request, string $tipo): Response
@@ -36,7 +47,7 @@ class AgenteBibliotecaController extends Controller
         if (! $user) {
             return response()->json(['ok' => false, 'error' => 'Sin sesión.'], 401);
         }
-        if (! self::puedeVer($user)) {
+        if (! self::puedeVer($user, $tipo)) {
             return response()->json(['ok' => false, 'error' => 'Sin permiso para la biblioteca del despacho.'], 403);
         }
         if (! in_array($tipo, (array) config('agente.biblioteca_tipos', []), true)) {
