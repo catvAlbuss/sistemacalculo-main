@@ -18,7 +18,18 @@ return [
     // Each entry: group ('engineers' or 'clients'), name, role, quote,
     // approved (bool), featured (bool), order (int, lowest appears first).
     // Only real, authorized comments belong here.
-    'testimonials' => [],
+    'testimonials' => [
+        [
+            'group' => 'clients',
+            'name' => 'Ing. Aldo Bardales Salazar',
+            'initials' => 'AB',
+            'role' => 'Ingeniero · usuario del sistema',
+            'quote' => 'El sitio Ryaie se presenta como un portal especializado en el campo de la ingeniería estructural, ofreciendo una muy buena serie de soporte de operadores de análisis y diseño estructural. Cumpliendo con el objetivo de brindar soporte y versatilidad, y dirigido principalmente a ingenieros de estudio o campo.',
+            'approved' => true,
+            'featured' => true,
+            'order' => 1,
+        ],
+    ],
 
     // Presentation samples requested by the owner. Always labelled as fictional.
     // Approved real comments take priority; disable this flag when launching them.
