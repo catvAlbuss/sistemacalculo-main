@@ -371,6 +371,8 @@ export const autosaveMixin = {
       const rec = all.find((r) => r.id === id);
       if (!rec || !rec.data || typeof this.importFromJSON !== "function") return false;
       this.importFromJSON(rec.data);
+      this._modeloDelAgente = null; // lo recuperado no se sabe de qué plano es
+      this._propuestaRigidez = null;
       this.currentFileName = rec.name || this.currentFileName;
       this.sync3D?.();
       this.render?.();
@@ -446,6 +448,8 @@ export const autosaveMixin = {
 
     if (typeof this.importFromJSON !== "function") throw new Error("Import no disponible.");
     this.importFromJSON(data);
+    this._modeloDelAgente = null;
+    this._propuestaRigidez = null;
     this.currentFileName = out.name || this.currentFileName;
     // A partir de aquí el autoguardado actualiza ESTE modelo.
     this._serverModelId = out.id;

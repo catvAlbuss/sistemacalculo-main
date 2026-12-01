@@ -30,6 +30,7 @@ import {revisarContraNorma, textoRevisorNorma} from '../../laminas/revisorNorma.
 import {estadoDeUso, textoEstadoDeUso} from '../estadoDeUso.js';
 import {dudasDeLectura} from '../../analisis/fidelidad.js';
 import {cambiosDe, columnasConCambios, lecturaConCambios} from '../cambiosElementos.js';
+import {avisoRotulo, identidadDe, revisarIdentidad} from '../identidadPlano.js';
 
 const r2 = (value) => Math.round(value * 100) / 100;
 const listaCapas = (value) => String(value ?? "").split(/[,;]/).map((capa) => capa.trim()).filter(Boolean);
@@ -101,6 +102,7 @@ export async function rehacerLaminas(ctx) {
   let hay = Boolean(ctx.memoria?.ultimaGeneracion);
   try { hay ||= Object.keys(ctx.generaciones?.() ?? {}).some((k) => k.startsWith("laminas:")); } catch { /* sin dibujo abierto */ }
   if (!hay) return null;
+  revisarIdentidad(ctx);
   const plano = ESTRUCTURA_SKILLS.find((x) => x.name === "plano_estructuras");
   const antes = huellaDelDibujo(ctx);
   // Tras recargar la página la sesión está vacía: se retoma lo que se decidió al generar estas láminas.
@@ -201,6 +203,7 @@ function mensajeSinEstructura(ctx) {
 }
 
 export function leerEstructura(ctx, capasTexto, vistaPedida) {
+  revisarIdentidad(ctx);
   const capas = listaCapas(capasTexto);
   // 1) Ejes con nombre y columnas en sus cruces (funciona con bloques y capa "0").
   const elegida = capas.length ? null : elegirVista(ctx, vistaPedida);
@@ -703,6 +706,7 @@ export const ESTRUCTURA_SKILLS = [
       ...PARAMETROS_DATOS,
     }},
     async run(args, ctx) {
+      revisarIdentidad(ctx); // los datos guardados de otro plano no se usan
       // Datos dictados en el mismo pedido ("con Hz 0.60 y zona 3"): se guardan y se usan.
       const {guardados, invalidos} = guardarDatos(args, ctx);
       // Primero la vista de arquitectura (las láminas del agente no cuentan como vistas).
@@ -780,7 +784,7 @@ export const ESTRUCTURA_SKILLS = [
       const lectura = ctx.readPlan();
       // La geometría generada queda fuera de las entradas: dibujar no cambia la arquitectura.
       const firma = firmaDeGeneracion({arquitectura: lectura.itemsArquitectura ?? lectura.items, titulo: e.titulo || e.vista,
-        datos: {...(ctx.datosProyecto?.() ?? {}), decisionesAgente: undefined, cambiosElementos: undefined}, cimentacion: args.cimentacion ?? 'auto',
+        datos: {...(ctx.datosProyecto?.() ?? {}), decisionesAgente: undefined, cambiosElementos: undefined, identidadPlano: undefined}, cimentacion: args.cimentacion ?? 'auto',
         decisiones: ctx.memoria.consultas?.elegido ?? {}, decisionesSesion: ctx.memoria.decisionesSesion ?? [],
         disenoColumnas: ctx.memoria.disenoColumnas ?? null, reaccionesColumnas: ctx.memoria.reaccionesColumnas ?? null, vigasAnalisis: ctx.memoria.vigasAnalisis ?? null,
         resultadosSismicos: ctx.memoria.resultadosSismicos ?? null,
@@ -991,7 +995,8 @@ async function generarLaminas(args, ctx, {e, guardados, invalidos, quitadas}) {
     guardados.length ? `Guardé ${guardados.map((k) => ETIQUETA[k]).join(", ")} en Datos del proyecto.` : "",
     quitadas ? "Reemplacé las láminas anteriores." : "",
   ].filter(Boolean).join(" ");
-  const extra = [...(ctx.avisoDetalles ? [ctx.avisoDetalles] : []), ...(ctx.memoria.avisoVista ? [ctx.memoria.avisoVista] : []), ...(ctx.memoria.avisoInventados ? [ctx.memoria.avisoInventados] : []), ...(invalidos.length ? [`No guardé (fuera de rango o mal escrito): ${invalidos.join("; ")}.`] : [])];
+  const rotuloAjeno = avisoRotulo(ctx.datosProyecto?.(), identidadDe(ctx));
+  const extra = [...(rotuloAjeno ? [rotuloAjeno] : []), ...(ctx.memoria.avisoIdentidad ? [ctx.memoria.avisoIdentidad] : []), ...(ctx.avisoDetalles ? [ctx.avisoDetalles] : []), ...(ctx.memoria.avisoVista ? [ctx.memoria.avisoVista] : []), ...(ctx.memoria.avisoInventados ? [ctx.memoria.avisoInventados] : []), ...(invalidos.length ? [`No guardé (fuera de rango o mal escrito): ${invalidos.join("; ")}.`] : [])];
   {
     {
       if (!e.ejesNombrados) throw new Error("Para estructurar el plano necesito la planta de arquitectura con ejes con nombre (burbujas con rótulo, ej. 8, 10, Y´).");

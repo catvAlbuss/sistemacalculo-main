@@ -4,6 +4,7 @@ import {modeloE2k} from "../../analisis/modeloE2k.js";
 import {verificarContraPlano, textoConformidad} from "../../analisis/conformidadPlano.js";
 import {aumentosDe, holguras} from "../../analisis/holguraPlacas.js";
 import {cambiosDe} from "../cambiosElementos.js";
+import {identidadDe, mismoPlano, nombreDelPlano} from "../identidadPlano.js";
 import {vanosDesdeArquitectura} from "../../planos/porticoPlano.js";
 
 export const MODELO_DEL_AGENTE = "novacad:modelo-analisis";
@@ -108,7 +109,7 @@ export const ANALISIS_SKILLS = [
       }
       // Queda para que Análisis Estructural lo abra (mismo sitio) y se descarga para ETABS.
       let listo = false;
-      try { globalThis.localStorage?.setItem(MODELO_DEL_AGENTE, JSON.stringify({nombre, texto: g.texto, fecha: new Date().toISOString(), placas: placasParaAnalisis(ctx, g.lineas)})); listo = true; } catch { /* sin almacenamiento: queda la descarga */ }
+      try { globalThis.localStorage?.setItem(MODELO_DEL_AGENTE, JSON.stringify({nombre, texto: g.texto, fecha: new Date().toISOString(), placas: placasParaAnalisis(ctx, g.lineas), plan: identidadDe(ctx)})); listo = true; } catch { /* sin almacenamiento: queda la descarga */ }
       try { ctx.descargarTexto?.(nombre, g.texto); } catch { /* sin panel */ }
       const r = g.resumen;
       const sismo = r.sismo ? `espectro E.030 (Z=${r.sismo.Z}, U=${r.sismo.U}, S=${r.sismo.S}, Tp=${r.sismo.Tp}, TL=${r.sismo.TL}, R=${r.sismo.R}) en X e Y` : "sin espectro (faltan zona o suelo)";
@@ -152,7 +153,7 @@ export const ANALISIS_SKILLS = [
     name: "aplicar_diseno",
     description: "Trae el diseño verificado en Análisis Estructural (columnas diseñadas con las fuerzas del análisis sísmico) y rehace las láminas con ese armado: el cuadro de columnas, el metrado y el modelo usan el acero que cumple. Úsalo para 'aplica el diseño', 'trae el diseño del análisis', 'actualiza las láminas con el diseño'.",
     parameters: {type: "object", properties: {}},
-    async run(_args, ctx) {
+    async run(args, ctx) {
       let paquete = null;
       try { paquete = JSON.parse(globalThis.localStorage?.getItem(DISENO_DEL_AGENTE) || "null"); } catch { /* sin almacenamiento */ }
       if (!paquete?.columnas || !Object.keys(paquete.columnas).length) {
@@ -164,6 +165,16 @@ export const ANALISIS_SKILLS = [
       if (!(Number(paquete.version) >= 3)) {
         return {ok: false, error: "El diseño guardado es de un análisis anterior, que tomaba mal la orientación o la rigidez de las columnas y placas en L: sus derivas y su acero no valen. Arma otra vez el modelo («envía a análisis»), analiza y envía el diseño.",
           opciones: [{texto: "Armar el modelo de análisis", herramienta: "modelo_analisis", args: {}, recomendada: true}]};
+      }
+      // El diseño se guarda en un solo lugar del navegador: puede ser del plano que se analizó antes.
+      const plano = identidadDe(ctx);
+      if (!mismoPlano(paquete.plan, plano)) {
+        return {ok: false, error: `El diseño guardado es de otro plano (${nombreDelPlano(paquete.plan)}) y este es el ${nombreDelPlano(plano)}: no lo apliqué. Analiza este plano`,
+          opciones: [{texto: "Analizar y diseñar este plano", herramienta: "ciclo_completo", args: {}, recomendada: true}]};
+      }
+      if (plano && !paquete.plan && !args?.confirmado) {
+        return {ok: false, error: `El diseño guardado no dice de qué plano es${paquete.modelo ? ` (modelo «${paquete.modelo}»)` : ""}. Confirma que es de este (${nombreDelPlano(plano)}) antes de cambiar su acero`,
+          opciones: [{texto: "Sí, es de este plano: aplicar", herramienta: "aplicar_diseno", args: {confirmado: true}}, {texto: "Analizar este plano", herramienta: "ciclo_completo", args: {}, recomendada: true}]};
       }
       ctx.memoria.disenoColumnas = paquete.columnas;
       ctx.memoria.reaccionesColumnas = Array.isArray(paquete.reacciones) && paquete.reacciones.length ? paquete.reacciones : null;
@@ -204,9 +215,10 @@ export const ANALISIS_SKILLS = [
     description: "Abre Análisis Estructural con el modelo que armó modelo_analisis (en otra pestaña).",
     parameters: {type: "object", properties: {}},
     async run(_args, ctx) {
-      let hay = false;
-      try { hay = Boolean(globalThis.localStorage?.getItem(MODELO_DEL_AGENTE)); } catch { /* sin almacenamiento */ }
-      if (!hay) return {ok: false, error: "No hay un modelo de análisis pendiente. Pide primero \"envía a análisis\".", opciones: [{texto: "Armar el modelo de análisis", herramienta: "modelo_analisis", args: {}}]};
+      let guardado = null;
+      try { guardado = JSON.parse(globalThis.localStorage?.getItem(MODELO_DEL_AGENTE) || "null"); } catch { /* sin almacenamiento */ }
+      if (guardado && !mismoPlano(guardado.plan, identidadDe(ctx))) return {ok: false, error: `El modelo pendiente es de otro plano (${nombreDelPlano(guardado.plan)}). Arma el de este`, opciones: [{texto: "Armar el modelo de este plano", herramienta: "modelo_analisis", args: {}, recomendada: true}]};
+      if (!guardado) return {ok: false, error: "No hay un modelo de análisis pendiente. Pide primero \"envía a análisis\".", opciones: [{texto: "Armar el modelo de análisis", herramienta: "modelo_analisis", args: {}}]};
       const abierta = ctx.abrirPagina ? ctx.abrirPagina(RUTA_ANALISIS) : globalThis.open?.(RUTA_ANALISIS, "_blank");
       return abierta === null
         ? {ok: false, error: "El navegador bloqueó la ventana nueva. Permite las ventanas emergentes de este sitio o abre Análisis Estructural desde el menú y usa Archivo ▸ Importar .e2k con el archivo descargado."}
