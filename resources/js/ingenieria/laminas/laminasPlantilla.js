@@ -9,6 +9,7 @@
 // con sus títulos ("<PROYECTO> - PLANO DE …") y los datos del rótulo.
 // Unidades: las de un dibujo en metros (la plantilla dibuja los planos x2 = 1/25).
 
+import {lecturasPorBloque, numeroDeBloques} from "../lectura/bloques.js";
 import {L, line, text} from "../cad/primitives.js";
 import {planoCimentacion, planoCimientoCorrido, planoTabiqueria, escalerasEnPlanta, huellaColumnas} from "../planos/cimentacionPlano.js";
 import {predimensionarEscalera, detalleEscalera, detallesEscaleraPorTramo} from "../planos/escaleraPlano.js";
@@ -190,6 +191,26 @@ function desplazamientoPorEjes(ejesA = [], ejesB = []) {
   return {x: med(dx), y: med(dy), ejes: Math.min(dx.length, dy.length)};
 }
 
+// En las plantas de arriba el arquitecto a veces no repite todos los ejes de un bloque (ILO 7: el 18´
+// solo está en el 1er nivel) y su losa salía triangular. Si el bloque tiene al menos la mitad de sus
+// columnas, las que faltan se traen del 1er nivel por los ejes del mismo nombre.
+export function completarBloques(planta, base) {
+  if (numeroDeBloques(base.columnas) < 2 || planta === base) return planta;
+  const d = desplazamientoPorEjes(base.ejes, planta.ejes);
+  if (!(d.ejes >= 2)) return planta;
+  const mover = (p) => ({x: p.x + d.x, y: p.y + d.y});
+  const faltan = [];
+  for (const b of lecturasPorBloque(base)) {
+    const ausentes = b.columnas.filter((c) => !planta.columnas.some((q) => q.eje === c.eje));
+    const propia = planta.columnas.find((q) => b.columnas.some((c) => c.eje === q.eje));
+    if (!ausentes.length || ausentes.length > b.columnas.length / 2 || !propia) continue;
+    faltan.push(...ausentes.map((c) => ({...c, ...mover(c), bloque: propia.bloque ?? 0, nodo: mover(c.nodo ?? c), contorno: (c.contorno ?? []).map(mover)})));
+  }
+  if (!faltan.length) return planta;
+  const ejes = base.ejes.filter((e) => !planta.ejes.some((q) => q.nombre === e.nombre) && faltan.some((c) => c.eje.split("/").includes(e.nombre))).map((e) => ({...e, p: mover(e.p), q: mover(e.q)}));
+  return {...planta, columnas: [...planta.columnas, ...faltan], ejes: [...planta.ejes, ...ejes]};
+}
+
 export function laminasConPlantilla({lectura, items, caja, k = 1, config, cimentacion, datos = {}, fecha = new Date(), estructura = {}}) {
   const proyecto = proyectoDesdeArquitectura(items, lectura.titulo || "PROYECTO");
   // Datos del rótulo: el formulario del panel manda; si no, el rótulo de la arquitectura.
@@ -237,7 +258,10 @@ export function laminasConPlantilla({lectura, items, caja, k = 1, config, ciment
   // nivel y la de techo con la del último (antes ambas copiaban la del 1er nivel). Solo plantas
   // completas (≥ 60 % de las columnas de la base): una caseta de azotea no es la planta del piso.
   const nivelesLosa = Math.max(1, Number(estructura.niveles) || 1);
-  const plantaNivel = (n) => (estructura.plantasNiveles ?? []).find((p) => p.nivel === n && (p.lectura?.columnas?.length ?? 0) >= Math.max(2, 0.6 * lectura.columnas.length));
+  const plantaNivel = (n) => {
+    const p = (estructura.plantasNiveles ?? []).find((x) => x.nivel === n && (x.lectura?.columnas?.length ?? 0) >= Math.max(2, 0.6 * lectura.columnas.length));
+    return p ? {...p, lectura: completarBloques(p.lectura, lectura)} : p;
+  };
   const plantaEntrepiso = nivelesLosa > 1 ? plantaNivel(2) : null;
   // Peralte de las vigas que no cargan losa: el del proyecto si lo dieron; si no, 0.40, y 0.50 en
   // zona 4 (así en los dos proyectos del despacho: Z=0.25 → 0.40, Z=0.45 → 0.50). Propuesta.
@@ -431,7 +455,8 @@ export function laminasConPlantilla({lectura, items, caja, k = 1, config, ciment
   const vigaTipo = ali.tiposViga[0] ? (([b, h]) => ({b, h}))(ali.tiposViga[0].medida.split("x").map(Number)) : seccionViga(4);
   const vigaDelEje = (nombre) => (ali.modelo?.vigas ?? []).filter((v) => v.eje === nombre && v.b && v.h).sort((p, q) => q.h - p.h).map((v) => ({b: v.b, h: v.h}))[0] ?? vigaTipo;
   const ejesPortico = lectura.ejes
-    .map((eje) => ({eje, columnas: lectura.columnas.filter((c) => c.eje.split("/").includes(eje.nombre))}))
+    // Un pórtico no cruza una junta sísmica: el eje que pasa por dos bloques da uno en cada uno.
+    .flatMap((eje) => lecturasPorBloque(lectura).map((b, i) => ({eje, bloque: i, columnas: b.columnas.filter((c) => c.eje.split("/").includes(eje.nombre))})))
     .filter((x) => x.columnas.length >= 2)
     .sort((a, b) => ordenEjes(a.eje, b.eje));
   // Con biblioteca de detalles del despacho (estructura.bibliotecaPorticos), cada pórtico es el
@@ -456,8 +481,9 @@ export function laminasConPlantilla({lectura, items, caja, k = 1, config, ciment
   for (const x of plantasLosa) for (const v of x.modelo?.vigas ?? []) if (v.armado) Object.assign(v.armado, tiposVigas[`${v.b.toFixed(2)}x${v.h.toFixed(2)}`]);
   const plantaDelNivel = (nivel) => plantasLosa[nivel >= nNiveles - 1 ? plantasLosa.length - 1 : 0];
   const armadoTramo = (eje, nivel, A, B) => plantaDelNivel(nivel)?.modelo?.vigas?.find((q) => q.armado && q.eje === eje && q.entre.includes(A.eje) && q.entre.includes(B.eje))?.armado ?? null;
-  const porticos = ejesPortico.map(({eje, columnas}) => {
+  const porticos = ejesPortico.map(({eje, columnas, bloque}) => {
     const p = planoPortico({armados: (nivel, A, B) => armadoTramo(eje.nombre, nivel, A, B), eje, columnas, altura, espesorLosa: ali.espesor, viga: vigaDelEje(eje.nombre), cimentacion: {tipo: cim.tipo, peralte: cim.peralte, df: cim.df}, columnetas: lectura.columnetas ?? [], cumbrera, pendiente, vanos, entrepisos, losaTecho, nivelCumbrera: dosAguas ? cumbreraDesdeArquitectura(items, altura) : null, techo: dosAguas ? techoPortico : null});
+    if (bloque > 0 && ejesPortico.some((x) => x.eje === eje && x.bloque !== bloque)) p.contenido.titulo += ` (BLOQUE ${bloque + 1})`;
     // Con las vigas diseñadas se usa el generado: el de la biblioteca trae el acero de otro edificio.
     return bibliotecaPorticos && !ali.tiposArmado ? porticoDesdeBiblioteca(p, bibliotecaPorticos) : p;
   });

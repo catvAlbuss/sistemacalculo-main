@@ -163,7 +163,10 @@ test('ILO module 01 (another architect): axis 5 drawn only from its right bubble
   const vista = detectarVistas(items).find((v) => /PRIMER NIVEL/i.test(v.titulo));
   const lectura = leerVista(items, vista);
   assert.ok(lectura.columnas.some((c) => c.eje === '5/G' && c.forma === 'L'), lectura.columnas.map((c) => c.eje).join(' '));
-  assert.equal(lectura.columnas.length, 17);
+  // 22 como el plano del ingeniero: la junta I´/J (dos ejes a 5 cm) separa dos bloques.
+  assert.equal(lectura.columnas.length, 22);
+  for (const eje of ['1/J', '2/J', '2/I´', '5/J', '5/I´']) assert.ok(lectura.columnas.some((c) => c.eje === eje), eje);
+  assert.deepEqual([0, 1].map((b) => lectura.columnas.filter((c) => c.bloque === b).length), [18, 4]);
 });
 
 test('ILO module 11: a light structure (0.15 posts on its 24 crossings) is flagged, not structured with invented columns', {skip: !existsSync(ilo11)}, async () => {

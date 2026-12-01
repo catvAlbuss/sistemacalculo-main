@@ -99,7 +99,8 @@ export function combinarTraslapadas(zapatas, columnas) {
     for (let i = 0; i < lista.length && !cambio; i++) {
       for (let j = i + 1; j < lista.length && !cambio; j++) {
         const a = lista[i], b = lista[j];
-        if (!toca(a, b)) continue;
+        // Ni se combinan a través de una junta sísmica: son dos edificios.
+        if ((a.columnas[0]?.bloque ?? 0) !== (b.columnas[0]?.bloque ?? 0) || !toca(a, b)) continue;
         const x0 = Math.min(a.x0, b.x0), y0 = Math.min(a.y0, b.y0), x1 = Math.max(a.x1, b.x1), y1 = Math.max(a.y1, b.y1);
         const suma = (k) => (a[k] ?? 0) + (b[k] ?? 0);
         lista.splice(j, 1);

@@ -124,7 +124,7 @@ export function deducirEjes(columnas, tolerancia = 0.3) {
 export function areasTributarias(columnas, franja = 0.6) {
   return columnas.map((c) => {
     const mitad = (vecinos) => (vecinos.length ? Math.min(...vecinos) / 2 : 0);
-    const misma = (o, eje) => o !== c && Math.abs((eje === "x" ? o.y - c.y : o.x - c.x)) <= franja;
+    const misma = (o, eje) => o !== c && (o.bloque ?? 0) === (c.bloque ?? 0) && Math.abs((eje === "x" ? o.y - c.y : o.x - c.x)) <= franja;
     const izq = mitad(columnas.filter((o) => misma(o, "x") && o.x < c.x - 0.05).map((o) => c.x - o.x));
     const der = mitad(columnas.filter((o) => misma(o, "x") && o.x > c.x + 0.05).map((o) => o.x - c.x));
     const abj = mitad(columnas.filter((o) => misma(o, "y") && o.y < c.y - 0.05).map((o) => c.y - o.y));

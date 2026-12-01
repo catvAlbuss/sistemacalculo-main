@@ -3,7 +3,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {orientacionColumna} from '../../resources/js/ingenieria/analisis/orientacionColumna.js';
-import {dudasDeLectura, juntasSismicas, lucesPorConfirmar} from '../../resources/js/ingenieria/analisis/fidelidad.js';
+import {dudasDeLectura, lucesPorConfirmar} from '../../resources/js/ingenieria/analisis/fidelidad.js';
+import {bloquesDeColumnas, juntasSismicas as juntasDe, lecturasPorBloque} from '../../resources/js/ingenieria/lectura/bloques.js';
+import {completarBloques} from '../../resources/js/ingenieria/laminas/laminasPlantilla.js';
+import {corrimientoDeBurbujas} from '../../resources/js/ingenieria/planos/cimentacionPlano.js';
 import {modeloE2k} from '../../resources/js/ingenieria/analisis/modeloE2k.js';
 import {estadoDeUso} from '../../resources/js/ingenieria/agente/estadoDeUso.js';
 import {lSectionVertices, teeSectionVertices} from '../../resources/js/cad/lib/sectionPolygon.js';
@@ -95,17 +98,68 @@ function planta({poli = false, quiebres = true, corta = false} = {}) {
   return items;
 }
 
-test('avisa los ejes que están en la arquitectura y no leyó (línea quebrada antes de la burbuja)', () => {
+test('lee los ejes de una junta sísmica (línea quebrada antes de la burbuja), en líneas o en una polilínea', () => {
   for (const [poli, corta] of [[false, false], [true, false], [false, true], [true, true]]) {
     const items = planta({poli, corta}), [v] = detectarVistas(items);
-    assert.ok(!v.ejes.some((e) => e.nombre === 'J')); // la lectura de las láminas no cambia
-    assert.deepEqual(ejesSinLeer(items, v).sort(), ['J', 'K'], `poli ${poli}, corta ${corta}`);
+    const eje = (n) => v.ejes.find((e) => e.nombre === n);
+    assert.ok(eje('J') && eje('K'), `poli ${poli}, corta ${corta}`);
+    for (const [n, x] of [['J', 6], ['K', 6.05]]) for (const p of [eje(n).p, eje(n).q]) assert.ok(Math.abs(p.x - x) < 1e-6, `${n} pasa por ${x}`);
+    assert.deepEqual(ejesSinLeer(items, v), []);
+    // Cada cruce cae en su eje: el trazo del gemelo (a 5 cm) no lo tuerce.
+    for (const c of v.intersecciones.filter((q) => q.ejes.includes('J') || q.ejes.includes('K'))) assert.ok(Math.abs(c.x - (c.ejes.includes('J') ? 6 : 6.05)) < 0.005, JSON.stringify(c));
   }
-  const limpio = planta({quiebres: false});
-  assert.deepEqual(ejesSinLeer(limpio, detectarVistas(limpio)[0]), []);
   const dudas = dudasDeLectura({columnas: [], ejesNombrados: [], ejesSinLeer: ['J', 'K']});
   assert.match(dudas[0], /los ejes J, K .* faltan sus columnas/);
   assert.equal(estadoDeUso({modelo: {cimentacion: {}}, datos: {}, dudas}).nivel, 'NO_USAR');
+});
+
+// Dos bloques: A–J (4 columnas) y K–M (4 columnas), con la junta J/K a 5 cm.
+const ejeV = (nombre, x) => ({nombre, p: {x, y: -1}, q: {x, y: 6}}), ejeH = (nombre, y) => ({nombre, p: {x: -1, y}, q: {x: 13, y}});
+const colD = (eje, x, y, cx = x, cy = y) => ({tipo: 'C1', eje, nodo: {x, y}, x: cx, y: cy, b: 0.4, h: 0.4, forma: 'rectangular', contorno: [[-0.2, -0.2], [0.2, -0.2], [0.2, 0.2], [-0.2, 0.2]].map(([dx, dy]) => ({x: cx + dx, y: cy + dy}))});
+const dosBloques = () => {
+  const l = {ejes: [ejeV('A', 0), ejeV('J', 6), ejeV('K', 6.05), ejeV('M', 12), ejeH('1', 0), ejeH('2', 5)],
+    columnas: [[0, 'A', 0], [6, 'J', 5.8], [6.05, 'K', 6.25], [12, 'M', 12]].flatMap(([x, n, cx]) => [colD(`1/${n}`, x, 0, cx), colD(`2/${n}`, x, 5, cx)])};
+  bloquesDeColumnas(l).forEach((b, i) => { l.columnas[i].bloque = b; });
+  return l;
+};
+
+test('los bloques de una junta no comparten columnas, ejes propios ni diafragma, y nada los une en el modelo', async () => {
+  const l = dosBloques(), partes = lecturasPorBloque(l);
+  assert.equal(partes.length, 2);
+  assert.deepEqual(partes.map((p) => p.columnas.map((c) => c.eje).sort()), [['1/A', '1/J', '2/A', '2/J'], ['1/K', '1/M', '2/K', '2/M']]);
+  assert.deepEqual(partes.map((p) => p.ejes.map((e) => e.nombre).join('')), ['AJ12', 'KM12']);
+  const g = modeloE2k({estructura: {escala: 1, columnas: l.columnas, ejesNombrados: l.ejes}, modelo: {niveles: 1, techo: 3, losaTecho: true}, datos: {zona: '3', suelo: 'S2', categoria: 'C'}, nombre: 'x'});
+  assert.equal(g.resumen.apoyos, 8); assert.equal(g.resumen.vigas, 8); assert.equal(g.resumen.losas, 2);
+  assert.deepEqual([...g.texto.matchAll(/AREAASSIGN .*DIAPH "(D\d)"/g)].map((m) => m[1]).sort(), ['D1', 'D2']);
+  assert.equal([...g.texto.matchAll(/ DIAPHRAGM "D\d" /g)].length, 2);
+  const m = await leerE2k(g.texto);
+  const largo = (f) => Math.hypot(f.node1.x - f.node2.x, f.node1.y - f.node2.y);
+  assert.ok((m.model.frames ?? m.model.beams).filter((f) => f.type === 'beam').every((f) => !(largo(f) < 1)), 'sin viga que cruce la junta');
+  // Sin junta, un solo bloque aunque haya columnas sueltas.
+  const simple = {ejes: [ejeV('A', 0), ejeV('M', 12), ejeH('1', 0)], columnas: [colD('1/A', 0, 0), colD('1/M', 12, 0), colD('9/Z', 30, 30)]};
+  assert.deepEqual(bloquesDeColumnas(simple), [0, 0, 0]);
+});
+
+test('las burbujas de los dos ejes de la junta se corren a lados opuestos y no se enciman', () => {
+  const ejes = [ejeV('J', 6), ejeV('K', 6.05), ejeV('M', 12)], r = corrimientoDeBurbujas(ejes, 0.24);
+  // Normal izquierda de un eje que sube: −x. J (a la izquierda) se corre a −x (positivo), K a +x.
+  const x = (e) => e.p.x - (r.get(e) ?? 0);
+  assert.ok(x(ejes[1]) - x(ejes[0]) >= 2 * 0.24, `${x(ejes[0])} ${x(ejes[1])}`);
+  assert.ok(!r.has(ejes[2]));
+});
+
+test('la planta de arriba sin todas las columnas de un bloque se completa con las del 1er nivel', () => {
+  const base = dosBloques(), mover = (p) => ({x: p.x + 100, y: p.y});
+  const arriba = {ejes: base.ejes.map((e) => ({...e, p: mover(e.p), q: mover(e.q)})), columnas: base.columnas.filter((c) => c.eje !== '2/M').map((c) => ({...c, ...mover(c), nodo: mover(c.nodo), contorno: c.contorno.map(mover)}))};
+  const r = completarBloques(arriba, base), nueva = r.columnas.find((c) => c.eje === '2/M');
+  assert.equal(r.columnas.length, 8); assert.ok(Math.abs(nueva.x - 112) < 1e-9 && nueva.bloque === 1);
+  const casiVacia = {...arriba, columnas: arriba.columnas.filter((c) => !/[KM]$/.test(c.eje))};
+  assert.equal(completarBloques(casiVacia, base).columnas.length, 4); // el bloque no llega a ese piso: no se inventa
+});
+
+test('el modelo mide lo mismo con el dibujo en m, cm o mm (la lectura ya está en metros)', () => {
+  const l = dosBloques(), texto = (escala) => modeloE2k({estructura: {escala, columnas: l.columnas, ejesNombrados: l.ejes}, modelo: {niveles: 1, techo: 3}, datos: {}, nombre: 'x'}).texto.match(/POINT "[\s\S]*?\$ LINE/)[0];
+  assert.equal(texto(100), texto(1)); assert.equal(texto(1000), texto(1));
 });
 
 test('compuerta: luz por confirmar, junta sísmica y columnas sin orientar dejan el módulo en NO USAR', () => {
@@ -115,11 +169,10 @@ test('compuerta: luz por confirmar, junta sísmica y columnas sin orientar dejan
   assert.deepEqual(lucesPorConfirmar(E([0, 13, 20])), ['13.00 m en el eje F (1/F a 2/F)']);
   assert.deepEqual(dudasDeLectura(E([0, 13, 20])), []); // un aula o un coliseo: se confirma, no se bloquea
   const junta = {escala: 1, ejesNombrados: [eje('I', 5), eje('J', 5.05), eje('M', 10)], columnas: [col('1/I', 4.8, 0), col('1/J', 5.25, 0), col('1/M', 10, 0)]};
-  assert.deepEqual(juntasSismicas(junta), [{a: 'I', b: 'J', d: 0.05}]);
-  // Un eje auxiliar sin columnas a 5 cm no es una junta; la escala del dibujo (cm) no cambia nada.
-  assert.deepEqual(juntasSismicas({...junta, columnas: junta.columnas.filter((c) => c.eje !== '1/J')}), []);
-  const enCm = {escala: 100, ejesNombrados: junta.ejesNombrados.map((e) => ({...e, p: {x: e.p.x * 100, y: 0}, q: {x: e.q.x * 100, y: 3000}})), columnas: junta.columnas.map((c) => ({...c, x: c.x * 100, y: c.y * 100}))};
-  assert.deepEqual(juntasSismicas(enCm), juntasSismicas(junta));
+  const enLectura = (e) => juntasDe({ejes: e.ejesNombrados, columnas: e.columnas});
+  assert.deepEqual(enLectura(junta), [{a: 'I', b: 'J', d: 0.05}]);
+  // Un eje auxiliar sin columnas a 5 cm no es una junta.
+  assert.deepEqual(enLectura({...junta, columnas: junta.columnas.filter((c) => c.eje !== '1/J')}), []);
   const base = {modelo: {cimentacion: {}}, datos: {}};
   assert.notEqual(estadoDeUso(base).nivel, 'NO_USAR');
   assert.equal(estadoDeUso({...base, dudas: dudasDeLectura(junta)}).nivel, 'NO_USAR');

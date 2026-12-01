@@ -11,6 +11,7 @@ import {CRITERIOS} from "../criterios/criteriosEstructurales.js";
 import {refuerzoMinimo} from "../laminas/laminaEstructuras.js";
 import {patronColumna, areaColumna} from "../diseno/patronColumna.js";
 import {dudasDeLectura, lucesPorConfirmar} from "./fidelidad.js";
+import {juntasSismicas} from "../lectura/bloques.js";
 import {orientacionColumna} from "./orientacionColumna.js";
 import {cotaDelTecho} from "../lectura/techoArquitectura.js";
 
@@ -96,7 +97,7 @@ export function carasDeVigas(puntos, vigas) {
 
 export function modeloE2k({estructura, modelo, datos = {}, nombre = "modelo", R0 = 8}) {
   const supuestos = [], avisos = [];
-  const k = Number(estructura?.escala) || 1;
+  const k = 1; // la lectura (columnas y ejes) ya está en metros, sea cual sea la unidad del dibujo
   const columnas = (estructura?.columnas ?? []).filter((c) => c.nodo || (Number.isFinite(c.x) && Number.isFinite(c.y)));
   if (columnas.length < 2) throw new Error("Hacen falta al menos dos columnas leídas para armar el modelo de análisis.");
   const ejes = (estructura.ejesNombrados ?? []).filter((e) => e?.p && e?.q);
@@ -109,7 +110,7 @@ export function modeloE2k({estructura, modelo, datos = {}, nombre = "modelo", R0
   const x0 = Math.min(...base.map((p) => p.x)), y0 = Math.min(...base.map((p) => p.y));
   const aM = (p) => ({x: r4((p.x - x0) / k), y: r4((p.y - y0) / k)});
   const puntos = [];
-  const puntoEn = (q) => puntos.find((p) => Math.hypot(p.x - q.x, p.y - q.y) < 0.05);
+  const puntoEn = (q) => puntos.find((p) => Math.hypot(p.x - q.x, p.y - q.y) < 0.03); // a 5 cm está el nudo del otro bloque (junta sísmica)
   for (const c of columnas) {
     const q = aM(c.nodo ?? {x: c.x, y: c.y});
     let p = puntoEn(q);
@@ -168,6 +169,7 @@ export function modeloE2k({estructura, modelo, datos = {}, nombre = "modelo", R0
     return {b, h};
   };
   // Cada eje recto: su recta y el tramo que cubren sus columnas (las vigas no salen de ahí).
+  const juntas = juntasSismicas({ejes, columnas});
   const ejesRectos = ejes.map((e) => {
     const p = aM(e.p), q = aM(e.q), largo = Math.hypot(q.x - p.x, q.y - p.y);
     if (largo < 0.1) return null;
@@ -177,7 +179,10 @@ export function modeloE2k({estructura, modelo, datos = {}, nombre = "modelo", R0
     // Sobre el eje: cerca de su recta o rotulada con su nombre ("8/Z´"). En un eje quebrado (Z´ del
     // módulo 14) la recta entre burbujas pasa a 0.35 m de sus columnas: manda el rótulo.
     const rotulada = (pt) => pt.columnas?.some((c) => String(c.eje ?? "").split("/").includes(e.nombre));
-    const sobreEje = (pt) => d(pt) < 0.15 || rotulada(pt);
+    // La columna del eje gemelo de una junta está a 5 cm, pero es del otro bloque.
+    const gemelos = juntas.filter((j) => j.a === e.nombre || j.b === e.nombre).map((j) => (j.a === e.nombre ? j.b : j.a));
+    const delGemelo = (pt) => gemelos.length > 0 && pt.columnas?.some((c) => String(c.eje ?? "").split("/").some((n) => gemelos.includes(n)));
+    const sobreEje = (pt) => !delGemelo(pt) && (d(pt) < 0.15 || rotulada(pt));
     const ts = puntos.filter(sobreEje).map(t);
     return ts.length >= 2 ? {nombre: e.nombre, p, u, t, d, sobreEje, t0: Math.min(...ts), t1: Math.max(...ts)} : null;
   }).filter(Boolean);
@@ -196,6 +201,8 @@ export function modeloE2k({estructura, modelo, datos = {}, nombre = "modelo", R0
       const X = {x: r4(A.p.x + A.u.x * ta), y: r4(A.p.y + A.u.y * ta)};
       const dentro = (E) => E.t(X) >= E.t0 - 0.05 && E.t(X) <= E.t1 + 0.05;
       if (!dentro(A) || !dentro(B) || puntoEn(X)) continue;
+      // Al otro lado de la junta ya está la columna del otro bloque: ese cruce no existe.
+      if (juntas.length && puntos.some((pt) => pt.columnas.length && Math.hypot(pt.x - X.x, pt.y - X.y) < 0.3)) continue;
       puntos.push({nombre: String(puntos.length + 1), ...X, columnas: []});
     }
   }
@@ -207,6 +214,8 @@ export function modeloE2k({estructura, modelo, datos = {}, nombre = "modelo", R0
     if (!sec) { sec = {b: 0.25, h: 0.4}; sinSeccion++; }
     for (let i = 1; i < sobre.length; i++) {
       const a = sobre[i - 1], b = sobre[i];
+      // Las dos columnas de una junta sísmica: son edificios distintos, nada los une.
+      if (Math.hypot(b.x - a.x, b.y - a.y) < 0.3) continue;
       if (vigas.some((v) => (v.i === a && v.j === b) || (v.i === b && v.j === a))) continue;
       vigas.push({i: a, j: b, eje: E.nombre, seccion: seccion("V", sec.b, sec.h, "Beam")});
     }
@@ -272,8 +281,15 @@ export function modeloE2k({estructura, modelo, datos = {}, nombre = "modelo", R0
   for (const cara of carasDeVigas(puntos, vigas)) {
     const inclinada = cara.some((a, n) => { const b = cara[(n + 1) % cara.length]; return Math.abs(b.x - a.x) > 0.02 && Math.abs(b.y - a.y) > 0.02; });
     const clave = cara.map((pt) => pt.nombre).sort().join("|");
-    if (inclinada && cara.length <= 6 && !paños.some((q) => q.map((pt) => pt.nombre).sort().join("|") === clave)) paños.push(cara);
+    // Con junta, el paño de un bloque puede cruzar ejes que solo son del otro (ILO 7: 18´–18, C–F pasa por E).
+    if ((inclinada || juntas.length) && cara.length <= 6 && !paños.some((q) => q.map((pt) => pt.nombre).sort().join("|") === clave)) paños.push(cara);
   }
+  // Un diafragma por cada cuerpo unido por vigas: dos bloques separados por una junta no se mueven juntos.
+  const cuerpoDe = new Map(puntos.map((p) => [p, p]));
+  const raiz = (p) => { let r = p; while (cuerpoDe.get(r) !== r) r = cuerpoDe.get(r); return r; };
+  for (const v of vigas) cuerpoDe.set(raiz(v.j), raiz(v.i));
+  const cuerpos = [...new Set(paños.map((e) => raiz(e[0])))];
+  const diafragmaDe = (e) => `D${cuerpos.indexOf(raiz(e[0])) + 1}`;
   const espesor = Number(modelo?.losa?.espesor) || 0.2;
   const sinLosaTecho = niveles === 1 && modelo?.losaTecho === false;
   const losa = `ALIG-${cm(espesor)}`;
@@ -323,7 +339,7 @@ export function modeloE2k({estructura, modelo, datos = {}, nombre = "modelo", R0
     const vertical = Math.abs(p1.x - p0.x) < Math.abs(p1.y - p0.y);
     L.push(`  GRID "G1"  LABEL "${e.nombre}"  DIR "${vertical ? "X" : "Y"}"  COORD ${fmt(vertical ? (p0.x + p1.x) / 2 : (p0.y + p1.y) / 2)} VISIBLE "Yes"  BUBBLELOC "${vertical ? "End" : "Start"}"  `);
   }
-  L.push("", "$ DIAPHRAGM NAMES", '  DIAPHRAGM "D1"    TYPE RIGID', "");
+  L.push("", "$ DIAPHRAGM NAMES", ...(cuerpos.length ? cuerpos : [null]).map((_, i) => `  DIAPHRAGM "D${i + 1}"    TYPE RIGID`), "");
 
   // f'c 210 kg/cm²: E = 15000·√f'c kg/cm²; ×10 → tonf/m².
   const E = r4(15000 * Math.sqrt(210) * 10);
@@ -386,7 +402,7 @@ export function modeloE2k({estructura, modelo, datos = {}, nombre = "modelo", R0
   L.push("");
   if (conLosa) {
     L.push("$ AREA ASSIGNS");
-    for (const s of pisos) paños.forEach((_, i) => L.push(`  AREAASSIGN  "F${i + 1}"  "${s.nombre}"  SECTION "${losa}"  DIAPH "D1"  OBJMESHTYPE "DEFAULT"  ADDRESTRAINT "Yes"  CARDINALPOINT "TOP"  TRANSFORMSTIFFNESSFOROFFSETS "No"  `));
+    for (const s of pisos) paños.forEach((e, i) => L.push(`  AREAASSIGN  "F${i + 1}"  "${s.nombre}"  SECTION "${losa}"  DIAPH "${diafragmaDe(e)}"  OBJMESHTYPE "DEFAULT"  ADDRESTRAINT "Yes"  CARDINALPOINT "TOP"  TRANSFORMSTIFFNESSFOROFFSETS "No"  `));
     L.push("");
   }
 
