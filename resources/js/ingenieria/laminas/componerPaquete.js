@@ -141,7 +141,9 @@ export function componerPaqueteLaminas({contenidos, marco, escalaPlanos = 1, rep
     // menos del 40 % de la lámina van juntas (módulo 14: 34 %, dos láminas; módulo 8: 48 % y
     // módulo 15: 59 %, separadas, como el ingeniero).
     const areaFamilia = principales.reduce((acc, it) => acc + it.w * it.h, 0) / (utilW * utilH);
-    const comparte = ultima && cabeEntera(ultima, principales.length ? principales : fm.items) && (!principales.length || ocupacionHoja(ultima) + areaFamilia < 0.4);
+    // Con las plantas a 1/25 (módulo chico) el ingeniero junta cimentación, cimiento y losa en una lámina.
+    const limite = escalaPlanos > 1 && !fm.tipos.includes("portico") ? 0.8 : 0.4;
+    const comparte = ultima && cabeEntera(ultima, principales.length ? principales : fm.items) && (!principales.length || ocupacionHoja(ultima) + areaFamilia < limite);
     const propias = comparte ? [ultima] : [nuevaHoja()];
     for (const it of fm.items) {
       // Primero en las láminas de esta familia (rellena huecos); si no entra, lámina nueva.
