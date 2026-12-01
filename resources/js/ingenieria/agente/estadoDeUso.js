@@ -14,11 +14,14 @@ const vacio = (v) => v === undefined || v === null || String(v).trim() === "";
 const ANALISIS = "Análisis Estructural ▸ Enviar diseño al agente";
 
 // revision: el resumen de la revisión E.030 que llegó con el diseño ({texto, noCumple}); null = no hay análisis.
-export function estadoDeUso({modelo = null, datos = {}, coherencia = null, encimados = 0, fueraDeLamina = [], revision = null} = {}) {
+export function estadoDeUso({modelo = null, datos = {}, coherencia = null, encimados = 0, fueraDeLamina = [], revision = null, dudas = []} = {}) {
   const partes = [];
   const add = (elemento, estado, detalle, accion = null) => partes.push({elemento, estado, detalle, ...(accion ? {accion} : {})});
   if (!modelo) return {nivel: "NO_USAR", titulo: NIVELES_USO.NO_USAR, partes: [{elemento: "Láminas", estado: "falta", detalle: "no hay láminas generadas"}]};
   const panel = "▤ Datos del proyecto", suelos = `${panel} (del estudio de suelos)`;
+
+  // La planta que leyó el agente (analisis/fidelidad.js): si falta una columna, todo lo demás no vale.
+  if (dudas.length) add("Lectura de la planta", "no cumple", `${dudas.slice(0, 4).join("; ")}${dudas.length > 4 ? ` y ${dudas.length - 4} más` : ""}`, "revisa las columnas y los ejes leídos contra la arquitectura");
 
   // Datos que solo puede dar el ingeniero.
   for (const [campo, nombre] of [["zona", "Zona sísmica"], ["suelo", "Perfil de suelo"], ["categoria", "Categoría de uso"]]) {

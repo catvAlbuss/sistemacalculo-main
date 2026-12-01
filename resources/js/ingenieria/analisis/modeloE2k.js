@@ -10,6 +10,8 @@ import {parametrosSismicos} from "../criterios/datosProyecto.js";
 import {CRITERIOS} from "../criterios/criteriosEstructurales.js";
 import {refuerzoMinimo} from "../laminas/laminaEstructuras.js";
 import {patronColumna, areaColumna} from "../diseno/patronColumna.js";
+import {dudasDeLectura, lucesPorConfirmar} from "./fidelidad.js";
+import {orientacionColumna} from "./orientacionColumna.js";
 import {cotaDelTecho} from "../lectura/techoArquitectura.js";
 
 const r4 = (v) => Math.round(v * 10000) / 10000;
@@ -139,21 +141,19 @@ export function modeloE2k({estructura, modelo, datos = {}, nombre = "modelo", R0
     if (!secciones.has(nombre)) secciones.set(nombre, {b, h, tipo, forma, espesor, armado: tipo === "Column" ? armadoColumnaE2k({b, h, area, forma, espesor, n}) : null});
     return nombre;
   };
-  const enL = new Set();
-  // Columnas en L o T con su sección real ("Concrete L" / "Concrete Tee"); su orientación en
-  // planta (espejo) queda por confirmar.
+  // Columnas en L o T con su sección real ("Concrete L" / "Concrete Tee") y cada columna girada como
+  // en la planta (orientacionColumna). Las que no se pudieron orientar las avisa dudasDeLectura.
   // Varillas del cuadro de columnas dibujado ("12Ø5/8\""), que ya trae el diseño aplicado.
   const varillasDelCuadro = (tipo) => Number(/^(\d+)\s*Ø/.exec(modelo?.refuerzoColumnas?.find((r) => r.tipo === tipo)?.refuerzo ?? "")?.[1]) || null;
   const seccionColumna = (c) => {
-    const b = Number(c.b) || 0.25, h = Number(c.h) || 0.25, e = Number(c.espesor);
-    const forma = (c.forma === "L" || c.forma === "T") && e > 0 && e < Math.min(b, h) ? c.forma : null;
-    if (forma) enL.add(`${c.tipo} (${forma})`);
-    return seccion(c.tipo || "C", b, h, "Column", forma, e, c.area, varillasDelCuadro(c.tipo));
+    const o = orientacionColumna(c), e = Number(c.espesor);
+    const forma = (c.forma === "L" || c.forma === "T") && e > 0 && e < Math.min(o.D, o.B) ? c.forma : null;
+    return {nombre: seccion(c.tipo || "C", o.B, o.D, "Column", forma, e, c.area, varillasDelCuadro(c.tipo)), ang: o.ang};
   };
 
   // Sección de cada columna ANTES de escribir el archivo (la tabla de secciones va antes que las
   // asignaciones; registrarlas al asignar dejaba a las columnas sin su FRAMESECTION).
-  for (const pt of puntos) pt.seccion = seccionColumna(pt.columnas[0]);
+  for (const pt of puntos) ({nombre: pt.seccion, ang: pt.ang} = seccionColumna(pt.columnas[0]));
   // (los nudos sin columna se agregan después, en los cruces de vigas)
 
   // ---- Vigas: tramos entre columnas consecutivas sobre cada eje ----
@@ -213,7 +213,10 @@ export function modeloE2k({estructura, modelo, datos = {}, nombre = "modelo", R0
   }
   const tieneViga = (a, b) => vigas.some((v) => (v.i === a && v.j === b) || (v.i === b && v.j === a));
   if (sinSeccion) supuestos.push(`Viga 0.25x0.40 en ${sinSeccion} eje(s) sin sección dibujada en la losa.`);
-  if (enL.size) supuestos.push(`Columnas ${[...enL].join(", ")} con su sección en L/T; confirma su orientación en planta.`);
+  const dudas = dudasDeLectura(estructura);
+  const luces = lucesPorConfirmar(estructura);
+  if (luces.length) supuestos.push(`Luces sin columna intermedia: ${luces.slice(0, 4).join(", ")}${luces.length > 4 ? ` y ${luces.length - 4} más` : ""}; confirma que no falte una columna.`);
+  if (dudas.length) avisos.push(`No uses los resultados sin revisar la planta leída: ${dudas.join("; ")}.`);
 
   // ---- Techo inclinado: profundidad de cada punto bajo la cumbrera ----
   if (techoInclinado) {
@@ -377,7 +380,7 @@ export function modeloE2k({estructura, modelo, datos = {}, nombre = "modelo", R0
   for (const pt of conColumna) L.push(`  POINTASSIGN  "${pt.nombre}"  "Base"  RESTRAINT "UX UY UZ RX RY RZ"  `);
   L.push("", "$ LINE ASSIGNS");
   for (const s of pisos) {
-    for (const pt of conColumna) L.push(`  LINEASSIGN  "${pt.columna}"  "${s.nombre}"  SECTION "${pt.seccion}"  MINNUMSTA 3 AUTOMESH "YES"  MESHATINTERSECTIONS "YES"  `);
+    for (const pt of conColumna) L.push(`  LINEASSIGN  "${pt.columna}"  "${s.nombre}"  SECTION "${pt.seccion}"  ${pt.ang ? `ANG ${fmt(pt.ang)}  ` : ""}MINNUMSTA 3 AUTOMESH "YES"  MESHATINTERSECTIONS "YES"  `);
     for (const v of vigas) L.push(`  LINEASSIGN  "${v.nombre}"  "${s.nombre}"  SECTION "${v.seccion}"  MINNUMSTA 3 AUTOMESH "YES"  MESHATINTERSECTIONS "YES"  `);
   }
   L.push("");

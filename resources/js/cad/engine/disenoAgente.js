@@ -143,7 +143,8 @@ export function paqueteParaAgente({columnas, revision = null, modelo = "", reacc
   const tipos = disenoPorTipo(columnas);
   const r = revision?.resumen;
   return {
-    version: 1, fecha, modelo,
+    // 2: columnas orientadas como en la planta. El agente no aplica un diseño de la versión 1 (salían giradas).
+    version: 2, fecha, modelo,
     columnas: tipos,
     revision: r ? {texto: r.texto, noCumple: r.noCumple ?? 0, acciones: r.acciones ?? []} : null,
     reacciones: (reacciones || []).map((r) => ({x: redondea(r.x, 3), y: redondea(r.y, 3), pd: redondea(r.pd, 2), pl: redondea(r.pl, 2), ps: redondea(r.ps, 2)})),

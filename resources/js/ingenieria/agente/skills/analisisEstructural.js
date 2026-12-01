@@ -122,6 +122,12 @@ export const ANALISIS_SKILLS = [
         return {ok: false, error: "No hay un diseño enviado desde Análisis Estructural. Allí corre el análisis sísmico, abre Analizar ▸ Revisión del agente, pulsa «Diseñar todas las columnas» y luego «Enviar diseño al agente».",
           opciones: [{texto: "Abrir Análisis Estructural", herramienta: "abrir_analisis", args: {}}]};
       }
+      // Los modelos de la versión 1 llevaban las columnas no cuadradas y las L/T sin su giro en planta:
+      // sus derivas y ratios no valen.
+      if (!(Number(paquete.version) >= 2)) {
+        return {ok: false, error: "El diseño guardado es de un modelo anterior, con columnas y placas sin su giro en planta: sus derivas y su acero no valen. Arma otra vez el modelo («envía a análisis»), analiza y envía el diseño.",
+          opciones: [{texto: "Armar el modelo de análisis", herramienta: "modelo_analisis", args: {}, recomendada: true}]};
+      }
       ctx.memoria.disenoColumnas = paquete.columnas;
       ctx.memoria.reaccionesColumnas = Array.isArray(paquete.reacciones) && paquete.reacciones.length ? paquete.reacciones : null;
       ctx.memoria.vigasAnalisis = Array.isArray(paquete.vigas) && paquete.vigas.length ? paquete.vigas : null;

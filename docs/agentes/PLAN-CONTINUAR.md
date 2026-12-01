@@ -59,13 +59,21 @@ Los dos commits sin subir están probados en local; **se suben juntos con el pas
 - Metrado: acero de vigas −40 → −28 %, concreto −10 → −6 %. Global igual: 19 % a ±5 %, 36 % a ±15 %.
 - Ciclo en un módulo con placas (ILO 7): no terminó en 10 min en local; medir y acelerar el diseño de columnas.
 
-### 3.8 Vigas de cimentación, secundarias y velocidad (30/11, noche; en la rama, sin subir a Emes)
+### 3.8 Vigas de cimentación, secundarias y velocidad (30/11, noche; en producción, Emes 741f432)
 - `diseno/viga.js`: viga de cimentación con Pu·e de cada zapata (E.060 21.12.3) y secundarias (volado, chata, cumbrera). Bajo una zapata excéntrica nunca va cimiento ciclópeo. La medianera se alarga junto al lindero.
 - Dos ejes con el mismo nombre (ILO 7): `distinguirRepetidos` los separa («14A») y avisa; antes salían vigas en diagonal.
 - Velocidad del diseño de columnas (`_refinar_las_que_gobiernan`): solo refina los signos que pueden gobernar. Resultado IDÉNTICO (50 982 números, diferencia 0). VINCHOS 8: 95 → 43 s el ciclo; ILO 7: de no terminar en 10 min a 3 min 26 s. En el servidor no está medido.
 - Corregido: dos L de la misma caja y distinto espesor compartían la superficie DIBUJADA en un lote (el D/C no estaba afectado).
 - ILO 7 con el motor real: no cumple deriva (0.0165) ni columnas (1.80): falta proponer placas o secciones mayores.
 - **Siguiente:** que el agente proponga el sistema resistente cuando no cumple deriva (placas/secciones) y repita el ciclo; vigas internas sobre muros; metrado (19 % a ±5 %).
+
+### 3.9 Columnas mal orientadas en el modelo y planta mal leída (01/12; en la rama, sin subir a Emes)
+- **Error grave en producción (741f432 y anteriores):** `modeloE2k` ponía la medida en Y como peralte D, que en ETABS y en el motor va sobre X: toda columna o placa no cuadrada entraba girada 90°, y las L/T todas mirando igual. Derivas, torsión, ratios y reacciones no valen. Corregido con `analisis/orientacionColumna.js` (D/B y ANG desde el contorno). Comprobado: 16 posiciones de L y T contra el contorno dibujado, y ANG = espejo en el motor. Torsión falsa: VINCHOS 1 1.55 → 1.12, VINCHOS 5 1.65 → 1.02.
+- El paquete de diseño pasa a `version: 2`; el agente rechaza los de la 1 (modelo girado).
+- **Compuerta** `analisis/fidelidad.js`: ejes de la arquitectura que no se leyeron (línea quebrada antes de la burbuja), junta sísmica y secciones sin orientar dejan el módulo en NO USAR. ILO 1, 2, 7 y 8 pierden ejes; VINCHOS 1, 3, 5, 14 e ILO 8 tienen una sección Z o irregular.
+- **ILO 7 no fallaba por falta de placas:** el agente no leía los ejes 17 y 18 con sus columnas. El arreglo de lectura está guardado en `storage/app/private/entrenamiento/parches/ejes-con-quiebre-junta-sismica.patch`: lee bien, pero las láminas aún no dibujan dos ejes a 5 cm (textos encimados en ILO 1, 2 y 7).
+- **Barrido (30 planos, datos de sitio supuestos):** 13 cumplen deriva, 17 no; de los 17, 7 tienen la planta mal leída. De los 10 bien leídos probé 4: alargar las placas 0.50 m por ala hace cumplir 4 de 4; vigas +10 cm, 1 de 4; columnas rectangulares +10 cm, 1 de 4.
+- **Siguiente:** 1) dibujar y analizar por bloques la junta sísmica (aplicar el parche); 2) secciones Z; 3) escalar solo el cortante dinámico/estático; 4) proponer alargar placas y repetir el análisis.
 
 ## 4. Cómo verificar en local
 - Análisis completo en el navegador real: `npx vite --port 5173 --strictPort` y
