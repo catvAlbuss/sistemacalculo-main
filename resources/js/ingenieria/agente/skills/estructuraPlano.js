@@ -5,7 +5,7 @@ import {identificarPlano, mensajeTipoDePlano} from '../../lectura/tipoDePlano.js
 import {L, line, circle, text, rect} from "../../cad/primitives.js";
 import {detectarColumnas, areasTributarias, deducirEjes, predimensionarZapatas, CARGAS_POR_DEFECTO} from "../../diseno/estructura.js";
 import {ejesDesdeColumnas} from "../../lectura/ejesDeducidos.js";
-import {leerVista, textoPlano, columnasDesdePostes} from "../../lectura/lectorPlano.js";
+import {ejesSinLeer, leerVista, textoPlano, columnasDesdePostes} from "../../lectura/lectorPlano.js";
 import {laminaEstructuras} from "../../laminas/laminaEstructuras.js";
 import {laminasConPlantilla} from "../../laminas/laminasPlantilla.js";
 import {CAMPOS_TECNICOS, datosTecnicos, parametrosSismicos} from "../../criterios/datosProyecto.js";
@@ -28,6 +28,7 @@ import {preferenciasDe, registroDe} from './justificacion.js';
 import {resumenRegistro} from '../../criterios/justificacion.js';
 import {revisarContraNorma, textoRevisorNorma} from '../../laminas/revisorNorma.js';
 import {estadoDeUso, textoEstadoDeUso} from '../estadoDeUso.js';
+import {dudasDeLectura} from '../../analisis/fidelidad.js';
 
 const r2 = (value) => Math.round(value * 100) / 100;
 const listaCapas = (value) => String(value ?? "").split(/[,;]/).map((capa) => capa.trim()).filter(Boolean);
@@ -165,7 +166,7 @@ function leerEstructura(ctx, capasTexto, vistaPedida) {
       columnas, escala: k, vista: `#${vista.indice} ${vista.titulo || "sin título"}`,
       ...(vista.ejesRepetidos ? {ejesRepetidos: vista.ejesRepetidos} : {}),
       ejesNombrados: lectura.ejes, tipos: lectura.tipos, columnetas: lectura.columnetas, listaColumnetas: lectura.listaColumnetas,
-      caja: vista.caja, titulo: vista.titulo,
+      caja: vista.caja, titulo: vista.titulo, ejesSinLeer: ejesSinLeer(ctx.readPlan().items, vista),
       ejes: {x: [], y: []}, ignorados: {bloques: 0, sombreados: 0}, capas: [...new Set(columnas.flatMap((c) => c.capas))],
     };
     ctx.memoria.estructura = estructura;
@@ -1086,7 +1087,7 @@ async function generarLaminas(args, ctx, {e, guardados, invalidos, quitadas}) {
           {encimados: textosEncimados(textosAgente()), datos: ctx.datosProyecto?.() ?? {}});
         ctx.memoria.revisionNorma = revisionNorma;
         // Hasta dónde se puede usar: qué está calculado, qué es supuesto y qué no cumple.
-        const uso = estadoDeUso({modelo: r.modelo, datos: ctx.datosProyecto?.() ?? {}, coherencia, encimados: textosEncimados(textosAgente()), fueraDeLamina: r.fueraDeLamina ?? [], revision: ctx.memoria.revisionAnalisis ?? null});
+        const uso = estadoDeUso({modelo: r.modelo, datos: ctx.datosProyecto?.() ?? {}, coherencia, encimados: textosEncimados(textosAgente()), fueraDeLamina: r.fueraDeLamina ?? [], revision: ctx.memoria.revisionAnalisis ?? null, dudas: dudasDeLectura(ctx.memoria.estructura)});
         ctx.memoria.estadoDeUso = uso;
         // Resumen para el ingeniero (lo que lee en el chat): lo esencial en pocas líneas. El
         // mensaje largo sigue para el modelo de IA y el detalle técnico.

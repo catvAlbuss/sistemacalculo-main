@@ -149,13 +149,13 @@ const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 // Burbujas de eje: círculos en capas de ejes con un rótulo corto adentro.
 // Burbuja corrida del eje (módulo 9 de VINCHOS): un trazo diagonal corto ("bandera", de 2 a 6 r)
 // la une con el eje real. El eje pasa por la punta de la bandera, no por el centro del círculo.
-function anclaDeBandera(c, banderas) {
+function anclaDeBandera(c, banderas, minimo = 2.5) {
   let mejor = null;
   for (const it of banderas) {
     const [p, q] = it.puntos;
     const dp = dist(p, c.centro), dq = dist(q, c.centro);
     const cerca = Math.min(dp, dq), lejos = Math.max(dp, dq);
-    if (cerca > c.radio * 1.6 || lejos < c.radio * 2.5 || lejos > c.radio * 6) continue;
+    if (cerca > c.radio * 1.6 || lejos < c.radio * minimo || lejos > c.radio * 6) continue;
     const punta = dp < dq ? q : p;
     const ang = Math.abs(Math.atan2(punta.y - c.centro.y, punta.x - c.centro.x)) % (Math.PI / 2);
     if (Math.min(ang, Math.PI / 2 - ang) < 0.35) continue; // recto: es el eje mismo, no una bandera
@@ -164,10 +164,16 @@ function anclaDeBandera(c, banderas) {
   return mejor ? mejor.punta : c.centro;
 }
 
-function burbujas(items) {
+// Eje dibujado como una sola polilínea con su quiebre (I y J de ILO 1: 3 puntos): sus tramos sueltos.
+const conQuiebresSueltos = (items) => items.concat(items.filter((it) => it.tipo === "poli" && !it.cerrada && (it.puntos.length === 3 || it.puntos.length === 4) && CAPAS_EJE.test(it.capa))
+  .flatMap((it) => it.puntos.slice(1).map((q, i) => ({tipo: "linea", capa: it.capa, bloque: it.bloque, puntos: [it.puntos[i], q]}))));
+
+// quiebres: también las burbujas corridas con un trazo diagonal corto (junta sísmica). Solo para saber
+// qué ejes existen y no se leyeron (ejesSinLeer): las láminas aún no dibujan dos ejes a 5 cm.
+function burbujas(items, quiebres = false) {
   const textos = items.filter((it) => it.tipo === "texto" && ROTULO_EJE.test(it.texto));
   const circulos = items.filter((it) => it.tipo === "circulo" && esDeEje(it) && it.radio > 0);
-  circulos.push(...burbujasPorForma(items, textos));
+  circulos.push(...burbujasPorForma(items, textos, quiebres));
   const banderas = items.filter((it) => (it.tipo === "linea" || (it.tipo === "poli" && it.puntos.length === 2)) && esDeEje(it));
   const resultado = [];
   // Rótulo afuera (módulos 6 y 9: el número va junto a la burbuja, a 3–4 r): solo si ese texto
@@ -194,7 +200,7 @@ function burbujas(items) {
         if (d <= c.radio * 4.2 && (!mejor || d < mejor.d) && masCercana(t, c.radio) === c) mejor = {d, t};
       }
     }
-    if (mejor) resultado.push({centro: anclaDeBandera(c, banderas), radio: c.radio, nombre: nombreDeRotulo(mejor.t.texto), capa: c.capa});
+    if (mejor) resultado.push({centro: anclaDeBandera(c, banderas, quiebres ? 1.9 : 2.5), radio: c.radio, nombre: nombreDeRotulo(mejor.t.texto), capa: c.capa});
   }
   // Círculos duplicados (contorno doble) se quedan una vez.
   return resultado.filter((b, i) => !resultado.slice(0, i).some((o) => o.nombre === b.nombre && dist(o.centro, b.centro) < b.radio * 0.2));
@@ -206,7 +212,7 @@ function burbujas(items) {
 // Las marcas de puerta o ventana en círculo no tienen ese trazo; los muebles, tampoco rótulo.
 // Las marcas de corte y elevación (A-A, 1-1) también son círculo + letra + línea: no son ejes.
 const CAPAS_NO_BURBUJA = /mobil|mueble|equip|aparato|sanit|puerta|ventana|vano|achur|hatch|textur|piso|jard|corte|secci|elevaci|detalle|nivel|indicad|simbol|cuadro|leyenda/i;
-function burbujasPorForma(items, textos) {
+function burbujasPorForma(items, textos, quiebres = false) {
   const candidatos = [], rotulo = new Map();
   for (const c of items) {
     if (c.tipo !== "circulo" || !(c.radio > 0) || esDeEje(c) || CAPAS_NO_BURBUJA.test(c.capa)) continue;
@@ -230,7 +236,20 @@ function burbujasPorForma(items, textos) {
     return perp <= c.radio * 0.35;
   });
   if (rMax > rMin * 50) return [];
-  const conTrazo = new Map(candidatos.map((c) => [c, trazoDe(c)]).filter(([, t]) => t));
+  // Burbuja corrida: dos ejes a 5 cm (junta sísmica: 17/18 de ILO 7, I/J de ILO 1) se separan con un
+  // trazo diagonal corto que sale de cada burbuja y en cuya punta nace el eje, horizontal o vertical.
+  const cortos = quiebres ? items.filter((it) => it.tipo === "linea" || (it.tipo === "poli" && it.puntos.length === 2)) : [];
+  const porBandera = (c) => {
+    const punta = anclaDeBandera(c, cortos, 1.9);
+    if (punta === c.centro) return null;
+    return trazos.find(({p, q}) => {
+      if (Math.min(dist(p, punta), dist(q, punta)) > c.radio * 0.15) return false;
+      const ang = Math.abs(Math.atan2(q.y - p.y, q.x - p.x)) % (Math.PI / 2);
+      const [cerca, lejos] = dist(p, punta) <= dist(q, punta) ? [p, q] : [q, p];
+      return Math.min(ang, Math.PI / 2 - ang) < 0.035 && dist(lejos, c.centro) > dist(cerca, c.centro) + c.radio * 2;
+    }) ?? null;
+  };
+  const conTrazo = new Map(candidatos.map((c) => [c, trazoDe(c) ?? (quiebres ? porBandera(c) : null)]).filter(([, t]) => t));
   // Burbuja del otro extremo sin trazo propio (ILO 1: el eje 5 del primer nivel solo se dibuja desde
   // la burbuja derecha): vale si una burbuja con el mismo rótulo y radio, con trazo, apunta a ella
   // (su recta pasa a ≤ 0.35 r del centro, del lado al que sale el trazo) en dirección horizontal o
@@ -264,8 +283,9 @@ function direccionSuelta(b, items) {
 
 // Ejes con nombre: dos burbujas con el mismo rótulo definen el eje (aunque esté
 // inclinado). Se emparejan por cercanía para no mezclar vistas del mismo archivo.
-export function detectarEjesNombrados(items) {
-  const lista = burbujas(items);
+export function detectarEjesNombrados(items, {quiebres = false} = {}) {
+  if (quiebres) items = conQuiebresSueltos(items);
+  const lista = burbujas(items, quiebres);
   const trazos = lista.map((b) => direccionSuelta(b, items));
   // El trazo que sale de cada burbuja debe apuntar hacia la otra (±15°).
   const apunta = (i, j) => {
@@ -394,6 +414,16 @@ export function distinguirRepetidos(ejes) {
     cambios.push({nombre, nuevos});
   }
   return cambios;
+}
+
+// Ejes dibujados en la vista que no se leyeron porque su línea quiebra antes de la burbuja (junta sísmica):
+// sus columnas tampoco están en la lectura. Se cuentan los que tienen sus dos burbujas en la vista.
+export function ejesSinLeer(items, vista) {
+  const m = vista.radio * 4, dentroDe = (p) => p.x > vista.caja.x0 - m && p.x < vista.caja.x1 + m && p.y > vista.caja.y0 - m && p.y < vista.caja.y1 + m;
+  const leidos = new Set(vista.ejes.map((e) => e.nombre));
+  return [...new Set(detectarEjesNombrados(items, {quiebres: true})
+    .filter((e) => !e.suelto && !leidos.has(e.nombre) && Math.max(e.radio, vista.radio) < 1.5 * Math.min(e.radio, vista.radio) && dentroDe(e.p) && dentroDe(e.q))
+    .map((e) => e.nombre))];
 }
 
 // Vistas = grillas: componentes de ejes que se cruzan entre sí. Las elevaciones

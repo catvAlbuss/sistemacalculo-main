@@ -70,9 +70,9 @@ test('el .e2k vuelve a llevar el acero que dibuja el cuadro', () => {
     ejesNombrados: [{nombre: 'A', p: {x: 0, y: -1}, q: {x: 0, y: 5}}, {nombre: 'B', p: {x: 4, y: -1}, q: {x: 4, y: 5}}, {nombre: '1', p: {x: -1, y: 0}, q: {x: 5, y: 0}}, {nombre: '2', p: {x: -1, y: 4}, q: {x: 5, y: 4}}]};
   const modelo = {niveles: 1, techo: 3, losaTecho: true, losa: {espesor: 0.2}, refuerzoColumnas: [{tipo: 'C1', refuerzo: '6Ø5/8"'}, {tipo: 'C2', refuerzo: '12Ø5/8"'}]};
   const g = modeloE2k({estructura, modelo, datos: {zona: '3', suelo: 'S2', categoria: 'A2'}, nombre: 'prueba'});
-  assert.equal(g.resumen.armadoColumnas['C2-30X50'].n, 12);
+  assert.equal(g.resumen.armadoColumnas['C2-50X30'].n, 12); // B (en Y) 0.50 x D (en X) 0.30
   assert.equal(g.resumen.armadoColumnas['C1-30X30'].n, 6);
-  assert.match(g.texto, /CONCRETESECTION {2}"C2-30X50".*PATTERN "R-3-5"/);
+  assert.match(g.texto, /CONCRETESECTION {2}"C2-50X30".*PATTERN "R-5-3"/);
 });
 
 test('«aplica el diseño» va a la herramienta y sin diseño enviado lo dice', async () => {

@@ -30,7 +30,8 @@ test('el modelo de dos pisos se lee completo en Análisis Estructural', async ()
   assert.equal(g.resumen.losas, 8);        // 4 paños por piso
   assert.ok(g.resumen.secciones.includes('C2-50X50X25'));
   assert.equal(g.resumen.combinaciones.length, 9);
-  assert.ok(g.supuestos.some((s) => /R = 8/.test(s)) && g.supuestos.some((s) => /L\/T/.test(s)));
+  assert.ok(g.supuestos.some((s) => /R = 8/.test(s)) );
+  assert.ok(g.avisos.some((a) => /no pude orientar en C2/.test(a))); // L sin contorno: no se sabe hacia dónde mira
   const m = await leerE2k(g.texto);
   const barras = m.model.frames ?? m.model.beams;
   assert.equal(barras.filter((f) => f.type === 'column').length, 16);
