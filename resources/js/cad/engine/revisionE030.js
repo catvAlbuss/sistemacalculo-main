@@ -96,7 +96,7 @@ export function revisarResultados({direcciones = {}, R = null, regular = true, m
       const peor = derivas.reduce((a, b) => (b.elastica > a.elastica ? b : a));
       const inelastica = peor.elastica * factorDeriva;
       const cumple = inelastica <= limite;
-      v.push(item({grupo: `Sismo ${dir}`, titulo: "Deriva inelástica máxima", valor: r(inelastica, 4), limite: `≤ ${limite}`, norma: "E.030 art. 31–32, Tabla 11",
+      v.push(item({grupo: `Sismo ${dir}`, titulo: "Deriva inelástica máxima", valor: r(inelastica, 4), exacto: inelastica, limite: `≤ ${limite}`, norma: "E.030 art. 31–32, Tabla 11",
         estado: cumple ? "cumple" : "no_cumple",
         detalle: `${peor.piso}: elástica ${r(peor.elastica, 5)} × ${r(factorDeriva, 2)} (${regular ? "0.75" : "0.85"}·R, R = ${Rusar}).`,
         accion: cumple ? null : `Rigidiza en ${dir}: hace falta bajar la deriva ${r((1 - limite / inelastica) * 100, 0)} % (columnas más peraltadas en ${dir}, placas o muros).`}));

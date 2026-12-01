@@ -116,6 +116,14 @@ function anclas(c, columnas) {
   return {x: lado("x", "y"), y: lado("y", "x")};
 }
 
+// Placas y columnas en L o T (las que aportan rigidez al alargarse), con sección que se sabe estirar.
+export const esAlargable = (c) => c?.contorno?.length >= 4 && (c.forma === "L" || c.forma === "T" ? orientacionColumna(c).segura : c.clase === "placa" && c.forma === "rectangular");
+// Contorno de la columna con otras medidas, sin mover las caras que no deben moverse. null si no se sabe.
+export function contornoConMedidas(c, columnas, {b, h}) {
+  const a = anclas(c, columnas);
+  return a ? estirar(estirar(c.contorno, "x", b, a.x), "y", h, a.y) : null;
+}
+
 // Columnas con sus cambios y sus tipos (C1, PL1…) vueltos a numerar. Devuelve las mismas si no hay cambios.
 export function columnasConCambios(columnas, cambios) {
   const suyos = cambios.filter((c) => c.elemento === "columna");
@@ -124,10 +132,10 @@ export function columnasConCambios(columnas, cambios) {
   const nuevas = columnas.map((c) => {
     const cambio = suyos.findLast((q) => q.cruces.some((x) => mismoCruce(x, c.eje)));
     if (!cambio || !(c.contorno?.length >= 3)) return c;
-    const a = anclas(c, columnas);
-    if (!a) return c;
+    const contorno = contornoConMedidas(c, columnas, cambio);
+    if (!contorno) return c;
     toco = true;
-    const contorno = estirar(estirar(c.contorno, "x", cambio.b, a.x), "y", cambio.h, a.y), k = caja(contorno);
+    const k = caja(contorno);
     return {...c, contorno, b: r3(cambio.b), h: r3(cambio.h), x: (k.x0 + k.x1) / 2, y: (k.y0 + k.y1) / 2, area: Math.round(areaDe(contorno) * 10000) / 10000};
   });
   if (!toco) return columnas;

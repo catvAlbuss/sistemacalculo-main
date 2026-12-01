@@ -2,7 +2,9 @@
 // análisis con la medida del ingeniero. La medida se respeta: si no cumple, se dice (no se agranda sola).
 import {agregarCambio, cambiosDe, claveCruce, guardarCambios, medidas, mismoCruce, nombreEje, textoCambio} from "../cambiosElementos.js";
 import {orientacionColumna} from "../../analisis/orientacionColumna.js";
+import {aumentosDe} from "../../analisis/holguraPlacas.js";
 import {leerEstructura, rehacerLaminas} from "./estructuraPlano.js";
+import {firmaRigidez, holgurasDelPlano} from "./analisisEstructural.js";
 
 const RANGO = {viga: [0.1, 1.5], columna: [0.15, 6], zapata: [0.4, 12], viga_cimentacion: [0.15, 2]};
 const enEje = (c, n) => String(c.eje ?? "").split("/").map(nombreEje).includes(nombreEje(n));
@@ -124,6 +126,42 @@ export const ELEMENTOS_SKILLS = [
       const c = r.cambio;
       return rehacer(agregarCambio(lista, c), `Cambié la ${textoCambio(c)}.`.replace("Cambié la vigas", "Cambié las vigas").replace(/Cambié la (columnas|zapatas)/, "Cambié las $1"),
         {invalida: ["viga", "columna"].includes(c.elemento), texto: () => verificacion(c, ctx.memoria.modeloEstructural)});
+    },
+  },
+  {
+    name: "aplicar_rigidez",
+    description: "Aplica la propuesta que hizo Análisis Estructural para cumplir la deriva (alargar placas, peraltar vigas, agrandar columnas) y redibuja. Úsalo SOLO cuando el ingeniero la acepta.",
+    parameters: {type: "object", properties: {}},
+    async run(args = {}, ctx) {
+      const modelo = ctx.memoria?.modeloEstructural, columnas = ctx.memoria?.estructura?.columnas ?? [], r2 = (x) => Math.round(x * 100) / 100;
+      if (!modelo || !columnas.length) return {ok: false, error: "No hay una estructura dibujada a la que aplicarle la propuesta"};
+      const propuesta = args.para ? args : ctx.memoria.propuestaRigidez, v = propuesta?.variante;
+      if (!v || propuesta.para !== firmaRigidez(ctx)) return {ok: false, error: "No hay una propuesta vigente para esta estructura (ya se aplicó o cambió después del análisis). Vuelve a analizar y te propongo de nuevo"};
+      const num = (k) => Math.min(1, Math.max(0, Number(v?.[k]) || 0));
+      const nuevos = aumentosDe(holgurasDelPlano(ctx), {ex: num("ex"), ey: num("ey")}).map((p) => ({elemento: "columna", cruces: [p.eje], b: r2(p.b + p.dx), h: r2(p.h + p.dy)}));
+      if (num("columnas") > 0) nuevos.push(...columnas.filter((c) => c.forma === "rectangular" && c.clase !== "placa").map((c) => ({elemento: "columna", cruces: [c.eje], b: r2(c.b + num("columnas")), h: r2(c.h + num("columnas"))})));
+      if (num("vigas") > 0) {
+        const plantas = modelo.plantas ?? [];
+        plantas.forEach((p, i) => p.vigas?.filter((q) => q.eje && q.entre?.length === 2).forEach((q) => {
+          const entre = q.entre.map((cruce) => String(cruce).split("/").find((n) => nombreEje(n) !== nombreEje(q.eje)));
+          if (entre.every(Boolean)) nuevos.push({elemento: "viga", eje: q.eje, entre, planta: i === plantas.length - 1 ? "techo" : "entrepiso", b: q.b, h: r2(q.h + num("vigas"))});
+        }));
+      }
+      if (!nuevos.length) return {ok: false, error: "La propuesta no cambia ningún elemento de esta estructura"};
+      const antes = cambiosDe(ctx), analisis = Object.fromEntries(DEL_ANALISIS.map((k) => [k, ctx.memoria[k]]));
+      guardarCambios(ctx, nuevos.reduce(agregarCambio, antes));
+      for (const k of DEL_ANALISIS) delete ctx.memoria[k];
+      const r = await rehacerLaminas(ctx);
+      if (!r?.ok) {
+        guardarCambios(ctx, antes);
+        for (const [k, x] of Object.entries(analisis)) if (x !== undefined) ctx.memoria[k] = x;
+        return {ok: false, error: `No pude redibujar con la propuesta (${r?.error ?? "no hay láminas"}). No cambié nada`};
+      }
+      const deC = nuevos.filter((c) => c.elemento === "columna"), deV = nuevos.filter((c) => c.elemento === "viga");
+      return {ok: true, rehecho: true, laminas: r.laminas,
+        mensaje: [`Apliqué la propuesta y rehice las láminas${r.laminas?.length ? ` (${r.laminas.join(", ")})` : ""}.`, ...deC.slice(0, 12).map((c) => `· ${textoCambio(c)}`), deC.length > 12 ? `· y ${deC.length - 12} columnas más` : "", deV.length ? `· ${deV.length} tramos de viga ${Math.round(num("vigas") * 100)} cm más peraltados` : "",
+          "Falta volver a analizar: hasta entonces no está verificada."].filter(Boolean).join("\n"),
+        opciones: [{texto: "Volver a analizar y diseñar", herramienta: "ciclo_completo", args: {}, recomendada: true}]};
     },
   },
 ];

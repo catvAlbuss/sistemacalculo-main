@@ -470,6 +470,8 @@ export function modeloE2k({estructura, modelo, datos = {}, nombre = "modelo", R0
 
   return {
     texto: L.join("\r\n") + "\r\n",
+    // Línea del .e2k de cada columna (para proponer alargarla, cad/engine/propuestaRigidez.js).
+    lineas: conColumna.map((pt) => ({linea: pt.columna, eje: pt.columnas[0].eje})),
     resumen: {pisos: pisos.length, elevaciones: pisos.map((p) => p.elev), techo: techoInclinado ? {cumbrera: pisos[0].elev, eje: techoInclinado.ejeCumbrera ?? null, pendientes: techoInclinado.pendientes, aleros: [...new Set(puntos.filter((pt) => pt.columnas.length).map((pt) => r4(pisos[0].elev - pt.profundidad)))].sort((a, b) => a - b)} : null, nudos: puntos.length, apoyos: conColumna.length, columnas: conColumna.length * pisos.length, vigas: vigas.length * pisos.length, losas: conLosa ? paños.length * pisos.length : 0,
       secciones: [...secciones.keys()],
       armadoColumnas: Object.fromEntries([...secciones].filter(([, s]) => s.armado).map(([n, s]) => [n, s.armado])), sismo: conEspectro ? {...sismo, R} : null, combinaciones: combos.map(([n]) => n)},

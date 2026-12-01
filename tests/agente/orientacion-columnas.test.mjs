@@ -185,9 +185,9 @@ test('un diseño del modelo anterior (columnas giradas) no se aplica', async () 
     try { return await skill.run({}, {memoria: {}}); } finally { globalThis.localStorage = antes; }
   };
   const paquete = paqueteParaAgente({columnas: [{sectionName: 'C1-30X30', label: 'C1', geometry: {shape: 'rect', n2: 3, n3: 3}, check: {base: {ratio: 0.5}, top: {ratio: 0.4}}}]});
-  assert.equal(paquete.version, 2);
+  assert.equal(paquete.version, 3);
   const viejo = await con({...paquete, version: 1});
   assert.equal(viejo.ok, false);
-  assert.match(viejo.error, /modelo anterior/);
+  assert.match(viejo.error, /análisis anterior/);
   assert.equal((await con(paquete)).ok, true);
 });

@@ -130,3 +130,10 @@ test('la respuesta se lee por bloques: no cumple, supuesto, calculado, viñetas 
   assert.deepEqual(partirLista('a (x; y); b'), ['a (x; y)', 'b']);
   assert.deepEqual(bloquesDeRespuesta('Hola\n\nmundo').map((x) => x.texto), ['Hola', 'mundo']);
 });
+
+test('tras dibujar se encuadran las laminas: el margen de zoomTo es un factor, no una distancia', async () => {
+  const {readFileSync} = await import('node:fs');
+  const fuente = readFileSync(new URL('../../resources/js/etabs/components/AgentePredimPanel.vue', import.meta.url), 'utf8');
+  const llamadas = [...fuente.matchAll(/\.zoomTo\(new dm\.AcGeBox2d\(.*\), ([^)]+)\);/g)].map((m) => Number(m[1]));
+  assert.ok(llamadas.length && llamadas.every((m) => m >= 1 && m <= 1.2), JSON.stringify(llamadas));
+});

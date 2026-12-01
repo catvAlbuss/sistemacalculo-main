@@ -2,6 +2,9 @@
 // modelo de análisis (.e2k de ETABS) que abre el módulo de análisis — y ETABS, para contrastar.
 import {modeloE2k} from "../../analisis/modeloE2k.js";
 import {verificarContraPlano, textoConformidad} from "../../analisis/conformidadPlano.js";
+import {aumentosDe, holguras} from "../../analisis/holguraPlacas.js";
+import {cambiosDe} from "../cambiosElementos.js";
+import {vanosDesdeArquitectura} from "../../planos/porticoPlano.js";
 
 export const MODELO_DEL_AGENTE = "novacad:modelo-analisis";
 const RUTA_CICLO = "/software/etabs?desde=agente&auto=1";
@@ -27,6 +30,40 @@ const nombreArchivo = (ctx) => {
 
 import {revisarContraNorma, textoRevisorNorma} from "../../laminas/revisorNorma.js";
 import {aplanarModelo} from "../../lectura/lectorPlano.js";
+
+// Lo que cada placa puede alargarse sin tapar los vanos de la planta que se estructuró.
+export function holgurasDelPlano(ctx) {
+  const e = ctx.memoria?.estructura;
+  if (!e?.columnas?.length) return [];
+  let vanos = [];
+  try {
+    const p = ctx.readPlan(), k = e.escala ?? 1, c = e.caja, m = k;
+    vanos = vanosDesdeArquitectura(p.itemsArquitectura ?? p.items, k).filter((v) => !c || (v.p.x * k > c.x0 - m && v.p.x * k < c.x1 + m && v.p.y * k > c.y0 - m && v.p.y * k < c.y1 + m));
+  } catch { return []; } // sin la arquitectura no se sabe qué se taparía: no se propone
+  return holguras({columnas: e.columnas, vanos});
+}
+const placasParaAnalisis = (ctx, lineas) => holgurasDelPlano(ctx).map((h) => ({linea: lineas.find((l) => l.eje === h.eje)?.linea, eje: h.eje, maxX: h.maxX, maxY: h.maxY})).filter((p) => p.linea && (p.maxX > 0 || p.maxY > 0));
+
+// La propuesta vale solo para la estructura que se analizó: aceptarla dos veces no alarga dos veces.
+export const firmaRigidez = (ctx) => JSON.stringify([(ctx.memoria?.estructura?.columnas ?? []).map((c) => [c.eje, Math.round(c.b * 100), Math.round(c.h * 100)]), cambiosDe(ctx)]).split("").reduce((h, x) => (Math.imul(h, 31) + x.charCodeAt(0)) | 0, 7).toString(36);
+
+// La propuesta en palabras del ingeniero y los botones para aceptarla.
+export function propuestaParaElIngeniero(p, ctx) {
+  if (!p?.variante) return null;
+  const d = (v) => Number(v).toFixed(4), derivas = `deriva X ${d(p.base.x)} → ${d(p.final.x)}, Y ${d(p.base.y)} → ${d(p.final.y)} (límite ${p.limite})`;
+  const lista = holgurasDelPlano(ctx), aumentos = aumentosDe(lista, p.variante), v = p.variante;
+  const placas = aumentos.map((a) => `${a.tipo} de ${a.eje}: ${a.b.toFixed(2)}x${a.h.toFixed(2)} → ${(a.b + a.dx).toFixed(2)}x${(a.h + a.dy).toFixed(2)}`);
+  const otros = [v.vigas > 0 && `vigas ${Math.round(v.vigas * 100)} cm más peraltadas`, ...(v.columnas > 0 ? [...new Map((ctx.memoria.estructura?.columnas ?? []).filter((c) => c.forma === "rectangular" && c.clase !== "placa").map((c) => [`${c.tipo} ${c.b.toFixed(2)}x${c.h.toFixed(2)}`, c]))].map(([n, c]) => `columnas ${n} → ${(c.b + v.columnas).toFixed(2)}x${(c.h + v.columnas).toFixed(2)}`) : [])].filter(Boolean);
+  const limitadas = lista.filter((x) => (v.ex > x.maxX + 1e-6 && x.limitaX && x.limitaX !== "es su espesor") || (v.ey > x.maxY + 1e-6 && x.limitaY && x.limitaY !== "es su espesor"));
+  if (!p.cumple) return {texto: `No cumple la deriva y no encontré cómo con lo que hay: alargando las placas sin tapar vanos, peraltando vigas y agrandando columnas queda en ${derivas}. Hace falta agregar placas nuevas o cambiar el sistema; decídelo con el arquitecto.`, opciones: []};
+  if (!placas.length && !otros.length) return null;
+  return {
+    texto: [`PROPUESTA para cumplir la deriva, probada con ${p.pruebas} análisis: ${derivas}.`, ...placas.map((x) => `· ${x}`), ...otros.map((x) => `· ${x}`),
+      limitadas.length ? `Estas crecen menos o nada para no tapar un vano ni chocar: ${limitadas.slice(0, 5).map((x) => `${x.eje} (${[v.ex > x.maxX + 1e-6 && x.limitaX, v.ey > x.maxY + 1e-6 && x.limitaY].filter((t) => t && t !== "es su espesor").join(", ")})`).join("; ")}.` : "",
+      "Cambia la arquitectura: confírmalo con el arquitecto antes de aceptar. Nada se cambia hasta que lo aceptes."].filter(Boolean).join("\n"),
+    opciones: [{texto: "Acepto: aplicar y redibujar", herramienta: "aplicar_rigidez", args: {variante: v, para: firmaRigidez(ctx)}, recomendada: true}, {texto: "Dejar la estructura como está", herramienta: "estado_proyecto", args: {}}],
+  };
+}
 
 export const ANALISIS_SKILLS = [
   {
@@ -71,7 +108,7 @@ export const ANALISIS_SKILLS = [
       }
       // Queda para que Análisis Estructural lo abra (mismo sitio) y se descarga para ETABS.
       let listo = false;
-      try { globalThis.localStorage?.setItem(MODELO_DEL_AGENTE, JSON.stringify({nombre, texto: g.texto, fecha: new Date().toISOString()})); listo = true; } catch { /* sin almacenamiento: queda la descarga */ }
+      try { globalThis.localStorage?.setItem(MODELO_DEL_AGENTE, JSON.stringify({nombre, texto: g.texto, fecha: new Date().toISOString(), placas: placasParaAnalisis(ctx, g.lineas)})); listo = true; } catch { /* sin almacenamiento: queda la descarga */ }
       try { ctx.descargarTexto?.(nombre, g.texto); } catch { /* sin panel */ }
       const r = g.resumen;
       const sismo = r.sismo ? `espectro E.030 (Z=${r.sismo.Z}, U=${r.sismo.U}, S=${r.sismo.S}, Tp=${r.sismo.Tp}, TL=${r.sismo.TL}, R=${r.sismo.R}) en X e Y` : "sin espectro (faltan zona o suelo)";
@@ -123,9 +160,9 @@ export const ANALISIS_SKILLS = [
           opciones: [{texto: "Abrir Análisis Estructural", herramienta: "abrir_analisis", args: {}}]};
       }
       // Los modelos de la versión 1 llevaban las columnas no cuadradas y las L/T sin su giro en planta:
-      // sus derivas y ratios no valen.
-      if (!(Number(paquete.version) >= 2)) {
-        return {ok: false, error: "El diseño guardado es de un modelo anterior, con columnas y placas sin su giro en planta: sus derivas y su acero no valen. Arma otra vez el modelo («envía a análisis»), analiza y envía el diseño.",
+      // sus derivas y ratios no valen. Los de la 2, las L de lados distintos con los ejes cambiados en el motor.
+      if (!(Number(paquete.version) >= 3)) {
+        return {ok: false, error: "El diseño guardado es de un análisis anterior, que tomaba mal la orientación o la rigidez de las columnas y placas en L: sus derivas y su acero no valen. Arma otra vez el modelo («envía a análisis»), analiza y envía el diseño.",
           opciones: [{texto: "Armar el modelo de análisis", herramienta: "modelo_analisis", args: {}, recomendada: true}]};
       }
       ctx.memoria.disenoColumnas = paquete.columnas;
@@ -140,14 +177,16 @@ export const ANALISIS_SKILLS = [
       }
       if (ctx.memoria.vigasAnalisis) lineas.push(`Fuerzas de ${ctx.memoria.vigasAnalisis.length} vigas (envolvente E.060 con sismo): con ellas se diseña el acero de cada tramo.`);
       const revision = paquete.revision?.texto ? `Revisión E.030: ${paquete.revision.texto}` : "";
-      const plano = ctx.memoria.ultimaGeneracion ? (await import("./estructuraPlano.js")).ESTRUCTURA_SKILLS.find((x) => x.name === "plano_estructuras") : null;
-      if (!plano) {
+      // Mismos pedidos de la última generación y sin volver a preguntar los datos: solo cambia el diseño.
+      const r = await (await import("./estructuraPlano.js")).rehacerLaminas(ctx);
+      if (!r) {
         return {ok: true, mensaje: ["Guardé el diseño del análisis; se aplicará al generar las láminas.", ...lineas, revision].filter(Boolean).join("\n"),
           opciones: [{texto: "Generar las láminas", herramienta: "plano_estructuras", args: {}, recomendada: true}]};
       }
-      // Mismos pedidos de la última generación (vista, «con zapatas»…): solo cambia el diseño.
-      const r = await plano.run(ctx.memoria.ultimaGeneracion?.args ?? {}, ctx);
       if (!r.ok) return {...r, error: `Guardé el diseño, pero no pude rehacer las láminas: ${r.error ?? "error"}`};
+      // No cumplía la deriva y Análisis Estructural encontró con qué cumpliría: se ofrece, no se aplica sola.
+      const propuesta = propuestaParaElIngeniero(paquete.propuestaRigidez, ctx);
+      ctx.memoria.propuestaRigidez = propuesta?.opciones.find((o) => o.herramienta === "aplicar_rigidez")?.args ?? null;
       // Lo que dice el mensaje es lo que dibuja el cuadro (verificado contra el modelo recién armado).
       const dibujado = Object.fromEntries((ctx.memoria.modeloEstructural?.refuerzoColumnas ?? []).map((f) => [f.tipo, f.refuerzo]));
       const distintos = Object.values(paquete.columnas).filter((t) => t.aumentado && dibujado[t.tipo] && dibujado[t.tipo] !== `${t.n}Ø${t.barra}`);
@@ -156,6 +195,7 @@ export const ANALISIS_SKILLS = [
         mensaje: [`Apliqué el diseño de Análisis Estructural al cuadro de columnas, al metrado y al modelo:`, ...lineas, revision,
           distintos.length ? `Atención: ${distintos.map((t) => `${t.tipo} quedó dibujada con ${dibujado[t.tipo]}`).join(", ")}.` : "",
           r.mensaje ?? ""].filter(Boolean).join("\n"),
+        ...(propuesta ? {resumen: `${propuesta.texto}\n${r.resumen ?? "Apliqué el diseño a las láminas."}`, ...(propuesta.opciones.length ? {opciones: propuesta.opciones} : {})} : {}),
       };
     },
   },

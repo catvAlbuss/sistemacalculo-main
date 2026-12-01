@@ -124,7 +124,7 @@ async function chatConReintento(opciones) {
   }
 }
 
-const NOMBRES = {plano_estructuras: "las láminas de estructuras", datos_proyecto: "los datos del proyecto", quitar_laminas: "quitar las láminas", editar_laminas: "el cambio en la lámina", cambiar_elemento: "el cambio del elemento", corregir_estructura: "la corrección", vistas_plano: "las vistas del plano", leer_estructura: "las columnas y ejes"};
+const NOMBRES = {plano_estructuras: "las láminas de estructuras", datos_proyecto: "los datos del proyecto", quitar_laminas: "quitar las láminas", editar_laminas: "el cambio en la lámina", cambiar_elemento: "el cambio del elemento", aplicar_rigidez: "el cambio de la propuesta", aplicar_diseno: "el diseño en las láminas", corregir_estructura: "la corrección", vistas_plano: "las vistas del plano", leer_estructura: "las columnas y ejes"};
 
 // La respuesta final sale de lo que realmente pasó, no de lo que el modelo diga: un modelo
 // chico puede decir "Se generaron las láminas" aunque la herramienta haya fallado.
@@ -319,10 +319,13 @@ export async function runAgent(opciones) {
   const r = await ejecutarPedido(opciones);
   const cambio = medible && context.revisionDibujo !== antes;
   const pendiente = r.steps.some((s) => s.result?.cancelado || s.result?.opciones?.length) || Boolean(context?.memoria?.construccion?.pendiente);
-  if (medible && pideCambio(text) && !cambio && !pendiente && !r.reply.includes(SIN_CAMBIO)) r.reply = `${r.reply}\n\n${SIN_CAMBIO}`.trim();
+  // Si la herramienta ya dijo por qué no se hizo, el consejo general confunde.
+  const explicado = r.directa && r.steps.some((s) => s.result?.ok === false && s.result.error);
+  if (medible && pideCambio(text) && !cambio && !pendiente && !explicado && !r.reply.includes(SIN_CAMBIO)) r.reply = `${r.reply}\n\n${SIN_CAMBIO}`.trim();
   return medible ? {...r, dibujoCambiado: cambio} : r;
 }
 
+const CAMBIOS_DIRECTOS = new Set(["cambiar_elemento", "editar_laminas", "aplicar_rigidez"]);
 async function ejecutarPedido({text, imagenes = [], history = [], accionSolicitada, settings = DEFAULT_AGENT_SETTINGS, context, skills = SKILLS, fetchImpl = globalThis.fetch?.bind(globalThis), onStep = () => {}, onProgress = () => {}, signal}) {
   const limitacion = limitacionDelPedido(text, history, context?.memoria ?? {});
   if (limitacion && !usaServidor(settings)) return {reply: limitacion, steps: [], usage: {prompt: 0, completion: 0}};
@@ -336,11 +339,13 @@ async function ejecutarPedido({text, imagenes = [], history = [], accionSolicita
   if (context?.memoria) context.memoria.ultimoPedido = String(text ?? "");
   // Pedido inequívoco y sin fotos: la herramienta corre directo, sin gastar tokens.
   // «la viga del eje B es de 30x60»: inequívoco. Se ejecuta directo (sin IA que pueda contestar con texto).
-  const puntual = !imagenes.length && !accionSolicitada && !limitacion ? cambioDelTexto(text) : null;
-  const skillPuntual = puntual && skills.find((s) => s.name === "cambiar_elemento");
+  // Lo mismo el botón que confirma un cambio: se hace con sus argumentos, no con los que elija el modelo.
+  const boton = CAMBIOS_DIRECTOS.has(accionSolicitada?.herramienta) && !limitacion ? accionSolicitada : null;
+  const puntual = boton ? boton.args ?? {} : !imagenes.length && !accionSolicitada && !limitacion ? cambioDelTexto(text) : null;
+  const skillPuntual = puntual && skills.find((s) => s.name === (boton?.herramienta ?? "cambiar_elemento"));
   if (skillPuntual) {
     onProgress({fase: 'creando', mensaje: 'Rediseñando y redibujando el elemento…'});
-    const args = {accion: "cambiar", ...puntual}; // con accion "quitar" si pidió deshacer su último cambio
+    const args = boton ? {...puntual} : {accion: "cambiar", ...puntual}; // con accion "quitar" si pidió deshacer su último cambio
     let result;
     try { result = await skillPuntual.run(args, context); } catch (error) { result = {ok: false, error: error?.message ?? String(error)}; }
     const step = {tool: skillPuntual.name, args, result};

@@ -139,17 +139,20 @@ export function vigasParaAgente({shapes, resultados, seccionDe, estaciones = 11}
 
 // Lo que viaja al agente: diseño por tipo y el resumen de la revisión E.030 (sin datos del cliente).
 // reacciones: [{x, y, pd, pl, ps}] por apoyo, en t y en las coordenadas del modelo (metros).
-export function paqueteParaAgente({columnas, revision = null, modelo = "", reacciones = [], vigas = [], fecha = new Date().toISOString()}) {
+export function paqueteParaAgente({columnas, revision = null, modelo = "", reacciones = [], vigas = [], propuestaRigidez = null, fecha = new Date().toISOString()}) {
   const tipos = disenoPorTipo(columnas);
   const r = revision?.resumen;
   return {
     // 2: columnas orientadas como en la planta. El agente no aplica un diseño de la versión 1 (salían giradas).
-    version: 2, fecha, modelo,
+    // 3: el motor analiza bien las L de lados distintos (antes con los ejes fuerte y débil cambiados).
+    version: 3, fecha, modelo,
     columnas: tipos,
     revision: r ? {texto: r.texto, noCumple: r.noCumple ?? 0, acciones: r.acciones ?? []} : null,
     reacciones: (reacciones || []).map((r) => ({x: redondea(r.x, 3), y: redondea(r.y, 3), pd: redondea(r.pd, 2), pl: redondea(r.pl, 2), ps: redondea(r.ps, 2)})),
     vigas,
     sismo: resultadosSismicos(revision),
+    // Qué alargar para cumplir la deriva, ya probado con el análisis (engine/propuestaRigidez.js).
+    ...(propuestaRigidez ? {propuestaRigidez} : {}),
     derivas: (revision?.verificaciones || []).filter((v) => /deriva/i.test(v.titulo)).map((v) => ({grupo: v.grupo, valor: v.valor, estado: v.estado})),
   };
 }
