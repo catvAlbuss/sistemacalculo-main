@@ -5,6 +5,7 @@ import {parse} from '@vue/compiler-sfc';
 import {compile} from '@vue/compiler-dom';
 import * as Vue from 'vue';
 import {renderToString} from '@vue/server-renderer';
+import {bloquesDeRespuesta, partirLista} from '../../resources/js/ingenieria/agente/respuestaVisual.js';
 import {estadoDelProyecto, siguientePaso, sugerencias, ACCIONES_PRINCIPALES, MAS_ACCIONES} from '../../resources/js/ingenieria/agente/flujoProyecto.js';
 
 const flujoDe = (m, l, o = {}) => ({flujo: estadoDelProyecto(m, l), paso: siguientePaso(m, l, o), chips: sugerencias(m, l), planoListo: ['lista', 'parcial'].includes(l), lectura: {estado: l}});
@@ -25,8 +26,9 @@ async function panel(overrides = {}) {
     modal: {abierto: false}, met: {abierto: false},
     emit: noop, irAlMenu: noop, abrirDatos: noop, reset: noop, cargarPendientes: noop,
     revisarEvento: noop, ejecutar: noop, send: noop, adjuntar: noop, autoAlto: noop,
-    pegar: noop, cancel: noop, ...overrides,
+    pegar: noop, cancel: noop, amplio: false, cambiarAncho: noop, textoRef: null, bloquesDeRespuesta, ...overrides,
   };
+  state.chipsVisibles ??= state.chips.filter((c) => c.texto !== state.paso.texto);
   return renderToString(Vue.createSSRApp({render, setup: () => state}));
 }
 
@@ -116,4 +118,15 @@ test('etapas, un botón con el siguiente paso y sugerencias según la etapa', as
   const sinMotor = await panel({...flujoDe({}, 'lista'), motorListo: false});
   assert.match(sinMotor, /estructura y analiza/);
   assert.doesNotMatch(sinMotor.match(/<textarea[^>]*>/)[0], /disabled/, 'sin IA también se escribe');
+});
+
+test('la respuesta se lee por bloques: no cumple, supuesto, calculado, viñetas y análisis', () => {
+  const b = bloquesDeRespuesta('Estado de uso: NO USAR TODAVÍA, hay puntos que no cumplen.\n✗ No cumple: Zapatas: 2 de 8 → sube Hz; Vigas: 1 tramo\n✓ Calculado: Viguetas (6 paños; flexión y cortante); Losa\n⚠ La lámina NO cambió con este pedido: no encontré cómo.\nAnálisis: conviene revisar.\n· [vigas] luz 4.40 m');
+  assert.deepEqual(b.map((x) => x.tipo), ['mal', 'mal', 'ok', 'mal', 'titulo', 'texto', 'lista']);
+  assert.deepEqual(b[1].items.map((x) => x.texto), ['Zapatas: 2 de 8 → sube Hz', 'Vigas: 1 tramo']);
+  assert.deepEqual(b[2].items.map((x) => x.texto), ['Viguetas (6 paños; flexión y cortante)', 'Losa']);
+  assert.match(b[3].texto, /La lámina NO cambió con este pedido: no encontré cómo/);
+  assert.deepEqual(b[6].items, [{etiqueta: 'vigas', texto: 'luz 4.40 m'}]);
+  assert.deepEqual(partirLista('a (x; y); b'), ['a (x; y)', 'b']);
+  assert.deepEqual(bloquesDeRespuesta('Hola\n\nmundo').map((x) => x.texto), ['Hola', 'mundo']);
 });
