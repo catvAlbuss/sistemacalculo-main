@@ -4,6 +4,7 @@
 // los ejes y vigas de cimentación donde no hay muro. Devuelve el contenido del
 // plano en coordenadas de la planta; laminaEstructuras.js lo ubica en la lámina.
 
+import {lecturasPorBloque} from "../lectura/bloques.js";
 import {L, line, pline, circle, text, cota, hatch, escalonarCadena} from "../cad/primitives.js";
 import {predimensionarZapatas, CARGAS_POR_DEFECTO} from "../diseno/estructura.js";
 import {CRITERIOS} from "../criterios/criteriosEstructurales.js";
@@ -131,11 +132,20 @@ export function primitivasBase(ejesPlanta, columnas, {achurado = "AR-CONC", extr
   const rb = MEDIDAS.burbuja;
   const h = rb * 0.8; // unidad de texto de los planos (los demás textos son fracciones de h)
   const prim = [];
+  const corridas = corrimientoDeBurbujas(ejes, rb);
   for (const e of ejes) {
-    const v = sub(e.q, e.p), l = len(v) || 1, u = {x: v.x / l, y: v.y / l};
-    // Burbujas fuera de la línea: el eje va de borde a borde de los círculos.
-    prim.push(line(L.EJES, pt({x: e.p.x + u.x * rb, y: e.p.y + u.y * rb}), pt({x: e.q.x - u.x * rb, y: e.q.y - u.y * rb})));
-    for (const c of [e.p, e.q]) prim.push(circle(L.EJES, pt(c), rb), text(L.EJES, pt(c), e.nombre, MEDIDAS.textoBurbuja));
+    const v = sub(e.q, e.p), l = len(v) || 1, u = {x: v.x / l, y: v.y / l}, n = {x: -u.y, y: u.x}, d = corridas.get(e) ?? 0;
+    // Burbujas fuera de la línea: el eje va de borde a borde de los círculos. En una junta sísmica los
+    // dos ejes van a 5 cm: cada burbuja se corre a su lado y un quiebre la une con su eje.
+    const codo = (c, s) => ({x: c.x + u.x * s * rb * 2, y: c.y + u.y * s * rb * 2});
+    const centro = (c) => ({x: c.x + n.x * d, y: c.y + n.y * d});
+    if (!d) prim.push(line(L.EJES, pt({x: e.p.x + u.x * rb, y: e.p.y + u.y * rb}), pt({x: e.q.x - u.x * rb, y: e.q.y - u.y * rb})));
+    else {
+      const p = codo(e.p, 1), q = codo(e.q, -1);
+      prim.push(line(L.EJES, pt(p), pt(q)));
+      for (const [k, c] of [[p, centro(e.p)], [q, centro(e.q)]]) { const w = sub(k, c), lw = len(w) || 1; prim.push(line(L.EJES, pt({x: c.x + (w.x / lw) * rb, y: c.y + (w.y / lw) * rb}), pt(k))); }
+    }
+    for (const c of [centro(e.p), centro(e.q)]) prim.push(circle(L.EJES, pt(c), rb), text(L.EJES, pt(c), e.nombre, MEDIDAS.textoBurbuja));
   }
   for (const c of columnas) {
     prim.push(pline(L.COLUMNAS, c.contorno.map(pt), true));
@@ -154,6 +164,23 @@ export function primitivasBase(ejesPlanta, columnas, {achurado = "AR-CONC", extr
   };
 }
 
+// Ejes paralelos tan juntos que sus burbujas se encimarían (los de una junta sísmica): cuánto se corre la
+// burbuja de cada uno, hacia su lado (normal izquierda del eje positiva).
+export function corrimientoDeBurbujas(ejes, rb) {
+  const corridas = new Map();
+  for (let i = 0; i < ejes.length; i++) for (let j = i + 1; j < ejes.length; j++) {
+    const a = ejes[i], b = ejes[j], va = sub(a.q, a.p), vb = sub(b.q, b.p), la = len(va) || 1, lb = len(vb) || 1;
+    const ua = {x: va.x / la, y: va.y / la}, ub = {x: vb.x / lb, y: vb.y / lb};
+    if (Math.abs(ua.x * ub.y - ua.y * ub.x) > 0.02) continue;
+    const s = dot(sub(b.p, a.p), {x: -ua.y, y: ua.x}), falta = 2.3 * rb - Math.abs(s);
+    if (falta <= 0 || Math.abs(s) < 0.005) continue;
+    const lado = (s > 0 ? 1 : -1) * (falta / 2), mismo = dot(ua, ub) > 0 ? 1 : -1;
+    corridas.set(a, (corridas.get(a) ?? 0) - lado);
+    corridas.set(b, (corridas.get(b) ?? 0) + lado * mismo);
+  }
+  return corridas;
+}
+
 // Como en los planos de estructuras, cada eje se dibuja hasta 1.0 m más allá de la
 // columna más alejada a lo largo de él (no de burbuja a burbuja de la arquitectura).
 export function recortarEjes(ejes, columnas, margen = 1.0, extra = []) {
@@ -166,6 +193,9 @@ export function recortarEjes(ejes, columnas, margen = 1.0, extra = []) {
     return {...e, p: {x: e.p.x + u.x * s0, y: e.p.y + u.y * s0}, q: {x: e.p.x + u.x * s1, y: e.p.y + u.y * s1}};
   });
 }
+
+// Ancho de una junta sísmica entre bloques: su número se encimaría con el de los vecinos.
+const JUNTA_SIN_COTA = 0.1;
 
 // Cotas como en el expediente, en las cuatro caras del plano: por cada familia de ejes
 // paralelos (±20°) y en cada extremo, afuera el total entre ejes y adentro la cadena
@@ -200,7 +230,7 @@ export function cotasEntreEjes(ejes, rb, h, columnas = []) {
       const refEjes = ref + sentido * (puntos.length > 2 ? 0.2 : 0);
       const pe = f.ejes.map((e) => enRef(e, refEjes)).sort((a, b) => dot(a, n) - dot(b, n));
       const cadenaEjes = [];
-      for (let i = 0; i < pe.length - 1; i++) cadenaEjes.push(cota(L.COTAS_E, pt(pe[i + 1]), pt(pe[i]), 0, hc));
+      for (let i = 0; i < pe.length - 1; i++) if (len(sub(pe[i + 1], pe[i])) > JUNTA_SIN_COTA) cadenaEjes.push(cota(L.COTAS_E, pt(pe[i + 1]), pt(pe[i]), 0, hc));
       prim.push(...escalonarCadena(cadenaEjes));
       // Cadena de caras de las columnas de ese borde.
       const refCadena = refEjes + sentido * 0.22;
@@ -213,12 +243,13 @@ export function cotasEntreEjes(ejes, rb, h, columnas = []) {
         caras.push(Math.min(...sn), Math.max(...sn));
       }
       caras.sort((a, b) => a - b);
+      const hayJunta = pe.slice(1).some((q, i) => len(sub(q, pe[i])) <= JUNTA_SIN_COTA);
       if (caras.length < 3) continue;
       const base = enRef(f.ejes[0], refCadena), nb = dot(base, n);
       const enCadena = (sN) => ({x: base.x + n.x * (sN - nb), y: base.y + n.y * (sN - nb)});
       const cadena = [];
       for (let i = 0; i < caras.length - 1; i++) {
-        if (caras[i + 1] - caras[i] < 0.02) continue;
+        if (caras[i + 1] - caras[i] < (hayJunta ? JUNTA_SIN_COTA : 0.02)) continue;
         cadena.push(cota(L.COTAS_E, pt(enCadena(caras[i + 1])), pt(enCadena(caras[i])), 0, hc * 0.9));
       }
       prim.push(...escalonarCadena(cadena));
@@ -267,10 +298,14 @@ export function excentrizarZapatas(zapatas, columnas) {
   let movidas = 0;
   zapatas.forEach((z, i) => {
     const c = columnas[i], k = caja(c);
-    const fila = columnas.filter((o) => o !== c && Math.abs(o.y - c.y) < tol);
-    const col = columnas.filter((o) => o !== c && Math.abs(o.x - c.x) < tol);
-    const izq = !fila.some((o) => o.x < c.x - 0.05), der = !fila.some((o) => o.x > c.x + 0.05);
-    const abj = !col.some((o) => o.y < c.y - 0.05), arr = !col.some((o) => o.y > c.y + 0.05);
+    // Las columnas del otro lado de una junta sísmica son de otro edificio: aquí es borde.
+    const propias = columnas.filter((o) => o !== c && (o.bloque ?? 0) === (c.bloque ?? 0));
+    // Por el cruce de ejes, no por su centro: el de una L de esquina está a 0.35 m del eje.
+    const N = (o) => o.nodo ?? o, n = N(c);
+    const fila = propias.filter((o) => Math.abs(N(o).y - n.y) < tol);
+    const col = propias.filter((o) => Math.abs(N(o).x - n.x) < tol);
+    const izq = !fila.some((o) => N(o).x < n.x - 0.05), der = !fila.some((o) => N(o).x > n.x + 0.05);
+    const abj = !col.some((o) => N(o).y < n.y - 0.05), arr = !col.some((o) => N(o).y > n.y + 0.05);
     let cambio = false;
     // Medianera: más corta hacia adentro y más larga a lo largo del lindero (hasta 1 a 1.6, misma área),
     // para que la excentricidad —y la viga de cimentación que la toma— sea menor. Solo si el largo no
@@ -360,8 +395,11 @@ export function planoCimentacion({lectura, items, caja, k = 1, titulo = ""}, opc
     avisos.push(`Zapatas con qadm = ${(cargas.qadm / 10).toFixed(2)} kg/cm² ASUMIDO y cargas por área tributaria: indica el qadm del EMS en ▤ Datos del proyecto o aplica el diseño de Análisis Estructural.`);
   }
   const nodos = columnas.flatMap((c) => c.contorno);
-  const huella = huellaColumnas(columnas);
-  const areaHuella = areaPoligono(huella);
+  // Con junta sísmica hay una huella (y una platea) por bloque.
+  const bloques = lecturasPorBloque({columnas, ejes: lectura.ejes});
+  const huellas = bloques.map((b) => huellaColumnas(b.columnas));
+  const huella = huellas[0];
+  const areaHuella = huellas.reduce((s, q) => s + areaPoligono(q), 0);
   const areaZapatas = aisladas.reduce((s, z) => s + z.B * z.L, 0);
   let tipo = String(o.tipo).toLowerCase();
   if (tipo !== "zapatas" && tipo !== "platea") {
@@ -400,10 +438,17 @@ export function planoCimentacion({lectura, items, caja, k = 1, titulo = ""}, opc
   // Platea: verificación con las cargas de sus columnas. Si el ingeniero no fijó Hz, se sube hasta cumplir.
   let platea = null;
   if (tipo === "platea") {
-    const xs = huella.map((q) => q.x), ys = huella.map((q) => q.y);
-    const caja = {x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys), area: areaHuella};
-    const cols = aisladas.map((z, i) => ({...cajaColumna(columnas[i]), x: columnas[i].x, y: columnas[i].y, pd: z.pd, pl: z.pl, ps: z.ps ?? 0}));
-    const verificar = (hz) => verificarPlatea({columnas: cols, huella: caja, h: hz, qadm: cargas.qadm, malla: {barra: '3/4"', sep: 0.15}, df: o.dfPlatea, fc: CRITERIOS.concreto.vigas});
+    const verificarBloque = (n, hz) => {
+      const xs = huellas[n].map((q) => q.x), ys = huellas[n].map((q) => q.y);
+      const caja = {x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys), area: areaPoligono(huellas[n])};
+      const cols = aisladas.map((z, i) => ({...cajaColumna(columnas[i]), bloque: columnas[i].bloque ?? 0, x: columnas[i].x, y: columnas[i].y, pd: z.pd, pl: z.pl, ps: z.ps ?? 0})).filter((c) => huellas.length < 2 || c.bloque === n);
+      return verificarPlatea({columnas: cols, huella: caja, h: hz, qadm: cargas.qadm, malla: {barra: '3/4"', sep: 0.15}, df: o.dfPlatea, fc: CRITERIOS.concreto.vigas});
+    };
+    // Cada bloque tiene que cumplir con el mismo peralte; se informa el más exigido.
+    const verificar = (hz) => {
+      const rs = huellas.map((_, n) => verificarBloque(n, hz));
+      return rs.length < 2 ? rs[0] : {...(rs.find((r) => !r.cumple) ?? rs[0]), cumple: rs.every((r) => r.cumple), avisos: rs.flatMap((r, n) => r.avisos.map((a) => `bloque ${n + 1}: ${a}`))};
+    };
     platea = verificar(o.espesorPlatea);
     if (!platea.cumple && !o.hzFijo) {
       const desde = o.espesorPlatea;
@@ -544,7 +589,7 @@ export function planoCimentacion({lectura, items, caja, k = 1, titulo = ""}, opc
     prim.push(line(L.COLUMNETAS, pt({x: x0, y: y0}), pt({x: x1, y: y1})), line(L.COLUMNETAS, pt({x: x0, y: y1}), pt({x: x1, y: y0})));
   }
   if (tipo === "platea") {
-    prim.push(pline(L.PLATEA, huella.map(pt), true));
+    for (const q of huellas) prim.push(pline(L.PLATEA, q.map(pt), true));
     // Dos estilos del ingeniero (decisión mallaCimentacion): malla completa (módulos 4, 6, 8) o solo
     // dos bastones de acero, uno a lo largo y otro a lo ancho, con su llamada (módulos 1, 2, 10).
     const u = direccionPrincipal(lectura.ejes), v = {x: -u.y, y: u.x};

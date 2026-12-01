@@ -1,5 +1,5 @@
 <template>
-  <aside class="ag" :class="{ 'is-busy': busy }" aria-label="Agente NovaCad">
+  <aside class="ag" :class="{ 'is-busy': busy, 'is-chat': runs.length && !verMenu, 'is-amplio': amplio }" aria-label="Agente NovaCad">
     <header class="ag-head">
       <span class="ag-orb" aria-hidden="true"><i></i></span>
       <div class="ag-who">
@@ -7,6 +7,7 @@
         <p :class="`is-${estadoTono}`"><span class="ag-dot"></span>{{ estadoTexto }}</p>
       </div>
       <button v-if="runs.length" type="button" class="ag-icon" title="Volver al menú de acciones" aria-label="Volver al menú" :disabled="busy" @click="irAlMenu"><svg viewBox="0 0 24 24"><path :d="ICON.menu" /></svg></button>
+      <button type="button" class="ag-icon ag-ampliar" :aria-label="amplio ? 'Panel angosto' : 'Ampliar el panel'" :title="amplio ? 'Panel angosto' : 'Ampliar para leer mejor'" :aria-pressed="amplio" @click="cambiarAncho"><svg viewBox="0 0 24 24"><path :d="amplio ? 'M9 5l7 7-7 7' : 'M15 5l-7 7 7 7'" /></svg></button>
       <button type="button" class="ag-icon" aria-label="Datos del proyecto" title="Datos del proyecto" @click="abrirDatos('editar')"><svg viewBox="0 0 24 24"><path :d="ICON.datos" /></svg></button>
       <button type="button" class="ag-icon" aria-label="Nueva sesión" title="Nueva sesión" :disabled="busy" @click="reset"><svg viewBox="0 0 24 24"><path :d="ICON.nueva" /></svg></button>
       <button type="button" class="ag-icon" aria-label="Cerrar agente" title="Cerrar" @click="emit('close')"><svg viewBox="0 0 24 24"><path :d="ICON.cerrar" /></svg></button>
@@ -148,7 +149,19 @@
           </ol>
           </details>
           <div v-if="run.vivo" class="ag-thinking" role="status" aria-live="polite"><span class="ag-shimmer">{{ run.vivo }}</span></div>
-          <p v-if="run.respuesta" class="ag-answer">{{ run.respuesta }}</p>
+          <p v-if="run.cambio" class="ag-cambio" :class="`is-${run.cambio}`" role="status">{{ run.cambio === "si" ? "✓ El dibujo cambió" : "El dibujo no cambió" }}</p>
+          <div v-if="run.respuesta" class="ag-answer">
+            <template v-for="(b, j) in bloquesDeRespuesta(run.respuesta)" :key="j">
+              <h4 v-if="b.tipo === 'titulo'">{{ b.texto }}</h4>
+              <ul v-else-if="b.tipo === 'lista'"><li v-for="(x, q) in b.items" :key="q"><b v-if="x.etiqueta">{{ x.etiqueta }}</b>{{ x.texto }}</li></ul>
+              <details v-else-if="b.items" class="ag-grupo" :class="`is-${b.tipo}`" :open="b.tipo !== 'ok'">
+                <summary>{{ b.texto }}<span>{{ b.items.length }}</span></summary>
+                <ul><li v-for="(x, q) in b.items" :key="q"><b v-if="x.etiqueta">{{ x.etiqueta }}</b>{{ x.texto }}</li></ul>
+              </details>
+              <p v-else-if="b.tipo !== 'texto'" class="ag-grupo is-linea" :class="`is-${b.tipo}`">{{ b.texto }}</p>
+              <p v-else>{{ b.texto }}</p>
+            </template>
+          </div>
           <ul v-if="run.avisos.length" class="ag-notes">
             <li v-for="(a, j) in run.avisos" :key="j"><svg viewBox="0 0 24 24"><path :d="ICON.aviso" /></svg>{{ a }}</li>
           </ul>
@@ -172,21 +185,21 @@
       <div v-if="adjuntos.length" class="ag-attach">
         <span v-for="(a, j) in adjuntos" :key="j" class="ag-chip-img"><img :src="a.url" alt="" /><button type="button" aria-label="Quitar foto" @click="adjuntos.splice(j, 1)">✕</button></span>
       </div>
-      <div v-if="runs.length && chips.length && !busy" class="ag-chips" role="group" aria-label="Sugerencias">
-        <button v-for="c in chips" :key="c.texto" type="button" @click="accion(c)">{{ c.texto }}</button>
+      <div v-if="runs.length && chipsVisibles.length && !busy" class="ag-chips" role="group" aria-label="Sugerencias">
+        <button v-for="c in chipsVisibles" :key="c.texto" type="button" @click="accion(c)">{{ c.texto }}</button>
       </div>
       <div class="ag-box">
         <button type="button" class="ag-icon" aria-label="Adjuntar fotos de observaciones" title="Adjuntar fotos de observaciones" :disabled="busy || adjuntos.length >= 6" @click="fileRef.click()"><svg viewBox="0 0 24 24"><path :d="ICON.clip" /></svg></button>
         <input ref="fileRef" type="file" accept="image/jpeg,image/png,image/webp" multiple hidden @change="adjuntar" />
-        <textarea v-model="draftText" rows="1" aria-label="Instrucción para el agente" :placeholder="motorListo ? 'Escribe lo que necesitas…' : 'Escribe lo que necesitas (ej. «estructura y analiza»)'" :disabled="busy"
-          @input="autoAlto" @paste="pegar" @keydown.enter.exact.prevent="send()"></textarea>
+        <textarea ref="textoRef" v-model="draftText" rows="1" aria-label="Instrucción para el agente" :placeholder="motorListo ? 'Escribe lo que necesitas…' : 'Escribe lo que necesitas (ej. «estructura y analiza»)'" :disabled="busy"
+          @paste="pegar" @keydown.enter.exact.prevent="send()"></textarea>
         <button v-if="!busy" type="submit" class="ag-send" :disabled="!draftText.trim() && !adjuntos.length" aria-label="Enviar"><svg viewBox="0 0 24 24"><path :d="ICON.enviar" /></svg></button>
         <button v-else type="button" class="ag-send is-stop" aria-label="Detener" :disabled="!controller" @click="cancel"><svg viewBox="0 0 24 24"><path :d="ICON.detener" /></svg></button>
       </div>
-      <p class="ag-compose-help">Puedes adjuntar fotos o pegar una captura con Ctrl+V.</p>
+      <p v-if="!runs.length" class="ag-compose-help">Puedes adjuntar fotos o pegar una captura con Ctrl+V.</p>
       <label v-if="puedeVerPlano" class="ag-compose-help ag-ver-plano">
         <input type="checkbox" :checked="verPlano" @change="cambiarVerPlano($event.target.checked)" />
-        El agente puede enviar imágenes del plano abierto al motor de IA para revisarlo.
+        <span>Permitir que envíe imágenes del plano abierto al motor de IA para revisarlo</span>
       </label>
     </form>
 
@@ -337,8 +350,9 @@
 </template>
 
 <script setup>
-import {computed, nextTick, onBeforeUnmount, onMounted, reactive, ref} from "vue";
-import {AGENTE_SERVIDOR, analizarResultado, respuestaHonesta, runAgent, rutaDirecta} from "../../ingenieria/agente/agentRunner.js";
+import {computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch} from "vue";
+import {AGENTE_SERVIDOR, analizarResultado, pideCambio, respuestaHonesta, runAgent, rutaDirecta} from "../../ingenieria/agente/agentRunner.js";
+import {bloquesDeRespuesta} from "../../ingenieria/agente/respuestaVisual.js";
 import {estadoDelProyecto, siguientePaso, sugerencias, ACCIONES_PRINCIPALES, MAS_ACCIONES} from "../../ingenieria/agente/flujoProyecto.js";
 import {CAMPOS_PROYECTO} from "../../ingenieria/laminas/rotulo.js";
 import {CAMPOS_TECNICOS} from "../../ingenieria/criterios/datosProyecto.js";
@@ -861,7 +875,34 @@ const estadoTono = computed(() => (busy.value ? "busy" : motor.value.cargando ? 
 const estadoTexto = computed(() => (busy.value ? "Trabajando en tu plano…" : motor.value.cargando ? "Conectando…" : motor.value.listo ? "Listo · IA del despacho" : "Acciones directas · sin motor de IA"));
 
 const scrollDown = () => nextTick(() => { if (listRef.value) listRef.value.scrollTop = listRef.value.scrollHeight; });
-const autoAlto = (e) => { e.target.style.height = "auto"; e.target.style.height = `${Math.min(140, e.target.scrollHeight)}px`; };
+// Al terminar se muestra el INICIO de la respuesta (lo que se hizo), no su última línea.
+const verRespuesta = () => nextTick(() => {
+  const feed = listRef.value, ultimo = feed?.querySelector(".ag-run:last-child");
+  if (ultimo) feed.scrollTop += ultimo.getBoundingClientRect().top - feed.getBoundingClientRect().top - 8;
+});
+// El cuadro de texto mide lo que su contenido, también al vaciarse por código (antes conservaba la
+// altura de lo enviado y le quitaba el espacio a la conversación).
+const textoRef = ref(null);
+const ALTO_TEXTO = 96;
+const autoAlto = () => {
+  const t = textoRef.value;
+  if (!t) return;
+  t.style.height = "auto";
+  if (draftText.value) t.style.height = `${Math.min(ALTO_TEXTO, t.scrollHeight)}px`;
+};
+watch(draftText, autoAlto, {flush: "post"});
+// Panel ancho para leer respuestas largas; se recuerda en este navegador.
+const amplio = ref(false);
+try { amplio.value = localStorage.getItem("novacad:agente-ancho") === "1"; } catch { /* sin almacenamiento */ }
+function cambiarAncho() {
+  amplio.value = !amplio.value;
+  try { localStorage.setItem("novacad:agente-ancho", amplio.value ? "1" : "0"); } catch { /* sin almacenamiento */ }
+  nextTick(autoAlto);
+}
+// Las sugerencias no repiten el botón principal.
+const chipsVisibles = computed(() => chips.value.filter((c) => c.texto !== paso.value.texto));
+// Qué pasó con el dibujo, a la vista: cambió, o era un pedido de cambio y quedó igual.
+const marcarCambio = (run, pedido, cambio) => { run.cambio = cambio ? "si" : pideCambio(pedido) ? "no" : ""; };
 const reset = () => { runs.value = []; verMenu.value = false; vistaAgente.value = 'asistente'; };
 // Menú de acciones sin perder la conversación (se oculta al elegir una acción o escribir).
 const verMenu = ref(false);
@@ -872,7 +913,7 @@ const cancel = () => controller.value?.abort();
 function nuevoRun(pedido, fotos = []) {
   vistaAgente.value = 'asistente';
   verMenu.value = false;
-  const run = reactive({pedido, fotos, pasos: [], vivo: "Entendiendo el pedido…", respuesta: "", avisos: [], siguientes: [], opciones: [], metrado: null, meta: ""});
+  const run = reactive({pedido, fotos, pasos: [], vivo: "Entendiendo el pedido…", respuesta: "", avisos: [], siguientes: [], opciones: [], metrado: null, meta: "", cambio: ""});
   runs.value.push(run);
   verLectura.value = lectura.value.estado !== "lista";
   scrollDown();
@@ -933,9 +974,11 @@ async function ejecutar(herramienta, args = {}, pedido = herramienta) {
     if (ctx.memoria) ctx.memoria.ultimoPedido = pedido;
     ctx.ultimoEnvioAprendizaje = null;
     let result;
+    const antes = ctx.revisionDibujo;
     try { result = await skill.run({...args}, ctx); } catch (error) { result = {ok: false, error: error?.message ?? String(error)}; }
     const step = {tool: herramienta, args, result};
     anotarPaso(run, step, inicio);
+    marcarCambio(run, pedido, ctx.revisionDibujo !== antes);
     let reply = result?.cancelado ? "No dibujé el plano: cancelaste los datos del proyecto." : respuestaHonesta("", [step]);
     // Con motor de IA listo, el agente analiza lo que acaba de hacer (riesgos y siguiente paso).
     if (motorListo.value && !result?.cancelado && !result?.opciones?.length && result?.ok !== false) {
@@ -951,7 +994,7 @@ Análisis: ${analisis}`;
   } finally {
     run.vivo = "";
     busy.value = false;
-    scrollDown();
+    verRespuesta();
   }
 }
 
@@ -994,6 +1037,7 @@ async function send(text = draftText.value, accionSolicitada = null) {
       onProgress: ({mensaje}) => { run.vivo = mensaje; },
       onStep: (step) => { anotarPaso(run, step, marca); marca = performance.now(); },
     });
+    if (!out.steps.some((x) => x.result?.cancelado || x.result?.opciones?.length)) marcarCambio(run, value, out.dibujoCambiado === true);
     await cerrarRun(run, out.steps, out.steps.some((s) => s.result?.cancelado) ? "No dibujé el plano: cancelaste los datos del proyecto." : out.reply, inicio, ctx);
     if (fotos.length) run.avisos.unshift((await guardada) ? `Guardé ${fotos.length} imagen(es) como referencia del proyecto.` : "No pude guardar las imágenes de referencia; inténtalo de nuevo.");
   } catch (error) {
@@ -1002,7 +1046,7 @@ async function send(text = draftText.value, accionSolicitada = null) {
     run.vivo = "";
     busy.value = false;
     controller.value = null;
-    scrollDown();
+    verRespuesta();
   }
 }
 
@@ -1102,7 +1146,7 @@ async function exportarMetrado() {
 <style scoped>
 .ag, .ag-modal-bg { --ag-a:#5b8cff;--ag-b:#a46bff;--ag-glow:rgba(91,140,255,.35); }
 .ag {
-  position:absolute;top:60px;right:64px;bottom:56px;display:flex;flex-direction:column;width:min(420px,calc(100% - 24px));min-height:0;overflow:hidden;
+  position:absolute;top:60px;right:64px;bottom:56px;display:flex;flex-direction:column;width:min(420px,calc(100% - 24px));min-height:0;overflow:hidden;container:agente / size;
   border:1px solid var(--pr-line);border-radius:16px;background:var(--pr-panel);color:var(--pr-text);
   box-shadow:0 24px 60px rgba(0,0,0,.45),0 0 0 1px rgba(255,255,255,.02) inset; }
 .ag svg, .ag-modal svg { width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round; }
@@ -1217,7 +1261,23 @@ async function exportarMetrado() {
 .ag-activity { margin:0 0 8px; }
 .ag-activity summary { cursor:pointer;color:var(--pr-muted);font-size:12px;padding:4px 0; }
 .ag-shimmer { background:linear-gradient(90deg,var(--pr-muted) 0%,var(--pr-text) 50%,var(--pr-muted) 100%);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:ag-shine 1.6s linear infinite; }
-.ag-answer { margin:0;font-size:13px;line-height:1.55;white-space:pre-wrap; }
+.ag-answer { display:grid;gap:8px;min-width:0;font-size:13px;line-height:1.55;overflow-wrap:anywhere; }
+.ag-answer > p { margin:0;white-space:pre-wrap; }
+.ag-answer h4 { margin:6px 0 -2px;font-size:11.5px;font-weight:700;color:var(--pr-muted); }
+.ag-answer ul { list-style:none;margin:0;padding:0;display:grid;gap:5px; }
+.ag-answer > ul li { padding-left:10px;border-left:2px solid var(--pr-line); }
+.ag-answer li b { display:inline-block;margin-right:6px;padding:0 6px;border-radius:5px;background:var(--pr-soft);font-size:11px;font-weight:600;color:var(--pr-muted); }
+.ag-grupo { --t:var(--ag-a);margin:0;padding:8px 10px;border:1px solid color-mix(in srgb,var(--t) 32%,transparent);border-radius:9px;background:color-mix(in srgb,var(--t) 9%,transparent); }
+.ag-grupo.is-mal { --t:#ef4444; }
+.ag-grupo.is-aviso { --t:#f59e0b; }
+.ag-grupo.is-ok { --t:#22c55e; }
+.ag-grupo summary { display:flex;align-items:center;gap:8px;font-weight:600;cursor:pointer; }
+.ag-grupo summary span { margin-left:auto;padding:0 7px;border-radius:999px;background:color-mix(in srgb,var(--t) 20%,transparent);font-size:11px;font-variant-numeric:tabular-nums; }
+.ag-grupo ul { margin-top:6px;font-size:12.5px;line-height:1.45; }
+.ag-grupo.is-linea { font-weight:600; }
+.ag-cambio { display:inline-block;margin:0 0 8px;padding:2px 9px;border-radius:999px;font-size:11.5px;font-weight:600; }
+.ag-cambio.is-si { color:#16a34a;background:rgba(34,197,94,.14); }
+.ag-cambio.is-no { color:#d97706;background:rgba(245,158,11,.16); }
 .ag-notes { list-style:none;margin:10px 0 0;padding:0;display:grid;gap:6px; }
 .ag-notes li { display:flex;gap:7px;align-items:flex-start;padding:7px 9px;border-radius:9px;background:rgba(245,158,11,.1);border:1px solid rgba(245,158,11,.28);font-size:11.8px;line-height:1.4; }
 .ag-notes svg { flex:none;width:15px;height:15px;color:#f59e0b;margin-top:1px; }
@@ -1236,7 +1296,7 @@ async function exportarMetrado() {
 .ag-next button:hover { border-color:var(--ag-a);color:var(--ag-a); }
 .ag-meta { display:block;margin-top:8px;font-size:10.5px;color:var(--pr-muted); }
 
-.ag-compose { flex:none;padding:12px;border-top:1px solid var(--pr-line); }
+.ag-compose { flex:none;padding:10px 12px;border-top:1px solid var(--pr-line); }
 /* Etapas del proyecto y siguiente paso (flujoProyecto.js). */
 .ag-flow { flex:none;padding:10px 16px 12px;border-bottom:1px solid var(--pr-line);background:var(--pr-panel); }
 .ag-flow-steps { display:flex;justify-content:space-between;gap:2px;margin:0 0 10px;padding:0;list-style:none;font-size:10.5px;color:var(--pr-muted); }
@@ -1268,13 +1328,44 @@ async function exportarMetrado() {
 .ag-compose-help { margin:7px 4px 0;color:var(--pr-muted);font-size:10.5px;line-height:1.4; }
 .ag-ver-plano { display:flex;align-items:flex-start;gap:6px;cursor:pointer; }
 .ag-ver-plano input { margin:1px 0 0;flex:none; }
+/* Con conversación, lo que informa el agente tiene el espacio: etapas y botón en poco alto, sugerencias
+   en una sola fila y ayudas en una línea. */
+.ag.is-chat .ag-flow { padding:8px 16px; }
+.ag.is-chat .ag-flow-steps { margin-bottom:8px; }
+.ag.is-chat .ag-flow-main { height:32px;font-size:12.5px; }
+.ag.is-chat :is(.ag-flow-next > small,.ag-flow-alt) { display:none; }
+.ag.is-chat .ag-chips { flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-inline:-12px;padding-inline:12px; }
+.ag.is-chat .ag-chips::-webkit-scrollbar { display:none; }
+.ag.is-chat .ag-chips button { flex:none;white-space:nowrap; }
+.ag.is-chat .ag-ver-plano span { overflow:hidden;text-overflow:ellipsis;white-space:nowrap; }
+.ag.is-amplio { width:min(680px,calc(100% - 24px)); }
+/* Panel bajo (laptop, barra del navegador, zoom): primero la conversación. */
+@container agente (max-height:620px) {
+  .ag-head { padding:8px 12px; }
+  .ag-nav > button { padding:6px 0 8px; }
+  .ag-flow { padding:6px 16px 8px; }
+  .ag-flow-steps { margin-bottom:6px; }
+  .ag-flow-main { height:32px;font-size:12.5px; }
+  .ag-compose { padding:8px 12px; }
+  .ag-compose-help { margin-top:5px; }
+  .ag-feed { padding:12px 16px; }
+}
+@container agente (max-height:480px) {
+  .ag-flow-steps, .ag-flow-next > small, .ag-flow-alt { display:none; }
+  .ag-chips { display:none; }
+}
+/* Panel angosto: los nombres de etapa no caben en una línea; queda el de la etapa actual. */
+@container agente (max-width:380px) {
+  .ag-flow-steps li:not(.is-actual,.is-en_curso) { font-size:0;gap:0; }
+  .ag-caps { grid-template-columns:1fr; }
+}
 .ag-attach { display:flex;gap:6px;margin-bottom:8px; }
 .ag-chip-img { position:relative; }
 .ag-chip-img img { width:52px;height:52px;object-fit:cover;border-radius:8px;border:1px solid var(--pr-line); }
 .ag-chip-img button { position:absolute;top:-6px;right:-6px;width:18px;height:18px;border:0;border-radius:50%;background:#111827;color:#fff;font-size:10px;cursor:pointer; }
 .ag-box { display:flex;align-items:flex-end;gap:6px;padding:6px;border:1px solid var(--pr-line);border-radius:14px;background:var(--fz-input, var(--pr-soft));transition:border-color .15s,box-shadow .15s; }
 .ag-box:focus-within { border-color:var(--ag-a);box-shadow:0 0 0 3px rgba(91,140,255,.15); }
-.ag-box textarea { flex:1;min-width:0;min-height:32px;max-height:140px;resize:none;padding:6px 4px;border:0;outline:0;background:transparent;color:var(--pr-text);font:inherit;font-size:13px;line-height:1.45; }
+.ag-box textarea { flex:1;min-width:0;min-height:32px;max-height:96px;height:auto;resize:none;overflow-y:auto;padding:6px 4px;border:0;outline:0;box-shadow:none;background:transparent;color:var(--pr-text);font:inherit;font-size:13px;line-height:1.45; }
 .ag-send { display:inline-grid;flex:none;place-items:center;width:34px;height:34px;border:0;border-radius:10px;background:var(--fz-accent,var(--ag-a));color:#fff;cursor:pointer; }
 .ag-send:disabled { opacity:.4;cursor:default;box-shadow:none; }
 .ag-send.is-stop { background:#ef4444;box-shadow:none; }
@@ -1370,7 +1461,8 @@ async function exportarMetrado() {
 @keyframes ag-shine { to { background-position:-200% 0; } }
 @media (prefers-reduced-motion: reduce) { .ag *, .ag { animation:none !important;transition:none !important; } }
 @media (max-width:760px) {
-  .ag { top:auto;left:8px;right:8px;bottom:8px;width:auto;height:calc(100% - 60px); }
+  .ag, .ag.is-amplio { top:auto;left:8px;right:8px;bottom:8px;width:auto;height:calc(100% - 60px); }
+  .ag-ampliar { display:none; }
   .ag-grid { grid-template-columns:1fr; }
   .ag-tiles, .ag-stats { grid-template-columns:repeat(2,1fr); }
 }

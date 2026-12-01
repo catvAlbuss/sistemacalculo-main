@@ -1,3 +1,4 @@
+import {bloquesDeColumnas} from "./bloques.js";
 // Lector "global" de planos de arquitectura: explota bloques anidados, encuentra
 // los ejes con su nombre (burbujas 8, 10, Y´, Z´… incluso inclinados), separa las
 // vistas del archivo (cada planta con su grilla) y reconoce columnas como los
@@ -200,7 +201,8 @@ function burbujas(items, quiebres = false) {
         if (d <= c.radio * 4.2 && (!mejor || d < mejor.d) && masCercana(t, c.radio) === c) mejor = {d, t};
       }
     }
-    if (mejor) resultado.push({centro: anclaDeBandera(c, banderas, quiebres ? 1.9 : 2.5), radio: c.radio, nombre: nombreDeRotulo(mejor.t.texto), capa: c.capa});
+    const centro = anclaDeBandera(c, banderas, quiebres ? 1.9 : 2.5);
+    if (mejor) resultado.push({centro, ...(centro === c.centro ? {} : {corrida: true}), radio: c.radio, nombre: nombreDeRotulo(mejor.t.texto), capa: c.capa});
   }
   // Círculos duplicados (contorno doble) se quedan una vez.
   return resultado.filter((b, i) => !resultado.slice(0, i).some((o) => o.nombre === b.nombre && dist(o.centro, b.centro) < b.radio * 0.2));
@@ -268,6 +270,13 @@ function burbujasPorForma(items, textos, quiebres = false) {
 
 // Dirección del eje que sale de una burbuja suelta: el trazo de eje más largo que nace en ella.
 function direccionSuelta(b, items) {
+  // Burbuja corrida: su eje nace justo en la punta del quiebre. El de la columna gemela, al otro lado de
+  // la junta, nace a 5 cm: tomarlo torcía el cruce.
+  if (b.corrida) {
+    const punta = items.filter((it) => it.tipo === "linea" && it.puntos.some((p) => dist(p, b.centro) < 0.05 * b.radio));
+    const propio = punta.length ? direccionSuelta({...b, corrida: false}, punta) : null;
+    if (propio) return propio;
+  }
   let mejor = null;
   for (const it of items) {
     if (it.tipo !== "linea" || !(CAPAS_EJE.test(it.capa) || (b.capa && it.capa === b.capa))) continue;
@@ -281,9 +290,29 @@ function direccionSuelta(b, items) {
   return mejor;
 }
 
+// Eje con una sola burbuja (el 18´ de ILO 7 solo la tiene a la derecha): se sigue por los trazos de viga,
+// columna o eje que continúan en la misma recta, con huecos de hasta una columna (5 radios).
+const CAPAS_SIGUEN_EJE = /eje|axis|proy|viga|col|placa|estruc/i;
+function prolongarEje(b, q, items) {
+  const l = dist(b.centro, q) || 1, u = {x: (q.x - b.centro.x) / l, y: (q.y - b.centro.y) / l};
+  const t = (p) => (p.x - b.centro.x) * u.x + (p.y - b.centro.y) * u.y, fuera = (p) => Math.abs((p.x - b.centro.x) * -u.y + (p.y - b.centro.y) * u.x);
+  const tramos = [];
+  for (const it of items) {
+    if ((it.tipo !== "linea" && it.tipo !== "poli") || !CAPAS_SIGUEN_EJE.test(it.capa)) continue;
+    const ps = it.cerrada ? [...it.puntos, it.puntos[0]] : it.puntos;
+    for (let i = 1; i < ps.length; i++) if (fuera(ps[i - 1]) < 0.1 * b.radio && fuera(ps[i]) < 0.1 * b.radio) tramos.push([t(ps[i - 1]), t(ps[i])].sort((x, y) => x - y));
+  }
+  let fin = l;
+  for (let cambio = true; cambio;) {
+    cambio = false;
+    for (const [a, z] of tramos) if (a <= fin + 5 * b.radio && z > fin + 0.01 * b.radio) { fin = z; cambio = true; }
+  }
+  return {x: b.centro.x + u.x * fin, y: b.centro.y + u.y * fin};
+}
+
 // Ejes con nombre: dos burbujas con el mismo rótulo definen el eje (aunque esté
 // inclinado). Se emparejan por cercanía para no mezclar vistas del mismo archivo.
-export function detectarEjesNombrados(items, {quiebres = false} = {}) {
+export function detectarEjesNombrados(items, {quiebres = true} = {}) {
   if (quiebres) items = conQuiebresSueltos(items);
   const lista = burbujas(items, quiebres);
   const trazos = lista.map((b) => direccionSuelta(b, items));
@@ -359,7 +388,7 @@ export function detectarEjesNombrados(items, {quiebres = false} = {}) {
   lista.forEach((b, i) => {
     if (usados.has(i)) return;
     const dir = trazos[i];
-    if (dir) ejes.push({nombre: b.nombre, p: b.centro, q: dir.hacia, radio: b.radio, suelto: true});
+    if (dir) ejes.push({nombre: b.nombre, p: b.centro, q: prolongarEje(b, dir.hacia, items), radio: b.radio, suelto: true});
   });
   return ejes;
 }
@@ -552,6 +581,9 @@ function contornos(items, k) {
   return lista;
 }
 
+// Cajas que no se enciman (comparten a lo más 2 cm): dos columnas, no una columna y su tarrajeo.
+const separadas = (a, b, k) => Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0) < 0.02 * k || Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0) < 0.02 * k;
+
 // Columnas = contornos que tocan una intersección de ejes de la vista. Si hay
 // varios (columna + tarrajeo + achurado), se toma el de menor área: el concreto.
 export function columnasEnVista(items, vista, k = 1) {
@@ -577,12 +609,24 @@ export function columnasEnVista(items, vista, k = 1) {
     // Si alguno está en una capa estructural (columnas, placas), ese manda.
     let tocan = medidos.filter((m) => m.d <= tol);
     if (tocan.some((m) => CAPAS_ESTRUCTURA.test(m.c.capa))) tocan = tocan.filter((m) => CAPAS_ESTRUCTURA.test(m.c.capa));
-    const elegido = (tocan.length ? tocan.sort((a, b) => a.c.area - b.c.area) : medidos.sort((a, b) => a.d - b.d))[0].c;
+    // Junta sísmica: la columna que contiene el cruce va antes que la gemela del otro lado (a 5 cm).
+    const suyas = tocan.filter((m) => m.d < 0.005 * k);
+    if (suyas.length) tocan = tocan.filter((m) => m.d < 0.005 * k || suyas.some((o) => !separadas(m.c.caja, o.c.caja, k)));
+    let elegido = (tocan.length ? tocan.sort((a, b) => a.c.area - b.c.area) : medidos.sort((a, b) => a.d - b.d))[0].c;
+    // Dos ejes a 5 cm, cada uno con su columna (I/J de ILO 1): si el cruce vecino ya tomó esta y el
+    // cruce también toca otra que no se encima con ninguna, esa es la suya.
+    if (columnas.some((col) => col.contorno === elegido)) elegido = tocan.find((m) => columnas.every((col) => separadas(col.contorno.caja, m.c.caja, k)))?.c ?? elegido;
     // Una placa larga cubre dos cruces de ejes cercanos (VINCHOS 4: 0.30x1.90 entre C´ y D): se
     // queda con el primero y anota los demás que toca, sin inventar otra columna.
     const ya = columnas.find((col) => col.contorno === elegido);
-    if (ya) { if (tocan.length) ya.otros.push(nodo); continue; }
-    columnas.push({contorno: elegido, nodo, otros: []});
+    const aNodo = lejania(elegido);
+    if (ya) {
+      if (!tocan.length) continue;
+      // En una junta la columna es del eje que la contiene, no del gemelo a 5 cm que se miró primero.
+      if (aNodo < ya.d - 0.01 * k) { ya.otros.push(ya.nodo); ya.nodo = nodo; ya.d = aNodo; } else ya.otros.push(nodo);
+      continue;
+    }
+    columnas.push({contorno: elegido, nodo, otros: [], d: aNodo});
   }
   return columnas.map(({contorno, nodo, otros}) => {
     const {caja, pts} = contorno;
@@ -713,9 +757,12 @@ export function leerVista(items, vista, k = 1) {
   columnas.sort((p, q) => (Math.abs(p.y - q.y) > 0.3 ? p.y - q.y : p.x - q.x));
   columnas.forEach((c, i) => { c.id = `C${i + 1}`; });
   const tipos = tiposDeColumna(columnas);
+  const ejes = vista.ejes.map((e) => ({nombre: e.nombre, p: {x: e.p.x / k, y: e.p.y / k}, q: {x: e.q.x / k, y: e.q.y / k}, inclinado: (() => { const a = Math.abs(Math.atan2(e.q.y - e.p.y, e.q.x - e.p.x)) % (Math.PI / 2); return Math.min(a, Math.PI / 2 - a) > 0.01; })()})); // > 0.6°: un trazo apenas torcido no es eje inclinado
+  // Bloque de cada columna: una junta sísmica separa el módulo en edificios distintos.
+  bloquesDeColumnas({ejes, columnas}).forEach((b, i) => { columnas[i].bloque = b; });
   return {
     titulo: vista.titulo,
-    ejes: vista.ejes.map((e) => ({nombre: e.nombre, p: {x: e.p.x / k, y: e.p.y / k}, q: {x: e.q.x / k, y: e.q.y / k}, inclinado: (() => { const a = Math.abs(Math.atan2(e.q.y - e.p.y, e.q.x - e.p.x)) % (Math.PI / 2); return Math.min(a, Math.PI / 2 - a) > 0.01; })()})), // > 0.6°: un trazo apenas torcido no es eje inclinado
+    ejes,
     columnas, tipos,
     listaColumnetas: columnetasEnVista(items, vista, columnas, k),
     get columnetas() { return this.listaColumnetas.length; },
