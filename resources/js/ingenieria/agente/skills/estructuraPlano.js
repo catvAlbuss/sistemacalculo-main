@@ -71,6 +71,54 @@ export function losaTechoParaGeneracion(niveles, decision, usarDecision) {
   };
 }
 
+// Última corrección del ingeniero por decisión, en los términos del generador.
+export function correccionesDeSesion(decisiones = []) {
+  const ultimo = {};
+  for (const d of decisiones ?? []) ultimo[d.clave] = d.valor;
+  const o = {};
+  if (["zapatas", "platea"].includes(ultimo.cimentacion)) o.cimentacion = ultimo.cimentacion;
+  if (Number(ultimo.espesorLosa) > 0) o.espesorLosa = Number(ultimo.espesorLosa);
+  for (const k of ["losaDeTecho", "techoDosAguas", "mallaCimentacion"]) if (typeof ultimo[k] === "boolean") o[k] = ultimo[k];
+  if (typeof ultimo.losa === "string") o.losaMaciza = /maciz/.test(ultimo.losa);
+  return o;
+}
+
+// Lo que hay dibujado, para saber si un cambio se ve: textos (con su lugar) y cantidad de entidades.
+function huellaDelDibujo(ctx) {
+  const es = ctx.entidadesDelAgente?.() ?? [];
+  const r = (v) => Math.round((Number(v) || 0) * 100);
+  return `${es.length}|${es.map((e) => { const p = e.location ?? e.position; return e.contents ?? e.textString ? `${e.contents ?? e.textString}@${r(p?.x)},${r(p?.y)}` : ""; }).filter(Boolean).sort().join("¦")}`;
+}
+
+// Un cambio pedido por el ingeniero se DIBUJA: si ya hay láminas del agente, se rehacen en su lugar con
+// el cambio (mismo pedido de la última vez). Devuelve null si no hay láminas que rehacer.
+async function rehacerLaminas(ctx) {
+  let hay = Boolean(ctx.memoria?.ultimaGeneracion);
+  try { hay ||= Object.keys(ctx.generaciones?.() ?? {}).some((k) => k.startsWith("laminas:")); } catch { /* sin dibujo abierto */ }
+  if (!hay) return null;
+  const plano = ESTRUCTURA_SKILLS.find((x) => x.name === "plano_estructuras");
+  const antes = huellaDelDibujo(ctx);
+  // La corrección manda sobre la cimentación pedida la vez anterior («con platea»).
+  const args = {...(ctx.memoria.ultimaGeneracion?.args ?? {})}, c = correccionesDeSesion(ctx.memoria.decisionesSesion).cimentacion;
+  if (c) args.cimentacion = c;
+  try {
+    const r = await plano.run(args, ctx);
+    // Se redibujó, pero quedó idéntico: el generador no dibuja ese cambio. Se dice, no se da por hecho.
+    return r.ok && !r.sinCambios && huellaDelDibujo(ctx) === antes ? {...r, igual: true} : r;
+  } catch (error) { return {ok: false, error: error?.message ?? String(error)}; }
+}
+// El mensaje dice lo que pasó con el dibujo: rehecho, igual o sin poder rehacerse.
+function conLaminasRehechas(hecho, r) {
+  if (!r) return {ok: true, mensaje: `${hecho} Aún no hay láminas: pide «genera el plano de estructuras» y saldrán con este cambio.`};
+  if (r.ok && r.sinCambios) return {ok: true, sinCambios: true, mensaje: `${hecho} Las láminas no cambian con esto: el dibujo ya lo tenía así.`};
+  if (r.ok && r.igual) return {ok: true, sinCambios: true, mensaje: `${hecho} Rehice las láminas, y salieron IGUALES: o el dibujo ya estaba así, o el generador todavía no dibuja ese cambio. La lámina no cambió.`};
+  if (r.ok) {
+    const m = `${hecho} Rehice las láminas con el cambio${r.laminas?.length ? ` (${r.laminas.join(", ")})` : ""}.`;
+    return {...r, rehecho: true, mensaje: `${m}\n${r.mensaje ?? ""}`, ...(r.resumen ? {resumen: `${m}\n${r.resumen}`} : {})};
+  }
+  return {...r, ok: false, error: `${hecho} Pero NO pude rehacer las láminas: ${r.error ?? "error"}. El dibujo sigue como estaba.`};
+}
+
 // Una corrección del ingeniero a una decisión del agente: se aprende (servidor + sesión).
 async function aprender(ctx, {clave, valor, motivo, tipo = "correccion"}) {
   const p = ctx.memoria?.propuesta ?? await propuestaDelPlano(ctx);
@@ -84,7 +132,7 @@ async function aprender(ctx, {clave, valor, motivo, tipo = "correccion"}) {
 // Valor dicho en el chat → el tipo de la decisión ("sí" → true, "0.20" → 0.2).
 function valorDeDecision(clave, valor) {
   const t = String(valor ?? "").trim().toLowerCase();
-  if (["cimientoCorrido", "losaDeTecho", "columnasComoArquitectura"].includes(clave)) return /^(s[ií]|true|1|lleva|con)/.test(t);
+  if (["cimientoCorrido", "losaDeTecho", "columnasComoArquitectura", "techoDosAguas", "mallaCimentacion"].includes(clave)) return /^(s[ií]|true|1|lleva|con)/.test(t);
   if (["hz", "df", "espesorLosa", "fcColumnas", "fcColumnetas"].includes(clave)) {
     const n = Number(t.replace(",", ".").replace(/[^0-9.]/g, ""));
     if (!Number.isFinite(n) || n <= 0) return null;
@@ -400,14 +448,16 @@ export const ESTRUCTURA_SKILLS = [
         if (propuesta && Number.isFinite(v) && Math.abs((propuesta.decisiones[clave]?.valor ?? -1) - v) > 0.005) await aprender(ctx, {clave, valor: v, motivo: "estudio de suelos"});
       }
       const {tiene, faltan, sismo} = textoDatos(ctx.datosProyecto?.() ?? {});
+      // Datos nuevos con láminas ya dibujadas: se rehacen con ellos (sin pregunta de ubicación pendiente).
+      const rehechas = guardados.length && !opcionesUbicacion ? await rehacerLaminas(ctx) : null;
       return {
-        ok: true,
+        ok: true, ...(rehechas?.ok && !rehechas.sinCambios ? {rehecho: true, laminas: rehechas.laminas} : {}),
         mensaje: `${guardados.length ? `Guardé ${guardados.map((k) => ETIQUETA[k]).join(", ")} en Datos del proyecto. ` : ""}` +
           `${ubic.length ? `${ubic.join(" ")} ` : ""}` +
           `${sugerencia ? `Categoría sugerida: ${sugerencia.categoria} (${sugerencia.porque}); confírmala. ` : ""}` +
           `${tiene.length ? `Datos del proyecto: ${tiene.join(", ")}${sismo.length ? ` (${sismo.join(", ")})` : ""}.` : "Aún no hay datos del proyecto."}` +
           `${faltan.length ? ` Faltan: ${faltan.join(", ")}; sin ellos uso el criterio del despacho y lo aviso.` : ""}` +
-          `${guardados.length ? " Pide \"genera el plano de estructuras\" para rehacer las láminas con estos datos." : ""}`,
+          `${!guardados.length ? "" : !rehechas ? " Aún no hay láminas: saldrán con estos datos al generarlas." : rehechas.ok && rehechas.sinCambios ? " Las láminas no cambian con estos datos." : rehechas.ok ? ` Rehice las láminas con estos datos${rehechas.laminas?.length ? ` (${rehechas.laminas.join(", ")})` : ""}.` : ` NO pude rehacer las láminas: ${rehechas.error ?? "error"}; el dibujo sigue como estaba.`}`,
         avisos: [...(invalidos.length ? [`No guardé (fuera de rango o mal escrito): ${invalidos.join("; ")}.`] : []), ...(ctx.memoria?.avisoInventados ? [ctx.memoria.avisoInventados] : [])],
         ...(opcionesUbicacion ? {opciones: opcionesUbicacion}
           : sugerencia ? {opciones: [{texto: `Sí, categoría ${sugerencia.categoria}`, recomendada: true, herramienta: "datos_proyecto", args: {categoria: sugerencia.categoria}}, ...["A2", "B", "C"].filter((c) => c !== sugerencia.categoria).map((c) => ({texto: `Categoría ${c}`, herramienta: "datos_proyecto", args: {categoria: c}}))]}
@@ -515,7 +565,7 @@ export const ESTRUCTURA_SKILLS = [
       // Hz y Df son datos del estudio de suelos: van a Datos del proyecto (no se "corrigen").
       if (clave === "hz" || clave === "df") {
         guardarDatos({[clave]: String(valor)}, ctx);
-        return {ok: true, mensaje: `Guardé ${ETIQUETA[clave]} = ${valor} en Datos del proyecto (estudio de suelos). Las láminas lo usan al rehacerlas.`};
+        return conLaminasRehechas(`Guardé ${ETIQUETA[clave]} = ${valor} en Datos del proyecto (estudio de suelos).`, await rehacerLaminas(ctx));
       }
       // El motivo solo se aprende si salió del ingeniero (un modelo chico copiaba el ejemplo).
       const pedido = String(ctx.memoria?.ultimoPedido ?? "").toLowerCase();
@@ -526,7 +576,7 @@ export const ESTRUCTURA_SKILLS = [
       delete ctx.memoria.preguntaAbierta; // si respondía a una pregunta del agente, ya está
       (ctx.memoria.decisionesSesion ??= []).push({clave, valor, porque: motivo});
       const v = typeof valor === "boolean" ? (valor ? "sí" : "no") : valor;
-      return {ok: true, mensaje: `Anoté ${DECISIONES[clave].nombre}: ${v}${propuesto !== null && propuesto !== valor ? ` (yo había propuesto ${typeof propuesto === "boolean" ? (propuesto ? "sí" : "no") : propuesto})` : ""}. Lo aplico en este plano y lo tendré en cuenta en los parecidos. Pide "genera el plano de estructuras" para rehacer las láminas.`};
+      return conLaminasRehechas(`Cambié ${DECISIONES[clave].nombre} a ${v}${propuesto !== null && propuesto !== valor ? ` (yo había propuesto ${typeof propuesto === "boolean" ? (propuesto ? "sí" : "no") : propuesto})` : ""}; lo tendré en cuenta en los planos parecidos.`, await rehacerLaminas(ctx));
     },
   },
   {
@@ -941,7 +991,9 @@ async function generarLaminas(args, ctx, {e, guardados, invalidos, quitadas}) {
         const niveles = Number(datos.niveles) > 0 ? Number(datos.niveles) : rasgos.niveles;
         const cimDecision = propuesta.decisiones.cimentacion;
         const consultas = ctx.memoria.consultas;
-        const elegido = consultas?.elegido ?? {};
+        // Lo que el ingeniero corrigió en el chat (corregir_estructura) manda sobre el formulario y sobre lo
+        // aprendido: antes solo se anotaba y las láminas volvían a salir igual.
+        const elegido = {...(consultas?.elegido ?? {}), ...correccionesDeSesion(ctx.memoria.decisionesSesion)};
         // Lo consultado se dibuja con lo elegido o, sin respuesta, con la recomendación que se le
         // informa al ingeniero ("Usé: …"): el dibujo y el mensaje dicen lo mismo.
         const respondido = (clave) => clave in elegido;

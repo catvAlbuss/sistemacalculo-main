@@ -607,6 +607,8 @@ const getContext = () => {
     },
   });
   // Antes de dibujar el plano, el agente muestra los datos del proyecto para confirmarlos.
+  // Lo que el ingeniero tiene seleccionado en el dibujo («borra esto», «mueve lo seleccionado»).
+  ctx.seleccion = () => { try { return [...(viewer.AcApDocManager.instance?.curView?.selectionSet?.ids ?? [])]; } catch { return []; } };
   ctx.nombreDocumento = () => { databaseActual(); return documento?.fileName || documento?.docTitle || ''; };
   // Modelo de análisis (.e2k) para ETABS: se descarga como archivo de texto (CRLF, como lo pide ETABS).
   ctx.descargarTexto = (nombre, texto) => {

@@ -53,7 +53,10 @@ export function createDrawingContext({getDatabase, dm, edit, afterDraw, onFounda
   return {
     // Resultados de lecturas previas (p. ej. la estructura detectada) entre pedidos.
     memoria: {},
+    // Cuántas veces cambió el dibujo: el ejecutor comprueba con esto que un pedido de cambio se dibujó.
+    revisionDibujo: 0,
     draw(primitivas, label, opciones = {}) {
+      this.revisionDibujo++;
       const database = getDatabase();
       if (!database) throw new Error("No hay un dibujo abierto.");
       const result = drawPrimitives(database, primitivas, {dm, edit, label, ...opciones});
@@ -157,6 +160,7 @@ export function createDrawingContext({getDatabase, dm, edit, afterDraw, onFounda
       const modelSpace = database.tables.blockTable.modelSpace;
       const ids = entities().filter((e) => { const m = marcaDe(e); return m !== null && (clave === null || m === clave); }).map((e) => e.objectId);
       if (!ids.length) return 0;
+      this.revisionDibujo++;
       const borrar = () => { modelSpace.removeEntity(ids); };
       if (edit) edit(database, "Agente: quitar láminas anteriores", borrar); else borrar();
       try { onErase?.(); } catch { /* sin visor */ }
@@ -186,6 +190,7 @@ export function createDrawingContext({getDatabase, dm, edit, afterDraw, onFounda
         resultado = fn(abiertas);
       };
       if (edit) edit(database, label, hacer); else hacer();
+      this.revisionDibujo++;
       delete this.memoria.lectura;
       return resultado;
     },
@@ -206,8 +211,22 @@ export function createDrawingContext({getDatabase, dm, edit, afterDraw, onFounda
         }
       };
       if (edit) edit(database, label, hacer); else hacer();
+      this.revisionDibujo++;
       delete this.memoria.lectura;
       return movs.length;
+    },
+    // Borra entidades por id en un solo paso de deshacer. Devuelve cuántas borró.
+    borrarEntidades(label, ids) {
+      const database = getDatabase();
+      if (!database) throw new Error("No hay un dibujo abierto.");
+      const presentes = new Set(entities().map((e) => e.objectId)), lista = (ids ?? []).filter((id) => presentes.has(id));
+      if (!lista.length) return 0;
+      const borrar = () => { database.tables.blockTable.modelSpace.removeEntity(lista); };
+      if (edit) edit(database, label, borrar); else borrar();
+      try { onErase?.(); } catch { /* sin visor */ }
+      this.revisionDibujo++;
+      delete this.memoria.lectura;
+      return lista.length;
     },
     // Claves de las láminas del agente presentes en el dibujo, con su cantidad de entidades.
     generaciones() {
