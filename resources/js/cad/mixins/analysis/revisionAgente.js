@@ -191,7 +191,7 @@ export const revisionAgenteMixin = {
     // Fuerzas de las vigas (las mismas con que se diseñaron las columnas).
     let vigas = [];
     try { vigas = vigasParaAgente({shapes: this.shapes, resultados: this.frameForceResults, seccionDe: (f) => { const q = this._rcResolveFrameSection(f); return {b: q.b / 100, h: q.h / 100}; }}); } catch (error) { console.warn("Vigas para el agente:", error); }
-    const paquete = paqueteParaAgente({columnas, revision, reacciones, vigas, modelo: this.modelName || this.currentModelName || ""});
+    const paquete = paqueteParaAgente({columnas, revision, reacciones, vigas, modelo: this.modelName || this.currentModelName || "", propuestaRigidez: this._propuestaRigidez || null});
     try { localStorage.setItem(DISENO_DEL_AGENTE, JSON.stringify(paquete)); } catch { /* sin almacenamiento */ }
     const tipos = Object.values(paquete.columnas);
     this.showMessage?.(`🤖 Diseño enviado al agente: ${tipos.length} tipo(s) de columna (${tipos.filter((t) => t.aumentado).length} con más acero) y ${paquete.reacciones.length} reacción(es) para las zapatas. Vuelve a NovaCad y pide «aplica el diseño».`, "success");

@@ -35,7 +35,7 @@ export const AYUDA = [
   "Puedo trabajar sobre el modelo abierto (dibujado aquí, importado de ETABS o enviado por NovaCad):",
   "• «crea un edificio de 3 pisos, 4x3 vanos de 5 m, zona 4 suelo S2»: el modelo completo (ejes, columnas, vigas, losas, cargas E.020, espectro E.030 y combinaciones E.060); lo que no digas lo predimensiono y te lo digo.",
   "• «analiza el sismo»: análisis espectral con los casos definidos.",
-  "• «rigidiza para cumplir la deriva»: en un modelo creado aquí, agrando las columnas y vuelvo a analizar hasta cumplir.",
+  "• «rigidiza para cumplir la deriva»: en un modelo creado aquí agrando las columnas hasta cumplir; en uno de NovaCad pruebo alargar placas (sin tapar vanos) y te propongo la medida.",
   "• «revisa con la E.030»: masa, derivas, cortante mínimo, C/R e irregularidades.",
   "• «diseña las columnas»: flexocompresión E.060 de todas las columnas con su armado.",
   "• «ajusta el acero»: para las que no cumplen, el menor armado que cumple.",

@@ -406,6 +406,7 @@ const PASOS = {
   metrar_estructura: {titulo: "Saqué el metrado", vivo: "Metrando la estructura…", icono: "metrado", siguientes: [REVISAR]},
   revisar_laminas: {titulo: "Revisé las láminas", vivo: "Revisando las láminas…", icono: "revisar", siguientes: []},
   corregir_estructura: {titulo: "Apliqué la corrección y redibujé", vivo: "Redibujando con tu corrección…", icono: "corregir", siguientes: [REVISAR]},
+  aplicar_rigidez: {titulo: "Apliqué la propuesta de rigidez", vivo: "Rediseñando y redibujando…", icono: "corregir", siguientes: []},
   cambiar_elemento: {titulo: "Rediseñé el elemento y redibujé", vivo: "Rediseñando y redibujando…", icono: "corregir", siguientes: [REVISAR]},
   editar_laminas: {titulo: "Edité la lámina", vivo: "Editando la lámina…", icono: "corregir", siguientes: []},
   datos_proyecto: {titulo: "Guardé los datos del proyecto", icono: "datos", siguientes: [GENERAR]},
@@ -600,7 +601,8 @@ const getContext = () => {
       irAlModelo(dm, viewer.AcApDocManager.instance?.curDocument?.database);
       const view = viewer.AcApDocManager.instance?.curView;
       if (box && view?.zoomTo) {
-        view.zoomTo(new dm.AcGeBox2d({x: box.x0, y: box.y0}, {x: box.x1, y: box.y1}), 0.04 * (box.x1 - box.x0));
+        // El segundo argumento multiplica el encuadre (1.05 = 5 % de aire): no es una distancia.
+        view.zoomTo(new dm.AcGeBox2d({x: box.x0, y: box.y0}, {x: box.x1, y: box.y1}), 1.05);
         return;
       }
       (view?.zoomToSmartExtents ?? view?.zoomToFitDrawing)?.call(view);

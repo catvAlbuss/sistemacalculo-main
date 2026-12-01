@@ -5,6 +5,7 @@
 // Vista: components/cad/ui/agente-cad-chat.blade.php (evento open-agente-cad-chat).
 import {AYUDA, mensajesParaIA, responderDato, rutaCad, textoDisenoColumnas, textoRevision} from "../../engine/agenteCad.js";
 import {modeloRapido, siguienteLado, exponenteDeriva} from "../../engine/modeloRapido.js";
+import {buscarRigidez, textoVariante, varianteE2k} from "../../engine/propuestaRigidez.js";
 
 export const agenteCadMixin = {
   // Lo que la IA necesita saber del modelo (sin datos del cliente).
@@ -104,8 +105,54 @@ export const agenteCadMixin = {
     return {deriva: Math.max(...vs.map((v) => Number(v.valor))), limite};
   },
 
-  // Agranda las columnas del modelo rápido hasta cumplir la deriva (hasta 4 vueltas de análisis).
+  // Deriva inelástica máxima en cada dirección y su límite; null si falta alguna.
+  _derivasPorDireccion() {
+    const vs = this._revisionAgenteActual().verificaciones || [], de = (d) => { const v = vs.find((q) => q.grupo === `Sismo ${d}` && /Deriva inelástica/.test(q.titulo)); return Number(v?.exacto ?? v?.valor); }; // 0.00704 no es 0.0070
+    const x = de("X"), y = de("Y"), limite = Number(this.revisionAgente?.parametros?.limiteDeriva) || 0.007;
+    return Number.isFinite(x) && Number.isFinite(y) ? {x, y, limite} : null;
+  },
+
+  // Modelo de NovaCad que no cumple la deriva: prueba con el análisis real cuánto alargar las placas (y, si
+  // no basta, vigas y columnas). Deja abierto y analizado el modelo original: la propuesta viaja con el
+  // diseño y el ingeniero la acepta en NovaCad, donde se redibuja. Devuelve el texto o null si ya cumple.
+  async proponerRigidezAgente(decir = () => {}) {
+    const m = this._modeloDelAgente;
+    this._propuestaRigidez = null;
+    if (!m?.texto) return "La propuesta de rigidez necesita el modelo que arma NovaCad («envía a análisis»).";
+    const analizar = async (texto) => {
+      if (!this.importarE2kTexto(texto, m.nombre)) throw new Error("no pude abrir la variante");
+      this._initSeismic?.();
+      await this.runSeismicAnalysis();
+      const d = this._derivasPorDireccion();
+      if (!d) throw new Error("el análisis no devolvió derivas");
+      return d;
+    };
+    const base = this._derivasPorDireccion();
+    if (!base) return "Primero corre el análisis: pide «analiza el sismo».";
+    const n4 = (v) => v.toFixed(4);
+    let r;
+    try {
+      r = await buscarRigidez({base, placas: m.placas, evaluar: async (v) => {
+        const d = await analizar(varianteE2k(m.texto, m.placas, v));
+        decir(`Probé ${textoVariante(v)}: deriva X ${n4(d.x)}, Y ${n4(d.y)} (límite ${d.limite}).`);
+        return d;
+      }});
+    } catch (error) {
+      return `No pude completar la búsqueda de rigidez: ${error?.message ?? error}.`;
+    } finally {
+      if (base) { try { await analizar(m.texto); } catch { /* queda el aviso del análisis */ } }
+    }
+    if (!r) return null;
+    this._propuestaRigidez = {cumple: r.cumple, variante: r.variante, base: {x: base.x, y: base.y}, final: {x: r.resultado.x, y: r.resultado.y}, limite: base.limite, pruebas: r.llamadas};
+    return r.cumple
+      ? `Propuesta para cumplir la deriva (probada con ${r.llamadas} análisis): ${textoVariante(r.variante)}. Deriva X ${n4(base.x)} → ${n4(r.resultado.x)}, Y ${n4(base.y)} → ${n4(r.resultado.y)} (límite ${base.limite}). Va con el diseño a NovaCad para que la aceptes.`
+      : `Con ${textoVariante(r.variante)} la deriva queda en X ${n4(r.resultado.x)}, Y ${n4(r.resultado.y)} (límite ${base.limite}): no alcanza. Hace falta agregar placas nuevas o cambiar el sistema estructural.`;
+  },
+
+  // Agranda las columnas del modelo rápido hasta cumplir la deriva (hasta 4 vueltas de análisis); en un modelo
+  // de NovaCad, propone qué alargar.
   async _rigidizarPorDeriva() {
+    if (!this._modeloRapido && this._modeloDelAgente?.texto) return (await this.proponerRigidezAgente((t) => window.dispatchEvent(new CustomEvent("agente-cad-mensaje", {detail: {texto: t}})))) ?? "El modelo ya cumple la deriva en las dos direcciones.";
     if (!this._modeloRapido) return "Solo puedo rigidizar solo un modelo que creé aquí (pide «crea un edificio de …»). En un modelo importado, cambia las secciones en Define ▸ Frame Sections y vuelve a analizar.";
     if (!Object.keys(this.seismicResultsByCase || {}).length) {
       this._initSeismic?.();
@@ -172,6 +219,14 @@ export const agenteCadMixin = {
         decir(`▶ ${pedido}`);
         const r = await this.agenteCadResponder(pedido);
         decir(r.texto);
+        // No cumple la deriva: antes de diseñar, qué habría que alargar (probado con el análisis).
+        if (pedido === "analiza el sismo") {
+          const d = this._derivasPorDireccion();
+          if (d && (d.x > d.limite || d.y > d.limite) && this._modeloDelAgente?.texto) {
+            decir("▶ No cumple la deriva: pruebo qué alargar para que cumpla (sin tapar puertas ni ventanas)");
+            decir((await this.proponerRigidezAgente(decir)) ?? "Ya cumple.");
+          }
+        }
       }
       if ((this.rcColumnDesignResults || []).some((c) => !c.unsupported && Math.max(Number(c.check?.base?.ratio) || 0, Number(c.check?.top?.ratio) || 0) > 1)) {
         decir("▶ ajusta el acero");

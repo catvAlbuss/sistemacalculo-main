@@ -141,7 +141,7 @@ def principal_properties(section):
     esos casos el llamador se queda con Iz/Iy tal como venían.
 
     `angle` es el giro (radianes) del eje local 2 hacia los ejes principales,
-    medido de modo que `I_major` corresponda al eje 2 girado.
+    medido de modo que `I_major` resista el movimiento según el eje 2 girado.
     """
     section = _resolver_seccion(section)
     if section is None:
@@ -162,11 +162,14 @@ def principal_properties(section):
     if escala <= 0 or abs(i23) / escala < _TOL_ACOPLAMIENTO:
         return None
 
-    # Rotación de ejes de segundo orden, la de siempre:
-    #   tan(2θ) = 2·I23 / (I22 − I33)
-    # Con I22 = I33 (la L de patas iguales) el denominador es cero y θ = 45°,
-    # que es justo el caso de `CL 70x70x30`. atan2 lo resuelve sin caso especial.
-    theta = 0.5 * math.atan2(2.0 * i23, i22 - i33)
+    # `I_major` va en el Iz del elemento, que resiste el movimiento según el eje
+    # local 2: es ∫u'² con u' = u·cosθ + v·senθ, y su máximo está en
+    #   tan(2θ) = 2·I23 / (I33 − I22)
+    # Con (I22 − I33), como estaba, θ maximiza el OTRO momento: toda L de patas
+    # desiguales quedaba con sus ejes fuerte y débil intercambiados (una de
+    # 2.00x1.00 daba 1/6 de su rigidez en el largo). Con patas iguales I22 = I33,
+    # las dos formas dan ±45° y por eso `CL 70x70x30` contra ETABS no lo delataba.
+    theta = 0.5 * math.atan2(2.0 * i23, i33 - i22)
     media, radio = (i22 + i33) / 2.0, math.hypot((i22 - i33) / 2.0, i23)
     return {
         "I_major": media + radio,

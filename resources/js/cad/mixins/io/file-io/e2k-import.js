@@ -2383,6 +2383,9 @@ export const e2kImportMixin = {
       if (desdeMenu) this.showMessage?.("No hay un modelo del agente. En NovaCad (Predim) genera las láminas y pide «envía a análisis».", "warning");
       return false;
     }
+    // Con lo que cada placa puede crecer: para proponer alargarlas si no cumple la deriva.
+    this._modeloDelAgente = {texto: pendiente.texto, nombre: pendiente.nombre || "modelo_agente.e2k", placas: pendiente.placas || []};
+    this._propuestaRigidez = null;
     const ok = this.importarE2kTexto(pendiente.texto, pendiente.nombre || "modelo_agente.e2k");
     if (ok) this.showMessage?.(`🤖 Modelo del agente NovaCad abierto: ${pendiente.nombre || "modelo"}. Revisa los supuestos antes de analizar.`, "success");
     return ok;

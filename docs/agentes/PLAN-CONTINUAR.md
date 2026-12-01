@@ -75,12 +75,19 @@ Los dos commits sin subir están probados en local; **se suben juntos con el pas
 - **Barrido (30 planos, datos de sitio supuestos):** 13 cumplen deriva, 17 no; de los 17, 7 tienen la planta mal leída. De los 10 bien leídos probé 4: alargar las placas 0.50 m por ala hace cumplir 4 de 4; vigas +10 cm, 1 de 4; columnas rectangulares +10 cm, 1 de 4.
 - **Siguiente:** 1) dibujar y analizar por bloques la junta sísmica (aplicar el parche); 2) secciones Z; 3) escalar solo el cortante dinámico/estático; 4) proponer alargar placas y repetir el análisis.
 
-### 3.10 El agente dibuja los cambios (01/12)
+### 3.10 El agente dibuja los cambios (01/12; en producción, Emes a273963)
 - En producción (Emes 9f1894d): `corregir_estructura` y `datos_proyecto` rehacen las láminas; `editar_laminas`; panel nuevo; juntas sísmicas por bloques.
 - En la rama, SIN subir: `cambiar_elemento` (viga de un eje o tramo, columna/placa, zapata, viga de cimentación): `agente/cambiosElementos.js` (entiende el pedido sin IA y lo aplica) y `skills/elementos.js`. La medida del ingeniero se respeta y se dice si cumple; quita el análisis anterior; se guarda con el proyecto; «quita mi cambio» lo deshace.
 - Corregido en la rama (errores que están en producción): al rehacer, el agente leía sus propias láminas como arquitectura (podía cambiar el techo a dos aguas); un cambio abría el formulario; al recargar la página se perdían las decisiones; la losa maciza del baño cubría toda la franja entre apoyos.
 - Probado en el visor real con `VISOR_PASOS` (pedir por el panel, seleccionar, mover, borrar, deshacer): `window.__novacadPrueba.textos(parte, seleccionar)`.
 - **Siguiente:** análisis por bloque (`storage/app/private/entrenamiento/parches/paquetesPorBloque.js`), secciones Z, proponer alargar placas cuando no cumple deriva (ya hay con qué aplicarlo: `cambiar_elemento` en placas), f'c/estribos/malla, conservar las ediciones a mano al rehacer.
+
+### 3.11 Propuesta de placas, motor de L y encuadre (01/12; en la rama, sin subir a Emes)
+- **Error del motor en producción:** toda L de lados distintos se analizaba con los ejes fuerte y débil intercambiados (`seismic/section_principal.py`). Las L de lados iguales, las contrastadas con ETABS, no lo revelan. 81 pruebas contra teoría y voladizo de OpenSees. **El barrido de 3.9 (13/17 y «alargar placas 4 de 4») no vale:** con el motor corregido cumplen 13 de 30, pero con otras derivas. El ejecutable local `ETABS2_BACKEND_RELEASE` no tiene el arreglo. El paquete de diseño pasa a `version: 3`; los anteriores se rechazan.
+- **Propuesta:** si no cumple la deriva, Análisis Estructural prueba con análisis reales cuánto alargar las placas sin tapar vanos (`analisis/holguraPlacas.js`), luego vigas y columnas, y recorta a lo mínimo (`cad/engine/propuestaRigidez.js`). Viaja con el diseño; el ingeniero acepta con un botón (`aplicar_rigidez`), se redibuja y se vuelve a analizar. La propuesta lleva la firma de la estructura: no se aplica dos veces.
+- Probado de punta a punta (proponer → aplicar → redibujar → reanalizar) en ILO 3, 4, 5, 6 y VINCHOS 2, 5, 10: cumplen y el reanálisis da la deriva prometida, 0 encimados (ILO 3: reanálisis no terminó en la prueba). 6–13 análisis, 20–110 s en local.
+- **Errores de producción hallados en el visor:** `zoomTo` recibía una distancia donde va un factor y la vista se alejaba tras dibujar (parecía que la lámina no cambiaba); «aplica el diseño» volvía a abrir el formulario y dejaba el ciclo esperando; la deriva se comparaba redondeada a 4 decimales.
+- **Pendiente visto:** en la planta de tabiquería el visor pinta a medias el relleno de las placas (los achurados están completos en el dibujo; partirlos en rectángulos no lo cambia). La propuesta no corrige la torsión (ILO 6 sigue en 3.2).
 
 ## 4. Cómo verificar en local
 - Análisis completo en el navegador real: `npx vite --port 5173 --strictPort` y
