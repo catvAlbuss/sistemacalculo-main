@@ -707,5 +707,62 @@
         "properties": {}
       }
     }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "editar_laminas",
+      "description": "Cambia DIRECTAMENTE lo ya dibujado en las láminas del agente, sin rehacerlas: borrar, mover, reescribir un texto o cambiar su tamaño. Elige los elementos por el texto que llevan ('V(0.30x0.60)', 'Z3', 'CORTE 2-2'), por el plano donde están ('cimentación', 'pórtico eje B', 'cuadro de columnas') y/o por lo que el ingeniero seleccionó en el dibujo (seleccion: true para 'esto', 'lo seleccionado', 'lo que marqué'). Úsalo para 'borra ese rótulo', 'mueve el cuadro 2 m a la derecha', 'cambia el texto X por Y', 'agranda las letras'. Para cambiar la estructura (cimentación, losa, espesores, Hz, Df) usa corregir_estructura o datos_proyecto, que redibujan.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "accion": {
+            "type": "string",
+            "enum": [
+              "borrar",
+              "mover",
+              "reescribir",
+              "tamano_texto"
+            ],
+            "description": "Qué hacer"
+          },
+          "seleccion": {
+            "type": "boolean",
+            "description": "true: actuar sobre lo que el ingeniero tiene seleccionado en el dibujo"
+          },
+          "texto": {
+            "type": "string",
+            "description": "Texto (o parte) que llevan los rótulos a cambiar"
+          },
+          "exacto": {
+            "type": "boolean",
+            "description": "true: el texto debe coincidir completo"
+          },
+          "plano": {
+            "type": "string",
+            "description": "Parte del título del plano o detalle donde está (ej. 'cimentación', 'losa aligerada techo', 'pórtico eje B')"
+          },
+          "dx": {
+            "type": "number",
+            "description": "mover: metros a la derecha (+) o a la izquierda (−)"
+          },
+          "dy": {
+            "type": "number",
+            "description": "mover: metros hacia arriba (+) o hacia abajo (−)"
+          },
+          "nuevo_texto": {
+            "type": "string",
+            "description": "reescribir: el texto nuevo"
+          },
+          "factor": {
+            "type": "number",
+            "description": "tamano_texto: 1.25 agranda 25 %, 0.8 achica 20 %"
+          }
+        },
+        "required": [
+          "accion"
+        ]
+      }
+    }
   }
 ]

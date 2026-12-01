@@ -74,7 +74,7 @@ test('chat tool datos_proyecto saves what the engineer dictates into the panel a
   const skill = SKILLS.find((s) => s.name === 'datos_proyecto');
   const r = await skill.run({hz: 0.6, df: 2.5, zona: 2, suelo: 'S3', categoria: 'A2'}, ctx);
   assert.deepEqual(guardados, [{hz: '0.6', df: '2.5', zona: '2', suelo: 'S3', categoria: 'A2'}]);
-  assert.match(r.mensaje, /^Guardé Hz, Df, zona, suelo, categoría en Datos del proyecto\. Datos del proyecto: Hz 0\.60 m, Df 2\.50 m, zona 2, suelo S3, categoría A2 \(Z=0\.25, U=1\.5, S=1\.4, Tp=1, TL=1\.6\)\. Pide "genera el plano de estructuras"/);
+  assert.match(r.mensaje, /^Guardé Hz, Df, zona, suelo, categoría en Datos del proyecto\. Datos del proyecto: Hz 0\.60 m, Df 2\.50 m, zona 2, suelo S3, categoría A2 \(Z=0\.25, U=1\.5, S=1\.4, Tp=1, TL=1\.6\)\. Aún no hay láminas: saldrán con estos datos al generarlas\./);
   assert.doesNotMatch(r.mensaje, /niveles|pisos/, 'the chat does not ask for floors');
   const mal = await skill.run({hz: 60}, ctx);
   assert.match(mal.avisos[0], /No guardé/);

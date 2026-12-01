@@ -58,6 +58,7 @@ export function promptDelSistema(settings = DEFAULT_AGENT_SETTINGS) {
   const base = SYSTEM_PROMPT.replace("\n/no_think", "");
   const qwen = /qwen/i.test(settings.model ?? "") || settings.sinRazonar === true;
   const instrucciones = usaServidor(settings) ? [
+    "Eres un agente de DIBUJO: un pedido de cambio se ejecuta en el dibujo, no se contesta. corregir_estructura y datos_proyecto rehacen las láminas solos, no hace falta pedir plano_estructuras después. Para lo ya dibujado (borrar, mover, reescribir, tamaño de texto; por texto, por plano o por lo que el ingeniero seleccionó en el dibujo): editar_laminas. Si una herramienta dice que la lámina quedó igual, dilo así y ofrece lo que sí puedes cambiar.",
     "Analiza el pedido y las capturas con la memoria del despacho. Después de generar o metrar, el ejecutor comprueba el resultado y te devuelve la evidencia: examina los pendientes, corrige los problemas que las herramientas permiten resolver y vuelve a comprobar. Un éxito terminal de generación no omite la revisión. Una cancelación, datos faltantes o una decisión humana sí detienen el pedido.",
     "No tienes acceso a ventanas externas de AutoCAD: solo al documento abierto en NovaCad y a las capturas adjuntas. resumen_plano cuenta entidades; no compara visualmente planos. El generador no implementa despiece de barras superiores con longitudes de corte, anclajes o traslapes. No prometas añadirlo regenerando láminas. No borres antes de regenerar: plano_estructuras reemplaza sus láminas tras validar los datos.",
     "revisar_laminas comprueba encimados, rótulo y datos faltantes; NO es una revisión completa de detalles ni un cálculo estructural. Compara las capturas legibles con los criterios y casos aprendidos. Si faltan medidas o detalles, usa preguntar_ingeniero; no inventes medidas, armados ni verificaciones que las herramientas no hicieron.",
@@ -81,7 +82,7 @@ function parseArguments(raw) {
 // El modelo escribió mal la llamada a la herramienta (Ollama: "XML syntax error…" con 500).
 const LLAMADA_MAL_ESCRITA = /XML syntax error|tool call|function call|unexpected (end|token)|failed to parse/i;
 
-async function chat({settings, messages, tools, fetchImpl, signal, temperature = 0.2}) {
+async function chat({settings, messages, tools, fetchImpl, signal, temperature = 0.2, obligar = false}) {
   const response = await fetchImpl(`${settings.baseUrl.replace(/\/+$/, "")}/chat/completions`, {
     method: "POST",
     signal,
@@ -90,7 +91,7 @@ async function chat({settings, messages, tools, fetchImpl, signal, temperature =
       ? {"Content-Type": "application/json", Accept: "application/json", "X-Requested-With": "XMLHttpRequest", "X-CSRF-TOKEN": (typeof document !== "undefined" ? document.querySelector('meta[name="csrf-token"]')?.content : "") ?? ""}
       : {"Content-Type": "application/json", ...(settings.apiKey ? {Authorization: `Bearer ${settings.apiKey}`} : {})},
     ...(usaServidor(settings) ? {credentials: "same-origin"} : {}),
-    body: JSON.stringify({model: settings.model, messages, tools, tool_choice: "auto", temperature, stream: false}),
+    body: JSON.stringify({model: settings.model, messages, tools, tool_choice: obligar && tools ? "required" : "auto", temperature, stream: false}),
   });
   if (!response.ok) {
     const detail = await response.text().catch(() => "");
@@ -122,7 +123,7 @@ async function chatConReintento(opciones) {
   }
 }
 
-const NOMBRES = {plano_estructuras: "las láminas de estructuras", datos_proyecto: "los datos del proyecto", quitar_laminas: "quitar las láminas", vistas_plano: "las vistas del plano", leer_estructura: "las columnas y ejes"};
+const NOMBRES = {plano_estructuras: "las láminas de estructuras", datos_proyecto: "los datos del proyecto", quitar_laminas: "quitar las láminas", editar_laminas: "el cambio en la lámina", corregir_estructura: "la corrección", vistas_plano: "las vistas del plano", leer_estructura: "las columnas y ejes"};
 
 // La respuesta final sale de lo que realmente pasó, no de lo que el modelo diga: un modelo
 // chico puede decir "Se generaron las láminas" aunque la herramienta haya fallado.
@@ -301,7 +302,27 @@ function esperaRespuesta(resultado, context, revisionDisponible = false) {
 // history: [{role: "user"|"assistant", content, imagenes?}] de turnos anteriores.
 // imagenes: fotos del ingeniero como data URL (observaciones). Si el motor ve imágenes van al
 // modelo; si no, solo se avisa que las adjuntó (quedan guardadas como observación).
-export async function runAgent({text, imagenes = [], history = [], accionSolicitada, settings = DEFAULT_AGENT_SETTINGS, context, skills = SKILLS, fetchImpl = globalThis.fetch?.bind(globalThis), onStep = () => {}, onProgress = () => {}, signal}) {
+// ¿El ingeniero pide CAMBIAR el dibujo? (no una pregunta ni un pedido de explicación).
+const VERBO_DE_CAMBIO = /\b(cambi\w+|corrig\w+|correg\w+|muev\w+|mover|quit\w+|borr\w+|elimin\w+|agreg\w+|anad\w+|pon|ponle|ponlo|pone\w*|coloc\w+|reemplaz\w+|modific\w+|ajust\w+|arregl\w+|rehaz\w*|rehac\w+|actualiz\w+|sub[ei]\w*|baj[ae]\w*|aument\w+|reduc\w+|agrand\w+|achic\w+|gir[ae]\w*|alarg\w+|acort\w+|dibuj\w+|redibuj\w+)\b|\besta (mal|equivocad\w+|errad\w+)\b|\bse (confundio|equivoco)\b|\bno es asi\b|\b(debe|deberia|tiene que) (ser|ir|estar|llevar)\b|\b(va|van) con\b|\ben vez de\b/;
+export function pideCambio(texto) {
+  const t = sinTildes(texto).trim();
+  if (!t || /^[¿]?\s*(por que|porque|como|que|cual|cuanto|cuando|donde|explica\w*|puedes|podrias|sabes)\b/.test(t) && !/\b(cambia|corrige|quita|borra|mueve|agrega|pon)\b/.test(t)) return false;
+  return VERBO_DE_CAMBIO.test(t);
+}
+const SIN_CAMBIO = "⚠ La lámina NO cambió con este pedido: no encontré cómo dibujarlo con mis herramientas. Dime el elemento y el valor (ej. «la losa es maciza», «usa zapatas», «Hz 0.80», «aligerado de 20»), o selecciona en el dibujo lo que quieres mover, borrar o reescribir y pídemelo («borra lo seleccionado», «muévelo 0.50 a la derecha»).";
+
+// El agente actúa sobre el dibujo: si el pedido era un cambio y la lámina quedó igual, se dice sin
+// rodeos (nunca una respuesta de chat que parezca un cambio hecho).
+export async function runAgent(opciones) {
+  const {text, context} = opciones, medible = typeof context?.revisionDibujo === "number", antes = context?.revisionDibujo;
+  const r = await ejecutarPedido(opciones);
+  const cambio = medible && context.revisionDibujo !== antes;
+  const pendiente = r.steps.some((s) => s.result?.cancelado || s.result?.opciones?.length) || Boolean(context?.memoria?.construccion?.pendiente);
+  if (medible && pideCambio(text) && !cambio && !pendiente && !r.reply.includes(SIN_CAMBIO)) r.reply = `${r.reply}\n\n${SIN_CAMBIO}`.trim();
+  return medible ? {...r, dibujoCambiado: cambio} : r;
+}
+
+async function ejecutarPedido({text, imagenes = [], history = [], accionSolicitada, settings = DEFAULT_AGENT_SETTINGS, context, skills = SKILLS, fetchImpl = globalThis.fetch?.bind(globalThis), onStep = () => {}, onProgress = () => {}, signal}) {
   const limitacion = limitacionDelPedido(text, history, context?.memoria ?? {});
   if (limitacion && !usaServidor(settings)) return {reply: limitacion, steps: [], usage: {prompt: 0, completion: 0}};
   if (limitacion) {
@@ -347,13 +368,17 @@ Análisis: ${analisis}` : hechos, steps: [step], usage: {prompt: 0, completion: 
   const escrituras = controlDeEscrituras();
   let accionAplicada = false;
   let analisisPendiente = false, analisisHecho = false;
+  // Pedido de cambio contestado con texto y sin tocar el dibujo: una vez se le exige actuar.
+  const revisionInicial = typeof context?.revisionDibujo === "number" ? context.revisionDibujo : null;
+  let insistido = false, obligar = false;
   const imagenesDelLote = [];
   const maxRondas = analizar ? MAX_ROUNDS_SERVIDOR : MAX_ROUNDS;
   for (let round = 0; round <= maxRondas; round++) {
     let respuesta;
     try {
       onProgress({fase: 'pensando', mensaje: 'Preparando tu proyecto…'});
-      respuesta = await chatConReintento({settings, messages, tools: round < maxRondas ? tools : undefined, fetchImpl, signal});
+      respuesta = await chatConReintento({settings, messages, tools: round < maxRondas ? tools : undefined, fetchImpl, signal, obligar});
+      obligar = false;
     } catch (error) {
       if (error?.name === "AbortError") throw error;
       // La IA no respondió antes de hacer nada: la acción del botón (o el pedido inequívoco) igual se
@@ -375,6 +400,13 @@ Análisis: ${analisis}` : hechos, steps: [step], usage: {prompt: 0, completion: 
     usage.prompt += used?.prompt_tokens ?? 0;
     usage.completion += used?.completion_tokens ?? 0;
     const calls = message.tool_calls ?? [];
+    if (!calls.length && analizar && !insistido && !limitacion && round < maxRondas && revisionInicial !== null && pideCambio(text) && context.revisionDibujo === revisionInicial
+        && !steps.some((s) => s.result?.cancelado || s.result?.opciones?.length)) {
+      insistido = true; obligar = true;
+      messages.push({role: "assistant", content: message.content ?? ""},
+        {role: "system", content: "El ingeniero pidió un CAMBIO en su lámina y el dibujo sigue igual. No respondas con texto: ejecuta AHORA la herramienta que lo cambia. corregir_estructura (cimentación, losa, espesores, f'c: rehace las láminas sola), datos_proyecto (Hz, Df, zona, suelo, categoría, niveles: rehace las láminas), editar_laminas (borrar, mover, reescribir o cambiar el tamaño de lo ya dibujado, por texto o por lo seleccionado), preferencia_laminas (quitar u ocultar partes) u ordenar_lamina. Si de verdad ninguna herramienta puede hacerlo, usa preguntar_ingeniero con opciones concretas de lo que SÍ puedes cambiar."});
+      continue;
+    }
     if (!calls.length) return {reply: limitacion ? `${steps.length ? `${respuestaHonesta('', steps)}\n\n` : ''}${limitacion}` : respuestaConAnalisis(message.content, steps, analizar), steps, usage};
 
     messages.push({role: "assistant", content: message.content ?? "", tool_calls: calls});
@@ -420,7 +452,7 @@ Análisis: ${analisis}` : hechos, steps: [step], usage: {prompt: 0, completion: 
       if (analizar && result?.ok && ANALISIS_TRAS.has(skill?.name)) analisisPendiente = true;
       if (skill?.name === 'analizar_proyecto') analisisHecho = true;
       escrituras.registrar(skill?.name, result);
-      const revisor = analizar && result?.ok && !result.omitida ? skills.find((s) => s.name === REVISION_TRAS_ACCION[skill?.name]) : null;
+      const revisor = analizar && result?.ok && !result.omitida ? skills.find((s) => s.name === (REVISION_TRAS_ACCION[skill?.name] ?? (result.rehecho ? 'revisar_laminas' : null))) : null;
       // No ejecutar otras llamadas del mismo lote si una necesita respuesta humana.
       if (esperaRespuesta(result, context, Boolean(revisor))) return {reply: respuestaHonesta("", steps), steps, usage};
       // Una revisión pedida por el modelo satisface la comprobación pendiente del lote.
