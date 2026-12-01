@@ -302,7 +302,9 @@ const alPerderGrafico = async (event) => {
   event.preventDefault?.();
   await guardarCopia({forzar: true});
   const copia = await recuperacion.leer();
-  if (copia) { graficoPerdido.value = true; copiaRecuperable.value = copia; }
+  // Solo la copia de ESTE plano: si no se pudo guardar, la que queda es del que se abrió antes.
+  const doc = AcApDocManager.instance?.curDocument;
+  if (copia && copia.nombre === (doc?.docTitle || doc?.fileName)) { graficoPerdido.value = true; copiaRecuperable.value = copia; }
 };
 watch(drawingSurfaceRef, (element, anterior) => {
   anterior?.removeEventListener("webglcontextlost", alPerderGrafico, true);

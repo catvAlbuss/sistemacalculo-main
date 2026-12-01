@@ -364,6 +364,7 @@ import {crearSesionDeDocumento, vincularDocumento} from "../agente/sesionDocumen
 import {irAlModelo} from "../visor/espacioModelo.js";
 import {crearCargadorDetalles} from "../agente/detallesDespacho.js";
 import {referenciaDelDocumento} from "../../ingenieria/agente/referenciasProyecto.js";
+import {revisarIdentidad} from "../../ingenieria/agente/identidadPlano.js";
 
 const emit = defineEmits(["close", "foundation"]);
 
@@ -480,10 +481,10 @@ const leerGuardado = (clave) => { try { return JSON.parse(localStorage.getItem(c
 const planActual = ref(null); // null: aún no se cargó ningún plano
 const claveDelPlan = () => `${PROYECTO_KEY}:${planActual.value || "sin-nombre"}`;
 const proyecto = ref({});
+const delDespacho = () => { const d = leerGuardado(PROYECTO_KEY); return Object.fromEntries(DEL_DESPACHO.filter((k) => d[k]).map((k) => [k, d[k]])); };
 function cargarProyecto(plan) {
   planActual.value = plan ?? "";
-  const despacho = leerGuardado(PROYECTO_KEY);
-  proyecto.value = {...Object.fromEntries(DEL_DESPACHO.filter((k) => despacho[k]).map((k) => [k, despacho[k]])), ...leerGuardado(claveDelPlan())};
+  proyecto.value = {...delDespacho(), ...leerGuardado(claveDelPlan())};
 }
 const guardarProyecto = (datos) => {
   proyecto.value = {...proyecto.value, ...datos};
@@ -611,6 +612,7 @@ const getContext = () => {
     onErase: () => viewer.AcApDocManager.instance?.curView?.selectionSet?.clear?.(),
     getProjectData: () => { databaseActual(); return {...proyecto.value}; },
     setProjectData: (datos) => { databaseActual(); guardarProyecto(datos); },
+    resetProjectData: () => { databaseActual(); proyecto.value = {}; guardarProyecto(delDespacho()); },
     // Se compone desde el contenido actual; no se copia un módulo fijo.
     loadTemplate: async () => {
       databaseActual();
@@ -726,6 +728,7 @@ async function diagnosticar() {
   delete ctx.memoria.lectura;
   try {
     const plan = ctx.readPlan();
+    revisarIdentidad(ctx); // dos archivos con el mismo nombre no comparten datos
     lectura.value = {...diag.diagnosticarLectura({database: db, items: plan.items, vistas: plan.vistas}), nombre: doc?.docTitle ?? ""};
   } catch (error) {
     lectura.value = {estado: "no", nombre: doc?.docTitle ?? "", resumen: `No pude leer el plano: ${error?.message ?? error}`, vistas: [], niveles: [], textos: 0, unidades: "", entidades: {total: 0, leidas: 0}, problemas: [], avisos: []};

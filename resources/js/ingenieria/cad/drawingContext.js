@@ -47,7 +47,7 @@ export function marcarEntidades(database, entidades, clave, dm) {
   return entidades.length;
 }
 
-export function createDrawingContext({getDatabase, dm, edit, afterDraw, onFoundation, loadTemplate, getProjectData, setProjectData, onErase}) {
+export function createDrawingContext({getDatabase, dm, edit, afterDraw, onFoundation, loadTemplate, getProjectData, setProjectData, resetProjectData, onErase}) {
   let plantilla = null;
   const entities = () => getDatabase().tables.blockTable.modelSpace.newIterator().toArray();
   return {
@@ -126,6 +126,11 @@ export function createDrawingContext({getDatabase, dm, edit, afterDraw, onFounda
       this.memoria.datosChat = {...this.memoria.datosChat, ...datos};
       try { setProjectData?.(datos); } catch { /* el panel no los guardó: valen para esta sesión */ }
       return Boolean(setProjectData);
+    },
+    // Los datos guardados eran de otro plano (identidadPlano.js): se empieza de cero.
+    reiniciarDatosProyecto() {
+      for (const k of ["datosChat", "cambiosElementos", "decisionesSesion", "respuestasFormulario"]) delete this.memoria[k];
+      try { resetProjectData?.(); } catch { /* sin panel */ }
     },
     // Lo que dibujó un pedido (láminas, plantilla), para rehacerlo en su lugar sin apilar
     // copias: iniciar antes de dibujar, cerrar después. Cerrar MARCA cada entidad nueva en

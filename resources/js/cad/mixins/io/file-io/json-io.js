@@ -1790,6 +1790,9 @@ export const jsonIoMixin = {
   },
 
   loadFromJSON(jsonData) {
+    // Otro modelo: deja de ser el que mandó NovaCad (su plano y su propuesta de rigidez no valen).
+    this._modeloDelAgente = null;
+    this._propuestaRigidez = null;
     return this.importFromJSON(jsonData);
   },
 

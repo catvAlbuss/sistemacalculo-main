@@ -121,6 +121,7 @@ export const agenteCadMixin = {
     if (!m?.texto) return "La propuesta de rigidez necesita el modelo que arma NovaCad («envía a análisis»).";
     const analizar = async (texto) => {
       if (!this.importarE2kTexto(texto, m.nombre)) throw new Error("no pude abrir la variante");
+      this._modeloDelAgente = m; // sigue siendo el modelo del agente
       this._initSeismic?.();
       await this.runSeismicAnalysis();
       const d = this._derivasPorDireccion();
