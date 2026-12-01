@@ -211,11 +211,11 @@ export function completarBloques(planta, base) {
   return {...planta, columnas: [...planta.columnas, ...faltan], ejes: [...planta.ejes, ...ejes]};
 }
 
-export function laminasConPlantilla({lectura, items, caja, k = 1, config, cimentacion, datos = {}, fecha = new Date(), estructura = {}}) {
+export function laminasConPlantilla({lectura, items, caja, k = 1, config, cimentacion, datos = {}, fecha = new Date(), estructura = {}, todo = items}) {
   const proyecto = proyectoDesdeArquitectura(items, lectura.titulo || "PROYECTO");
   // Datos del rótulo: el formulario del panel manda; si no, el rótulo de la arquitectura.
   const tecnicos = new Set(CAMPOS_TECNICOS.map((c) => c.campo));
-  const datosRotulo = {...datosDesdeArquitectura(items), ...Object.fromEntries(Object.entries(datos ?? {}).filter(([c, v]) => !tecnicos.has(c) && v !== undefined && v !== null && String(v).trim() !== ""))};
+  const datosRotulo = {...datosDesdeArquitectura(items), ...Object.fromEntries(Object.entries(datos ?? {}).filter(([c, v]) => !["cambiosElementos", "decisionesAgente"].includes(c) && !tecnicos.has(c) && v !== undefined && v !== null && String(v).trim() !== ""))};
   // Datos técnicos (Hz, Df, zona, suelo, categoría, niveles): del panel; si faltan, criterio y aviso.
   const dp = datosParaLaminas(datos, estructura.sugeridos ?? {});
   // De dónde salen Hz y Df (para la observación de cada fila del metrado).
@@ -223,7 +223,8 @@ export function laminasConPlantilla({lectura, items, caja, k = 1, config, ciment
   const fuenteDe = (k) => (dados[k] !== null ? "dato del proyecto" : (estructura.sugeridos?.[k] > 0 ? "propuesto por el agente con proyectos parecidos" : "criterio del despacho"));
   const nominal = config.escalaPlanos ?? 1;
   const adaptativa = config.modo === 'adaptativa';
-  const previas = items.filter((it) => it.tipo === "texto" && it.capa === L.LAMINA && /^E-\d{2}$/.test(it.texto)).length;
+  // todo: también las láminas ya dibujadas (para no ponerse encima); lo demás sale solo de la arquitectura.
+  const previas = todo.filter((it) => it.tipo === "texto" && it.capa === L.LAMINA && /^E-\d{2}$/.test(it.texto)).length;
 
   // Estilo aprendido de los planos terminados del despacho (aprendizaje/estiloDespacho.js).
   const estiloOp = estructura.estiloDespacho?.opciones ?? {};
@@ -237,7 +238,7 @@ export function laminasConPlantilla({lectura, items, caja, k = 1, config, ciment
     // Pisos que cargan la cimentación: los del formulario y, si no, los que el agente leyó (con 1 por
     // defecto las zapatas de un edificio de 2 o más pisos salían a la mitad del área necesaria).
     pisos: dp.cimentacion.pisos ?? Math.max(1, Number(estructura.niveles) || 1), pisosMuro: dp.cimentacion.pisos ?? 1, hzFijo: Number(datos?.hz) > 0, malla: estructura.mallaCimentacion, muros: estructura.murosEnCimentacion !== false,
-    reacciones: estructura.reaccionesColumnas ?? null, qadmDelEms: dp.qadmDelEms, decidirMuro: estructura.decidirMuro ?? decidirMuroAprendido,
+    cambios: estructura.cambios ?? [], reacciones: estructura.reaccionesColumnas ?? null, qadmDelEms: dp.qadmDelEms, decidirMuro: estructura.decidirMuro ?? decidirMuroAprendido,
     // Las caras de los muros en la cimentación solo con el criterio aprendido de un cliente (muro por muro).
     murosCaras: Boolean(estructura.decidirMuro) || estiloOp.murosCimentacion === true,
     // Estilo aprendido de los planos del despacho: columnetas en la cimentación si siempre las dibuja.
@@ -315,6 +316,7 @@ export function laminasConPlantilla({lectura, items, caja, k = 1, config, ciment
   const corridasVigas = {n: Math.max(2, Math.ceil((criteriosMetrado(cim.tipo).vigas.barras ?? 6) / 2)), barra: criteriosMetrado(cim.tipo).vigas.barra};
   // Si una sección de la regla no pasa flexión o cortante, se peralta de 5 en 5 cm (hasta 20 cm) y se avisa;
   // si el ingeniero fijó el peralte de las vigas, no se toca: se informa que no cumple.
+  const cambiosDePlanta = (planta) => ({cambios: estructura.cambios ?? [], planta});
   const peralteExtra = {}, avisosVigas = [];
   const conPeralte = (dibujar) => {
     let r = dibujar();
@@ -324,7 +326,7 @@ export function laminasConPlantilla({lectura, items, caja, k = 1, config, ciment
     }
     return r;
   };
-  let ali = conPeralte(() => planoAligerado({corridasVigas, barrasAnalisis: barrasDe(plantaEntrepiso?.lectura ?? lectura, nivelesLosa <= 1), cargas: cargasLosa(nivelesLosa <= 1), lectura: plantaEntrepiso?.lectura ?? lectura, items, k: plantaEntrepiso?.k ?? k, espesorFijo: estructura.espesorLosa ?? null, losaMaciza: estructura.losaMaciza ?? Number(estructura.niveles) >= 2, panosMacizos: estructura.panosMacizos ?? null, volados, alero: nivelesLosa > 1 ? 0 : alero, tipoCimentacion: cim.tipo, ...vigasProyecto, aleroParaleloA, columnetas: estiloOp.columnetasLosa === true, peralteExtra}));
+  let ali = conPeralte(() => planoAligerado({...cambiosDePlanta(nivelesLosa > 1 ? "entrepiso" : "techo"), corridasVigas, barrasAnalisis: barrasDe(plantaEntrepiso?.lectura ?? lectura, nivelesLosa <= 1), cargas: cargasLosa(nivelesLosa <= 1), lectura: plantaEntrepiso?.lectura ?? lectura, items, k: plantaEntrepiso?.k ?? k, espesorFijo: estructura.espesorLosa ?? null, losaMaciza: estructura.losaMaciza ?? Number(estructura.niveles) >= 2, panosMacizos: estructura.panosMacizos ?? null, volados, alero: nivelesLosa > 1 ? 0 : alero, tipoCimentacion: cim.tipo, ...vigasProyecto, aleroParaleloA, columnetas: estiloOp.columnetasLosa === true, peralteExtra}));
   const planoAligeradoTieneCumbrera = Boolean(ali.cumbrera);
   const cuadro = cuadroColumnas(lectura.columnas, {niveles: Math.max(1, Number(estructura.niveles) || 1), diseno: estructura.disenoColumnas ?? null}); // en NIVEL, los pisos que cubre
   // Con placas y columnas, el ingeniero hace dos cuadros: "CUADRO DE PLACAS" y "CUADRO DE COLUMNAS"
@@ -360,10 +362,10 @@ export function laminasConPlantilla({lectura, items, caja, k = 1, config, ciment
   if (nNiveles > 1 && losaTecho) {
     const plantaTecho = plantaNivel(nNiveles);
     const extraAntes = JSON.stringify(peralteExtra);
-    const aliT = conPeralte(() => planoAligerado({corridasVigas, barrasAnalisis: barrasDe(plantaTecho?.lectura ?? lectura, true), cargas: cargasLosa(true), lectura: plantaTecho?.lectura ?? lectura, items, k: plantaTecho?.k ?? k, espesorFijo: estructura.espesorLosa ?? null, losaMaciza: estructura.losaMaciza ?? Number(estructura.niveles) >= 2, conVacios: false, volados, alero, tipoCimentacion: cim.tipo, ...vigasProyecto, aleroParaleloA, columnetas: estiloOp.columnetasLosa === true, peralteExtra}));
+    const aliT = conPeralte(() => planoAligerado({...cambiosDePlanta("techo"), corridasVigas, barrasAnalisis: barrasDe(plantaTecho?.lectura ?? lectura, true), cargas: cargasLosa(true), lectura: plantaTecho?.lectura ?? lectura, items, k: plantaTecho?.k ?? k, espesorFijo: estructura.espesorLosa ?? null, losaMaciza: estructura.losaMaciza ?? Number(estructura.niveles) >= 2, conVacios: false, volados, alero, tipoCimentacion: cim.tipo, ...vigasProyecto, aleroParaleloA, columnetas: estiloOp.columnetasLosa === true, peralteExtra}));
     // Una sección es la misma en todos los pisos: si el techo la peraltó, el entrepiso se redibuja.
     if (JSON.stringify(peralteExtra) !== extraAntes) {
-      ali = planoAligerado({corridasVigas, barrasAnalisis: barrasDe(plantaEntrepiso?.lectura ?? lectura, nivelesLosa <= 1), cargas: cargasLosa(nivelesLosa <= 1), lectura: plantaEntrepiso?.lectura ?? lectura, items, k: plantaEntrepiso?.k ?? k, espesorFijo: estructura.espesorLosa ?? null, losaMaciza: estructura.losaMaciza ?? Number(estructura.niveles) >= 2, panosMacizos: estructura.panosMacizos ?? null, volados, alero: nivelesLosa > 1 ? 0 : alero, tipoCimentacion: cim.tipo, ...vigasProyecto, aleroParaleloA, columnetas: estiloOp.columnetasLosa === true, peralteExtra});
+      ali = planoAligerado({...cambiosDePlanta(nivelesLosa > 1 ? "entrepiso" : "techo"), corridasVigas, barrasAnalisis: barrasDe(plantaEntrepiso?.lectura ?? lectura, nivelesLosa <= 1), cargas: cargasLosa(nivelesLosa <= 1), lectura: plantaEntrepiso?.lectura ?? lectura, items, k: plantaEntrepiso?.k ?? k, espesorFijo: estructura.espesorLosa ?? null, losaMaciza: estructura.losaMaciza ?? Number(estructura.niveles) >= 2, panosMacizos: estructura.panosMacizos ?? null, volados, alero: nivelesLosa > 1 ? 0 : alero, tipoCimentacion: cim.tipo, ...vigasProyecto, aleroParaleloA, columnetas: estiloOp.columnetasLosa === true, peralteExtra});
       ali.contenido.titulo = `PLANO DE LOSA ALIGERADA ${rangoPisos(1, nNiveles - 1)} PISO`;
       plantasLosa[0].modelo = ali.modelo;
       if (losasDibujadas[0]) losasDibujadas[0] = {titulo: ali.contenido.titulo, espesor: ali.espesor, viguetas: ali.viguetas, macizas: ali.modelo?.losa?.macizas ?? {}};
@@ -453,7 +455,7 @@ export function laminasConPlantilla({lectura, items, caja, k = 1, config, ciment
   // Sección de las vigas: la del aligerado (la misma que se metra). En cada pórtico, la de las
   // vigas de su eje (la de mayor peralte); el tipo más peraltado para lo demás.
   const vigaTipo = ali.tiposViga[0] ? (([b, h]) => ({b, h}))(ali.tiposViga[0].medida.split("x").map(Number)) : seccionViga(4);
-  const vigaDelEje = (nombre) => (ali.modelo?.vigas ?? []).filter((v) => v.eje === nombre && v.b && v.h).sort((p, q) => q.h - p.h).map((v) => ({b: v.b, h: v.h}))[0] ?? vigaTipo;
+  const vigaDelEje = (nombre) => (ali.modelo?.vigas ?? []).filter((v) => v.eje === nombre && v.b && v.h).sort((p, q) => Number(Boolean(p.fija)) - Number(Boolean(q.fija)) || q.h - p.h).map((v) => ({b: v.b, h: v.h}))[0] ?? vigaTipo;
   const ejesPortico = lectura.ejes
     // Un pórtico no cruza una junta sísmica: el eje que pasa por dos bloques da uno en cada uno.
     .flatMap((eje) => lecturasPorBloque(lectura).map((b, i) => ({eje, bloque: i, columnas: b.columnas.filter((c) => c.eje.split("/").includes(eje.nombre))})))
@@ -481,8 +483,10 @@ export function laminasConPlantilla({lectura, items, caja, k = 1, config, ciment
   for (const x of plantasLosa) for (const v of x.modelo?.vigas ?? []) if (v.armado) Object.assign(v.armado, tiposVigas[`${v.b.toFixed(2)}x${v.h.toFixed(2)}`]);
   const plantaDelNivel = (nivel) => plantasLosa[nivel >= nNiveles - 1 ? plantasLosa.length - 1 : 0];
   const armadoTramo = (eje, nivel, A, B) => plantaDelNivel(nivel)?.modelo?.vigas?.find((q) => q.armado && q.eje === eje && q.entre.includes(A.eje) && q.entre.includes(B.eje))?.armado ?? null;
+  // Sección que el ingeniero fijó en un tramo: el pórtico la dibuja en ese vano.
+  const seccionFija = (eje, nivel, A, B) => plantaDelNivel(nivel)?.modelo?.vigas?.find((q) => q.fija && q.eje === eje && q.entre.includes(A.eje) && q.entre.includes(B.eje)) ?? null;
   const porticos = ejesPortico.map(({eje, columnas, bloque}) => {
-    const p = planoPortico({armados: (nivel, A, B) => armadoTramo(eje.nombre, nivel, A, B), eje, columnas, altura, espesorLosa: ali.espesor, viga: vigaDelEje(eje.nombre), cimentacion: {tipo: cim.tipo, peralte: cim.peralte, df: cim.df}, columnetas: lectura.columnetas ?? [], cumbrera, pendiente, vanos, entrepisos, losaTecho, nivelCumbrera: dosAguas ? cumbreraDesdeArquitectura(items, altura) : null, techo: dosAguas ? techoPortico : null});
+    const p = planoPortico({armados: (nivel, A, B) => armadoTramo(eje.nombre, nivel, A, B), seccionDe: (nivel, A, B) => seccionFija(eje.nombre, nivel, A, B), eje, columnas, altura, espesorLosa: ali.espesor, viga: vigaDelEje(eje.nombre), cimentacion: {tipo: cim.tipo, peralte: cim.peralte, df: cim.df}, columnetas: lectura.columnetas ?? [], cumbrera, pendiente, vanos, entrepisos, losaTecho, nivelCumbrera: dosAguas ? cumbreraDesdeArquitectura(items, altura) : null, techo: dosAguas ? techoPortico : null});
     if (bloque > 0 && ejesPortico.some((x) => x.eje === eje && x.bloque !== bloque)) p.contenido.titulo += ` (BLOQUE ${bloque + 1})`;
     // Con las vigas diseñadas se usa el generado: el de la biblioteca trae el acero de otro edificio.
     return bibliotecaPorticos && !ali.tiposArmado ? porticoDesdeBiblioteca(p, bibliotecaPorticos) : p;
@@ -599,7 +603,7 @@ export function laminasConPlantilla({lectura, items, caja, k = 1, config, ciment
   const T = {x0: Math.min(...marcos.map((m) => m.x)), y0: Math.min(...marcos.map((m) => m.y)), x1: Math.max(...marcos.map((m) => m.x1)), y1: Math.max(...marcos.map((m) => m.y1))};
   const alto = T.y1 - T.y0, gap = Math.max(3, 0.1 * alto);
   const O = {x: marco.x0 - T.x0, y: marco.y0 - gap - alto - T.y0};
-  for (let i = 0; i < 20 && ocupado(items, k, {x0: T.x0 + O.x, y0: T.y0 + O.y, x1: T.x1 + O.x, y1: T.y1 + O.y}); i++) O.y -= alto + gap;
+  for (let i = 0; i < 20 && ocupado(todo, k, {x0: T.x0 + O.x, y0: T.y0 + O.y, x1: T.x1 + O.x, y1: T.y1 + O.y}); i++) O.y -= alto + gap;
   const mover = (prims) => transformar(prims, (x, y) => [x + O.x, y + O.y], 1);
   const iPorticos = config.laminas.findIndex((l) => porHoja(l) > 0);
   const hojas = paquete?.hojas ?? config.laminas.map((lamina) => ({lamina, extra: {x: 0, y: 0}, porticos: []}));

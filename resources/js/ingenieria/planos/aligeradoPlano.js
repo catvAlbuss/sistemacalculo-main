@@ -4,6 +4,7 @@
 // símbolo de dirección. Devuelve el contenido en coordenadas de la planta.
 
 import {lecturasPorBloque} from "../lectura/bloques.js";
+import {cambioDeViga} from "../agente/cambiosElementos.js";
 import {L, line, pline, text, hatch} from "../cad/primitives.js";
 import {primitivasBase, tramosEntreColumnas, envolvente, huellaColumnas, banda, rotularTramos, murosDelEdificio, escalerasEnPlanta} from "./cimentacionPlano.js";
 import {CRITERIOS, espesorPorLuz} from "../criterios/criteriosEstructurales.js";
@@ -188,6 +189,12 @@ export function celdasDeGrilla({lectura, tramos, losa, u, v, items = [], k = 1, 
   const unicos = (xs) => xs.sort((a, b) => a.p - b.p).filter((x, i, a) => i === 0 || x.p - a[i - 1].p > 0.3);
   let nu = unicos(cortes.u), nv = unicos(cortes.v);
   const cortesDeVigas = {u: nu.slice(1, -1).map((x) => x.p), v: nv.slice(1, -1).map((x) => x.p)}; // solo los interiores: el borde lleva el alero
+  // Un paño entre apoyos puede juntar varios vanos: cada pieza entre vigas se nombra por sus propios ejes
+  // ("C–E / 10–8"), para que la losa maciza pedida vaya en ese vano y no en toda la franja (ILO 7: 20 m).
+  const ejesU = nu, ejesV = nv;
+  const entreEjes = (lista, P, e) => { const [a, b] = rango(P, e), m = (a + b) / 2, i = Math.max(0, Math.min(lista.length - 2, lista.findLastIndex((x) => x.p <= m))); return `${lista[i]?.n}–${lista[i + 1]?.n}`; };
+  const nombrePieza = (P) => [entreEjes(ejesU, P, u), entreEjes(ejesV, P, v)];
+  const pedida = (P) => pedidos.has(clavePano(nombrePieza(P)));
   let dir = null;
   // Paños como los dibuja el ingeniero (VINCHOS 4 y 8, ILO 4): solo los apoyos de las viguetas
   // (vigas perpendiculares a ellas) parten la losa; un eje paralelo a las viguetas no corta el
@@ -254,7 +261,7 @@ export function celdasDeGrilla({lectura, tramos, losa, u, v, items = [], k = 1, 
       const agua = dentro.some((t) => AGUA.test(t) && !/cisterna|bombas/i.test(t));
       // Sin losa maciza en los baños (decisión del ingeniero), el paño queda entero y aligerado:
       // partirlo al ambiente dejaba franjas de 0.5 m con sus propias viguetas (VINCHOS módulo 8).
-      const pedido = pedidos.has(clavePano([`${nu[i].n}–${nu[i + 1].n}`, `${nv[j].n}–${nv[j + 1].n}`]));
+      const pedido = cortarEn(P, cortesDeVigas.u, u).flatMap((Q) => cortarEn(Q, cortesDeVigas.v, v)).some(pedida) || pedidos.has(clavePano([`${nu[i].n}–${nu[i + 1].n}`, `${nv[j].n}–${nv[j + 1].n}`]));
       const humedo = agua || pedido || (losaMaciza !== false && dentro.some(esHumedo));
       const volado = nu[i].volado || nu[i + 1].volado || nv[j].volado || nv[j + 1].volado;
       if (volado) { celdas.push({P, tipo: "aligerada", motivo: "volado", dir, ejes: [`${nu[i].n}–${nu[i + 1].n}`, `${nv[j].n}–${nv[j + 1].n}`]}); continue; }
@@ -279,7 +286,7 @@ export function celdasDeGrilla({lectura, tramos, losa, u, v, items = [], k = 1, 
   if (celdas.length < 2) return null;
   // La losa maciza va en el ambiente húmedo, no en todo el paño entre ejes (el ingeniero la
   // limita al baño): el resto del paño sigue aligerado.
-  const partidas = celdas.flatMap((c) => (c.tipo === "maciza" && c.motivo === "baños" ? separarBanos(c, textos, cortesDeVigas, u, v) : [c]));
+  const partidas = celdas.flatMap((c) => (c.tipo === "maciza" && c.motivo === "baños" ? separarBanos(c, textos, cortesDeVigas, u, v, pedida, nombrePieza) : [c]));
   return muros.length ? partidas.flatMap((c) => (c.tipo === "maciza" && c.motivo === "baños" ? ajustarAlAmbiente(c, textos, muros, u, v) : [c])) : partidas;
 }
 
@@ -299,12 +306,13 @@ function cortarEn(P, posiciones, eje) {
 
 // Una franja entre apoyos con un baño no es toda maciza: se parte en las vigas que la cruzan y solo
 // queda maciza la pieza que tiene el rótulo del baño (ILO 4 y 7: 239 y 85 m² macizos por un baño).
-function separarBanos(c, textos, cortes, u, v) {
+function separarBanos(c, textos, cortes, u, v, pedida = () => false, nombrePieza = () => c.ejes) {
   const piezas = cortarEn(c.P, cortes.u, u).flatMap((P) => cortarEn(P, cortes.v, v));
   if (piezas.length < 2) return [c];
-  const tiene = (P) => textos.some((x) => esHumedo(x.t) && dentroDe(x.p, P));
+  // Lo que confirmó el ingeniero manda; si no nombró ninguno de estos vanos, el rótulo del baño.
+  const porPedido = piezas.some(pedida), tiene = (P) => (porPedido ? pedida(P) : textos.some((x) => esHumedo(x.t) && dentroDe(x.p, P)));
   if (!piezas.some(tiene)) return [c];
-  return piezas.map((P) => (tiene(P) ? {...c, P, partido: true} : {...c, P, partido: true, tipo: "aligerada", motivo: null, resto: true}));
+  return piezas.map((P) => (tiene(P) ? {...c, P, partido: true, ejes: nombrePieza(P)} : {...c, P, partido: true, tipo: "aligerada", motivo: null, resto: true}));
 }
 
 // Vigas reales que cruzan un paño en la dirección de sus viguetas: el paño se corta ahí (las viguetas
@@ -477,7 +485,7 @@ function ambientesDeBloque({lectura, items = [], k = 1}) {
 // termina en la cara de la viga (alero 0), como la dibuja el ingeniero.
 // panosMacizos: paños [["33–37´", "H–E´"], …] donde el ingeniero confirmó losa maciza (los que nombró la
 // pregunta del agente): van macizos aunque esta planta no rotule el baño.
-function aligeradoDeBloque({lectura, items = [], k = 1, espesorFijo = null, losaMaciza = true, panosMacizos = null, conVacios = true, volados = [], alero: aleroPedido = null, tipoCimentacion = null, pisos = 1, vigaSecundaria = null, aleroParaleloA = null, columnetas = false, cargas = null, barrasAnalisis = null, corridasVigas = null, peralteExtra = null, deBloque = null}) {
+function aligeradoDeBloque({lectura, items = [], k = 1, espesorFijo = null, losaMaciza = true, panosMacizos = null, conVacios = true, volados = [], alero: aleroPedido = null, tipoCimentacion = null, pisos = 1, vigaSecundaria = null, aleroParaleloA = null, columnetas = false, cargas = null, barrasAnalisis = null, corridasVigas = null, peralteExtra = null, deBloque = null, cambios = [], planta = null}) {
   const columnas = lectura.columnas;
   // Con volado los ejes pasan su borde (las burbujas quedan fuera de la losa).
   const bordeVolado = (() => {
@@ -525,6 +533,9 @@ function aligeradoDeBloque({lectura, items = [], k = 1, espesorFijo = null, losa
     // Peralte que pidió el diseño cuando la sección de la regla no alcanzó (laminasPlantilla).
     t.claveRegla = `${t.seccion.b.toFixed(2)}x${t.seccion.h.toFixed(2)}`;
     if (peralteExtra?.[t.claveRegla]) t.seccion = {...t.seccion, h: Math.round((t.seccion.h + peralteExtra[t.claveRegla]) * 100) / 100};
+    // La medida que fijó el ingeniero manda sobre la regla y no se agranda sola.
+    const fijo = cambios.length ? cambioDeViga(cambios, {eje: t.eje, desde: t.desde, hasta: t.hasta, columnas, planta}) : null;
+    if (fijo) { t.seccion = {...t.seccion, b: fijo.b, h: fijo.h}; t.fija = true; }
     t.medida = `${t.seccion.b.toFixed(2)}x${t.seccion.h.toFixed(2)}`;
   }
   // Ancho de las vigas interiores (sobre muros, cumbrera): el más usado en los ejes.
@@ -949,7 +960,7 @@ function aligeradoDeBloque({lectura, items = [], k = 1, espesorFijo = null, losa
     `${CRITERIOS.aligerado.ladrillo} · f'c = ${CRITERIOS.concreto.vigas} kg/cm²`,
   ];
   return {
-    noAlcanzan: [...new Set(tramos.filter((t) => t.armado && !t.armado.cumple).map((t) => t.claveRegla))], sinSolucion, tiposArmado: disenoVigas?.tipos ?? null, espesor, luz, viguetas, panos: datosPanos, vigas: tramos.length + vigasInternas.length,
+    noAlcanzan: [...new Set(tramos.filter((t) => t.armado && !t.armado.cumple && !t.fija).map((t) => t.claveRegla))], sinSolucion, tiposArmado: disenoVigas?.tipos ?? null, espesor, luz, viguetas, panos: datosPanos, vigas: tramos.length + vigasInternas.length,
     // Para el metrado: vigas por eje (largo libre entre caras) e internas, y el área de losa.
     modelo: {
       // Las vigas paralelas a la cumbrera llegan al alero en los dos extremos (módulo 14:
@@ -957,7 +968,7 @@ function aligeradoDeBloque({lectura, items = [], k = 1, espesorFijo = null, losa
       vigas: [...tramos.map((t) => {
         const cumbrera = vigasInternas.find((x) => x.nombre === "VCUMBRERA");
         const paralela = cumbrera && Math.abs(t.d.x * cumbrera.d.x + t.d.y * cumbrera.d.y) > 0.9;
-        return {tipo: t.tipo, eje: t.eje, b: t.seccion.b, h: t.seccion.h, largo: t.largo, alero: paralela ? 2 * alero : 0, ...(t.armado ? {armado: t.armado, entre: [t.desde.eje, t.hasta.eje]} : {})};
+        return {tipo: t.tipo, eje: t.eje, b: t.seccion.b, h: t.seccion.h, largo: t.largo, alero: paralela ? 2 * alero : 0, entre: [t.desde.eje, t.hasta.eje], ...(t.fija ? {fija: true} : {}), ...(t.armado ? {armado: t.armado} : {})};
       }),
         ...vigasInternas.map((v) => ({tipo: v.nombre, eje: "", b: v.sec.b, h: v.sec.h, largo: Math.hypot(v.tramo[1].x - v.tramo[0].x, v.tramo[1].y - v.tramo[0].y), ...(v.armado ? {secundaria: v.armado} : {})})),
         ...vigasVolado.map(({trib, luz, armado, ...q}) => ({...q, ...(armado ? {secundaria: armado} : {})}))],

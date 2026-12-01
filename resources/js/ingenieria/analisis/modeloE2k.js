@@ -159,7 +159,7 @@ export function modeloE2k({estructura, modelo, datos = {}, nombre = "modelo", R0
 
   // ---- Vigas: tramos entre columnas consecutivas sobre cada eje ----
   const vigasPorEje = new Map();
-  for (const v of modelo?.vigas ?? []) if (v?.eje && v.b > 0 && v.h > 0) (vigasPorEje.get(v.eje) ?? vigasPorEje.set(v.eje, []).get(v.eje)).push(v);
+  for (const v of modelo?.vigas ?? []) if (v?.eje && v.b > 0 && v.h > 0 && (!v.fija || (modelo.vigas ?? []).every((q) => q.eje !== v.eje || q.fija))) (vigasPorEje.get(v.eje) ?? vigasPorEje.set(v.eje, []).get(v.eje)).push(v);
   const seccionVigaDe = (eje) => {
     const vs = vigasPorEje.get(eje) ?? [];
     if (!vs.length) return null;
@@ -217,7 +217,13 @@ export function modeloE2k({estructura, modelo, datos = {}, nombre = "modelo", R0
       // Las dos columnas de una junta sísmica: son edificios distintos, nada los une.
       if (Math.hypot(b.x - a.x, b.y - a.y) < 0.3) continue;
       if (vigas.some((v) => (v.i === a && v.j === b) || (v.i === b && v.j === a))) continue;
-      vigas.push({i: a, j: b, eje: E.nombre, seccion: seccion("V", sec.b, sec.h, "Beam")});
+      // El tramo con la medida que fijó el ingeniero, piso por piso (techo y entrepiso pueden diferir).
+      const fijas = pisos.map((_, n) => {
+        const planta = modelo?.plantas?.length ? modelo.plantas[n === pisos.length - 1 ? modelo.plantas.length - 1 : 0] : null;
+        const s = (planta?.vigas ?? modelo?.vigas ?? []).find((v) => v.fija && v.eje === E.nombre && v.entre?.length === 2 && [a, b].every((pt) => pt.columnas.some((c) => v.entre.includes(c.eje))));
+        return s ? seccion("V", s.b, s.h, "Beam") : null;
+      });
+      vigas.push({i: a, j: b, eje: E.nombre, seccion: seccion("V", sec.b, sec.h, "Beam"), ...(fijas.some(Boolean) ? {fijas} : {})});
     }
   }
   const tieneViga = (a, b) => vigas.some((v) => (v.i === a && v.j === b) || (v.i === b && v.j === a));
@@ -397,7 +403,7 @@ export function modeloE2k({estructura, modelo, datos = {}, nombre = "modelo", R0
   L.push("", "$ LINE ASSIGNS");
   for (const s of pisos) {
     for (const pt of conColumna) L.push(`  LINEASSIGN  "${pt.columna}"  "${s.nombre}"  SECTION "${pt.seccion}"  ${pt.ang ? `ANG ${fmt(pt.ang)}  ` : ""}MINNUMSTA 3 AUTOMESH "YES"  MESHATINTERSECTIONS "YES"  `);
-    for (const v of vigas) L.push(`  LINEASSIGN  "${v.nombre}"  "${s.nombre}"  SECTION "${v.seccion}"  MINNUMSTA 3 AUTOMESH "YES"  MESHATINTERSECTIONS "YES"  `);
+    for (const v of vigas) L.push(`  LINEASSIGN  "${v.nombre}"  "${s.nombre}"  SECTION "${v.fijas?.[pisos.indexOf(s)] ?? v.seccion}"  MINNUMSTA 3 AUTOMESH "YES"  MESHATINTERSECTIONS "YES"  `);
   }
   L.push("");
   if (conLosa) {

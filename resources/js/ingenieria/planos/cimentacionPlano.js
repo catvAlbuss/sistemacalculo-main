@@ -5,6 +5,7 @@
 // plano en coordenadas de la planta; laminaEstructuras.js lo ubica en la lámina.
 
 import {lecturasPorBloque} from "../lectura/bloques.js";
+import {aplicarAZapatas} from "../agente/cambiosElementos.js";
 import {L, line, pline, circle, text, cota, hatch, escalonarCadena} from "../cad/primitives.js";
 import {predimensionarZapatas, CARGAS_POR_DEFECTO} from "../diseno/estructura.js";
 import {CRITERIOS} from "../criterios/criteriosEstructurales.js";
@@ -425,6 +426,11 @@ export function planoCimentacion({lectura, items, caja, k = 1, titulo = ""}, opc
     if (excentricas) avisos.push(`${excentricas} zapata(s) del perímetro excéntricas (medianeras/esquineras): la viga de cimentación toma el momento por excentricidad; verifícalas en Calcular zapatas.`);
   }
 
+  // Medidas que fijó el ingeniero en zapatas puntuales y en las vigas de cimentación.
+  if (tipo === "zapatas" && o.cambios?.length) aplicarAZapatas(aisladas, columnas, o.cambios);
+  const vcFija = (o.cambios ?? []).findLast((c) => c.elemento === "viga_cimentacion") ?? null;
+  if (vcFija) { o.vigaB = vcFija.b; o.vigaH = vcFija.h; }
+
   // Zapatas que se traslapan: una combinada (nunca dos zapatas dibujadas una sobre otra), y cada una
   // con su acero y sus verificaciones por resistencia (diseno/zapata.js).
   const zapatas = tipo === "zapatas" ? combinarTraslapadas(aisladas, columnas) : aisladas;
@@ -687,7 +693,7 @@ export function planoCimentacion({lectura, items, caja, k = 1, titulo = ""}, opc
       wu: 1.4 * (2.4 * b * hv + (t.conMuro ? o.pesoMuro * cargas.alturaPiso : 0)), fc: CRITERIOS.concreto.vigas}));
     const desde = `${o.vigaB.toFixed(2)}x${o.vigaH.toFixed(2)}`;
     let disenos = todas(o.vigaB, o.vigaH);
-    for (let i = 0; i < 24 && disenos.some((x) => !x.cumple); i++) {
+    for (let i = 0; i < 24 && !vcFija && disenos.some((x) => !x.cumple); i++) {
       if (Math.max(...disenos.map((x) => x.minima)) > o.vigaB + 1e-6 || o.vigaH >= 3 * o.vigaB - 1e-6) o.vigaB = Math.round((o.vigaB + 0.05) * 100) / 100; else o.vigaH = Math.round((o.vigaH + 0.05) * 100) / 100;
       if (o.vigaB > 0.5 || o.vigaH > 1.2) break;
       disenos = todas(o.vigaB, o.vigaH);
@@ -722,7 +728,7 @@ export function planoCimentacion({lectura, items, caja, k = 1, titulo = ""}, opc
   return {
     tipo, avisos, zapatas, tiposZapata, vigaCimentacion: VCmax && tipo === "zapatas" ? {b: o.vigaB, h: o.vigaH, sup: VCmax.sup, inf: VCmax.inf, estribo: VCmax.estribo, distribucion: vigas.find((t) => t.armado?.cumple)?.armado.distribucion ?? VCmax.distribucion} : null, huella, anchoCimiento, candidatosMuro: candidatosDibujo,
     // Para el metrado: la platea (huella de las columnas) o las zapatas, y las vigas de cimentación.
-    modelo: {huella, area: areaHuella, ...(platea ? {platea: {cumple: platea.cumple, avisos: platea.avisos, qneta: platea.qneta, punzonamiento: platea.punzonamiento}} : {}), zapatas: tipo === "zapatas" ? zapatas.map((z) => ({tipo: z.tipo, B: z.B, L: z.L, acero: {x: z.diseno.x.inferior, y: z.diseno.y.inferior, supX: z.diseno.x.superior, supY: z.diseno.y.superior}, cumple: z.diseno.cumple, ...(z.fuente ? {fuente: z.fuente, pd: z.pd, pl: z.pl, ps: z.ps} : {})})) : [], vigas: vigas.map((t) => ({eje: t.eje, largo: t.largo, b: o.vigaB, h: o.vigaH, ...(t.armado ? {armado: t.armado} : {})})), pisos: cargas.pisos,
+    modelo: {huella, area: areaHuella, ...(platea ? {platea: {cumple: platea.cumple, avisos: platea.avisos, qneta: platea.qneta, punzonamiento: platea.punzonamiento}} : {}), zapatas: tipo === "zapatas" ? zapatas.map((z) => ({tipo: z.tipo, B: z.B, L: z.L, ejes: z.columnas.map((c) => c.eje), avisos: z.diseno.avisos, acero: {x: z.diseno.x.inferior, y: z.diseno.y.inferior, supX: z.diseno.x.superior, supY: z.diseno.y.superior}, cumple: z.diseno.cumple, ...(z.fuente ? {fuente: z.fuente, pd: z.pd, pl: z.pl, ps: z.ps} : {})})) : [], vigas: vigas.map((t) => ({eje: t.eje, largo: t.largo, b: o.vigaB, h: o.vigaH, ...(t.armado ? {armado: t.armado} : {})})), pisos: cargas.pisos,
       ...(conReacciones ? {reacciones: {emparejadas: conReacciones.emparejadas, total: lectura.columnas.length, qadm: cargas.qadm, qadmDelEms: Boolean(o.qadmDelEms)}} : {})},
     df: tipo === "platea" ? o.dfPlatea : o.df, peralte: tipo === "platea" ? o.espesorPlatea : o.peralteZapata,
     cimientos: cimientos.length, vigas: vigas.length, muros: muros.length,

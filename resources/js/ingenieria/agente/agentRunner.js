@@ -12,6 +12,7 @@ import {estadoDeSesion} from "./estadoAgente.js";
 import {datosDelTexto} from "../criterios/ubicacion.js";
 import {reconocerPedido} from "./preferenciasCliente.js";
 import {limitacionDelPedido} from './contratoDibujo.js';
+import {cambioDelTexto} from './cambiosElementos.js';
 import {REVISION_TRAS_ACCION, controlDeEscrituras} from './cicloEjecucion.js';
 
 // memoria: "auto" | "completa" | "corta". En "auto", los modelos grandes o en la nube
@@ -58,7 +59,7 @@ export function promptDelSistema(settings = DEFAULT_AGENT_SETTINGS) {
   const base = SYSTEM_PROMPT.replace("\n/no_think", "");
   const qwen = /qwen/i.test(settings.model ?? "") || settings.sinRazonar === true;
   const instrucciones = usaServidor(settings) ? [
-    "Eres un agente de DIBUJO: un pedido de cambio se ejecuta en el dibujo, no se contesta. corregir_estructura y datos_proyecto rehacen las láminas solos, no hace falta pedir plano_estructuras después. Para lo ya dibujado (borrar, mover, reescribir, tamaño de texto; por texto, por plano o por lo que el ingeniero seleccionó en el dibujo): editar_laminas. Si una herramienta dice que la lámina quedó igual, dilo así y ofrece lo que sí puedes cambiar.",
+    "Eres un agente de DIBUJO: un pedido de cambio se ejecuta en el dibujo, no se contesta. corregir_estructura y datos_proyecto rehacen las láminas solos, no hace falta pedir plano_estructuras después. La medida de un elemento puntual (viga de un eje o tramo, columna, placa, zapata): cambiar_elemento, nunca reescribir su rótulo. Para lo ya dibujado (borrar, mover, reescribir, tamaño de texto; por texto, por plano o por lo que el ingeniero seleccionó en el dibujo): editar_laminas. Si una herramienta dice que la lámina quedó igual, dilo así y ofrece lo que sí puedes cambiar.",
     "Analiza el pedido y las capturas con la memoria del despacho. Después de generar o metrar, el ejecutor comprueba el resultado y te devuelve la evidencia: examina los pendientes, corrige los problemas que las herramientas permiten resolver y vuelve a comprobar. Un éxito terminal de generación no omite la revisión. Una cancelación, datos faltantes o una decisión humana sí detienen el pedido.",
     "No tienes acceso a ventanas externas de AutoCAD: solo al documento abierto en NovaCad y a las capturas adjuntas. resumen_plano cuenta entidades; no compara visualmente planos. El generador no implementa despiece de barras superiores con longitudes de corte, anclajes o traslapes. No prometas añadirlo regenerando láminas. No borres antes de regenerar: plano_estructuras reemplaza sus láminas tras validar los datos.",
     "revisar_laminas comprueba encimados, rótulo y datos faltantes; NO es una revisión completa de detalles ni un cálculo estructural. Compara las capturas legibles con los criterios y casos aprendidos. Si faltan medidas o detalles, usa preguntar_ingeniero; no inventes medidas, armados ni verificaciones que las herramientas no hicieron.",
@@ -123,7 +124,7 @@ async function chatConReintento(opciones) {
   }
 }
 
-const NOMBRES = {plano_estructuras: "las láminas de estructuras", datos_proyecto: "los datos del proyecto", quitar_laminas: "quitar las láminas", editar_laminas: "el cambio en la lámina", corregir_estructura: "la corrección", vistas_plano: "las vistas del plano", leer_estructura: "las columnas y ejes"};
+const NOMBRES = {plano_estructuras: "las láminas de estructuras", datos_proyecto: "los datos del proyecto", quitar_laminas: "quitar las láminas", editar_laminas: "el cambio en la lámina", cambiar_elemento: "el cambio del elemento", corregir_estructura: "la corrección", vistas_plano: "las vistas del plano", leer_estructura: "las columnas y ejes"};
 
 // La respuesta final sale de lo que realmente pasó, no de lo que el modelo diga: un modelo
 // chico puede decir "Se generaron las láminas" aunque la herramienta haya fallado.
@@ -334,6 +335,18 @@ async function ejecutarPedido({text, imagenes = [], history = [], accionSolicita
   // (un modelo chico inventaba "suelo S2, zona 3, Df 2.50" en "genera el plano con platea").
   if (context?.memoria) context.memoria.ultimoPedido = String(text ?? "");
   // Pedido inequívoco y sin fotos: la herramienta corre directo, sin gastar tokens.
+  // «la viga del eje B es de 30x60»: inequívoco. Se ejecuta directo (sin IA que pueda contestar con texto).
+  const puntual = !imagenes.length && !accionSolicitada && !limitacion ? cambioDelTexto(text) : null;
+  const skillPuntual = puntual && skills.find((s) => s.name === "cambiar_elemento");
+  if (skillPuntual) {
+    onProgress({fase: 'creando', mensaje: 'Rediseñando y redibujando el elemento…'});
+    const args = {accion: "cambiar", ...puntual}; // con accion "quitar" si pidió deshacer su último cambio
+    let result;
+    try { result = await skillPuntual.run(args, context); } catch (error) { result = {ok: false, error: error?.message ?? String(error)}; }
+    const step = {tool: skillPuntual.name, args, result};
+    onStep(step);
+    return {reply: respuestaHonesta("", [step]), steps: [step], usage: {prompt: 0, completion: 0}, directa: true};
+  }
   const recientes = history.slice(-HISTORY_TURNS);
   const ultimaCaptura = imagenes.length ? null : history.findLast((m) => m.role === "user" && m.imagenes?.length);
   const directa = !imagenes.length && !ultimaCaptura && settings.rutaDirecta !== false ? rutaDirecta(text) : null;
@@ -404,7 +417,7 @@ Análisis: ${analisis}` : hechos, steps: [step], usage: {prompt: 0, completion: 
         && !steps.some((s) => s.result?.cancelado || s.result?.opciones?.length)) {
       insistido = true; obligar = true;
       messages.push({role: "assistant", content: message.content ?? ""},
-        {role: "system", content: "El ingeniero pidió un CAMBIO en su lámina y el dibujo sigue igual. No respondas con texto: ejecuta AHORA la herramienta que lo cambia. corregir_estructura (cimentación, losa, espesores, f'c: rehace las láminas sola), datos_proyecto (Hz, Df, zona, suelo, categoría, niveles: rehace las láminas), editar_laminas (borrar, mover, reescribir o cambiar el tamaño de lo ya dibujado, por texto o por lo seleccionado), preferencia_laminas (quitar u ocultar partes) u ordenar_lamina. Si de verdad ninguna herramienta puede hacerlo, usa preguntar_ingeniero con opciones concretas de lo que SÍ puedes cambiar."});
+        {role: "system", content: "El ingeniero pidió un CAMBIO en su lámina y el dibujo sigue igual. No respondas con texto: ejecuta AHORA la herramienta que lo cambia. cambiar_elemento (medida de una viga, columna, placa, zapata o viga de cimentación: rediseña y redibuja), corregir_estructura (cimentación, losa, espesores: rehace las láminas sola), datos_proyecto (Hz, Df, zona, suelo, categoría, niveles: rehace las láminas), editar_laminas (borrar, mover, reescribir o cambiar el tamaño de lo ya dibujado, por texto o por lo seleccionado), preferencia_laminas (quitar u ocultar partes) u ordenar_lamina. Si de verdad ninguna herramienta puede hacerlo, usa preguntar_ingeniero con opciones concretas de lo que SÍ puedes cambiar."});
       continue;
     }
     if (!calls.length) return {reply: limitacion ? `${steps.length ? `${respuestaHonesta('', steps)}\n\n` : ''}${limitacion}` : respuestaConAnalisis(message.content, steps, analizar), steps, usage};

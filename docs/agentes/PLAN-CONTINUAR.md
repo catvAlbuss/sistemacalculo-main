@@ -75,6 +75,13 @@ Los dos commits sin subir están probados en local; **se suben juntos con el pas
 - **Barrido (30 planos, datos de sitio supuestos):** 13 cumplen deriva, 17 no; de los 17, 7 tienen la planta mal leída. De los 10 bien leídos probé 4: alargar las placas 0.50 m por ala hace cumplir 4 de 4; vigas +10 cm, 1 de 4; columnas rectangulares +10 cm, 1 de 4.
 - **Siguiente:** 1) dibujar y analizar por bloques la junta sísmica (aplicar el parche); 2) secciones Z; 3) escalar solo el cortante dinámico/estático; 4) proponer alargar placas y repetir el análisis.
 
+### 3.10 El agente dibuja los cambios (01/12)
+- En producción (Emes 9f1894d): `corregir_estructura` y `datos_proyecto` rehacen las láminas; `editar_laminas`; panel nuevo; juntas sísmicas por bloques.
+- En la rama, SIN subir: `cambiar_elemento` (viga de un eje o tramo, columna/placa, zapata, viga de cimentación): `agente/cambiosElementos.js` (entiende el pedido sin IA y lo aplica) y `skills/elementos.js`. La medida del ingeniero se respeta y se dice si cumple; quita el análisis anterior; se guarda con el proyecto; «quita mi cambio» lo deshace.
+- Corregido en la rama (errores que están en producción): al rehacer, el agente leía sus propias láminas como arquitectura (podía cambiar el techo a dos aguas); un cambio abría el formulario; al recargar la página se perdían las decisiones; la losa maciza del baño cubría toda la franja entre apoyos.
+- Probado en el visor real con `VISOR_PASOS` (pedir por el panel, seleccionar, mover, borrar, deshacer): `window.__novacadPrueba.textos(parte, seleccionar)`.
+- **Siguiente:** análisis por bloque (`storage/app/private/entrenamiento/parches/paquetesPorBloque.js`), secciones Z, proponer alargar placas cuando no cumple deriva (ya hay con qué aplicarlo: `cambiar_elemento` en placas), f'c/estribos/malla, conservar las ediciones a mano al rehacer.
+
 ## 4. Cómo verificar en local
 - Análisis completo en el navegador real: `npx vite --port 5173 --strictPort` y
   `node scripts/agente/probar-analisis-cad.mjs "<modelo.e2k>" --sin-diseno` (imprime `MOTOR …` con tiempo por llamada; `GUARDAR_LLAMADAS=<carpeta>` guarda los payloads; `DIAG_CHECK=1 … --captura=x.png` revisa la conectividad y el Check Model).
