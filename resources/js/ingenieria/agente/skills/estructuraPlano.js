@@ -29,6 +29,7 @@ import {resumenRegistro} from '../../criterios/justificacion.js';
 import {revisarContraNorma, textoRevisorNorma} from '../../laminas/revisorNorma.js';
 import {estadoDeUso, textoEstadoDeUso} from '../estadoDeUso.js';
 import {dudasDeLectura} from '../../analisis/fidelidad.js';
+import {cambiosDe, columnasConCambios, lecturaConCambios} from '../cambiosElementos.js';
 
 const r2 = (value) => Math.round(value * 100) / 100;
 const listaCapas = (value) => String(value ?? "").split(/[,;]/).map((capa) => capa.trim()).filter(Boolean);
@@ -37,11 +38,15 @@ const listaCapas = (value) => String(value ?? "").split(/[,;]/).map((capa) => ca
 // (0.2-0.6 m en la práctica): más confiable que INSUNITS, que a veces miente.
 const escalaPorBurbuja = (radio) => (radio >= 40 ? 1000 : radio >= 4 ? 100 : 1);
 
+// El plano sin lo que dibujó el agente: de ahí salen todas las decisiones. Con sus propias láminas en el
+// texto, al rehacerlas se leía a sí mismo (su «PTE» convertía un techo plano en uno a dos aguas).
+const planoArq = (ctx) => { const p = ctx.readPlan(); return {...p, items: p.itemsArquitectura ?? p.items, todo: p.items}; };
+
 // Rasgos de la arquitectura abierta (todas sus vistas) y la propuesta de estructura según los
 // casos aprendidos (proyectos estudiados + correcciones del ingeniero). Queda en la memoria de
 // la conversación para aprender de las correcciones.
 async function propuestaDelPlano(ctx) {
-  const plano = ctx.readPlan();
+  const plano = planoArq(ctx);
   const vistas = vistasDelModulo(plano.vistas, ctx.memoria?.estructura?.titulo || ctx.nombreDocumento?.());
   const items = vistas.length < plano.vistas.length ? plano.items.filter((it) => vistas.some((v) => {
     const m = v.caja, g = Math.max(m.x1 - m.x0, m.y1 - m.y0) * 0.15;
@@ -92,20 +97,30 @@ function huellaDelDibujo(ctx) {
 
 // Un cambio pedido por el ingeniero se DIBUJA: si ya hay láminas del agente, se rehacen en su lugar con
 // el cambio (mismo pedido de la última vez). Devuelve null si no hay láminas que rehacer.
-async function rehacerLaminas(ctx) {
+export async function rehacerLaminas(ctx) {
   let hay = Boolean(ctx.memoria?.ultimaGeneracion);
   try { hay ||= Object.keys(ctx.generaciones?.() ?? {}).some((k) => k.startsWith("laminas:")); } catch { /* sin dibujo abierto */ }
   if (!hay) return null;
   const plano = ESTRUCTURA_SKILLS.find((x) => x.name === "plano_estructuras");
   const antes = huellaDelDibujo(ctx);
+  // Tras recargar la página la sesión está vacía: se retoma lo que se decidió al generar estas láminas.
+  const guardadas = ctx.datosProyecto?.().decisionesAgente;
+  if (!ctx.memoria.ultimaGeneracion && guardadas) {
+    ctx.memoria.respuestasFormulario ??= guardadas.respuestas ?? undefined;
+    ctx.memoria.decisionesSesion = [...(guardadas.sesion ?? []), ...(ctx.memoria.decisionesSesion ?? [])];
+    ctx.memoria.ultimaGeneracion = {args: guardadas.args ?? {}};
+  }
+  // Un cambio puntual no vuelve a preguntar los datos del proyecto: usa los que ya hay.
+  const pedir = ctx.pedirDatos;
   // La corrección manda sobre la cimentación pedida la vez anterior («con platea»).
   const args = {...(ctx.memoria.ultimaGeneracion?.args ?? {})}, c = correccionesDeSesion(ctx.memoria.decisionesSesion).cimentacion;
   if (c) args.cimentacion = c;
   try {
+    ctx.pedirDatos = null;
     const r = await plano.run(args, ctx);
     // Se redibujó, pero quedó idéntico: el generador no dibuja ese cambio. Se dice, no se da por hecho.
     return r.ok && !r.sinCambios && huellaDelDibujo(ctx) === antes ? {...r, igual: true} : r;
-  } catch (error) { return {ok: false, error: error?.message ?? String(error)}; }
+  } catch (error) { return {ok: false, error: error?.message ?? String(error)}; } finally { ctx.pedirDatos = pedir; }
 }
 // El mensaje dice lo que pasó con el dibujo: rehecho, igual o sin poder rehacerse.
 function conLaminasRehechas(hecho, r) {
@@ -147,7 +162,7 @@ function valorDeDecision(clave, valor) {
 // planta con más columnas en sus cruces de ejes.
 function elegirVista(ctx, pedido) {
   if (!ctx.readPlan) return null;
-  const {items, vistas: todas} = ctx.readPlan();
+  const {items, vistas: todas} = planoArq(ctx);
   const vistas = vistasDelModulo(todas, numeroModulo(pedido) ? pedido : ctx.nombreDocumento?.());
   if (todas.length && !vistas.length) throw new Error('No encontré vistas del módulo solicitado en el documento actual. Consulta vistas_plano y elige una vista existente.');
   if (!vistas.length) return null;
@@ -180,12 +195,12 @@ function elegirVista(ctx, pedido) {
 // no se estructuran, y decir "no encontré ejes" no le sirve al cliente.
 function mensajeSinEstructura(ctx) {
   let id = null;
-  try { id = identificarPlano(ctx.readPlan().items ?? []); } catch { /* sin lectura: el mensaje de siempre */ }
+  try { id = identificarPlano(planoArq(ctx).items ?? []); } catch { /* sin lectura: el mensaje de siempre */ }
   if (id && !["arquitectura", "mixto", "desconocido"].includes(id.tipo)) return mensajeTipoDePlano(id);
   return "Es una planta, pero no encontré ejes con su burbuja ni columnas dibujadas (ni capas COL, PLACA o ESTRUC). Si los ejes existen, revisa que estén en una capa de ejes con su círculo y su letra o número; si no, dibuja las columnas como polilíneas cerradas y propongo los ejes desde ellas.";
 }
 
-function leerEstructura(ctx, capasTexto, vistaPedida) {
+export function leerEstructura(ctx, capasTexto, vistaPedida) {
   const capas = listaCapas(capasTexto);
   // 1) Ejes con nombre y columnas en sus cruces (funciona con bloques y capa "0").
   const elegida = capas.length ? null : elegirVista(ctx, vistaPedida);
@@ -209,12 +224,13 @@ function leerEstructura(ctx, capasTexto, vistaPedida) {
     const {lectura, vista, k} = elegida;
     ctx.memoria = memoriaParaModulo(ctx.memoria, numeroModulo(vista.titulo) ? vista.titulo : ctx.nombreDocumento?.());
     if (avisoPostes) ctx.memoria.avisoVista = [ctx.memoria.avisoVista, avisoPostes].filter(Boolean).join(" ");
-    const columnas = areasTributarias(lectura.columnas.map((c) => ({...c, id: `${c.tipo} ${c.eje}`})));
+    // Con las columnas que el ingeniero cambió (cambiar_elemento): de aquí salen láminas, metrado y modelo.
+    const columnas = areasTributarias(columnasConCambios(lectura.columnas, cambiosDe(ctx)).map((c) => ({...c, id: `${c.tipo} ${c.eje}`})));
     const estructura = {
       columnas, escala: k, vista: `#${vista.indice} ${vista.titulo || "sin título"}`,
       ...(vista.ejesRepetidos ? {ejesRepetidos: vista.ejesRepetidos} : {}),
       ejesNombrados: lectura.ejes, tipos: lectura.tipos, columnetas: lectura.columnetas, listaColumnetas: lectura.listaColumnetas,
-      caja: vista.caja, titulo: vista.titulo, ejesSinLeer: ejesSinLeer(ctx.readPlan().items, vista),
+      caja: vista.caja, titulo: vista.titulo, ejesSinLeer: ejesSinLeer(planoArq(ctx).items, vista),
       ejes: {x: [], y: []}, ignorados: {bloques: 0, sombreados: 0}, capas: [...new Set(columnas.flatMap((c) => c.capas))],
     };
     ctx.memoria.estructura = estructura;
@@ -437,7 +453,7 @@ export const ESTRUCTURA_SKILLS = [
       let sugerencia = null;
       if (!String(ctx.datosProyecto?.().categoria ?? "").trim()) {
         try {
-          const textos = ctx.readPlan().items.filter((it) => it.tipo === "texto" && it.texto).map((it) => it.texto);
+          const textos = planoArq(ctx).items.filter((it) => it.tipo === "texto" && it.texto).map((it) => it.texto);
           sugerencia = categoriaPorUso(textos);
         } catch { /* sin plano abierto */ }
       }
@@ -486,7 +502,7 @@ export const ESTRUCTURA_SKILLS = [
       const {rasgos, propuesta} = await propuestaDelPlano(ctx);
       let e = null;
       try { e = leerEstructura(ctx, ""); } catch { e = ctx.memoria?.estructura ?? null; }
-      const plano = ctx.readPlan();
+      const plano = planoArq(ctx);
       const items = plano.itemsArquitectura ?? plano.items;
       let techo = null;
       try {
@@ -584,7 +600,7 @@ export const ESTRUCTURA_SKILLS = [
     description: "Lista las vistas del plano abierto (plantas con su grilla de ejes: primer nivel, techo, cimentación…) con sus ejes y columnas. Úsalo cuando el archivo tiene varias láminas o vistas.",
     parameters: {type: "object", properties: {}},
     async run(args, ctx) {
-      const {items, vistas} = ctx.readPlan();
+      const {items, vistas} = planoArq(ctx);
       if (!vistas.length) return {ok: true, mensaje: "No encontré grillas de ejes con nombre (burbujas con rótulo). Usa leer_estructura indicando las capas de columnas."};
       const filas = vistas.slice(0, 8).map((vista) => {
         const k = escalaPorBurbuja(vista.radio);
@@ -711,7 +727,7 @@ export const ESTRUCTURA_SKILLS = [
       ctx.memoria.consultas = null;
       if (e.ejesNombrados) {
         const {rasgos, propuesta} = await propuestaDelPlano(ctx).catch(() => ({}));
-        const {items} = ctx.readPlan();
+        const {items} = planoArq(ctx);
         const ambientes = (() => { try { return ambientesDeLosa({lectura: {columnas: e.columnas, ejes: e.ejesNombrados}, items, k: e.escala}); } catch { return []; } })();
         const datosAntes = ctx.datosProyecto?.() ?? {};
         const niveles = Number(datosAntes.niveles) > 0 ? Number(datosAntes.niveles) : rasgos?.niveles ?? 1;
@@ -764,13 +780,14 @@ export const ESTRUCTURA_SKILLS = [
       const lectura = ctx.readPlan();
       // La geometría generada queda fuera de las entradas: dibujar no cambia la arquitectura.
       const firma = firmaDeGeneracion({arquitectura: lectura.itemsArquitectura ?? lectura.items, titulo: e.titulo || e.vista,
-        datos: ctx.datosProyecto?.() ?? {}, cimentacion: args.cimentacion ?? 'auto',
+        datos: {...(ctx.datosProyecto?.() ?? {}), decisionesAgente: undefined, cambiosElementos: undefined}, cimentacion: args.cimentacion ?? 'auto',
         decisiones: ctx.memoria.consultas?.elegido ?? {}, decisionesSesion: ctx.memoria.decisionesSesion ?? [],
         disenoColumnas: ctx.memoria.disenoColumnas ?? null, reaccionesColumnas: ctx.memoria.reaccionesColumnas ?? null, vigasAnalisis: ctx.memoria.vigasAnalisis ?? null,
         resultadosSismicos: ctx.memoria.resultadosSismicos ?? null,
         // Un pedido del cliente ("sin columnas en el aligerado") cambia el dibujo: entra en la firma.
         preferencias: preferenciasDe(ctx).map((p) => `${p.pedido}:${p.opcion}`),
         columnasEnCruces: ctx.memoria.columnasEnCruces ?? null,
+        cambiosElementos: cambiosDe(ctx),
         modeloCliente: ctx.memoria.modeloCliente?.activo ? {muestras: ctx.memoria.modeloCliente.muestrasCliente, fecha: ctx.memoria.modeloCliente.fecha} : null,
         // El estilo aprendido de los planos del despacho también cambia el dibujo.
         estiloDespacho: ctx.memoria.estiloDespacho ? {ocultar: ctx.memoria.estiloDespacho.ocultar, renombrar: ctx.memoria.estiloDespacho.renombrar, opciones: ctx.memoria.estiloDespacho.opciones} : null});
@@ -786,6 +803,8 @@ export const ESTRUCTURA_SKILLS = [
         if (resultado.ok) {
           ctx.memoria.ultimaGeneracion = {clave, firma, args: {...(args.vista ? {vista: args.vista} : {}), ...(args.cimentacion ? {cimentacion: args.cimentacion} : {})}};
           delete ctx.memoria.metrado;
+          // Con el proyecto: lo decidido para estas láminas (para rehacerlas igual otro día).
+          try { ctx.guardarDatosProyecto?.({decisionesAgente: {args: ctx.memoria.ultimaGeneracion.args, respuestas: ctx.memoria.respuestasFormulario ?? null, sesion: ctx.memoria.decisionesSesion ?? []}}); } catch { /* vale para esta sesión */ }
         }
         return {...resultado, terminal: true};
       }
@@ -900,7 +919,7 @@ async function avanzarConstruccion(ctx) {
     } else if (etapa.id === "suelo") {
       // Categoría: la propone el uso de la arquitectura (aulas → colegio → A2); la confirma él.
       if (!String(datos.categoria ?? "").trim() && !("categoria" in k.datos)) {
-        const textos = (() => { try { return ctx.readPlan().items.filter((it) => it.tipo === "texto" && it.texto).map((it) => it.texto); } catch { return []; } })();
+        const textos = (() => { try { return planoArq(ctx).items.filter((it) => it.tipo === "texto" && it.texto).map((it) => it.texto); } catch { return []; } })();
         const sug = categoriaPorUso(textos);
         pregunta = {clave: "categoria", dato: true, pregunta: "¿Qué categoría tiene la edificación (E.030)?",
           porque: sug ? `Propongo ${sug.categoria}: ${sug.porque}.` : "Define el factor de uso U.", recomendado: sug?.categoria ?? null,
@@ -919,7 +938,7 @@ async function avanzarConstruccion(ctx) {
     // Consultas de la etapa (las calcula consultas.js con lo ya respondido: niveles y suelo).
     if (!pregunta && CLAVES_ETAPA[etapa.id]) {
       if (!k.consultas) {
-        const {items} = ctx.readPlan();
+        const {items} = planoArq(ctx);
         const ambientes = (() => { try { return ambientesDeLosa({lectura: {columnas: e.columnas, ejes: e.ejesNombrados}, items, k: e.escala}); } catch { return []; } })();
         const niveles = Number(k.datos.niveles ?? datos.niveles) || k.rasgos?.niveles || 1;
         k.consultas = consultasDelPlano({rasgos: {...k.rasgos, niveles}, propuesta: k.propuesta, ambientes, niveles, suelo: k.datos.suelo ?? datos.suelo, pendienteAnotada: pendienteAnotadaEn(items)});
@@ -976,7 +995,7 @@ async function generarLaminas(args, ctx, {e, guardados, invalidos, quitadas}) {
   {
     {
       if (!e.ejesNombrados) throw new Error("Para estructurar el plano necesito la planta de arquitectura con ejes con nombre (burbujas con rótulo, ej. 8, 10, Y´).");
-      const {items} = ctx.readPlan();
+      const {items} = planoArq(ctx);
       const moduloActual = numeroModulo(e.titulo) ?? numeroModulo(ctx.nombreDocumento?.());
       const tituloActual = numeroModulo(e.titulo) || !moduloActual ? e.titulo : `MÓDULO ${moduloActual} - ${e.titulo || 'PLANTA'}`;
       const lectura = {columnas: e.columnas, ejes: e.ejesNombrados, titulo: tituloActual, columnetas: e.listaColumnetas ?? []};
@@ -1018,7 +1037,7 @@ async function generarLaminas(args, ctx, {e, guardados, invalidos, quitadas}) {
             const r = rangoDeNivelesDeTitulo(vista.titulo) ?? (nivelDeTitulo(vista.titulo) ? {desde: nivelDeTitulo(vista.titulo), hasta: nivelDeTitulo(vista.titulo)} : null);
             if (!r || r.hasta < 2 || r.desde > niveles) continue;
             try {
-              const lv = leerVista(items, vista, escalaPorBurbuja(vista.radio));
+              const lv = lecturaConCambios(leerVista(items, vista, escalaPorBurbuja(vista.radio)), cambiosDe(ctx));
               const l = {columnas: lv.columnas, ejes: lv.ejes, titulo: vista.titulo, columnetas: lv.listaColumnetas};
               for (let nivel = Math.max(2, r.desde); nivel <= Math.min(niveles, r.hasta); nivel++) {
                 const previa = plantasNiveles.find((x) => x.nivel === nivel);
@@ -1044,10 +1063,11 @@ async function generarLaminas(args, ctx, {e, guardados, invalidos, quitadas}) {
         // Pasillo en volado: las barandas del 2° nivel pasan más allá de las columnas.
         const planta2 = plantasNiveles.find((x) => x.nivel === 2);
         const volados = planta2 ? voladosDesdePlanta({lectura: planta2.lectura, items, k: planta2.k, caja: planta2.caja}) : [];
-        const r = laminasConPlantilla({lectura, items, caja: e.caja, k, config: plantilla.config, cimentacion: args.cimentacion ?? cimentacionElegida ?? cimentacionAprendida, datos, estructura: {
+        const r = laminasConPlantilla({lectura, items, todo: planoArq(ctx).todo, caja: e.caja, k, config: plantilla.config, cimentacion: args.cimentacion ?? cimentacionElegida ?? cimentacionAprendida, datos, estructura: {
           formatoReferencia: formatoDeReferencia(ctx.referenciaActual?.()?.referencia),
           // Pedidos del cliente aceptados ("sin columnas en el aligerado"…): se aplican y se anotan.
           preferencias: preferenciasDe(ctx),
+          cambios: cambiosDe(ctx),
           niveles, losaTecho, espesorLosa: espLosa, textosOcultos: ctx.readPlan().textosOcultos, plantasNiveles, plantaAzotea, volados,
           ...(respondido("techoDosAguas") ? {techoDosAguas: elegido.techoDosAguas} : {}),
           // Biblioteca de pórticos del despacho (opcional): si el contexto la trae, los pórticos se
@@ -1181,7 +1201,7 @@ async function generarLaminas(args, ctx, {e, guardados, invalidos, quitadas}) {
           ...(consultas?.respondidas ? {decidido: consultas.consultas.map((c) => `${c.pregunta} → ${c.opciones.find((o) => o.valor === elegido[c.clave])?.texto ?? elegido[c.clave]}`)} : {}),
         };
       }
-      const r = laminaEstructuras({lectura: {columnas: e.columnas, ejes: e.ejesNombrados}, items, caja: e.caja, k: e.escala, titulo: e.titulo}, {cimentacion: args.cimentacion});
+      const r = laminaEstructuras({lectura: {columnas: e.columnas, ejes: e.ejesNombrados}, items, todo: planoArq(ctx).todo, caja: e.caja, k: e.escala, titulo: e.titulo}, {cimentacion: args.cimentacion});
       const {x0, y0, x1, y1} = r.lamina, k = e.escala;
       ctx.draw(r.primitivas, `Agente: lámina ${r.lamina.nombre} de estructuras`, {unitsPerMeter: k, zoom: {x0: x0 * k, y0: y0 * k, x1: x1 * k, y1: y1 * k}});
       const c = r.cimentacion, a = r.aligerado;

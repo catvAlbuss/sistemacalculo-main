@@ -157,7 +157,7 @@ export function vanosDesdeArquitectura(items, k = 1) {
 // entrepisos: pisos de los niveles superiores (NPT, m) en edificios de varios niveles: en cada
 // uno van su viga y su losa, y muros, columnetas y estribos se dibujan por nivel.
 // losaTecho: false cuando el último nivel lleva solo cobertura (sin losa de techo).
-export function planoPortico({eje, columnas, altura = 3, espesorLosa = 0.2, viga = {b: 0.25, h: 0.4}, cimentacion = {tipo: "zapatas"}, columnetas = [], cumbrera = null, pendiente = CRITERIOS.techo.pendiente, vanos = [], entrepisos = [], losaTecho = true, nivelCumbrera = null, techo = null, armados = null}) {
+export function planoPortico({seccionDe = null, eje, columnas, altura = 3, espesorLosa = 0.2, viga = {b: 0.25, h: 0.4}, cimentacion = {tipo: "zapatas"}, columnetas = [], cumbrera = null, pendiente = CRITERIOS.techo.pendiente, vanos = [], entrepisos = [], losaTecho = true, nivelCumbrera = null, techo = null, armados = null}) {
   const ux = eje.q.x - eje.p.x, uy = eje.q.y - eje.p.y, l = Math.hypot(ux, uy) || 1;
   const u = {x: ux / l, y: uy / l};
   const proy = (p) => (p.x - eje.p.x) * u.x + (p.y - eje.p.y) * u.y;
@@ -370,11 +370,29 @@ export function planoPortico({eje, columnas, altura = 3, espesorLosa = 0.2, viga
   const primero = armados ? lista.slice(1).map((x, i) => armados(Math.max(0, pisos.length - 1), lista[i].c, x.c)).find(Boolean) : null;
   const armadoViga = primero ? {barras: 2 * primero.corridas.n, barra: primero.corridas.barra} : criteriosMetrado(cimentacion?.tipo).vigas;
   const distribucionViga = primero?.distribucion ?? V.distribucion;
+  // Vano i del nivel: su peralte (el que fijó el ingeniero o el del pórtico).
+  const ultimoNivel = Math.max(0, pisos.length - 1);
+  const fijaEn = (nivel, i) => (seccionDe && lista[i + 1] ? seccionDe(nivel, lista[i].c, lista[i + 1].c) : null);
+  const altoEn = (nivel, i) => fijaEn(nivel, i)?.h ?? vh;
+  const hayFijas = (nivel) => lista.slice(1).some((_, i) => Math.abs(altoEn(nivel, i) - vh) > 0.001 || Math.abs((fijaEn(nivel, i)?.b ?? viga.b) - viga.b) > 0.001);
+  // Fondo de la viga de izquierda a derecha, con un escalón en el eje de la columna donde cambia el peralte.
+  const fondo = (nivel, linea, dy = 0, x0 = xa, x1 = xb) => lista.slice(1).flatMap((x, i) => {
+    const a = i === 0 ? x0 : (lista[i].s0 + lista[i].s1) / 2, b = i === lista.length - 2 ? x1 : (x.s0 + x.s1) / 2, d = -altoEn(nivel, i) + dy;
+    return linea(a, b, d);
+  });
+  // Vano donde cae x: su sección la lleva el rótulo principal (V-101, V-201) y no se repite.
+  const vanoDe = (x) => Math.max(0, lista.slice(1).findIndex((c) => x <= (c.s0 + c.s1) / 2));
+  const rotularFijas = (nivel, f, menos) => lista.slice(1).forEach((x, i) => {
+    const s = fijaEn(nivel, i);
+    if (!s || i === menos) return;
+    const a = lista[i].s1, b = x.s0, xm = a + (b - a) * 0.3, t = `V (${s.b.toFixed(2)}x${s.h.toFixed(2)})`;
+    prim.push(text(L.VIGAS, pt(xm, f(xm) - s.h - h * 0.55), t, Math.min(h * 0.4, ((b - a) * 0.5) / (t.length * 0.62))));
+  });
   // Bastones de cada apoyo (arriba) y refuerzo del tramo (abajo), con su largo, como el despiece del ingeniero.
   const bastones = (nivel, yTop) => {
     if (!armados) return;
     for (let i = 0; i < lista.length - 1; i++) {
-      const a = lista[i].s1, b = lista[i + 1].s0, A = b - a > 0.3 ? armados(nivel, lista[i].c, lista[i + 1].c) : null;
+      const a = lista[i].s1, b = lista[i + 1].s0, A = b - a > 0.3 ? armados(nivel, lista[i].c, lista[i + 1].c) : null, vh = altoEn(nivel, i);
       if (!A) continue;
       const ha = Math.max(0.09, h * 0.3), dibujar = (x0, x1, dy, t, dt, xTxt = null) => {
         prim.push(line(L.ACERO_LONG, pt(x0, yTop(x0) + dy), pt(x1, yTop(x1) + dy)));
@@ -404,17 +422,20 @@ export function planoPortico({eje, columnas, altura = 3, espesorLosa = 0.2, viga
   };
 
   // ---- Viga (sigue el perfil del techo) con su acero ----
-  prim.push(pline(L.VIGAS, [...perfil(xa, xb, 0), ...perfil(xa, xb, -vh).reverse()], true));
-  prim.push(pline(L.ACERO_LONG, perfil(xa + rec, xb - rec, -rec)), pline(L.ACERO_LONG, perfil(xa + rec, xb - rec, -vh + rec)));
+  const porVano = hayFijas(ultimoNivel);
+  prim.push(pline(L.VIGAS, [...perfil(xa, xb, 0), ...(porVano ? fondo(ultimoNivel, perfil) : perfil(xa, xb, -vh)).reverse()], true));
+  prim.push(pline(L.ACERO_LONG, perfil(xa + rec, xb - rec, -rec)), pline(L.ACERO_LONG, porVano ? fondo(ultimoNivel, perfil, rec, xa + rec, xb - rec) : perfil(xa + rec, xb - rec, -vh + rec)));
   for (let i = 0; i < lista.length - 1; i++) {
     const a = lista[i].s1, b = lista[i + 1].s0;
     if (b - a < 0.2) continue;
-    for (const xx of posicionesEstribos(distribucionViga, b - a)) prim.push(line(L.ESTRIBOS, pt(a + xx, y(a + xx) - vh + rec * 0.6), pt(a + xx, y(a + xx) - rec * 0.6)));
+    for (const xx of posicionesEstribos(distribucionViga, b - a)) prim.push(line(L.ESTRIBOS, pt(a + xx, y(a + xx) - (porVano ? altoEn(ultimoNivel, i) : vh) + rec * 0.6), pt(a + xx, y(a + xx) - rec * 0.6)));
   }
   const tramo0 = {a: lista[0].s1, b: lista[1]?.s0 ?? xb};
   const xl = dosAguas ? (tramo0.a + xr) / 2 : (tramo0.a + tramo0.b) / 2;
-  prim.push(text(L.VIGAS, pt(xl, y(xl) - vh - h * 0.55), `V-101 (${viga.b.toFixed(2)}x${vh.toFixed(2)})`, h * 0.45));
-  prim.push(text(L.ESTRIBOS, pt(xl, y(xl) - vh - h * 1.15), textoEstribos(V.estribo, distribucionViga), h * 0.3));
+  const enXl = {b: viga.b, h: vh, ...(fijaEn(ultimoNivel, vanoDe(xl)) ?? {})};
+  rotularFijas(ultimoNivel, y, vanoDe(xl));
+  prim.push(text(L.VIGAS, pt(xl, y(xl) - enXl.h - h * 0.55), `V-101 (${enXl.b.toFixed(2)}x${enXl.h.toFixed(2)})`, h * 0.45));
+  prim.push(text(L.ESTRIBOS, pt(xl, y(xl) - enXl.h - h * 1.15), textoEstribos(V.estribo, distribucionViga), h * 0.3));
   despieceViga(y);
   bastones(pisos.length - 1, y);
 
@@ -422,17 +443,20 @@ export function planoPortico({eje, columnas, altura = 3, espesorLosa = 0.2, viga
   const e = espesorLosa;
   pisos.slice(1).forEach((z, n) => {
     const nombreViga = `V-${201 + 100 * n}`;
-    prim.push(rect(L.VIGAS, xa, z - vh, xb, z));
+    const escalonado = hayFijas(n), plana = (x0, x1, d) => [pt(x0, z + d), pt(x1, z + d)];
+    prim.push(escalonado ? pline(L.VIGAS, [pt(xa, z), pt(xb, z), ...fondo(n, plana).reverse()], true) : rect(L.VIGAS, xa, z - vh, xb, z));
     prim.push(rect(L.ALIGERADO, xa, z - e, xb, z));
-    prim.push(line(L.ACERO_LONG, pt(xa + rec, z - rec), pt(xb - rec, z - rec)), line(L.ACERO_LONG, pt(xa + rec, z - vh + rec), pt(xb - rec, z - vh + rec)));
+    prim.push(line(L.ACERO_LONG, pt(xa + rec, z - rec), pt(xb - rec, z - rec)), escalonado ? pline(L.ACERO_LONG, fondo(n, plana, rec, xa + rec, xb - rec)) : line(L.ACERO_LONG, pt(xa + rec, z - vh + rec), pt(xb - rec, z - vh + rec)));
     for (let i = 0; i < lista.length - 1; i++) {
       const a = lista[i].s1, b = lista[i + 1].s0;
       if (b - a < 0.2) continue;
-      for (const xx of posicionesEstribos(distribucionViga, b - a)) prim.push(line(L.ESTRIBOS, pt(a + xx, z - vh + rec * 0.6), pt(a + xx, z - rec * 0.6)));
+      for (const xx of posicionesEstribos(distribucionViga, b - a)) prim.push(line(L.ESTRIBOS, pt(a + xx, z - altoEn(n, i) + rec * 0.6), pt(a + xx, z - rec * 0.6)));
     }
     // En el paño más ancho entre columnas y columnetas: el rótulo no cruza ninguna.
     const xm = ancho ? (ancho.a + ancho.b) / 2 : (lista[0].s1 + (lista[1]?.s0 ?? xb)) / 2;
-    prim.push(text(L.VIGAS, pt(xm, z - vh - h * 0.55), `${nombreViga} (${viga.b.toFixed(2)}x${vh.toFixed(2)}) · LOSA E=${Math.round(e * 100)}CM`, h * 0.4));
+    const enXm = {b: viga.b, h: vh, ...(fijaEn(n, vanoDe(xm)) ?? {})};
+    rotularFijas(n, () => z, vanoDe(xm));
+    prim.push(text(L.VIGAS, pt(xm, z - enXm.h - h * 0.55), `${nombreViga} (${enXm.b.toFixed(2)}x${enXm.h.toFixed(2)}) · LOSA E=${Math.round(e * 100)}CM`, h * 0.4));
     despieceViga(() => z);
     bastones(n, () => z);
   });

@@ -271,6 +271,13 @@ if (window.__NOVACAD_PRUEBA__) {
       await m.executeCommandString("DESCOMPONER");
       return JSON.stringify({bloque: bloque.blockName, antes, despues: cuenta(), sigue: todas().includes(bloque)});
     },
+    // Textos del dibujo que contienen `parte`, con su lugar; seleccionar: como si el ingeniero marcara el primero.
+    textos: (parte, seleccionar = false) => {
+      const m = AcApDocManager.instance, vista = m.curView ?? m.mainView;
+      const suyos = m.curDocument.database.tables.blockTable.modelSpace.newIterator().toArray().filter((e) => String(e.contents ?? e.textString ?? "").includes(parte));
+      if (seleccionar) { vista.selectionSet.clear(); if (suyos[0]) vista.selectionSet.add(suyos[0].objectId); }
+      return suyos.map((e) => { const q = e.location ?? e.position; return [String(e.contents ?? e.textString), Math.round(q.x * 100) / 100, Math.round(q.y * 100) / 100]; });
+    },
     // Monta el panel del agente (que agrega herramienta() para correr sus skills).
     abrirAgente: () => { agentVisible.value = true; return true; },
     // Hacia dónde mira la cámara (diagnóstico de encuadre).

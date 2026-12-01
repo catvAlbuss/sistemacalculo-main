@@ -47,7 +47,7 @@ function escalaArquitectura(items, caja) {
 const ocupado = (items, k, box) => items.some((it) => (it.puntos ?? [it.centro]).some((p) => p && p.x / k > box.x0 && p.x / k < box.x1 && p.y / k > box.y0 && p.y / k < box.y1));
 
 // bloques: [{titulo, primitivas, marco, h, notas}] en coordenadas de la planta.
-export function componerLamina({bloques, columnas, titulo, items, k = 1, caja, f = 2, plano}) {
+export function componerLamina({bloques, columnas, titulo, items, todo = items, k = 1, caja, f = 2, plano}) {
   const hs = bloques[0].h * f;      // alto de texto en la lámina
   const M = 4 * hs;                 // margen
   const anchos = bloques.map((b) => (b.marco.x1 - b.marco.x0) * f);
@@ -79,9 +79,9 @@ export function componerLamina({bloques, columnas, titulo, items, k = 1, caja, f
   const gap = Math.max(4 * M, 0.05 * (ext.y1 - ext.y0));
   let ox = ext.x0;
   const oy = ext.y0 - gap - H;
-  for (let i = 0; i < 12 && ocupado(items, k, {x0: ox, y0: oy, x1: ox + W, y1: oy + H}); i++) ox += W + gap;
+  for (let i = 0; i < 12 && ocupado(todo, k, {x0: ox, y0: oy, x1: ox + W, y1: oy + H}); i++) ox += W + gap;
 
-  const numero = 1 + items.filter((it) => it.tipo === "texto" && /^LÁMINA: E-\d+/.test(it.texto)).length;
+  const numero = 1 + todo.filter((it) => it.tipo === "texto" && /^LÁMINA: E-\d+/.test(it.texto)).length;
   const nombre = `E-${String(numero).padStart(2, "0")}`;
   const S = ([x, y]) => [r4(ox + x), r4(oy + y)];
   const n = escalaArquitectura(items, caja);
@@ -157,9 +157,9 @@ export function componerLamina({bloques, columnas, titulo, items, k = 1, caja, f
 }
 
 // Lámina completa desde la planta leída: cimentación + aligerado + cuadro de columnas.
-export function laminaEstructuras({lectura, items, caja, k = 1, titulo = ""}, {cimentacion = "auto", escala = 2} = {}) {
+export function laminaEstructuras({lectura, items, todo = items, caja, k = 1, titulo = ""}, {cimentacion = "auto", escala = 2} = {}) {
   const cim = planoCimentacion({lectura, items, caja, k, titulo}, {tipo: cimentacion});
   const ali = planoAligerado({lectura});
-  const lamina = componerLamina({bloques: [cim.contenido, ali.contenido], columnas: lectura.columnas, titulo, items, k, caja, f: escala});
+  const lamina = componerLamina({bloques: [cim.contenido, ali.contenido], columnas: lectura.columnas, titulo, items, todo, k, caja, f: escala});
   return {cimentacion: cim, aligerado: ali, lamina: lamina.info, cuadroColumnas: lamina.cuadro, primitivas: lamina.primitivas, avisos: cim.avisos};
 }

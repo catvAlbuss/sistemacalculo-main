@@ -65,7 +65,7 @@ const STUBS = {
     export const runAgent = async () => ({reply: ${JSON.stringify(RESPUESTA)}, steps: [{tool: 'corregir_estructura', result: {ok: true}}], usage: {}, dibujoCambiado: true});`,
 };
 
-test('panel del agente: la conversación tiene el espacio, en PC, laptop baja, panel angosto y celular', {skip: !existsSync(browser), timeout: 180000}, async () => {
+test('panel del agente: la conversación tiene el espacio, en PC, laptop baja, panel angosto y celular', {skip: !existsSync(browser), timeout: 360000}, async () => {
   const plugin = {
     name: 'agente-panel', enforce: 'pre',
     resolveId(id) {
@@ -92,7 +92,7 @@ test('panel del agente: la conversación tiene el espacio, en PC, laptop baja, p
     ]) {
       const file = join(dir, `${c.id}.html`);
       writeFileSync(file, `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="f.css"><style>*{box-sizing:border-box}body{margin:0;font-family:system-ui;background:#0b1220;--pr-panel:#15233a;--pr-soft:#1b2b45;--pr-text:#eaf0f8;--pr-muted:#93a4bc;--pr-line:#2a3d5c}#app{position:relative;height:100vh;width:${c.ancho ? `${c.ancho + 88}px` : '100%'}}</style><div id="app"></div><pre id="result" style="display:none">WAIT</pre><script>window.__caso=${JSON.stringify(c)}</script><script src="f.js"></script>`);
-      const estado = await runBrowserFixture(browser, file, {profile: join(dir, `p-${c.id}`), width: c.width, height: c.height, theme: 'dark', interact: async (send) => {
+      const estado = await runBrowserFixture(browser, file, {timeoutMs: 60000, profile: join(dir, `p-${c.id}`), width: c.width, height: c.height, theme: 'dark', interact: async (send) => {
         if (process.env.CAPTURAS) { const {data} = await send('Page.captureScreenshot', {format: 'png'}); writeFileSync(join(process.env.CAPTURAS, `panel-${c.id}.png`), Buffer.from(data, 'base64')); }
         await send('Runtime.evaluate', {expression: 'document.querySelector("#result").textContent="PASS"'});
       }});

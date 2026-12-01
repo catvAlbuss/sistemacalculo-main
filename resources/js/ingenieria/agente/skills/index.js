@@ -8,6 +8,7 @@ import {ESTRUCTURA_SKILLS} from "./estructuraPlano.js";
 import {INTERACCION_SKILLS} from "./interaccion.js";
 import {EDICION_SKILLS} from "./edicion.js";
 import {EDICION_DIRECTA_SKILLS} from "./edicionDirecta.js";
+import {ELEMENTOS_SKILLS} from "./elementos.js";
 import {ANALISIS_SKILLS} from "./analisisEstructural.js";
 import {APRENDIZAJE_SKILLS} from "./aprendizajeDibujo.js";
 import {ESTILO_SKILLS} from "./estiloDespacho.js";
@@ -127,6 +128,7 @@ export const SKILLS = [
   ...INTERACCION_SKILLS,
   ...EDICION_SKILLS,
   ...EDICION_DIRECTA_SKILLS,
+  ...ELEMENTOS_SKILLS,
 ];
 
 export const toolDefinitions = (skills = SKILLS) => skills.map(({name, description, parameters}) => ({
