@@ -1672,6 +1672,34 @@ def _wall_mesh_target(data: dict):
     return _WALL_TARGET_ELEMENT_SIZE_M, 4, 2
 
 
+def _wall_cut_params(nx: int, corners, nodes: list, length: float) -> list:
+    """Posiciones u (0..1 a lo largo del muro) de las columnas de la malla: las uniformes y las de los
+    nudos del modelo que caen sobre el borde superior o inferior (ver _build_wall_mesh_plan)."""
+    p00, p10, p11, p01 = corners
+    minimo = 0.05 / max(length, 1e-9)  # cortes a menos de 5 cm se funden (y nunca sobre una esquina)
+    propios = set()
+    for a, b in ((p00, p10), (p01, p11)):
+        d = [b[i] - a[i] for i in range(3)]
+        l2 = sum(c * c for c in d)
+        if l2 < 1e-9:
+            continue
+        for n in nodes:
+            q = (float(n.get("x", 0)), float(n.get("y", 0)), float(n.get("z", 0)))
+            t = sum((q[i] - a[i]) * d[i] for i in range(3)) / l2
+            if t <= minimo or t >= 1 - minimo:
+                continue
+            fuera = math.dist(q, tuple(a[i] + t * d[i] for i in range(3)))
+            if fuera <= 2e-3:
+                propios.add(round(t, 5))
+    us = sorted(propios)
+    us = [u for i, u in enumerate(us) if i == 0 or u - us[i - 1] > minimo]
+    for col in range(nx + 1):
+        u = col / nx
+        if all(abs(u - p) > minimo for p in us):
+            us.append(u)
+    return sorted(us)
+
+
 def _build_wall_mesh_plan(
     data: dict, nodes: list, node_lookup_out: dict = None, pier_map_out: dict = None
 ):
@@ -1709,6 +1737,7 @@ def _build_wall_mesh_plan(
     vez de duplicar nodos en el mismo punto.
     """
     walls = data.get("walls", []) or []
+    data["_wall_edge_restraints"] = {}  # se rearma en cada build
     wall_node_mass: dict = {}
     wall_element_specs: list = []
     wall_node_ids: set = set()
@@ -1824,13 +1853,21 @@ def _build_wall_mesh_plan(
             )
             sec_cache[sec_key] = sec_tag
 
-        # Grilla (ny+1) x (nx+1) por interpolación bilineal de las 4 esquinas.
+        # Cortes verticales de la malla. Además de los uniformes, uno en cada NUDO del modelo que cae
+        # sobre el borde superior o inferior del muro sin ser una esquina: es donde termina una viga que
+        # entra al muro (viga embebida). ETABS une ese nudo al muro (malla automática + restricción de
+        # borde); sin el corte la viga quedaba suelta dentro del muro, apoyada solo en la esquina, y el
+        # pórtico salía mucho más flexible (MODULO 2 real de 4 pisos: modo X 0.567 s contra 0.374 s de
+        # ETABS).
+        us = _wall_cut_params(nx, (p00, p10, p11, p01), nodes, length)
+        soportes = {int(sp["node"]): sp for sp in (data.get("supports") or []) if sp.get("node") is not None}
+
+        # Grilla (ny+1) x (len(us)) por interpolación bilineal de las 4 esquinas.
         grid_tags = []
         for row in range(ny + 1):
             v = row / ny
             row_tags = []
-            for col in range(nx + 1):
-                u = col / nx
+            for u in us:
                 x = ((1 - u) * (1 - v) * p00[0] + u * (1 - v) * p10[0]
                      + u * v * p11[0] + (1 - u) * v * p01[0])
                 y = ((1 - u) * (1 - v) * p00[1] + u * (1 - v) * p10[1]
@@ -1849,6 +1886,20 @@ def _build_wall_mesh_plan(
 
                 row_tags.append(tag)
             grid_tags.append(row_tags)
+
+        # Borde apoyado: si las dos esquinas de una fila de borde tienen el mismo apoyo, los nudos
+        # nuevos de esa fila lo llevan también (el «Add restraint» de ETABS en la base del muro). Sin
+        # esto un corte en la base dejaba un nudo libre entre dos empotrados.
+        for row_tags in (grid_tags[0], grid_tags[-1]):
+            a, b = soportes.get(row_tags[0]), soportes.get(row_tags[-1])
+            if not a or not b:
+                continue
+            dofs = tuple(int(bool(a.get(k, 0)) and bool(b.get(k, 0))) for k in ("ux", "uy", "uz", "rx", "ry", "rz"))
+            if not any(dofs):
+                continue
+            for tag in row_tags[1:-1]:
+                if tag in wall_node_ids:
+                    data.setdefault("_wall_edge_restraints", {})[tag] = dofs
 
         # Masa: peso total del panel repartido en partes iguales entre los
         # nodos de la malla (lumped simple) — mismo espíritu de reparto que
@@ -1901,7 +1952,7 @@ def _build_wall_mesh_plan(
         # Elementos: orden antihorario n1(abajo-izq) → n2(abajo-der) →
         # n3(arriba-der) → n4(arriba-izq) por celda de la grilla.
         for row in range(ny):
-            for col in range(nx):
+            for col in range(len(us) - 1):
                 n1 = grid_tags[row][col]
                 n2 = grid_tags[row][col + 1]
                 n3 = grid_tags[row + 1][col + 1]
@@ -2842,6 +2893,9 @@ def build_model_3d(data: dict):
                 int(s.get("ry", 0)),
                 int(s.get("rz", 0)),
             )
+        # Nudos nuevos de la malla de muro sobre un borde apoyado (ver _build_wall_mesh_plan).
+        for tag, dofs in (data.get("_wall_edge_restraints") or {}).items():
+            ops.fix(int(tag), *dofs)
     else:
         if nodos_base:
             min_z = min(float(n.get("z", 0)) for n in nodos_base)
