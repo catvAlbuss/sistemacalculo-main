@@ -131,3 +131,28 @@ Hallazgo al verificar los valores: la distribución típica del despacho "1@0.05
 cumple** en vigas de 0.40 m (d ≈ 0.34 m → d/4 = 0.085 m y d/2 = 0.17 m; según la norma 1@0.05, 10@0.075,
 Rto.@0.15), y "@0.10" en columnas con varillas de 5/8" pasa 6 db = 0.095 m. El agente lo informa con la
 distribución que cumple; cambiar el estándar del despacho lo decide el ingeniero.
+
+## 6. Normativa por elemento en tres reglamentos (02/12/2026)
+
+Código: `resources/js/ingenieria/criterios/normasPorElemento.js`. Herramienta del chat: `norma_elemento`
+(«¿qué pide el ACI para columnas?», «compara las normas para vigas»). Regla: **solo entra un artículo leído
+en el texto**; lo que no se leyó se marca `sinLeer` y el agente lo dice.
+
+| Reglamento | Edición leída | Advertencia que el agente muestra |
+|---|---|---|
+| E.060 (Perú) | DS 010-2009-VIVIENDA | Es la norma con la que diseña el agente |
+| ACI 318 (EE. UU.) | ACI 318S-14, español, SI | Las vigentes son 318-19 y 318-25: no se pudieron leer; confirmar artículo y límite |
+| Eurocódigo 2 | EN 1992-1-1:2004 | Valores recomendados (el Anexo Nacional puede cambiarlos); sismo en EN 1998-1, no leída |
+
+Elementos: columna, viga, losa aligerada, losa maciza, zapata/platea, muro/placa, materiales y combinaciones
+(47 citas). Sin leer: combinaciones europeas (EN 1990) y f'c mínimo europeo.
+
+- **Comprobación automática:** `node scripts/agente/verificar-citas-norma.mjs` busca cada artículo en el texto
+  privado (`storage/app/private/normas/{e060-2009,aci318m-14,ec2-2004}`) y exige las frases que respaldan lo que
+  dice el agente. La prueba `tests/agente/normas-por-elemento.test.mjs` la corre donde estén los textos.
+- **Medidas del proyecto:** con láminas dibujadas, la herramienta comprueba lo que se puede medir (lados de
+  columnas, ancho de vigas, espesor de placas, peralte de zapata). Cuantías, estribos y deflexiones quedan
+  «sin dato» hasta que venga el diseño: no se dan por cumplidos.
+- **Límite:** el diseño sigue la E.060. ACI y Eurocódigo son comparación y revisión de medidas, no un diseño
+  con ese reglamento. Para diseñar con otro reglamento faltan factores de reducción, combinaciones y sismo
+  (ASCE 7 / EN 1998-1).

@@ -184,6 +184,8 @@ export function rutaDirecta(texto) {
   }
   // Pedidos del cliente sobre las láminas ("sin columnas", "quita las cotas"): se aconseja y se ejecuta.
   if (reconocerPedido(texto)) return {tool: "preferencia_laminas", args: {texto}};
+  // Norma por elemento en E.060, ACI 318 y Eurocódigo 2, con los artículos leídos en el texto.
+  if (/\b(aci|eurocodigos?|ec ?2|en 1992)\b|\bque (dice|pide|exige|manda)\b.*\b(norma|e\.? ?060|reglamento)\b|\b(normas?|normativa|reglamentos?)\b.*\b(para|de|en) (las? |los? |el |un |una )?(columnas?|vigas?|losas?|zapatas?|plateas?|muros?|placas?|viguetas?|aligerad\w*)\b|\bcompara\w*\b.*\b(normas?|reglamentos?)\b/.test(t)) return {tool: "norma_elemento", args: {texto}};
   // "¿Por qué platea?", "justifica la viga", "¿en qué norma…?": la decisión con su norma y su fuente.
   if (/^[¿]?\s*(por que|porque)\b|\b(justific\w*|fundament\w*|en que norma|que norma|segun que norma|de donde (sale|salio|sacaste))\b/.test(t)) {
     return {tool: "justificar", args: {tema: t.replace(/^[¿]?\s*(por que|porque)\s+|\b(justifica\w*|fundamenta\w*)\s+/g, "").replace(/[?¿]/g, "").trim()}};

@@ -73,6 +73,13 @@ NPN nivel de piso natural (base); NPT nivel de piso terminado; NFT/NFP nivel de 
 - Una sola normativa por proyecto. ACI 318-25 / ASCE 7-22 / Eurocódigos (2.ª generación, obligatoria desde 30/09/2027) solo como referencia donde el RNE no regula, y diciéndolo.
 - Cita el artículo de cada criterio (p. ej. recubrimientos E.060 7.7.1, cuantía de columnas E.060 10.9.1 y 21.6.3.1, combinaciones E.060 9.2).
 
+### Normativa por elemento en tres reglamentos (herramienta norma_elemento)
+- Tengo leídos en el texto 16 artículos de la E.060, 17 del ACI 318S-14 y 14 de la EN 1992-1-1:2004 para columnas, vigas, losa aligerada, losa maciza, zapatas/platea, muros/placas y materiales/combinaciones.
+- Si preguntan qué pide una norma para un elemento, o la diferencia entre E.060, ACI y Eurocódigo, usa norma_elemento: no cites artículos de memoria. Si la herramienta dice que un artículo no está leído, dilo así.
+- ACI: Leído en la edición 2014. Las vigentes son ACI 318-19 y 318-25, que no pude leer: confirma el artículo y el límite en la edición que rija tu proyecto.
+- Eurocódigo: Son los valores recomendados de la EN 1992-1-1:2004; el Anexo Nacional de cada país puede cambiarlos. El detallado sísmico europeo está en la EN 1998-1 (Eurocódigo 8), que no he leído.
+- El diseño del agente sigue la E.060 (Perú). ACI y Eurocódigo sirven para comparar y revisar medidas; no se mezclan dos reglamentos en un mismo diseño.
+
 ### Lo que aprendí de los proyectos estudiados
 26 módulos de 2 proyecto(s). Las decisiones las calcula proponer_estructura (reglas + patrones + casos parecidos); tú explicas y preguntas, no adivinas.
 - aligerado de 0.20 m hasta 5.5 m de luz libre, 0.25 hasta 6.5 y 0.30 más (luz libre = entre ejes − viga) — 22 casos, 2 proyecto(s), 5 excepción(es): confirmar con el ingeniero.
