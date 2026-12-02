@@ -20,7 +20,7 @@ import {ambientesDeLosa, voladosDesdePlanta} from "../../planos/aligeradoPlano.j
 import {verificarCoherencia} from "../coherencia.js";
 import {consultasDelPlano, aplicarRespuestas, textoConsultas, cimentacionRecomendada} from "../consultas.js";
 import {buscarUbicacion, textoUbicacion, categoriaPorUso} from "../../criterios/ubicacion.js";
-import {numeroModulo, vistasDelModulo, formatoDeReferencia, memoriaParaModulo} from "../referenciasProyecto.js";
+import {moduloUnico, numeroModulo, vistasDelModulo, formatoDeReferencia, memoriaParaModulo} from "../referenciasProyecto.js";
 import {datosTecnicosFaltantes, firmaDeGeneracion} from '../contratoDibujo.js';
 import {cargarModeloCliente, decidirMuroDeContexto} from './aprendizajeDibujo.js';
 import {cargarEstiloDespacho} from './estiloDespacho.js';
@@ -1001,7 +1001,7 @@ async function generarLaminas(args, ctx, {e, guardados, invalidos, quitadas}) {
     {
       if (!e.ejesNombrados) throw new Error("Para estructurar el plano necesito la planta de arquitectura con ejes con nombre (burbujas con rótulo, ej. 8, 10, Y´).");
       const {items} = planoArq(ctx);
-      const moduloActual = numeroModulo(e.titulo) ?? numeroModulo(ctx.nombreDocumento?.());
+      const moduloActual = numeroModulo(e.titulo) ?? numeroModulo(ctx.nombreDocumento?.()) ?? moduloUnico(items);
       const tituloActual = numeroModulo(e.titulo) || !moduloActual ? e.titulo : `MÓDULO ${moduloActual} - ${e.titulo || 'PLANTA'}`;
       const lectura = {columnas: e.columnas, ejes: e.ejesNombrados, titulo: tituloActual, columnetas: e.listaColumnetas ?? []};
       // Con la plantilla del despacho: láminas iguales al expediente de referencia.

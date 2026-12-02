@@ -135,6 +135,20 @@ function encajar(contenido, caja, nominal, ejesPlantilla = null) {
 
 export {cuadroColumnas};
 
+// Escala de las plantas según el tamaño del módulo, como el ingeniero (medido en 27 módulos): hasta 4.9 m
+// entre ejes extremos, 1/25 (4 de 4); desde 6.1 m, 1/50. Con tope fijo de 1/50 un módulo chico salía
+// diminuto en una lámina casi vacía. Las grandes ya bajan solas a 1/75 porque no entran.
+const LARGO_CHICO = 5.5;
+export function factorModuloChico(ejes = []) {
+  let largo = 0;
+  for (const a of ejes) for (const b of ejes) {
+    const ux = a.q.x - a.p.x, uy = a.q.y - a.p.y, l = Math.hypot(ux, uy) || 1, vx = b.q.x - b.p.x, vy = b.q.y - b.p.y;
+    if (Math.abs(ux * vy - uy * vx) > 0.02 * l * (Math.hypot(vx, vy) || 1)) continue;
+    largo = Math.max(largo, Math.abs((b.p.y - a.p.y) * ux - (b.p.x - a.p.x) * uy) / l);
+  }
+  return largo > 0 && largo <= LARGO_CHICO ? 2 : 1;
+}
+
 // Nombre del proyecto: el texto más alto del dibujo (p. ej. el título "MÓDULO XIV").
 export function proyectoDesdeArquitectura(items, respaldo = "") {
   // La vista elegida manda, aunque su título sea genérico. Un texto grande de otra
@@ -221,7 +235,7 @@ export function laminasConPlantilla({lectura, items, caja, k = 1, config, ciment
   // De dónde salen Hz y Df (para la observación de cada fila del metrado).
   const dados = datosTecnicos(datos);
   const fuenteDe = (k) => (dados[k] !== null ? "dato del proyecto" : (estructura.sugeridos?.[k] > 0 ? "propuesto por el agente con proyectos parecidos" : "criterio del despacho"));
-  const nominal = config.escalaPlanos ?? 1;
+  const nominal = (config.escalaPlanos ?? 1) * factorModuloChico(lectura.ejes);
   const adaptativa = config.modo === 'adaptativa';
   // todo: también las láminas ya dibujadas (para no ponerse encima); lo demás sale solo de la arquitectura.
   const previas = todo.filter((it) => it.tipo === "texto" && it.capa === L.LAMINA && /^E-\d{2}$/.test(it.texto)).length;

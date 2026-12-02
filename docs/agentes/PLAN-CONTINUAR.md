@@ -89,10 +89,15 @@ Los dos commits sin subir están probados en local; **se suben juntos con el pas
 - **Errores de producción hallados en el visor:** `zoomTo` recibía una distancia donde va un factor y la vista se alejaba tras dibujar (parecía que la lámina no cambiaba); «aplica el diseño» volvía a abrir el formulario y dejaba el ciclo esperando; la deriva se comparaba redondeada a 4 decimales.
 - **Pendiente visto:** en la planta de tabiquería el visor pinta a medias el relleno de las placas (los achurados están completos en el dibujo; partirlos en rectángulos no lo cambia). La propuesta no corrige la torsión (ILO 6 sigue en 3.2).
 
-### 3.12 Contaminación entre planos (01/12; en la rama, sin subir a Emes)
+### 3.12 Contaminación entre planos (01/12; en producción, Emes 21bffce)
 - Reporte del usuario: abre el módulo 14 y la lámina sale como módulo VIII. No se reprodujo abriendo VIII y luego XIV con sus nombres (28 planos dan su módulo). Sí se reprodujeron dos causas: dos DWG con el mismo nombre compartían datos (rótulo «MODULO VIII», vista y cambios) y «aplica el diseño» tomaba el último diseño del navegador sin mirar de qué plano era.
 - `agente/identidadPlano.js`: el plano se reconoce por su módulo y sus ejes. Los datos, el modelo y el diseño llevan `plan`/`identidadPlano`. Un diseño sin plano (modelo abierto a mano en Análisis Estructural) pide confirmación.
 - **Pendiente:** captura del usuario para saber si era una de esas dos; al alternar dos archivos con el mismo nombre se vuelven a pedir los datos.
+
+### 3.13 Escala según el tamaño del módulo (01/12; en la rama, sin subir a Emes)
+- La captura del usuario del módulo XIV aclaró el reporte de 3.12: la geometría era del XIV, pero compuesta con la escala de un módulo grande (tope fijo 1/50). Medido en 27 módulos: hasta 4.9 m entre ejes extremos el ingeniero usa 1/25 (VINCHOS 14 y 15, ILO 10; ILO 9 a 1/20), de 6.1 m en adelante 1/50 y más de 25 m 1/75. `factorModuloChico` en `laminasPlantilla.js`; a 1/25 cimentación, cimiento y losa van juntos.
+- **En producción faltan los detalles estándar:** `storage/app/private/agente/biblioteca-publicable` no viaja con Git. Paquete listo en `storage/app/private/agente/biblioteca-para-servidor.zip`.
+- **Pendiente visto en el XIV:** malla de la platea (el ingeniero la dibuja; hoy depende de la consulta), rótulos C2/C3 sobre columnetas en cimiento corrido, texto del paño cruzado por los fierros.
 
 ## 4. Cómo verificar en local
 - Análisis completo en el navegador real: `npx vite --port 5173 --strictPort` y

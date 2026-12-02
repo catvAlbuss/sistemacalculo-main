@@ -13,6 +13,13 @@ export function numeroModulo(texto) {
   return [...romano].reduce((n, c, i, a) => n + (romanos[c] < (romanos[a[i + 1]] ?? 0) ? -romanos[c] : romanos[c]), 0);
 }
 
+// El módulo escrito en el dibujo, si es uno solo («Elevación 1 - Módulo XV»): cuando ni la vista ni el archivo
+// lo dicen, el título salía de una leyenda cualquiera («PISO: PISO DE CEMENTO…»).
+export function moduloUnico(items = []) {
+  const n = new Set(items.filter((it) => it.tipo === 'texto').map((it) => numeroModulo(it.texto)).filter(Boolean));
+  return n.size === 1 ? [...n][0] : null;
+}
+
 export function referenciaDelDocumento(nombre, perfiles = PERFILES_LAMINAS, vista = '') {
   const modulo = numeroModulo(vista) ?? numeroModulo(nombre);
   if (!modulo) return {modulo: null, referencia: null, candidatos: [], motivo: 'El documento no identifica un módulo; no se asigna un expediente por defecto.'};
