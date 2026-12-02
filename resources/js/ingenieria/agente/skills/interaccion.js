@@ -8,6 +8,8 @@ import {svgDeCaja, zonaAMirar} from "../vistaImagen.js";
 
 const limpio = (t, n) => String(t ?? "").replace(/\s+/g, " ").trim().slice(0, n);
 
+const DEL_FORMULARIO = /ciment|zapata|platea|malla|bast[oó]n|\blosa|aligerad|maciz|techo|cobertura|dos aguas|espesor/i;
+
 export const INTERACCION_SKILLS = [
   {
     name: "preguntar_ingeniero",
@@ -22,6 +24,11 @@ export const INTERACCION_SKILLS = [
       const pregunta = limpio(args.pregunta, 200);
       const opciones = [...new Set((Array.isArray(args.opciones) ? args.opciones : []).map((o) => limpio(o, 60)).filter(Boolean))].slice(0, 4);
       if (!pregunta || opciones.length < 2) return {ok: false, error: "La pregunta necesita texto y al menos 2 opciones."};
+      // Cimentación, losa, techo y malla se deciden UNA vez, en el formulario que abre plano_estructuras:
+      // preguntarlas aquí y otra vez allí confundía al ingeniero (y su respuesta del chat no llegaba al dibujo).
+      if (ctx?.pedirDatos && !ctx.memoria?.modeloEstructural && DEL_FORMULARIO.test(pregunta)) {
+        return {ok: false, error: "Esa decisión se le pregunta al ingeniero una sola vez, en el formulario que abre plano_estructuras al generar las láminas, con tu recomendación ya marcada. No la preguntes aquí: llama a plano_estructuras"};
+      }
       const recomendada = opciones.find((o) => o.toLowerCase() === limpio(args.recomendada, 60).toLowerCase()) ?? null;
       const porque = limpio(args.porque, 220);
       if (ctx?.memoria) ctx.memoria.preguntaAbierta = {pregunta, opciones, recomendada};

@@ -11,7 +11,13 @@ export const ETAPAS = [
 ];
 
 // lectura: "vacio" | "leyendo" | "lista" | "parcial" | "no".
-export function estadoDelProyecto(memoria = {}, lectura = "vacio") {
+// Lo que solo tiene sentido con Análisis Estructural vinculado (casilla del panel).
+export const DE_ANALISIS = new Set(["ciclo_completo", "aplicar_diseno", "abrir_analisis", "modelo_analisis"]);
+export const accionesPara = (lista, conAnalisis = true) => (conAnalisis ? lista : lista.filter((a) => !DE_ANALISIS.has(a.herramienta)));
+
+// conAnalisis: false = sin vincular con Análisis Estructural (plano → láminas → metrado). Si ya hay un
+// análisis hecho o en curso, sus etapas se siguen mostrando.
+export function estadoDelProyecto(memoria = {}, lectura = "vacio", {conAnalisis = true} = {}) {
   const hecho = {
     plano: lectura === "lista" || lectura === "parcial",
     laminas: Boolean(memoria.modeloEstructural),
@@ -20,10 +26,12 @@ export function estadoDelProyecto(memoria = {}, lectura = "vacio") {
     metrado: Boolean(memoria.metrado),
   };
   const enCurso = {plano: lectura === "leyendo", analisis: Boolean(memoria.esperandoAnalisis) && !hecho.analisis};
-  const actual = ETAPAS.find((e) => !hecho[e.id])?.id ?? null;
+  const vinculado = conAnalisis || hecho.analisis || hecho.diseno || Boolean(enCurso.analisis);
+  const visibles = ETAPAS.filter((e) => vinculado || (e.id !== "analisis" && e.id !== "diseno"));
+  const actual = visibles.find((e) => !hecho[e.id])?.id ?? null;
   return {
-    hecho, enCurso, actual,
-    etapas: ETAPAS.map((e) => ({...e, estado: hecho[e.id] ? "hecho" : enCurso[e.id] ? "en_curso" : e.id === actual ? "actual" : "pendiente"})),
+    hecho, enCurso, actual, conAnalisis: vinculado,
+    etapas: visibles.map((e) => ({...e, estado: hecho[e.id] ? "hecho" : enCurso[e.id] ? "en_curso" : e.id === actual ? "actual" : "pendiente"})),
   };
 }
 
@@ -42,10 +50,16 @@ const A = {
 };
 
 // El botón grande: lo que conviene hacer ahora (null = esperar o abrir un plano).
-export function siguientePaso(memoria = {}, lectura = "vacio", {disenoPendiente = false} = {}) {
-  const e = estadoDelProyecto(memoria, lectura);
+export function siguientePaso(memoria = {}, lectura = "vacio", {disenoPendiente = false, conAnalisis = true} = {}) {
+  const e = estadoDelProyecto(memoria, lectura, {conAnalisis});
   if (lectura === "vacio" || lectura === "no") return {texto: "Abre la arquitectura (DWG) para empezar", herramienta: null, detalle: lectura === "no" ? "Este plano no se puede estructurar: revisa los detalles de la lectura." : "Archivo ▸ Abrir, y el agente la lee sola."};
   if (lectura === "leyendo") return {texto: "Leyendo el plano…", herramienta: null, detalle: "Ejes, columnas, muros y textos."};
+  if (!e.conAnalisis) {
+    if (!e.hecho.laminas && !memoria.informeArquitectura) return {...A.informe, alternativas: [A.laminas, A.pasoAPaso]};
+    if (!e.hecho.laminas) return {...A.laminas, alternativas: [A.pasoAPaso]};
+    if (!e.hecho.metrado) return {...A.metrado, alternativas: [A.revisar]};
+    return {...A.revisar, alternativas: [A.aprender]};
+  }
   // Antes de dibujar, el informe de lectura (qué se identificó, norma, datos, recomendación).
   if (!e.hecho.laminas && !memoria.informeArquitectura) return {...A.informe, alternativas: [A.todo, A.laminas]};
   if (!e.hecho.laminas) return {...A.todo, alternativas: [A.laminas, A.pasoAPaso]};
@@ -57,9 +71,10 @@ export function siguientePaso(memoria = {}, lectura = "vacio", {disenoPendiente 
 }
 
 // Sugerencias cortas junto al cuadro de texto (3–4, según la etapa).
-export function sugerencias(memoria = {}, lectura = "vacio") {
-  const e = estadoDelProyecto(memoria, lectura);
+export function sugerencias(memoria = {}, lectura = "vacio", {conAnalisis = true} = {}) {
+  const e = estadoDelProyecto(memoria, lectura, {conAnalisis});
   if (!e.hecho.plano) return [];
+  if (!e.conAnalisis) return e.hecho.laminas ? [...(e.hecho.metrado ? [] : [A.metrado]), A.revisar, A.ordenar, A.aprender, A.estado].slice(0, 4) : [A.laminas, A.pasoAPaso, A.estado];
   // El informe, cuando falta, ya es el botón grande: no se repite en las sugerencias.
   if (!e.hecho.laminas) return [A.todo, A.laminas, A.pasoAPaso, A.estado];
   const lista = [A.revisar, A.ordenar, A.aprender, A.estado];

@@ -744,7 +744,8 @@ export const ESTRUCTURA_SKILLS = [
         const faltanTecnicos = ["hz", "df", "zona", "suelo", "categoria"].filter((k) => t[k] === null);
         // Decisiones ya respondidas en este plano (en el formulario o en el chat, paso a paso):
         // no se vuelven a preguntar. Antes las del chat no contaban y el modal repetía las mismas.
-        const previas = {...(ctx.memoria.respuestasFormulario ?? {}), ...(guiada ?? {})};
+        // También lo que corrigió en el chat («usa zapatas», «la losa es maciza»): es lo último que dijo.
+        const previas = {...(ctx.memoria.respuestasFormulario ?? {}), ...(guiada ?? {}), ...correccionesDeSesion(ctx.memoria.decisionesSesion)};
         const nuevas = c.consultas.filter((q) => !(q.clave in previas));
         // Haber abierto el formulario antes no confirma los campos que siguen vacíos.
         const abrir = Boolean(ctx.pedirDatos) && (faltanTecnicos.length > 0 || nuevas.length > 0);
@@ -1164,7 +1165,7 @@ async function generarLaminas(args, ctx, {e, guardados, invalidos, quitadas}) {
           {encimados: textosEncimados(textosAgente()), datos: ctx.datosProyecto?.() ?? {}});
         ctx.memoria.revisionNorma = revisionNorma;
         // Hasta dónde se puede usar: qué está calculado, qué es supuesto y qué no cumple.
-        const uso = estadoDeUso({modelo: r.modelo, datos: ctx.datosProyecto?.() ?? {}, coherencia, encimados: textosEncimados(textosAgente()), fueraDeLamina: r.fueraDeLamina ?? [], revision: ctx.memoria.revisionAnalisis ?? null, dudas: dudasDeLectura(ctx.memoria.estructura)});
+        const uso = estadoDeUso({modelo: r.modelo, datos: ctx.datosProyecto?.() ?? {}, coherencia, encimados: textosEncimados(textosAgente()), fueraDeLamina: r.fueraDeLamina ?? [], revision: ctx.memoria.revisionAnalisis ?? null, dudas: dudasDeLectura(ctx.memoria.estructura, {conAnalisis: ctx.conAnalisis ?? true}), conAnalisis: ctx.conAnalisis ?? true});
         ctx.memoria.estadoDeUso = uso;
         // Resumen para el ingeniero (lo que lee en el chat): lo esencial en pocas líneas. El
         // mensaje largo sigue para el modelo de IA y el detalle técnico.
