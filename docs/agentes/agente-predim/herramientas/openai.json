@@ -600,6 +600,45 @@
   {
     "type": "function",
     "function": {
+      "name": "norma_elemento",
+      "description": "Dice qué exige la norma para un elemento estructural (columna, viga, losa aligerada, losa maciza, zapata o platea, muro o placa, materiales y combinaciones) en la E.060 del Perú, el ACI 318 y el Eurocódigo 2, con el artículo leído en el texto de cada reglamento, y los compara. Si ya hay láminas, comprueba las medidas dibujadas. Úsala cuando pregunten qué pide una norma, por ACI o Eurocódigo, o por diferencias entre reglamentos; no cites artículos de memoria.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "elemento": {
+            "type": "string",
+            "enum": [
+              "columna",
+              "viga",
+              "losaAligerada",
+              "losaMaciza",
+              "zapata",
+              "muro",
+              "general"
+            ],
+            "description": "Elemento estructural"
+          },
+          "norma": {
+            "type": "string",
+            "enum": [
+              "E.060",
+              "ACI 318",
+              "EC2",
+              "todas"
+            ],
+            "description": "Reglamento; 'todas' compara los tres"
+          },
+          "texto": {
+            "type": "string",
+            "description": "La pregunta tal como la hizo el usuario (si no se sabe el elemento o la norma)"
+          }
+        }
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
       "name": "preguntar_ingeniero",
       "description": "Pregunta al ingeniero una decisión de experto con 2 a 4 opciones (se muestran como botones). Úsalo cuando falta un dato o criterio que no puedes deducir ni está en el estado (ej. tipo de cimentación sin estudio de suelos, si el techo lleva losa, qué vista usar). Recomienda una opción y di por qué en una frase.",
       "parameters": {

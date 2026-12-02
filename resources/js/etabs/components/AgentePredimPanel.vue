@@ -428,6 +428,7 @@ const PASOS = {
   revisar_norma: {titulo: "Revisé las láminas contra la norma", vivo: "Revisando los 15 puntos de la norma…", icono: "revisar", siguientes: []},
   informe_arquitectura: {titulo: "Leí la arquitectura", vivo: "Leyendo la arquitectura y revisando la norma…", icono: "analizar", siguientes: [{texto: "Generar las láminas", herramienta: "plano_estructuras"}, {texto: "Descargar el informe", herramienta: "informe_arquitectura", args: {descargar: true}}]},
   justificar: {titulo: "Justifiqué el diseño", vivo: "Buscando la norma y la fuente de cada decisión…", icono: "revisar", siguientes: [{texto: "Revisar como ingeniero", herramienta: "revisar_norma"}]},
+  norma_elemento: {titulo: "Consulté la norma", vivo: "Buscando los artículos leídos en la norma…", icono: "revisar", siguientes: [{texto: "Justificar el diseño", herramienta: "justificar"}]},
   preferencia_laminas: {titulo: "Tu pedido sobre las láminas", vivo: "Revisando tu pedido contra la norma…", icono: "estructura", siguientes: [{texto: "Justificar el diseño", herramienta: "justificar"}]},
   aprender_correcciones: {titulo: "Aprendí de tus correcciones", vivo: "Leyendo tus correcciones…", icono: "corregir", siguientes: []},
   estado_aprendizaje: {titulo: "Revisé lo que aprendí de ti", icono: "chispa", siguientes: []},

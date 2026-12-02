@@ -16,6 +16,7 @@ const RV = reglasPara("platea")?.vigas ?? {};
 import {CASOS} from "../aprendizaje/casosAprendidos.js";
 import {resumenDelAprendizaje} from "./estadoAgente.js";
 import {resumenNormativo} from "../criterios/normativa.js";
+import {resumenNormasPorElemento} from "../criterios/normasPorElemento.js";
 import {resumenReferenciasAprendidas} from "./referenciasProyecto.js";
 
 let aprendido = null; // se calcula una vez por sesión
@@ -80,6 +81,8 @@ export function memoriaDelAgente() {
     "- Cuadro de columnetas, parámetros sísmicos y especificaciones técnicas vienen de la plantilla: revisarlos en cada proyecto.",
     "",
     resumenNormativo(),
+    "",
+    resumenNormasPorElemento(),
     "",
     (aprendido ??= resumenDelAprendizaje(CASOS)),
     resumenReferenciasAprendidas(),
