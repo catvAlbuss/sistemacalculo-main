@@ -42,6 +42,7 @@ class PaymentAdminController extends Controller
             'pending' => PaymentRequest::where('status', 'pending')->where('payment_method', 'culqi')->count(),
             'reviews' => PaymentEvent::where('severity', 'warning')->whereNull('reviewed_at')->count(),
             'failedTasks' => PaymentTask::where('status', 'failed')->count(),
+            'stuckTasks' => app(\App\Services\PaymentMailRecovery::class)->stuck()->count(),
             'collected' => PaymentRequest::where('status', 'approved')->whereBetween('confirmed_at', [now()->startOfMonth(), now()->endOfMonth()])->sum('amount'),
         ])->header('Cache-Control', 'private, no-store');
     }
@@ -62,6 +63,23 @@ class PaymentAdminController extends Controller
         ]);
 
         return back()->with('success', 'Revisión registrada. El estado del pago no se ha modificado.');
+    }
+
+    // Sin worker ni cron, los correos y confirmaciones quedaban en cola: se procesan aquí mismo.
+    public function sendStuck(\App\Services\PaymentMailRecovery $recovery)
+    {
+        $done = $recovery->processStuck(25);
+        if ($done === []) {
+            return back()->with('success', 'No había correos ni confirmaciones pendientes.');
+        }
+        $ok = collect($done)->where('status', 'completed');
+        $mal = collect($done)->where('status', '!=', 'completed');
+        $motivos = $mal->pluck('result')->filter()->unique()->implode(', ');
+        $resto = $recovery->stuck()->count();
+
+        return back()->with('success', 'Procesadas '.count($done).': '.$ok->count().' completadas'
+            .($mal->count() ? ', '.$mal->count().' sin completar'.($motivos ? ' ('.$motivos.')' : '') : '')
+            .($resto ? '. Quedan '.$resto.': vuelve a pulsar el botón.' : '.'));
     }
 
     public function retryMail(PaymentRequest $paymentRequest, PaymentTask $task, \App\Services\PaymentMailRecovery $recovery)

@@ -134,6 +134,8 @@ Route::middleware(['auth', 'verified', 'role:root|gerencia'])->group(function ()
     Route::post('/administracion/reclamaciones/{complaint}/responder', [App\Http\Controllers\ComplaintController::class, 'answer'])
         ->middleware('throttle:30,1,complaints.answer')->name('complaints.admin.answer');
     Route::get('/administracion/pagos', [App\Http\Controllers\PaymentAdminController::class, 'index'])->name('payments.admin.index');
+    Route::post('/administracion/pagos/correos-pendientes', [App\Http\Controllers\PaymentAdminController::class, 'sendStuck'])
+        ->middleware('throttle:6,10,payment-stuck')->name('payments.admin.send-stuck');
     Route::get('/administracion/usuarios/{user}/plan-vitalicio', [App\Http\Controllers\LifetimeQuoteController::class, 'create'])->name('lifetime-quotes.create');
     Route::post('/administracion/usuarios/{user}/plan-vitalicio', [App\Http\Controllers\LifetimeQuoteController::class, 'store'])->middleware('throttle:5,10,lifetime-quote')->name('lifetime-quotes.store');
     Route::get('/administracion/pagos/{paymentRequest}', [App\Http\Controllers\PaymentAdminController::class, 'show'])->name('payments.admin.show');

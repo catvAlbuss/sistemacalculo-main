@@ -39,6 +39,32 @@ class PaymentTasks
             // The outbox remains pending and the scheduler can enqueue it after the broker recovers.
             Log::warning('Tarea de pago pendiente de encolar', ['task_id' => $task->id, 'kind' => $task->kind]);
         }
+        $this->runAfterResponse($task);
+    }
+
+    /**
+     * Hosting compartido: no hay un worker permanente y, si el cron está apagado, la cola `payments`
+     * no la vacía nadie (el pago no se confirmaba y ningún correo salía). La tarea se ejecuta además
+     * en el mismo proceso después de enviar la respuesta, como la instalación del motor Python. run()
+     * bloquea la fila y solo procesa una tarea pendiente: el job encolado, si llega a correr, la omite.
+     */
+    public function runAfterResponse(PaymentTask $task): bool
+    {
+        $mode = config('payments.run_after_response', 'auto');
+        $enabled = $mode === true || $mode === 'true' || ($mode === 'auto' && !app()->runningInConsole());
+        if (!$enabled || !in_array($task->kind, [...PaymentMailRecovery::KINDS, 'webhook', 'reconcile'], true)) {
+            return false;
+        }
+        $id = $task->id;
+        app()->terminating(function () use ($id) {
+            try {
+                $this->run($id);
+            } catch (\Throwable) {
+                // run() ya dejó la tarea pendiente con su reintento o fallida y lo registró en el log.
+            }
+        });
+
+        return true;
     }
 
     public function dispatchFor(PaymentRequest $payment): void
