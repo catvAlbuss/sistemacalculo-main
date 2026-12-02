@@ -440,7 +440,11 @@ const motor = ref({cargando: true, listo: false, mensaje: ""});
 const motorListo = computed(() => motor.value.listo);
 const vistaAgente = ref('asistente');
 const revision = reactive({});
-const revisionPlano = crearRevisionDePlano({estado: revision, cargar: cargarEventosPendientes, resolver: resolverEventoPendiente});
+// Solo quien puede aprobar correcciones pide la lista (el servidor lo dice en el estado del motor). A los
+// demás les respondía 403 en la consola cada vez que abrían un plano. Sin el dato (servidor anterior), se pide.
+let puedeRevisar = null, estadoMotor = null;
+const cargarPendientesSiPuede = async (...a) => { await estadoMotor; return puedeRevisar === false ? {sinPermiso: true, eventos: []} : cargarEventosPendientes(...a); };
+const revisionPlano = crearRevisionDePlano({estado: revision, cargar: cargarPendientesSiPuede, resolver: resolverEventoPendiente});
 async function cargarPendientes() {
   await revisionPlano.cargarPendientes();
   if (revision.sinPermiso || !revision.activa) vistaAgente.value = 'asistente';
@@ -470,6 +474,7 @@ async function consultarMotor() {
     settings.value = {...AGENTE_SERVIDOR, memoria: e.memoria ?? "completa", vision: Boolean(e.vision), sinRazonar: e.memoria === "corta", analizarResultados: true};
     bibliotecaActiva = Boolean(e.biblioteca);
     estandarActivo = Boolean(e.estandar);
+    if (typeof e.revisor === "boolean") puedeRevisar = e.revisor;
   } catch {
     motor.value = {cargando: false, listo: false, mensaje: "No pude consultar el motor del agente."};
   }
@@ -743,7 +748,7 @@ async function diagnosticar() {
 let quitarEscucha = null;
 let desmontado = false;
 onMounted(async () => {
-  consultarMotor();
+  estadoMotor = consultarMotor();
   refrescarFlujo();
   try {
     const manager = (await cargarVisor()).AcApDocManager.instance;
