@@ -17,6 +17,7 @@ from .inputs import *  # noqa: F401,F403
 from .solver import *  # noqa: F401,F403
 from .report import *  # noqa: F401,F403
 from .pier_forces import recolectar_pier_forces
+from .cache_modal import firma_modelo, guardar_modal, modal_guardado
 from .mass_summary import masa_por_piso
 from .modal_check import revisar_masa_participante
 
@@ -52,9 +53,21 @@ def run_full_seismic_analysis(data: dict) -> dict:
 
     results = {"success": True}
 
+    # Lo que no depende del espectro se calcula una vez por modelo y sirve a todos los casos del lote.
+    firma_modal = firma_modelo(data)
+
+    def _una_vez(clave, calcular):
+        previo = modal_guardado(firma_modal, clave)
+        if previo is not None:
+            return previo
+        valor = calcular()
+        if isinstance(valor, dict) and valor.get("success", True):
+            guardar_modal(firma_modal, clave, valor)
+        return valor
+
     # ── Paso 1: estático ────────────────────────────────────
     try:
-        static_res = run_static_analysis(data)
+        static_res = _una_vez(("estatico", "todas"), lambda: run_static_analysis(data))
         results["static"] = static_res
     except Exception as e:
         results["static"] = {"success": False, "error": str(e)}
@@ -64,12 +77,12 @@ def run_full_seismic_analysis(data: dict) -> dict:
     # cálculo de zapatas necesita pd (muerta) y pl (viva) como filas
     # independientes en sus combinaciones de diseño.
     try:
-        results["static_dead"] = run_static_analysis_by_type(data, {"Dead"})
+        results["static_dead"] = _una_vez(("estatico", "muerta"), lambda: run_static_analysis_by_type(data, {"Dead"}))
     except Exception as e:
         results["static_dead"] = {"success": False, "error": str(e)}
 
     try:
-        results["static_live"] = run_static_analysis_by_type(data, {"Live", "RoofLive"})
+        results["static_live"] = _una_vez(("estatico", "viva"), lambda: run_static_analysis_by_type(data, {"Live", "RoofLive"}))
     except Exception as e:
         results["static_live"] = {"success": False, "error": str(e)}
 
@@ -99,7 +112,16 @@ def run_full_seismic_analysis(data: dict) -> dict:
     # No pedir más modos que GDL dinámicos con masa (evita modos degenerados
     # con T≈1e-8 s sobre las masas rotacionales placeholder).
     num_modes = min(num_modes, _max_dynamic_modes(data, nodes))
-    modal_data = run_modal_analysis(nodes, num_modes)
+    # Los modos no dependen del espectro: en un lote de casos se resuelven una sola vez. Las formas para
+    # la animación se leen aquí mismo, con los autovectores recién calculados: así no hay que volver a
+    # resolverlos después de que la torsión accidental reconstruye el modelo.
+    modal_data = modal_guardado(firma_modal, ("modos", num_modes))
+    formas_modales = modal_guardado(firma_modal, ("formas", num_modes))
+    if modal_data is None or formas_modales is None:
+        modal_data = run_modal_analysis(nodes, num_modes)
+        formas_modales = _b10_17_collect_opensees_modal_shapes(data.get("nodes", []), num_modes)
+        guardar_modal(firma_modal, ("modos", num_modes), modal_data)
+        guardar_modal(firma_modal, ("formas", num_modes), formas_modales)
     results["modal"] = {
         "modes": modal_data["modal_info"],
         "num_modes_requested": modal_data.get("num_modes_requested", num_modes),
@@ -259,9 +281,10 @@ def run_full_seismic_analysis(data: dict) -> dict:
         # restaura re-corriendo el modal sobre el modelo ORIGINAL (mismo
         # num_modes) para dejar el dominio como lo espera el resto del pipeline.
         # Sin esto OpenSees aborta con "eigenvectors have not been set".
+        # Nadie lee ya autovectores vivos (las formas se guardaron al resolver los modos): basta dejar
+        # el modelo original.
         try:
             build_model_3d(data)
-            run_modal_analysis(nodes, num_modes)
         except Exception as _restore_err:
             print("⚠️ No se pudo restaurar el estado modal tras torsión accidental:", _restore_err)
 
@@ -416,9 +439,7 @@ def run_full_seismic_analysis(data: dict) -> dict:
         if effective_modes:
             animation_num_modes = min(animation_num_modes, effective_modes)
 
-        results["modal_shapes"] = _b10_17_collect_opensees_modal_shapes(
-            data.get("nodes", []), animation_num_modes
-        )
+        results["modal_shapes"] = {k: v for k, v in formas_modales.items() if int(k) <= animation_num_modes}
 
         print(
             "🎬 Modal shapes reales para animación:",

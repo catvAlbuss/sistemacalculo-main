@@ -12,6 +12,7 @@ Dos resguardos para no servir nunca la respuesta de otro modelo:
 
 Vive en el proceso: sirve cuando varios casos corren en la misma llamada (`seismic-analyze-batch`).
 """
+import copy
 import hashlib
 import json
 
@@ -64,7 +65,24 @@ def respuesta_unitaria(firma: str, clave: tuple, cargas: np.ndarray, calcular):
     return valor
 
 
+# Modos del modelo (periodos, formas, participación) y sus formas para la animación: no dependen del
+# espectro. Cada caso espectral resolvía los autovalores dos veces (una para el análisis y otra para
+# restaurar el estado tras la torsión accidental): con 6 casos, 12 veces lo mismo y la mitad del tiempo.
+_modal = {}
+
+
+def modal_guardado(firma: str, clave: tuple):
+    return copy.deepcopy(_modal.get((firma,) + tuple(clave)))
+
+
+def guardar_modal(firma: str, clave: tuple, valor):
+    for k in [k for k in _modal if k[0] != firma]:
+        del _modal[k]
+    _modal[(firma,) + tuple(clave)] = copy.deepcopy(valor)
+
+
 def limpiar():
     global _firma_actual
+    _modal.clear()
     _respuestas.clear()
     _firma_actual = None

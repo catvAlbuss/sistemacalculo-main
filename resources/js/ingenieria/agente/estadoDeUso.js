@@ -8,13 +8,14 @@
 export const NIVELES_USO = {
   NO_USAR: "NO USAR TODAVÍA, hay puntos que no cumplen",
   BORRADOR: "BORRADOR, se apoya en supuestos",
+  PREDIM: "PREDIMENSIONAMIENTO, el ingeniero lo verifica y lo firma",
   REVISAR: "LISTO PARA REVISIÓN Y FIRMA DEL INGENIERO",
 };
 const vacio = (v) => v === undefined || v === null || String(v).trim() === "";
 const ANALISIS = "Análisis Estructural ▸ Enviar diseño al agente";
 
 // revision: el resumen de la revisión E.030 que llegó con el diseño ({texto, noCumple}); null = no hay análisis.
-export function estadoDeUso({modelo = null, datos = {}, coherencia = null, encimados = 0, fueraDeLamina = [], revision = null, dudas = []} = {}) {
+export function estadoDeUso({modelo = null, datos = {}, coherencia = null, encimados = 0, fueraDeLamina = [], revision = null, dudas = [], conAnalisis = true} = {}) {
   const partes = [];
   const add = (elemento, estado, detalle, accion = null) => partes.push({elemento, estado, detalle, ...(accion ? {accion} : {})});
   if (!modelo) return {nivel: "NO_USAR", titulo: NIVELES_USO.NO_USAR, partes: [{elemento: "Láminas", estado: "falta", detalle: "no hay láminas generadas"}]};
@@ -89,7 +90,11 @@ export function estadoDeUso({modelo = null, datos = {}, coherencia = null, encim
   if (encimados > 0) add("Presentación", "no cumple", `${encimados} par(es) de textos encimados`, "pídeme «ordena la lámina»");
   if (fueraDeLamina.length) add("Presentación", "no cumple", `se sale del marco: ${fueraDeLamina.join("; ")}`);
 
-  const nivel = partes.some((p) => p.estado === "no cumple" || p.estado === "falta") ? "NO_USAR" : partes.some((p) => p.estado === "supuesto") ? "BORRADOR" : "REVISAR";
+  // Sin vincular con Análisis Estructural (es opcional), lo que solo él verifica es predimensionamiento:
+  // se dice una vez, no como una lista de pendientes que el ingeniero no puede resolver aquí.
+  if (!conAnalisis) for (const p of partes) if (p.estado === "supuesto" && p.accion === ANALISIS) { p.estado = "predimensionado"; delete p.accion; }
+  const hay = (...estados) => partes.some((p) => estados.includes(p.estado));
+  const nivel = hay("no cumple", "falta") ? "NO_USAR" : hay("supuesto") ? "BORRADOR" : hay("predimensionado") ? "PREDIM" : "REVISAR";
   return {nivel, titulo: NIVELES_USO[nivel], partes};
 }
 
@@ -97,10 +102,11 @@ export function estadoDeUso({modelo = null, datos = {}, coherencia = null, encim
 export function textoEstadoDeUso(e) {
   const de = (...estados) => e.partes.filter((p) => estados.includes(p.estado));
   const linea = (p) => `${p.elemento}: ${p.detalle}${p.accion ? ` → ${p.accion}` : ""}`;
-  const mal = de("no cumple", "falta"), sup = de("supuesto"), cal = de("calculado");
+  const mal = de("no cumple", "falta"), sup = de("supuesto"), cal = de("calculado"), pre = de("predimensionado");
   return [`Estado de uso: ${e.titulo}.`,
     ...(mal.length ? [`✗ No cumple: ${mal.map(linea).join("; ")}.`] : []),
     ...(sup.length ? [`◐ Supuesto, confírmalo: ${sup.map(linea).join("; ")}.`] : []),
+    ...(pre.length ? [`Predimensionado, sin análisis sísmico: ${pre.map((p) => p.elemento).join(", ")}. Para verificarlo con sismo, activa «Vincular con Análisis Estructural».`] : []),
     ...(cal.length ? [`✓ Calculado: ${cal.map((p) => `${p.elemento} (${p.detalle})`).join("; ")}.`] : []),
     ...(e.nivel === "REVISAR" ? ["El ingeniero responsable lo revisa y lo firma."] : [])].join("\n");
 }

@@ -6,7 +6,7 @@ import {compile} from '@vue/compiler-dom';
 import * as Vue from 'vue';
 import {renderToString} from '@vue/server-renderer';
 import {bloquesDeRespuesta, partirLista} from '../../resources/js/ingenieria/agente/respuestaVisual.js';
-import {estadoDelProyecto, siguientePaso, sugerencias, ACCIONES_PRINCIPALES, MAS_ACCIONES} from '../../resources/js/ingenieria/agente/flujoProyecto.js';
+import {estadoDelProyecto, siguientePaso, sugerencias, accionesPara, ACCIONES_PRINCIPALES, MAS_ACCIONES} from '../../resources/js/ingenieria/agente/flujoProyecto.js';
 
 const flujoDe = (m, l, o = {}) => ({flujo: estadoDelProyecto(m, l), paso: siguientePaso(m, l, o), chips: sugerencias(m, l), planoListo: ['lista', 'parcial'].includes(l), lectura: {estado: l}});
 
@@ -22,7 +22,7 @@ async function panel(overrides = {}) {
     vistaAgente: 'asistente', revision: {activa: true, sinPermiso: false, cargando: false, error: '', eventos, revisando: {}, errores: {}},
     lectura: {estado: 'vacio'}, verLectura: false, ESTADO_LECTURA: {},
     verMenu: false, adjuntos: [], draftText: '', motorListo: true,
-    ...flujoDe({}, 'vacio'), ACCIONES_PRINCIPALES, MAS_ACCIONES, ICONO_ACCION: {}, accion: noop,
+    ...flujoDe({}, 'vacio'), ACCIONES_PRINCIPALES, MAS_ACCIONES, accionesPara, conAnalisis: true, ICONO_ACCION: {}, accion: noop,
     modal: {abierto: false}, met: {abierto: false},
     emit: noop, irAlMenu: noop, abrirDatos: noop, reset: noop, cargarPendientes: noop,
     revisarEvento: noop, ejecutar: noop, send: noop, adjuntar: noop, autoAlto: noop,
@@ -136,4 +136,23 @@ test('tras dibujar se encuadran las laminas: el margen de zoomTo es un factor, n
   const fuente = readFileSync(new URL('../../resources/js/etabs/components/AgentePredimPanel.vue', import.meta.url), 'utf8');
   const llamadas = [...fuente.matchAll(/\.zoomTo\(new dm\.AcGeBox2d\(.*\), ([^)]+)\);/g)].map((m) => Number(m[1]));
   assert.ok(llamadas.length && llamadas.every((m) => m >= 1 && m <= 1.2), JSON.stringify(llamadas));
+});
+
+test('sin vincular con Análisis Estructural el flujo es plano → láminas → metrado, y la casilla está a la vista', async () => {
+  const sin = {conAnalisis: false}, conLaminas = {informeArquitectura: {}, modeloEstructural: {}};
+  assert.deepEqual(estadoDelProyecto(conLaminas, 'lista', sin).etapas.map((e) => e.id), ['plano', 'laminas', 'metrado']);
+  assert.equal(siguientePaso({}, 'lista', sin).herramienta, 'informe_arquitectura');
+  assert.equal(siguientePaso({informeArquitectura: {}}, 'lista', sin).herramienta, 'plano_estructuras');
+  assert.equal(siguientePaso(conLaminas, 'lista', sin).herramienta, 'metrar_estructura');
+  assert.equal(siguientePaso({...conLaminas, metrado: {}}, 'lista', sin).herramienta, 'revisar_norma');
+  const ofrecidas = [siguientePaso({}, 'lista', sin), siguientePaso(conLaminas, 'lista', sin)].flatMap((p) => [p, ...(p.alternativas ?? [])]).concat(sugerencias({}, 'lista', sin), sugerencias(conLaminas, 'lista', sin), accionesPara(ACCIONES_PRINCIPALES, false), accionesPara(MAS_ACCIONES, false));
+  assert.deepEqual(ofrecidas.filter((a) => ['ciclo_completo', 'aplicar_diseno', 'abrir_analisis'].includes(a.herramienta)), []);
+  // Un análisis ya hecho o en curso no desaparece al desmarcar la casilla.
+  assert.equal(estadoDelProyecto({...conLaminas, resultadosSismicos: {}}, 'lista', sin).etapas.length, 5);
+  assert.equal(siguientePaso({...conLaminas, esperandoAnalisis: 1}, 'lista', {...sin, disenoPendiente: true}).herramienta, 'aplicar_diseno');
+  const f = estadoDelProyecto(conLaminas, 'lista', sin);
+  const html = await panel({flujo: f, paso: siguientePaso(conLaminas, 'lista', sin), chips: sugerencias(conLaminas, 'lista', sin), conAnalisis: false, planoListo: true, lectura: {estado: 'lista'}});
+  assert.match(html, /type="checkbox"[^>]*>\s*Vincular con Análisis Estructural/);
+  assert.doesNotMatch(html, /Analizar y diseñar|Hacer todo/);
+  assert.match(html, /Sacar el metrado/);
 });

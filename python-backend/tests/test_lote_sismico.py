@@ -118,3 +118,37 @@ def test_error_de_un_caso_y_lote_invalido():
     assert "espectro" in lote["results"][0]["error"]
     assert not app._run_seismic_lote({})["success"]
     assert not app._run_seismic_lote({"items": [{}] * (app._CASOS_MAXIMO + 1)})["success"]
+
+
+def test_los_modos_y_los_estaticos_se_resuelven_una_vez_para_todo_el_lote(monkeypatch):
+    """Con 6 casos el motor resolvía los autovalores 12 veces (la mitad del tiempo): no dependen del espectro."""
+    from seismic import pipeline, solver
+    d = _cargar(PAYLOADS[1])
+    casos = _casos(d)
+    comun = {k: v for k, v in d.items() if k not in ("spectrum_x", "spectrum_y", "seismicCaseName")}
+    cuenta = {"eigen": 0, "estatico": 0}
+    eigen = solver.ops.eigen
+
+    def contar_eigen(*a):
+        cuenta["eigen"] += 1
+        return eigen(*a)
+
+    estatico = pipeline.run_static_analysis
+
+    def contar_estatico(*a, **k):
+        cuenta["estatico"] += 1
+        return estatico(*a, **k)
+
+    monkeypatch.setattr(solver.ops, "eigen", contar_eigen)
+    monkeypatch.setattr(pipeline, "run_static_analysis", contar_estatico)
+    lote = app._run_seismic_lote({"comun": comun, "items": copy.deepcopy(casos)})
+    assert lote["success"] and all(r["success"] for r in lote["results"]) and len(casos) >= 3
+    assert cuenta == {"eigen": 1, "estatico": 1}
+    # Cada caso lleva sus formas modales para la animación, aunque no haya resuelto los modos.
+    assert all(r.get("modal_shapes") == lote["results"][0]["modal_shapes"] and r["modal_shapes"] for r in lote["results"])
+    # Otro modelo no usa lo guardado del anterior.
+    otro = copy.deepcopy(comun)
+    for n in otro["nodes"]:
+        n["mass_x"] = float(n.get("mass_x") or 0) + 500.0
+    app._run_seismic_caso({**otro, **copy.deepcopy(casos[0])})
+    assert cuenta["eigen"] == 2

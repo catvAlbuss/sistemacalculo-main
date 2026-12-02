@@ -32,6 +32,9 @@
           <span>O bien:</span>
           <button v-for="a in paso.alternativas" :key="a.texto" type="button" :disabled="busy" @click="accion(a)">{{ a.texto }}</button>
         </div>
+        <label class="ag-flow-vinculo" title="Opcional. Con la casilla marcada, después de las láminas el agente abre Análisis Estructural para el sismo y el diseño de columnas.">
+          <input v-model="conAnalisis" type="checkbox" :disabled="busy"> Vincular con Análisis Estructural <span>(opcional)</span>
+        </label>
       </div>
     </section>
 
@@ -117,7 +120,7 @@
         <h3>¿Qué necesitas hacer?</h3>
         <p>Usa el botón de arriba, elige otra opción o escríbelo con tus palabras («saca el metrado», «revisa como ingeniero»…).</p>
         <div class="ag-caps">
-          <button v-for="c in ACCIONES_PRINCIPALES.filter((a) => a.herramienta !== paso.herramienta && !(paso.alternativas ?? []).some((x) => x.texto === a.texto))" :key="c.texto" type="button" class="ag-cap" :disabled="busy || !planoListo" @click="accion(c)">
+          <button v-for="c in accionesPara(ACCIONES_PRINCIPALES, flujo.conAnalisis).filter((a) => a.herramienta !== paso.herramienta && !(paso.alternativas ?? []).some((x) => x.texto === a.texto))" :key="c.texto" type="button" class="ag-cap" :disabled="busy || !planoListo" @click="accion(c)">
             <span class="ag-cap-ic"><svg viewBox="0 0 24 24"><path :d="ICON[ICONO_ACCION[c.herramienta] ?? 'chispa']" /></svg></span>
             <strong>{{ c.texto }}</strong>
             <small>{{ c.detalle }}</small>
@@ -126,7 +129,7 @@
         <details class="ag-more ag-mas">
           <summary>Más acciones</summary>
           <div class="ag-mas-list">
-            <button v-for="c in MAS_ACCIONES" :key="c.texto" type="button" :disabled="busy || !planoListo" @click="accion(c)"><strong>{{ c.texto }}</strong><small>{{ c.detalle }}</small></button>
+            <button v-for="c in accionesPara(MAS_ACCIONES, flujo.conAnalisis)" :key="c.texto" type="button" :disabled="busy || !planoListo" @click="accion(c)"><strong>{{ c.texto }}</strong><small>{{ c.detalle }}</small></button>
           </div>
         </details>
         <p v-if="!planoListo" class="ag-read-sum">Abre primero la arquitectura (DWG): la leo sola y te digo si está lista.</p>
@@ -353,7 +356,7 @@
 import {computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch} from "vue";
 import {AGENTE_SERVIDOR, analizarResultado, pideCambio, respuestaHonesta, runAgent, rutaDirecta} from "../../ingenieria/agente/agentRunner.js";
 import {bloquesDeRespuesta} from "../../ingenieria/agente/respuestaVisual.js";
-import {estadoDelProyecto, siguientePaso, sugerencias, ACCIONES_PRINCIPALES, MAS_ACCIONES} from "../../ingenieria/agente/flujoProyecto.js";
+import {estadoDelProyecto, siguientePaso, sugerencias, accionesPara, ACCIONES_PRINCIPALES, MAS_ACCIONES} from "../../ingenieria/agente/flujoProyecto.js";
 import {CAMPOS_PROYECTO} from "../../ingenieria/laminas/rotulo.js";
 import {CAMPOS_TECNICOS} from "../../ingenieria/criterios/datosProyecto.js";
 import {COLUMNAS_PLANILLA, EDITABLES, corregirFila, filasPlanilla, renombrarFila} from "../../ingenieria/metrado/metrado.js";
@@ -641,6 +644,7 @@ const getContext = () => {
   // (sin "noopener": con él window.open devuelve null y parecería bloqueada; se corta el opener a mano).
   ctx.abrirPagina = (ruta) => { const w = window.open(ruta, "_blank"); if (w) w.opener = null; return w; };
   ctx.referenciaActual = () => referenciaDelDocumento(ctx.nombreDocumento(), undefined, ctx.memoria?.estructura?.titulo);
+  Object.defineProperty(ctx, "conAnalisis", {get: () => flujo.value.conAnalisis, configurable: true});
   ctx.pedirDatos = ({faltan, sugeridos, vista, consultas, informes}) => { databaseActual(); return abrirDatos("pedido", {faltan, sugeridos, vista, consultas, informes}); };
   // mirar_plano: el agente ve el dibujo como imagen (solo con motor con visión y si el ingeniero
   // no lo desactivó en este proyecto; el aviso está bajo el cuadro de texto).
@@ -865,9 +869,13 @@ async function refrescarFlujo() {
     disenoPendiente.value = Boolean(paquete?.fecha && m.esperandoAnalisis && Date.parse(paquete.fecha) >= m.esperandoAnalisis);
   } catch { /* sin contexto todavía */ }
 }
-const flujo = computed(() => estadoDelProyecto(memoriaVista.value, lectura.value.estado));
-const paso = computed(() => siguientePaso(memoriaVista.value, lectura.value.estado, {disenoPendiente: disenoPendiente.value}));
-const chips = computed(() => sugerencias(memoriaVista.value, lectura.value.estado));
+// Análisis Estructural es opcional: sin la casilla el flujo es plano → láminas → metrado. Se recuerda.
+const CLAVE_ANALISIS = "novacad:agente-analisis";
+const conAnalisis = ref((() => { try { return localStorage.getItem(CLAVE_ANALISIS) === "1"; } catch { return false; } })());
+watch(conAnalisis, (v) => { try { localStorage.setItem(CLAVE_ANALISIS, v ? "1" : "0"); } catch { /* solo esta sesión */ } });
+const flujo = computed(() => estadoDelProyecto(memoriaVista.value, lectura.value.estado, {conAnalisis: conAnalisis.value}));
+const paso = computed(() => siguientePaso(memoriaVista.value, lectura.value.estado, {disenoPendiente: disenoPendiente.value, conAnalisis: conAnalisis.value}));
+const chips = computed(() => sugerencias(memoriaVista.value, lectura.value.estado, {conAnalisis: conAnalisis.value}));
 const planoListo = computed(() => ["lista", "parcial"].includes(lectura.value.estado));
 const accion = (a) => (a?.herramienta ? ejecutar(a.herramienta, a.args ?? {}, a.pedido ?? a.texto) : null);
 
@@ -1016,7 +1024,7 @@ async function send(text = draftText.value, accionSolicitada = null) {
     const run = nuevoRun(value);
     run.vivo = "";
     run.respuesta = "Sin el motor de IA entiendo pedidos directos. Elige una de estas opciones o escríbelo así:";
-    run.opciones = (chips.value.length ? chips.value : ACCIONES_PRINCIPALES).map((a) => ({texto: a.texto, herramienta: a.herramienta, args: a.args ?? {}}));
+    run.opciones = (chips.value.length ? chips.value : accionesPara(ACCIONES_PRINCIPALES, flujo.value.conAnalisis)).map((a) => ({texto: a.texto, herramienta: a.herramienta, args: a.args ?? {}}));
     return;
   }
   const fotos = adjuntos.value.splice(0);
@@ -1322,6 +1330,9 @@ async function exportarMetrado() {
 .ag-flow-alt { display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;font-size:11.5px;color:var(--pr-muted); }
 .ag-flow-alt button { padding:0;border:0;background:none;color:var(--ag-a);font:inherit;cursor:pointer; }
 .ag-flow-alt button:disabled { opacity:.5;cursor:default; }
+.ag-flow-vinculo { display:flex;align-items:center;gap:6px;margin-top:2px;font-size:11.5px;color:var(--pr-text);cursor:pointer; }
+.ag-flow-vinculo input { margin:0;accent-color:var(--ag-a); }
+.ag-flow-vinculo span { color:var(--pr-muted); }
 .ag-mas { margin-top:10px; }
 .ag-mas-list { display:grid;gap:2px;margin-top:6px; }
 .ag-mas-list button { display:flex;flex-direction:column;gap:1px;padding:7px 8px;border:0;border-radius:8px;background:transparent;color:var(--pr-text);text-align:left;font:inherit;cursor:pointer; }
