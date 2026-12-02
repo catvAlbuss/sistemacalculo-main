@@ -1789,6 +1789,10 @@ export const e2kImportMixin = {
         // localAxisAngle (payload.js _frameVecxzForSeismic) — solo faltaba
         // que el import lo leyera. MODULO 5 y 6 traen columnas con ANG 90/270.
         const localAngle = kvNum(line, "ANG", 0);
+        // Zona rígida de nudo (LINEASSIGN ... RIGIDZONE 0.5): la fracción del brazo de nudo que
+        // no se deforma. Sin leerla, un edificio de pórticos con placas cortas salía 18 % más largo
+        // de periodo que ETABS (todas sus barras traían 0.5).
+        const zonaRigida = Math.min(1, Math.max(0, kvNum(line, "RIGIDZONE", 0)));
         // RELEASE viene como lista de tokens: "M2I M3I", "TJ M3J"... Se guardan
         // TAL CUAL y el motor decide cuáles puede aplicar (OpenSees solo libera
         // flexión), avisando por las que no.
@@ -1810,6 +1814,7 @@ export const e2kImportMixin = {
           A: secObj.A ?? null, _A: secObj.A ?? null,
           material: secObj.material || null,
           ...(localAngle ? { localAxisAngle: localAngle } : {}),
+          ...(zonaRigida > 0 ? { rigidZoneFactor: zonaRigida } : {}),
           // Liberaciones de extremo (LINEASSIGN ... RELEASE "M2I M3I"). Una
           // conexión articulada que el motor analizaba como empotrada le mete
           // a la barra un momento de extremo que no existe, y ese momento sale

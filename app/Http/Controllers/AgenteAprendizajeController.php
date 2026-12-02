@@ -160,7 +160,13 @@ class AgenteAprendizajeController extends Controller
     private function autorizarRevision(Request $request): void
     {
         $u = $request->user();
-        abort_unless($u && ($u->hasRole('root') || $u->can('agente.aprendizaje.aprobar')), 403);
+        abort_unless(self::esRevisor($u), 403);
+    }
+
+    /** ¿Puede revisar el aprendizaje? Roles de config('agente.roles_revisores') o el permiso. */
+    public static function esRevisor($u): bool
+    {
+        return (bool) ($u && ($u->hasAnyRole((array) config('agente.roles_revisores', ['root'])) || $u->can('agente.aprendizaje.aprobar')));
     }
 
     private function resolver(Request $request, string $id, string $estado): JsonResponse

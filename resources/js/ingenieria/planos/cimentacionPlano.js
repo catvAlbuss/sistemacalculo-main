@@ -13,6 +13,7 @@ import {combinarTraslapadas, cajaColumna, disenarZapata} from "../diseno/zapata.
 import {verificarPlatea} from "../diseno/platea.js";
 import {disenarVigaCimentacion} from "../diseno/viga.js";
 import {recortar, direccionPrincipal, desplazarPoligono} from "./aligeradoPlano.js";
+import {cajasDeTextos} from "../laminas/colocarTextos.js";
 
 export const CAPAS_MURO = /muro|tabique|wall|albañ|alban|ladrillo/i;
 const CAPAS_MURO_NO = /bajo|elevaci|corte|proyecc|alfeiz|parapet|cerco|tarraj/i;
@@ -599,6 +600,7 @@ export function planoCimentacion({lectura, items, caja, k = 1, titulo = ""}, opc
     // Dos estilos del ingeniero (decisión mallaCimentacion): malla completa (módulos 4, 6, 8) o solo
     // dos bastones de acero, uno a lo largo y otro a lo ancho, con su llamada (módulos 1, 2, 10).
     const u = direccionPrincipal(lectura.ejes), v = {x: -u.y, y: u.x};
+    const mallaPlatea = [], desdeTextos = prim.length;
     if (o.malla === true) {
       for (const [dir, rep] of [[u, v], [v, u]]) {
         const s = huella.map((p) => dot(p, rep));
@@ -606,7 +608,7 @@ export function planoCimentacion({lectura, items, caja, k = 1, titulo = ""}, opc
           const tramo = recortar({x: rep.x * t, y: rep.y * t}, dir, huella);
           // La malla de la platea es acero de refuerzo (el ingeniero la dibuja en su capa de acero,
           // VINCHOS 4 y 6); la de la losa maciza sigue en la capa de malla.
-          if (tramo) prim.push(line(L.ACERO_LONG, pt(tramo[0]), pt(tramo[1])));
+          if (tramo) mallaPlatea.push(tramo);
         }
       }
     }
@@ -642,11 +644,19 @@ export function planoCimentacion({lectura, items, caja, k = 1, titulo = ""}, opc
       const punta = enPlatea(fu, fv), codo = enPlatea(fu + 0.12, fv + 0.08);
       const fin = {x: codo.x + u.x * 0.15, y: codo.y + u.y * 0.15};
       prim.push(pline(L.ESTRIBOS, [pt(punta), pt(codo), pt(fin)]));
+      // (Los textos de la llamada van en la capa de la platea: en la de estribos salían azul oscuro sobre la malla.)
       // Flecha rellena en la punta.
       const d = sub(codo, punta), ld = len(d) || 1, a = {x: d.x / ld, y: d.y / ld}, nn = {x: -a.y, y: a.x};
       prim.push(hatch(L.ESTRIBOS, [pt(punta), pt({x: punta.x + a.x * 0.08 + nn.x * 0.02, y: punta.y + a.y * 0.08 + nn.y * 0.02}), pt({x: punta.x + a.x * 0.08 - nn.x * 0.02, y: punta.y + a.y * 0.08 - nn.y * 0.02})], {solido: true}));
-      prim.push(text(L.ESTRIBOS, pt({x: fin.x + u.x * 0.04 + v.x * hl * 0.6, y: fin.y + u.y * 0.04 + v.y * hl * 0.6}), CRITERIOS.platea.acero.replace(/\s*@\s*0?\.15/, "@15cm"), hl, giro, "izq"));
-      prim.push(text(L.ESTRIBOS, pt({x: fin.x + u.x * 0.04 - v.x * hl * 0.8, y: fin.y + u.y * 0.04 - v.y * hl * 0.8}), nombre, hl * 0.8, giro, "izq"));
+      prim.push(text(L.PLATEA, pt({x: fin.x + u.x * 0.04 + v.x * hl * 0.6, y: fin.y + u.y * 0.04 + v.y * hl * 0.6}), CRITERIOS.platea.acero.replace(/\s*@\s*0?\.15/, "@15cm"), hl, giro, "izq"));
+      prim.push(text(L.PLATEA, pt({x: fin.x + u.x * 0.04 - v.x * hl * 0.8, y: fin.y + u.y * 0.04 - v.y * hl * 0.8}), nombre, hl * 0.8, giro, "izq"));
+    }
+    // La malla se interrumpe en las columnas y detrás de los rótulos (tipo de columna, «PLATEA DE
+    // CIMENTACIÓN», llamadas del acero): tapados por la retícula no se leían en la lámina.
+    if (mallaPlatea.length) {
+      const zonas = [...columnas.map((c) => c.contorno),
+        ...cajasDeTextos(Math.abs(giro) < 0.5 ? [...base.primitivas, ...prim.slice(desdeTextos)] : []).map((c) => { const m = c.h * 0.35; return [{x: c.x0 - m, y: c.y0 - m}, {x: c.x1 + m, y: c.y0 - m}, {x: c.x1 + m, y: c.y1 + m}, {x: c.x0 - m, y: c.y1 + m}]; })];
+      for (const [a, b] of mallaPlatea) for (const [p, q] of tramosFuera(a, b, zonas)) prim.push(line(L.ACERO_LONG, pt(p), pt(q)));
     }
   } else {
     zapatas.forEach((z) => { z.medida = `${z.B.toFixed(2)}x${z.L.toFixed(2)}`; });
@@ -1140,6 +1150,28 @@ function cerrarVanos(geometria, puertas) {
 // del edificio que el ingeniero sí dibuja (quitarla baja la cimentación de ilo 02 y 04).
 const CAPAS_NO_MURO_PLANTA = /barand|escaler|grada|pelda|mobil|mobi(-|_|\b)|amobl|equip|mueble|texto|text|cota|acot|dim|eje|axis|grid|corte|proyecc|piso|area|achur|hatch|textur|tablero|indicador|cuadro|fachada|puerta|door|aparato|sanit|vano|col|estruc|nivel|^E-|^[PMQ]-|-(FURN|FIXT|EQPM|PATT)\b|agua|desag|electr|instal|(^|_)pers\b|vegeta|arbol|jard/i;
 const BLOQUES_NO_MURO = /puerta|door|ventana|window|mueble|mobil|equip|sanit|aparato|inodoro|lavat/i;
+
+// Partes del segmento a–b que quedan fuera de todos los polígonos (convexos o no).
+export function tramosFuera(a, b, poligonos) {
+  const d = {x: b.x - a.x, y: b.y - a.y}, ts = [0, 1];
+  const dentro = (p, P) => { let r = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) if ((P[i].y > p.y) !== (P[j].y > p.y) && p.x < ((P[j].x - P[i].x) * (p.y - P[i].y)) / (P[j].y - P[i].y) + P[i].x) r = !r; return r; };
+  for (const P of poligonos) for (let i = 0; i < P.length; i++) {
+    const p = P[i], q = P[(i + 1) % P.length], e = {x: q.x - p.x, y: q.y - p.y}, den = d.x * e.y - d.y * e.x;
+    if (Math.abs(den) < 1e-12) continue;
+    const t = ((p.x - a.x) * e.y - (p.y - a.y) * e.x) / den, s = ((p.x - a.x) * d.y - (p.y - a.y) * d.x) / den;
+    if (t > 0 && t < 1 && s >= 0 && s <= 1) ts.push(t);
+  }
+  ts.sort((x, y) => x - y);
+  const en = (t) => ({x: a.x + d.x * t, y: a.y + d.y * t}), out = [];
+  for (let i = 1; i < ts.length; i++) {
+    if (ts[i] - ts[i - 1] < 1e-6) continue;
+    const m = en((ts[i] + ts[i - 1]) / 2);
+    if (poligonos.some((P) => dentro(m, P))) continue;
+    // Une con el tramo anterior si son contiguos (cruce sin entrar).
+    if (out.length && Math.abs(out.at(-1).t1 - ts[i - 1]) < 1e-9) out.at(-1).t1 = ts[i]; else out.push({t0: ts[i - 1], t1: ts[i]});
+  }
+  return out.map((o) => [en(o.t0), en(o.t1)]);
+}
 
 function dentroConvexo(p, poligono) {
   if (poligono.length < 3) return true;

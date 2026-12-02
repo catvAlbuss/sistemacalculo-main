@@ -276,6 +276,8 @@ export const jsonIoMixin = {
       // nunca se escribía: una columna T/L rotada perdía su orientación al
       // guardar y reabrir, y volvía con la rigidez X↔Y intercambiada.
       localAxisAngle: Number(frame.localAxisAngle) || 0,
+      // Zona rígida de nudo (RIGIDZONE de ETABS): cambia la rigidez, se guarda con el modelo.
+      ...(Number(frame.rigidZoneFactor) > 0 ? { rigidZoneFactor: Number(frame.rigidZoneFactor) } : {}),
 
       visible: frame.visible !== false,
 
@@ -1092,6 +1094,7 @@ export const jsonIoMixin = {
           if (Number(frameData.localAxisAngle)) {
             newFrame.localAxisAngle = Number(frameData.localAxisAngle);
           }
+          if (Number(frameData.rigidZoneFactor) > 0) newFrame.rigidZoneFactor = Number(frameData.rigidZoneFactor);
 
           // Identidad de ETABS (Story + Label) — ver el comentario en el
           // serializador. Sin esto el CSV de fuerzas sale sin esas columnas y

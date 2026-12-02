@@ -101,7 +101,7 @@ class AgenteLlmController extends Controller
             'estandar' => (bool) config('agente.estandar_activa') && AgenteBibliotecaController::puedeVer($request->user(), 'estandar'),
             // Quien aprueba correcciones (la misma regla de la ruta de pendientes): al resto el panel no
             // le pide esa lista, que respondía 403 en su consola cada vez que abría un plano.
-            'revisor' => (bool) ($request->user()?->hasRole('root') || $request->user()?->can('agente.aprendizaje.aprobar')),
+            'revisor' => AgenteAprendizajeController::esRevisor($request->user()),
             'mensaje' => $listo ? null : 'El agente aún no tiene un motor de IA configurado. El administrador debe completarlo en el servidor.',
         ]);
     }

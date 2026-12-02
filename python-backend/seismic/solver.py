@@ -15,6 +15,7 @@ except ImportError:
 
 from .utils import *  # noqa: F401,F403
 from .inputs import *  # noqa: F401,F403
+from .inputs import BRAZOS_RIGIDOS
 from .section_principal import girar_fuerzas_a_seccion
 from .cache_modal import cargas_modales, firma_modelo, respuesta_unitaria
 from .accidental_mass import (
@@ -2464,6 +2465,24 @@ def _ff_stations_from_end_forces(
         )
     return stations
 
+def _ff_fuerzas_al_nudo(eid: int, v: list) -> list:
+    """
+    Con zona rígida (`-jntOffset`) `localForce` da las fuerzas en los extremos del
+    TRAMO FLEXIBLE. El diagrama se arma desde el nudo, así que el momento se
+    traslada el largo rígido: M_nudo = M_flexible ± V·brazo (medido en un
+    voladizo: el momento trasladado iguala al global del nudo).
+    """
+    brazos = BRAZOS_RIGIDOS.get(int(eid))
+    if not brazos or len(v) < 12:
+        return v
+    ri, rj = brazos
+    v[4] -= v[2] * ri
+    v[5] += v[1] * ri
+    v[10] += v[8] * rj
+    v[11] -= v[7] * rj
+    return v
+
+
 def _ff_extract_local_force(eid: int, angulo: float = 0.0):
     """localForce (12) en ejes locales; cae a eleForce global si no existe.
 
@@ -2476,7 +2495,7 @@ def _ff_extract_local_force(eid: int, angulo: float = 0.0):
         try:
             v = ops.eleResponse(eid, resp)
             if v and len(v) >= 6:
-                return girar_fuerzas_a_seccion(list(v), angulo)
+                return girar_fuerzas_a_seccion(_ff_fuerzas_al_nudo(eid, list(v)), angulo)
         except Exception:
             pass
     try:

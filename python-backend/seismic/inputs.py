@@ -2475,6 +2475,45 @@ def _create_slab_shell_elements(slab_element_specs: list):
         ops.element("ShellDKGQ", eid, n1, n2, n3, n4, sec_tag)
 
 
+# Largo rígido (i, j) de cada barra con zona rígida, por id: lo usa el reporte de
+# fuerzas para llevar las fuerzas del tramo flexible al nudo (solver.py).
+BRAZOS_RIGIDOS: dict = {}
+
+
+def _brazos_rigidos(elem: dict, pi, pj) -> tuple:
+    """
+    Zona rígida de nudo (Assign > Frame > End Length Offsets de ETABS): el tramo
+    `rigidZoneFactor × brazo` de cada extremo no se deforma. Devuelve los seis
+    números de `-jntOffset` (vector del nudo al inicio del tramo flexible en cada
+    extremo) o () si no hay zona rígida.
+
+    En una columna solo cuenta el extremo de arriba: las vigas cuelgan del nivel
+    del piso (punto cardinal 8 de ETABS), así que el pie de la columna del piso
+    siguiente arranca libre.
+    """
+    try:
+        factor = float(elem.get("rigidZoneFactor", 0) or 0.0)
+        oi = max(float(elem.get("endOffsetI", 0) or 0.0), 0.0) * factor
+        oj = max(float(elem.get("endOffsetJ", 0) or 0.0), 0.0) * factor
+    except Exception:
+        return ()
+    if oi <= 1e-6 and oj <= 1e-6:
+        return ()
+    d = [float(pj[k]) - float(pi[k]) for k in range(3)]
+    largo = math.sqrt(sum(v * v for v in d))
+    if largo < 1e-9 or oi + oj >= 0.9 * largo:
+        return ()
+    u = [v / largo for v in d]
+    if abs(d[2]) >= math.hypot(d[0], d[1]):
+        if d[2] > 0:
+            oi = 0.0
+        else:
+            oj = 0.0
+        if oi <= 1e-6 and oj <= 1e-6:
+            return ()
+    return tuple(round(v, 9) for v in ([u[k] * oi for k in range(3)] + [-u[k] * oj for k in range(3)]))
+
+
 def build_model_3d(data: dict):
     """
     Construye el modelo OpenSees 3D (6 DOF/nodo) a partir del payload del CAD.
@@ -2669,6 +2708,7 @@ def build_model_3d(data: dict):
         data.get("shearDeformations", data.get("shear_deformations", True))
     )
     transf_cache = {}
+    BRAZOS_RIGIDOS.clear()
 
     # Elementos "Brace" (ETABS: LINE CONNECTIVITIES ... BRACE, sin RELEASE
     # explícito) se modelan con rigidez a flexión/torsión REDUCIDA (no full
@@ -2785,11 +2825,17 @@ def build_model_3d(data: dict):
             # ETABS (ver _girar_fuerzas_a_seccion en solver.py).
             elem["_principal_angle"] = princ["angle"]
 
-        transf_key = tuple(vecxz)
+        brazos = _brazos_rigidos(elem, ops.nodeCoord(ni), ops.nodeCoord(nj))
+        if brazos:
+            BRAZOS_RIGIDOS[int(eid)] = (math.sqrt(sum(v * v for v in brazos[:3])), math.sqrt(sum(v * v for v in brazos[3:])))
+        transf_key = tuple(vecxz) + tuple(brazos)
 
         if transf_key not in transf_cache:
             tid = len(transf_cache) + 1
-            ops.geomTransf("Linear", tid, *vecxz)
+            if brazos:
+                ops.geomTransf("Linear", tid, *vecxz, "-jntOffset", *brazos)
+            else:
+                ops.geomTransf("Linear", tid, *vecxz)
             transf_cache[transf_key] = tid
 
         tid = transf_cache[transf_key]
@@ -2817,7 +2863,10 @@ def build_model_3d(data: dict):
 
         # Área de corte 5/6·A (secciones rectangulares). Los elementos dummy
         # (A≈0) se quedan en Euler: Timoshenko con Av→0 degenera numéricamente.
-        if use_shear_def and A > 1e-4:
+        # Con zona rígida la barra va en Euler: `ElasticTimoshenkoBeam` arma su
+        # rigidez sin los brazos de `-jntOffset` (medido en un voladizo: el
+        # momento global en el nudo sale V·(L−brazo) y no V·L, sin equilibrio).
+        if use_shear_def and A > 1e-4 and not brazos:
             Av = (5.0 / 6.0) * A
             ops.element(
                 "ElasticTimoshenkoBeam",

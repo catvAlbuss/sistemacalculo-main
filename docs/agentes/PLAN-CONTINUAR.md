@@ -1,4 +1,13 @@
-# Plan para continuar (28/11, actualizado 30/11/2026)
+# Plan para continuar (28/11, actualizado 02/12/2026)
+
+## 0. Estado al 02/12 (lo de abajo es historia hasta el 30/11)
+
+- **Producción (`Emes` `d253584`)**: todo lo de `entrenamiento-90` hasta `afd1313`. Incluye el análisis en segundo plano (`X-Motor-Async`, `GET api/backend/trabajo/{id}`, plazo en `proc_open`), la casilla «con análisis estructural», exportar a Excel el diseño de vigas, textos girados medidos, viga embebida en muro, rótulo de paño que esquiva líneas y notas de cortes legibles.
+- **Orden acordado con el usuario**: (1) cruce pregunta/modal/alerta + casilla de análisis — hecho; (2) dibujo por reglas generales, no tallado a un módulo — a medias; (3) normativa por elemento (E.060, ACI 318, Eurocódigo 2; no citar artículos no leídos) — sin empezar.
+- **Pendiente del punto 2, visto en el visor real (VINCHOS XIV)**: tipo de columna («C2») pegado al rótulo vertical de la viga; contorno de columnas poco visible sobre la malla de la platea; llamadas de acero de la platea en azul oscuro sobre rojo; medir textos inclinados (solo se miden los de 0° y 90°).
+- **Motor vs ETABS (edificio de muros, 4 pisos)**: el motor sale más flexible (periodo en X 0.547 s contra 0.374 s; derivas +31–39 %). Descartado: masa, material, viga variable, malla, losas, ejes de vigas. Las tablas de ETABS recibidas traen puntos que no existen en el `.e2k` (re-exportado después): pedir `.e2k` y tablas (Story Stiffness, desplazamientos por piso) del **mismo** modelo antes de seguir.
+- **Sin hacer**: sismo vertical (U3), análisis por bloque con junta sísmica, secciones Z, f'c/estribos/malla que no redibujan.
+- La nota que vale es la del ingeniero del cliente, no las métricas internas (dibujo 70 %, metrado 19 % a ±5 %).
 
 ## 1. Estado al salir
 

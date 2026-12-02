@@ -23,7 +23,8 @@ export function cajaTexto(p) {
   // que su altura nominal a lo ancho del renglón: se le da 0.35 h de aire a cada lado. Sin eso «CANALETA»,
   // «V(0.25x0.40)» y el tipo de la columna quedaban pegados, uno sobre otro (VINCHOS 14, borde del alero).
   const aire = Math.abs(s) > 0.05 ? 0.35 * p.h : 0;
-  const pts = [[x0, y0 - aire], [x1, y0 - aire], [x1, y1 + aire], [x0, y1 + aire]].map(([x, y]) => [p.at[0] + x * c - y * s, p.at[1] + x * s + y * c]);
+  // También en las puntas: el rótulo vertical de una viga terminaba pegado al tipo de la columna («C2»).
+  const pts = [[x0 - aire, y0 - aire], [x1 + aire, y0 - aire], [x1 + aire, y1 + aire], [x0 - aire, y1 + aire]].map(([x, y]) => [p.at[0] + x * c - y * s, p.at[1] + x * s + y * c]);
   return {x0: Math.min(...pts.map((q) => q[0])), y0: Math.min(...pts.map((q) => q[1])), x1: Math.max(...pts.map((q) => q[0])), y1: Math.max(...pts.map((q) => q[1]))};
 }
 

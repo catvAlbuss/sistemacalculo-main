@@ -131,3 +131,16 @@ export function buildColumnEndOffsets(ctx, frames = []) {
 
     return out;
 }
+
+/**
+ * Factor de zona rígida de una barra (0–1): el que trae del .e2k (RIGIDZONE) o el asignado en
+ * Asignar ▸ End Length Offsets cuando se marcó «usar factor de zona rígida». 0 = sin zona rígida.
+ */
+export function zonaRigidaDe(frame) {
+    const directo = Number(frame?.rigidZoneFactor);
+    if (directo > 0) return Math.min(1, directo);
+    const o = frame?.endOffsets || frame?.frameEndOffsets;
+    if (!o?.useRigidZoneFactor) return 0;
+    const f = Math.max(Number(o.iEnd?.rigidZoneFactor) || 0, Number(o.jEnd?.rigidZoneFactor) || 0);
+    return Math.min(1, Math.max(0, f));
+}

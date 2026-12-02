@@ -15,6 +15,10 @@
 $roles = trim((string) env('AGENTE_BIBLIOTECA_ROLES', 'root,gerencia,asistente'));
 
 return [
+    // Roles que revisan el aprendizaje del agente (ver correcciones pendientes, aprobarlas o rechazarlas,
+    // tablero de progreso). Además de ellos, quien tenga el permiso agente.aprendizaje.aprobar.
+    'roles_revisores' => array_values(array_filter(array_map('trim', explode(',', (string) env('AGENTE_ROLES_REVISORES', 'root,asistente'))))),
+
     // false: el panel no pide la biblioteca y genera los pórticos con su propio generador.
     'biblioteca_activa' => (bool) env('AGENTE_BIBLIOTECA_ACTIVA', false),
 

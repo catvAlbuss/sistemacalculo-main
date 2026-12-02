@@ -21,7 +21,7 @@ import {
   validateSeismicContract,
 } from "../../../engine/seismicContract.js";
 import { BACKEND_URL, USE_MOCK_SEISMIC, DRIFT_LIMITS } from "./_constants.js";
-import { buildColumnEndOffsets } from "./columnEndOffsets.js";
+import { buildColumnEndOffsets, zonaRigidaDe } from "./columnEndOffsets.js";
 import { wallGridPointsOnBeams } from "./wallMeshNodes.js";
 import { splitBeamsAtInteriorNodes } from "./frameMeshAtIntersections.js";
 import { getNodeRestraints } from "../../../model/nodeSupports.js";
@@ -2963,6 +2963,10 @@ export const seismicPayloadMixin = {
               endOffsetJ: endOffsets.get(Number(f.id)).j,
             }
           : {}),
+
+        // Zona rígida de nudo: fracción del brazo que no se deforma (del .e2k, o de
+        // Asignar ▸ End Length Offsets con su factor). Esta sí cambia la rigidez.
+        ...(zonaRigidaDe(f) > 0 && endOffsets.has(Number(f.id)) ? { rigidZoneFactor: zonaRigidaDe(f) } : {}),
 
         // Bandera para que el motor pueda avisar lo mismo en su consola (ver
         // build_model_3d): esta barra viaja con propiedades por defecto.

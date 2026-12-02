@@ -265,11 +265,14 @@ Route::middleware(["auth", "verified", "check.subscription", "throttle:calculati
         // Qué le falta al agente en este servidor, con los límites de PHP de la web (no los de consola).
         Route::get('/etabs/agente/estado-produccion', fn (\App\Support\DiagnosticoAgente $d) => response()->json(['filas' => $d->revisar()]))
             ->middleware('role_or_permission:root|gerencia')->name('etabs.agente.estado-produccion');
+        // Revisores del aprendizaje: config('agente.roles_revisores') o el permiso.
+        $revisores = 'role_or_permission:'.implode('|', [...(array) config('agente.roles_revisores', ['root']), 'agente.aprendizaje.aprobar']);
+        $revisoresYGerencia = $revisores.'|gerencia';
         // Tablero de progreso del agente (métricas internas + nota del ingeniero).
         Route::get('/etabs/agente/progreso', [\App\Http\Controllers\AgenteProgresoController::class, 'index'])
-            ->middleware('role_or_permission:root|gerencia|agente.aprendizaje.aprobar')->name('etabs.agente.progreso');
+            ->middleware($revisoresYGerencia)->name('etabs.agente.progreso');
         Route::post('/etabs/agente/progreso/nota', [\App\Http\Controllers\AgenteProgresoController::class, 'guardarNota'])
-            ->middleware('role_or_permission:root|gerencia|agente.aprendizaje.aprobar')->name('etabs.agente.progreso.nota');
+            ->middleware($revisoresYGerencia)->name('etabs.agente.progreso.nota');
         // Aprendizaje del dibujo con el cliente (correcciones del ingeniero a las láminas, por usuario).
         Route::post('/etabs/agente/aprendizaje/dibujo', [\App\Http\Controllers\AgenteAprendizajeDibujoController::class, 'guardar'])->name('etabs.agente.aprendizaje.dibujo.guardar');
         Route::get('/etabs/agente/aprendizaje/dibujo', [\App\Http\Controllers\AgenteAprendizajeDibujoController::class, 'datos'])->name('etabs.agente.aprendizaje.dibujo.datos');
@@ -278,11 +281,11 @@ Route::middleware(["auth", "verified", "check.subscription", "throttle:calculati
         Route::get('/etabs/agente/aprendizaje/estilo', [\App\Http\Controllers\AgenteEstiloDespachoController::class, 'datos'])->name('etabs.agente.aprendizaje.estilo.datos');
         Route::delete('/etabs/agente/aprendizaje/estilo', [\App\Http\Controllers\AgenteEstiloDespachoController::class, 'olvidar'])->name('etabs.agente.aprendizaje.estilo.olvidar');
         Route::get('/etabs/agente/aprendizaje/pendientes', [\App\Http\Controllers\AgenteAprendizajeController::class, 'pendientes'])
-            ->middleware('role_or_permission:root|agente.aprendizaje.aprobar')->name('etabs.agente.aprendizaje.pendientes');
+            ->middleware($revisores)->name('etabs.agente.aprendizaje.pendientes');
         Route::post('/etabs/agente/aprendizaje/{id}/aprobar', [\App\Http\Controllers\AgenteAprendizajeController::class, 'aprobar'])
-            ->middleware('role_or_permission:root|agente.aprendizaje.aprobar')->name('etabs.agente.aprendizaje.aprobar');
+            ->middleware($revisores)->name('etabs.agente.aprendizaje.aprobar');
         Route::post('/etabs/agente/aprendizaje/{id}/rechazar', [\App\Http\Controllers\AgenteAprendizajeController::class, 'rechazar'])
-            ->middleware('role_or_permission:root|agente.aprendizaje.aprobar')->name('etabs.agente.aprendizaje.rechazar');
+            ->middleware($revisores)->name('etabs.agente.aprendizaje.rechazar');
         // Agente con GPT: el navegador pasa por aquí; la clave queda en el servidor.
         Route::post('/etabs/agente/llm/chat/completions', [\App\Http\Controllers\AgenteLlmController::class, 'chat'])->name('etabs.agente.llm');
         Route::get('/etabs/agente/llm/estado', [\App\Http\Controllers\AgenteLlmController::class, 'estado'])->name('etabs.agente.llm.estado');
