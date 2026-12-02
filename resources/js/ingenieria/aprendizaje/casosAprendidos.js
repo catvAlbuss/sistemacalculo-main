@@ -57,7 +57,7 @@ export const CASOS = [
     {
      "nombre": "C2",
      "forma": "L",
-     "b": 1.07,
+     "b": 1.05,
      "h": 0.6,
      "n": 1
     },
@@ -2107,28 +2107,14 @@ export const CASOS = [
      "forma": "T",
      "b": 1,
      "h": 0.6,
-     "n": 9
+     "n": 10
     },
     {
      "nombre": "PL1",
      "forma": "L",
      "b": 1.5,
      "h": 1,
-     "n": 3
-    },
-    {
-     "nombre": "CT2",
-     "forma": "T",
-     "b": 1,
-     "h": 0.6,
-     "n": 1
-    },
-    {
-     "nombre": "PL2",
-     "forma": "rectangular",
-     "b": 2.5,
-     "h": 0.16,
-     "n": 1
+     "n": 4
     }
    ],
    "placas": true,
@@ -4974,21 +4960,21 @@ export const CASOS = [
     {
      "nombre": "PL1",
      "forma": "T",
-     "b": 1.76,
+     "b": 1.75,
      "h": 0.8,
      "n": 1
     },
     {
      "nombre": "PL2",
      "forma": "T",
-     "b": 1.53,
+     "b": 1.55,
      "h": 0.8,
      "n": 1
     },
     {
      "nombre": "PL3",
      "forma": "L",
-     "b": 2.69,
+     "b": 2.7,
      "h": 0.5,
      "n": 1
     },
@@ -4996,7 +4982,7 @@ export const CASOS = [
      "nombre": "C1",
      "forma": "rectangular",
      "b": 0.5,
-     "h": 0.24,
+     "h": 0.25,
      "n": 1
     }
    ],
@@ -5692,14 +5678,14 @@ export const CASOS = [
     {
      "nombre": "PL3",
      "forma": "rectangular",
-     "b": 1.99,
+     "b": 2,
      "h": 0.3,
      "n": 1
     },
     {
      "nombre": "PL4",
      "forma": "rectangular",
-     "b": 1.87,
+     "b": 1.85,
      "h": 0.3,
      "n": 1
     },
@@ -5713,8 +5699,8 @@ export const CASOS = [
     {
      "nombre": "PL6",
      "forma": "rectangular",
-     "b": 2.02,
-     "h": 0.33,
+     "b": 2,
+     "h": 0.35,
      "n": 1
     }
    ],
@@ -6185,6 +6171,16 @@ export const CASOS = [
         "forma": "rectangular"
        },
        {
+        "eje": "20/C´",
+        "centro": {
+         "x": 4.23,
+         "y": 2.31
+        },
+        "b": 1.3,
+        "h": 0.13,
+        "forma": "rectangular"
+       },
+       {
         "eje": "19/C´",
         "centro": {
          "x": 3.31,
@@ -6272,6 +6268,16 @@ export const CASOS = [
         },
         "b": 0.24,
         "h": 1.91,
+        "forma": "rectangular"
+       },
+       {
+        "eje": "20/B´´",
+        "centro": {
+         "x": 4.23,
+         "y": 5.51
+        },
+        "b": 1.1,
+        "h": 0.13,
         "forma": "rectangular"
        },
        {
@@ -7049,6 +7055,16 @@ export const CASOS = [
         "forma": "rectangular"
        },
        {
+        "eje": "20/C´",
+        "centro": {
+         "x": 4.23,
+         "y": 4.77
+        },
+        "b": 1.3,
+        "h": 0.13,
+        "forma": "rectangular"
+       },
+       {
         "eje": "19/C´",
         "centro": {
          "x": 3.31,
@@ -7136,6 +7152,16 @@ export const CASOS = [
         },
         "b": 0.24,
         "h": 1.91,
+        "forma": "rectangular"
+       },
+       {
+        "eje": "20/B´´",
+        "centro": {
+         "x": 4.23,
+         "y": 7.97
+        },
+        "b": 1.1,
+        "h": 0.13,
         "forma": "rectangular"
        },
        {
@@ -7946,6 +7972,16 @@ export const CASOS = [
         "eje": "18/D",
         "centro": {
          "x": 0.99,
+         "y": 3.6
+        },
+        "b": 0.3,
+        "h": 1.93,
+        "forma": "rectangular"
+       },
+       {
+        "eje": "24/D",
+        "centro": {
+         "x": 9.19,
          "y": 3.6
         },
         "b": 0.3,
@@ -11638,7 +11674,7 @@ export const CASOS = [
    "fcColumnetas": 175,
    "estribos": "3/8\": 1@.05, 10@.10",
    "porticos": 5,
-   "mallaCimentacion": true,
+   "mallaCimentacion": null,
    "columnasComoArquitectura": true,
    "losaDeTecho": false
   },
@@ -12527,31 +12563,17 @@ export const CASOS = [
    "tipos": [
     {
      "nombre": "C1",
-     "forma": "rectangular",
-     "b": 0.3,
-     "h": 0.3,
-     "n": 3
+     "forma": "L",
+     "b": 0.5,
+     "h": 0.5,
+     "n": 4
     },
     {
      "nombre": "C2",
-     "forma": "L",
-     "b": 0.5,
-     "h": 0.5,
-     "n": 2
-    },
-    {
-     "nombre": "C3",
-     "forma": "L",
-     "b": 0.5,
-     "h": 0.5,
-     "n": 2
-    },
-    {
-     "nombre": "C4",
      "forma": "rectangular",
-     "b": 0.32,
+     "b": 0.3,
      "h": 0.3,
-     "n": 1
+     "n": 4
     }
    ],
    "placas": false,
@@ -13411,7 +13433,7 @@ export const CASOS = [
    "fcColumnetas": 175,
    "estribos": "1/4\": 1@.05, 10@.10",
    "porticos": 5,
-   "mallaCimentacion": null,
+   "mallaCimentacion": true,
    "columnasComoArquitectura": true,
    "losaDeTecho": true
   },
@@ -14575,22 +14597,15 @@ export const CASOS = [
     {
      "nombre": "C1",
      "forma": "rectangular",
-     "b": 0.52,
+     "b": 0.5,
      "h": 0.3,
-     "n": 2
+     "n": 4
     },
     {
      "nombre": "C2",
      "forma": "rectangular",
-     "b": 0.5,
-     "h": 0.3,
-     "n": 2
-    },
-    {
-     "nombre": "C3",
-     "forma": "rectangular",
-     "b": 0.36,
-     "h": 0.17,
+     "b": 0.35,
+     "h": 0.15,
      "n": 1
     },
     {
@@ -14603,15 +14618,15 @@ export const CASOS = [
     {
      "nombre": "PL2",
      "forma": "L",
-     "b": 1.48,
-     "h": 0.88,
+     "b": 1.5,
+     "h": 0.9,
      "n": 1
     },
     {
-     "nombre": "C4",
+     "nombre": "C3",
      "forma": "L",
      "b": 0.85,
-     "h": 0.68,
+     "h": 0.7,
      "n": 1
     }
    ],
@@ -15912,25 +15927,18 @@ export const CASOS = [
    "columnas": 8,
    "tipos": [
     {
+     "nombre": "PL1",
+     "forma": "L",
+     "b": 1.5,
+     "h": 1,
+     "n": 4
+    },
+    {
      "nombre": "CT1",
      "forma": "T",
      "b": 1,
      "h": 0.85,
      "n": 4
-    },
-    {
-     "nombre": "PL1",
-     "forma": "L",
-     "b": 1.5,
-     "h": 1,
-     "n": 2
-    },
-    {
-     "nombre": "PL2",
-     "forma": "L",
-     "b": 1.5,
-     "h": 1,
-     "n": 2
     }
    ],
    "placas": true,
@@ -15955,7 +15963,7 @@ export const CASOS = [
    "fcColumnetas": 175,
    "estribos": "3/8\": 1@.05, 10@.10",
    "porticos": 4,
-   "mallaCimentacion": true,
+   "mallaCimentacion": null,
    "columnasComoArquitectura": true,
    "losaDeTecho": true
   },
@@ -16727,8 +16735,8 @@ export const CASOS = [
     {
      "nombre": "C2",
      "forma": "rectangular",
-     "b": 0.63,
-     "h": 0.63,
+     "b": 0.65,
+     "h": 0.65,
      "n": 1
     }
    ],
@@ -16756,7 +16764,7 @@ export const CASOS = [
    "fcColumnetas": 175,
    "estribos": "3/8\": 1@.05, 18@.10",
    "porticos": 2,
-   "mallaCimentacion": false,
+   "mallaCimentacion": null,
    "columnasComoArquitectura": true,
    "losaDeTecho": false
   },
@@ -17085,7 +17093,7 @@ export const CASOS = [
    "fcColumnetas": 175,
    "estribos": "3/8\": 1@.05, 18@.10",
    "porticos": 2,
-   "mallaCimentacion": false,
+   "mallaCimentacion": null,
    "columnasComoArquitectura": true,
    "losaDeTecho": false
   },
@@ -17422,14 +17430,14 @@ export const CASOS = [
     {
      "nombre": "C2",
      "forma": "L",
-     "b": 0.51,
-     "h": 0.43,
+     "b": 0.5,
+     "h": 0.45,
      "n": 1
     },
     {
      "nombre": "C3",
      "forma": "trapecio",
-     "b": 0.38,
+     "b": 0.4,
      "h": 0.25,
      "n": 1
     }
@@ -17456,7 +17464,7 @@ export const CASOS = [
    "fcColumnetas": 175,
    "estribos": "3/8\": 1@.05, 9@.10",
    "porticos": 4,
-   "mallaCimentacion": null,
+   "mallaCimentacion": true,
    "columnasComoArquitectura": true,
    "losaDeTecho": true
   },
@@ -17803,9 +17811,9 @@ export const CASOS = [
          "x": 11.96,
          "y": 8.26
         },
-        "b": 0.8,
-        "h": 0.8,
-        "forma": "L"
+        "b": 1.2,
+        "h": 0.6,
+        "forma": "rectangular"
        }
       ],
       "murosVanos": null,
@@ -18414,12 +18422,13 @@ export const CASOS = [
    "areaAbierta": false,
    "niveles": 2,
    "ejes": {
-    "x": 6,
+    "x": 8,
     "y": 3
    },
    "luces": {
     "x": [
-     12.18,
+     6.13,
+     6,
      5.4,
      5.7,
      5.71,
@@ -18433,34 +18442,34 @@ export const CASOS = [
    "largo": 34.68,
    "ancho": 14,
    "area": 485.49,
-   "luzLosa": 8.2,
-   "luzMax": 12.18,
-   "columnas": 17,
+   "luzLosa": 6.13,
+   "luzMax": 8.2,
+   "columnas": 22,
    "tipos": [
     {
      "nombre": "C1",
      "forma": "rectangular",
-     "b": 0.43,
-     "h": 0.43,
-     "n": 15
+     "b": 0.45,
+     "h": 0.45,
+     "n": 19
     },
     {
      "nombre": "PL1",
      "forma": "L",
-     "b": 2.43,
-     "h": 1.03,
-     "n": 1
+     "b": 1.05,
+     "h": 1.05,
+     "n": 2
     },
     {
      "nombre": "PL2",
      "forma": "L",
-     "b": 1.03,
-     "h": 1.03,
+     "b": 2.45,
+     "h": 1.05,
      "n": 1
     }
    ],
    "placas": true,
-   "columnetas": 70,
+   "columnetas": 66,
    "techoLiviano": false,
    "cubierta": true,
    "falsoCielo": false,
@@ -18484,7 +18493,7 @@ export const CASOS = [
    "fcColumnetas": 175,
    "estribos": "3/8\": 1@.05, 10@.10",
    "porticos": 11,
-   "mallaCimentacion": true,
+   "mallaCimentacion": null,
    "columnasComoArquitectura": true,
    "losaDeTecho": true
   },
@@ -18631,9 +18640,19 @@ export const CASOS = [
         "forma": "L"
        },
        {
+        "eje": "5/I´",
+        "centro": {
+         "x": 5.34,
+         "y": 1.16
+        },
+        "b": 0.27,
+        "h": 0.27,
+        "forma": "rectangular"
+       },
+       {
         "eje": "5/J",
         "centro": {
-         "x": 5.33,
+         "x": 5.39,
          "y": 1.16
         },
         "b": 0.27,
@@ -18701,9 +18720,19 @@ export const CASOS = [
         "forma": "rectangular"
        },
        {
+        "eje": "2/I´",
+        "centro": {
+         "x": 5.34,
+         "y": 6.62
+        },
+        "b": 0.67,
+        "h": 0.67,
+        "forma": "L"
+       },
+       {
         "eje": "2/J",
         "centro": {
-         "x": 5.03,
+         "x": 5.39,
          "y": 6.62
         },
         "b": 0.27,
@@ -18773,7 +18802,7 @@ export const CASOS = [
        {
         "eje": "1/J",
         "centro": {
-         "x": 5.32,
+         "x": 5.39,
          "y": 10.47
         },
         "b": 0.27,
@@ -18819,16 +18848,6 @@ export const CASOS = [
         "b": 0.27,
         "h": 0.27,
         "forma": "rectangular"
-       },
-       {
-        "eje": null,
-        "centro": {
-         "x": 5.53,
-         "y": 1.29
-        },
-        "b": 0.27,
-        "h": 0.27,
-        "forma": "columneta"
        }
       ],
       "murosVanos": null,
@@ -19178,6 +19197,39 @@ export const CASOS = [
     },
     {
      "id": "vista-03",
+     "nivel": null,
+     "categorias": {
+      "ejes": [
+       {
+        "nombre": "J",
+        "p": {
+         "x": 0.79,
+         "y": 0.35
+        },
+        "q": {
+         "x": 0.42,
+         "y": 0
+        }
+       },
+       {
+        "nombre": "I´",
+        "p": {
+         "x": 0,
+         "y": 0.35
+        },
+        "q": {
+         "x": 0.37,
+         "y": 0
+        }
+       }
+      ],
+      "columnas": [],
+      "murosVanos": null,
+      "losas": null
+     }
+    },
+    {
+     "id": "vista-04",
      "nivel": 2,
      "categorias": {
       "ejes": [
@@ -19508,7 +19560,40 @@ export const CASOS = [
      }
     },
     {
-     "id": "vista-04",
+     "id": "vista-05",
+     "nivel": null,
+     "categorias": {
+      "ejes": [
+       {
+        "nombre": "J",
+        "p": {
+         "x": 0.79,
+         "y": 0.35
+        },
+        "q": {
+         "x": 0.42,
+         "y": 0
+        }
+       },
+       {
+        "nombre": "I´",
+        "p": {
+         "x": 0,
+         "y": 0.35
+        },
+        "q": {
+         "x": 0.37,
+         "y": 0
+        }
+       }
+      ],
+      "columnas": [],
+      "murosVanos": null,
+      "losas": null
+     }
+    },
+    {
+     "id": "vista-06",
      "nivel": 3,
      "categorias": {
       "ejes": [
@@ -19659,7 +19744,40 @@ export const CASOS = [
      }
     },
     {
-     "id": "vista-05",
+     "id": "vista-07",
+     "nivel": null,
+     "categorias": {
+      "ejes": [
+       {
+        "nombre": "J",
+        "p": {
+         "x": 0.79,
+         "y": 0.35
+        },
+        "q": {
+         "x": 0.42,
+         "y": 0
+        }
+       },
+       {
+        "nombre": "I´",
+        "p": {
+         "x": 0,
+         "y": 0.35
+        },
+        "q": {
+         "x": 0.37,
+         "y": 0
+        }
+       }
+      ],
+      "columnas": [],
+      "murosVanos": null,
+      "losas": null
+     }
+    },
+    {
+     "id": "vista-08",
      "nivel": 1,
      "categorias": {
       "ejes": [
@@ -19980,7 +20098,40 @@ export const CASOS = [
      }
     },
     {
-     "id": "vista-06",
+     "id": "vista-09",
+     "nivel": null,
+     "categorias": {
+      "ejes": [
+       {
+        "nombre": "J",
+        "p": {
+         "x": 0.79,
+         "y": 0.35
+        },
+        "q": {
+         "x": 0.42,
+         "y": 0
+        }
+       },
+       {
+        "nombre": "I´",
+        "p": {
+         "x": 0,
+         "y": 0.35
+        },
+        "q": {
+         "x": 0.37,
+         "y": 0
+        }
+       }
+      ],
+      "columnas": [],
+      "murosVanos": null,
+      "losas": null
+     }
+    },
+    {
+     "id": "vista-10",
      "nivel": 2,
      "categorias": {
       "ejes": [
@@ -20299,6 +20450,204 @@ export const CASOS = [
       "murosVanos": null,
       "losas": null
      }
+    },
+    {
+     "id": "vista-11",
+     "nivel": null,
+     "categorias": {
+      "ejes": [
+       {
+        "nombre": "J",
+        "p": {
+         "x": 0.79,
+         "y": 0.35
+        },
+        "q": {
+         "x": 0.42,
+         "y": 0
+        }
+       },
+       {
+        "nombre": "I´",
+        "p": {
+         "x": 0,
+         "y": 0.35
+        },
+        "q": {
+         "x": 0.37,
+         "y": 0
+        }
+       }
+      ],
+      "columnas": [],
+      "murosVanos": null,
+      "losas": null
+     }
+    },
+    {
+     "id": "vista-12",
+     "nivel": null,
+     "categorias": {
+      "ejes": [
+       {
+        "nombre": "J",
+        "p": {
+         "x": 0.79,
+         "y": 0
+        },
+        "q": {
+         "x": 0.42,
+         "y": 0.35
+        }
+       },
+       {
+        "nombre": "I´",
+        "p": {
+         "x": 0,
+         "y": 0
+        },
+        "q": {
+         "x": 0.37,
+         "y": 0.35
+        }
+       }
+      ],
+      "columnas": [],
+      "murosVanos": null,
+      "losas": null
+     }
+    },
+    {
+     "id": "vista-13",
+     "nivel": null,
+     "categorias": {
+      "ejes": [
+       {
+        "nombre": "J",
+        "p": {
+         "x": 0.79,
+         "y": 0
+        },
+        "q": {
+         "x": 0.42,
+         "y": 0.35
+        }
+       },
+       {
+        "nombre": "I´",
+        "p": {
+         "x": 0,
+         "y": 0
+        },
+        "q": {
+         "x": 0.37,
+         "y": 0.35
+        }
+       }
+      ],
+      "columnas": [],
+      "murosVanos": null,
+      "losas": null
+     }
+    },
+    {
+     "id": "vista-14",
+     "nivel": null,
+     "categorias": {
+      "ejes": [
+       {
+        "nombre": "J",
+        "p": {
+         "x": 0.79,
+         "y": 0
+        },
+        "q": {
+         "x": 0.42,
+         "y": 0.35
+        }
+       },
+       {
+        "nombre": "I´",
+        "p": {
+         "x": 0,
+         "y": 0
+        },
+        "q": {
+         "x": 0.37,
+         "y": 0.35
+        }
+       }
+      ],
+      "columnas": [],
+      "murosVanos": null,
+      "losas": null
+     }
+    },
+    {
+     "id": "vista-15",
+     "nivel": null,
+     "categorias": {
+      "ejes": [
+       {
+        "nombre": "J",
+        "p": {
+         "x": 0.79,
+         "y": 0
+        },
+        "q": {
+         "x": 0.42,
+         "y": 0.35
+        }
+       },
+       {
+        "nombre": "I´",
+        "p": {
+         "x": 0,
+         "y": 0
+        },
+        "q": {
+         "x": 0.37,
+         "y": 0.35
+        }
+       }
+      ],
+      "columnas": [],
+      "murosVanos": null,
+      "losas": null
+     }
+    },
+    {
+     "id": "vista-16",
+     "nivel": null,
+     "categorias": {
+      "ejes": [
+       {
+        "nombre": "J",
+        "p": {
+         "x": 0.79,
+         "y": 0
+        },
+        "q": {
+         "x": 0.42,
+         "y": 0.35
+        }
+       },
+       {
+        "nombre": "I´",
+        "p": {
+         "x": 0,
+         "y": 0
+        },
+        "q": {
+         "x": 0.37,
+         "y": 0.35
+        }
+       }
+      ],
+      "columnas": [],
+      "murosVanos": null,
+      "losas": null
+     }
     }
    ]
   }
@@ -20313,12 +20662,13 @@ export const CASOS = [
    "areaAbierta": false,
    "niveles": 2,
    "ejes": {
-    "x": 3,
+    "x": 5,
     "y": 4
    },
    "luces": {
     "x": [
-     11.26,
+     5.71,
+     5.5,
      8
     ],
     "y": [
@@ -20330,34 +20680,34 @@ export const CASOS = [
    "largo": 20.5,
    "ancho": 19.26,
    "area": 394.79,
-   "luzLosa": 8.2,
-   "luzMax": 11.26,
-   "columnas": 10,
+   "luzLosa": 8,
+   "luzMax": 8.2,
+   "columnas": 15,
    "tipos": [
     {
      "nombre": "C1",
      "forma": "rectangular",
-     "b": 0.43,
-     "h": 0.43,
-     "n": 8
-    },
-    {
-     "nombre": "C2",
-     "forma": "rectangular",
-     "b": 0.25,
-     "h": 0.13,
-     "n": 1
+     "b": 0.45,
+     "h": 0.45,
+     "n": 12
     },
     {
      "nombre": "PL1",
      "forma": "L",
-     "b": 1.03,
-     "h": 1.03,
+     "b": 1.05,
+     "h": 1.05,
+     "n": 2
+    },
+    {
+     "nombre": "PL2",
+     "forma": "L",
+     "b": 1.55,
+     "h": 1.55,
      "n": 1
     }
    ],
    "placas": true,
-   "columnetas": 92,
+   "columnetas": 89,
    "techoLiviano": false,
    "cubierta": true,
    "falsoCielo": false,
@@ -20381,7 +20731,7 @@ export const CASOS = [
    "fcColumnetas": 175,
    "estribos": "3/8\": 1@.05, 10@.10",
    "porticos": 10,
-   "mallaCimentacion": false,
+   "mallaCimentacion": null,
    "columnasComoArquitectura": true,
    "losaDeTecho": true
   },
@@ -20394,6 +20744,28 @@ export const CASOS = [
      "nivel": 2,
      "categorias": {
       "ejes": [
+       {
+        "nombre": "9´",
+        "p": {
+         "x": 0.95,
+         "y": 31.15
+        },
+        "q": {
+         "x": 26.42,
+         "y": 31.15
+        }
+       },
+       {
+        "nombre": "9",
+        "p": {
+         "x": 0.95,
+         "y": 31.2
+        },
+        "q": {
+         "x": 26.42,
+         "y": 31.2
+        }
+       },
        {
         "nombre": "24",
         "p": {
@@ -20483,6 +20855,28 @@ export const CASOS = [
         }
        },
        {
+        "nombre": "W",
+        "p": {
+         "x": 8.01,
+         "y": 60.68
+        },
+        "q": {
+         "x": 8.01,
+         "y": 0.58
+        }
+       },
+       {
+        "nombre": "V´´",
+        "p": {
+         "x": 7.96,
+         "y": 60.68
+        },
+        "q": {
+         "x": 7.96,
+         "y": 0.58
+        }
+       },
+       {
         "nombre": "V´",
         "p": {
          "x": 2.25,
@@ -20518,6 +20912,16 @@ export const CASOS = [
       ],
       "columnas": [
        {
+        "eje": "24/W",
+        "centro": {
+         "x": 8.01,
+         "y": 2.18
+        },
+        "b": 0.43,
+        "h": 0.43,
+        "forma": "rectangular"
+       },
+       {
         "eje": "24/X",
         "centro": {
          "x": 13.51,
@@ -20538,6 +20942,16 @@ export const CASOS = [
         "forma": "L"
        },
        {
+        "eje": "22/W",
+        "centro": {
+         "x": 8.01,
+         "y": 8.68
+        },
+        "b": 0.43,
+        "h": 0.43,
+        "forma": "rectangular"
+       },
+       {
         "eje": "22/X",
         "centro": {
          "x": 13.51,
@@ -20552,6 +20966,16 @@ export const CASOS = [
         "centro": {
          "x": 21.51,
          "y": 8.68
+        },
+        "b": 0.43,
+        "h": 0.43,
+        "forma": "rectangular"
+       },
+       {
+        "eje": "19/W",
+        "centro": {
+         "x": 8.01,
+         "y": 16.18
         },
         "b": 0.43,
         "h": 0.43,
@@ -20578,6 +21002,16 @@ export const CASOS = [
         "forma": "rectangular"
        },
        {
+        "eje": "13/W",
+        "centro": {
+         "x": 8.01,
+         "y": 23.68
+        },
+        "b": 0.43,
+        "h": 0.43,
+        "forma": "rectangular"
+       },
+       {
         "eje": "13/X",
         "centro": {
          "x": 13.51,
@@ -20598,6 +21032,76 @@ export const CASOS = [
         "forma": "rectangular"
        },
        {
+        "eje": "9´/W",
+        "centro": {
+         "x": 8.01,
+         "y": 31.15
+        },
+        "b": 1.53,
+        "h": 1.52,
+        "forma": "L"
+       },
+       {
+        "eje": "9´/X",
+        "centro": {
+         "x": 13.51,
+         "y": 31.15
+        },
+        "b": 0.43,
+        "h": 0.41,
+        "forma": "rectangular"
+       },
+       {
+        "eje": "9´/Y",
+        "centro": {
+         "x": 21.51,
+         "y": 31.15
+        },
+        "b": 0.43,
+        "h": 0.41,
+        "forma": "rectangular"
+       },
+       {
+        "eje": "9/X",
+        "centro": {
+         "x": 13.51,
+         "y": 31.2
+        },
+        "b": 0.43,
+        "h": 0.41,
+        "forma": "rectangular"
+       },
+       {
+        "eje": "9/Y",
+        "centro": {
+         "x": 21.51,
+         "y": 31.2
+        },
+        "b": 0.43,
+        "h": 0.41,
+        "forma": "rectangular"
+       },
+       {
+        "eje": "9/W",
+        "centro": {
+         "x": 8.01,
+         "y": 31.2
+        },
+        "b": 1.53,
+        "h": 1.52,
+        "forma": "L"
+       },
+       {
+        "eje": "6/W",
+        "centro": {
+         "x": 8.01,
+         "y": 38.68
+        },
+        "b": 0.43,
+        "h": 0.43,
+        "forma": "rectangular"
+       },
+       {
         "eje": "6/X",
         "centro": {
          "x": 13.51,
@@ -20612,6 +21116,26 @@ export const CASOS = [
         "centro": {
          "x": 21.51,
          "y": 38.68
+        },
+        "b": 0.43,
+        "h": 0.43,
+        "forma": "rectangular"
+       },
+       {
+        "eje": "5/V´´",
+        "centro": {
+         "x": 7.96,
+         "y": 45.18
+        },
+        "b": 0.43,
+        "h": 0.43,
+        "forma": "rectangular"
+       },
+       {
+        "eje": "5/W",
+        "centro": {
+         "x": 8.01,
+         "y": 45.18
         },
         "b": 0.43,
         "h": 0.43,
@@ -20658,6 +21182,26 @@ export const CASOS = [
         "forma": "rectangular"
        },
        {
+        "eje": "2/V´´",
+        "centro": {
+         "x": 7.96,
+         "y": 53.38
+        },
+        "b": 1.03,
+        "h": 1.03,
+        "forma": "L"
+       },
+       {
+        "eje": "2/W",
+        "centro": {
+         "x": 8.01,
+         "y": 53.38
+        },
+        "b": 0.43,
+        "h": 0.43,
+        "forma": "rectangular"
+       },
+       {
         "eje": "2/X",
         "centro": {
          "x": 13.51,
@@ -20696,116 +21240,6 @@ export const CASOS = [
         "b": 0.43,
         "h": 0.43,
         "forma": "rectangular"
-       },
-       {
-        "eje": null,
-        "centro": {
-         "x": 8.22,
-         "y": 8.68
-        },
-        "b": 0.43,
-        "h": 0.43,
-        "forma": "columneta"
-       },
-       {
-        "eje": null,
-        "centro": {
-         "x": 8.22,
-         "y": 16.18
-        },
-        "b": 0.43,
-        "h": 0.43,
-        "forma": "columneta"
-       },
-       {
-        "eje": null,
-        "centro": {
-         "x": 8.22,
-         "y": 23.68
-        },
-        "b": 0.43,
-        "h": 0.43,
-        "forma": "columneta"
-       },
-       {
-        "eje": null,
-        "centro": {
-         "x": 8.22,
-         "y": 38.68
-        },
-        "b": 0.43,
-        "h": 0.43,
-        "forma": "columneta"
-       },
-       {
-        "eje": null,
-        "centro": {
-         "x": 8.22,
-         "y": 45.18
-        },
-        "b": 0.43,
-        "h": 0.43,
-        "forma": "columneta"
-       },
-       {
-        "eje": null,
-        "centro": {
-         "x": 8.22,
-         "y": 53.38
-        },
-        "b": 0.43,
-        "h": 0.43,
-        "forma": "columneta"
-       },
-       {
-        "eje": null,
-        "centro": {
-         "x": 8.22,
-         "y": 2.39
-        },
-        "b": 0.43,
-        "h": 0.43,
-        "forma": "columneta"
-       },
-       {
-        "eje": null,
-        "centro": {
-         "x": 21.29,
-         "y": 30.94
-        },
-        "b": 0.43,
-        "h": 0.41,
-        "forma": "columneta"
-       },
-       {
-        "eje": null,
-        "centro": {
-         "x": 21.29,
-         "y": 31.41
-        },
-        "b": 0.43,
-        "h": 0.41,
-        "forma": "columneta"
-       },
-       {
-        "eje": null,
-        "centro": {
-         "x": 13.51,
-         "y": 30.94
-        },
-        "b": 0.43,
-        "h": 0.41,
-        "forma": "columneta"
-       },
-       {
-        "eje": null,
-        "centro": {
-         "x": 13.51,
-         "y": 31.41
-        },
-        "b": 0.43,
-        "h": 0.41,
-        "forma": "columneta"
        },
        {
         "eje": null,
@@ -22330,16 +22764,6 @@ export const CASOS = [
        {
         "eje": null,
         "centro": {
-         "x": 7.74,
-         "y": 45.39
-        },
-        "b": 0.43,
-        "h": 0.43,
-        "forma": "columneta"
-       },
-       {
-        "eje": null,
-        "centro": {
          "x": 13.86,
          "y": 2.26
         },
@@ -22598,132 +23022,316 @@ export const CASOS = [
      "categorias": {
       "ejes": [
        {
+        "nombre": "9´",
+        "p": {
+         "x": 0.95,
+         "y": 31.15
+        },
+        "q": {
+         "x": 26.42,
+         "y": 31.15
+        }
+       },
+       {
+        "nombre": "9",
+        "p": {
+         "x": 0.95,
+         "y": 31.2
+        },
+        "q": {
+         "x": 26.42,
+         "y": 31.2
+        }
+       },
+       {
         "nombre": "24",
         "p": {
          "x": 0,
-         "y": 2.1
+         "y": 2.18
         },
         "q": {
          "x": 27.17,
-         "y": 2.1
+         "y": 2.18
         }
        },
        {
         "nombre": "22",
         "p": {
          "x": 0,
-         "y": 8.6
+         "y": 8.68
         },
         "q": {
          "x": 27.17,
-         "y": 8.6
+         "y": 8.68
         }
        },
        {
         "nombre": "19",
         "p": {
          "x": 0,
-         "y": 16.1
+         "y": 16.18
         },
         "q": {
          "x": 27.17,
-         "y": 16.1
+         "y": 16.18
         }
        },
        {
         "nombre": "13",
         "p": {
          "x": 0,
-         "y": 23.6
+         "y": 23.68
         },
         "q": {
          "x": 27.17,
-         "y": 23.6
+         "y": 23.68
         }
        },
        {
         "nombre": "6",
         "p": {
          "x": 0,
-         "y": 38.6
+         "y": 38.68
         },
         "q": {
          "x": 27.17,
-         "y": 38.6
+         "y": 38.68
         }
        },
        {
         "nombre": "5",
         "p": {
          "x": 0,
-         "y": 45.1
+         "y": 45.18
         },
         "q": {
          "x": 27.17,
-         "y": 45.1
+         "y": 45.18
         }
        },
        {
         "nombre": "2",
         "p": {
          "x": 0,
-         "y": 53.3
+         "y": 53.38
         },
         "q": {
          "x": 27.17,
-         "y": 53.3
+         "y": 53.38
         }
        },
        {
         "nombre": "1",
         "p": {
          "x": 0,
-         "y": 59.1
+         "y": 59.18
         },
         "q": {
          "x": 27.17,
-         "y": 59.1
+         "y": 59.18
+        }
+       },
+       {
+        "nombre": "W",
+        "p": {
+         "x": 8.01,
+         "y": 60.68
+        },
+        "q": {
+         "x": 8.01,
+         "y": 0.58
+        }
+       },
+       {
+        "nombre": "V´´",
+        "p": {
+         "x": 7.96,
+         "y": 60.68
+        },
+        "q": {
+         "x": 7.96,
+         "y": 0.58
         }
        },
        {
         "nombre": "V´",
         "p": {
          "x": 2.25,
-         "y": 61.18
+         "y": 61.25
         },
         "q": {
          "x": 2.2,
-         "y": 0
+         "y": 0.08
         }
        },
        {
         "nombre": "Y",
         "p": {
          "x": 21.51,
-         "y": 61.18
+         "y": 61.25
         },
         "q": {
          "x": 21.51,
-         "y": 42.19
+         "y": 0
         }
        }
       ],
       "columnas": [
        {
-        "eje": "24/V´",
+        "eje": "24/W",
         "centro": {
-         "x": 2.2,
-         "y": 2.1
+         "x": 8.01,
+         "y": 2.18
         },
-        "b": 0.25,
-        "h": 0.13,
+        "b": 0.43,
+        "h": 0.43,
+        "forma": "rectangular"
+       },
+       {
+        "eje": "24/Y",
+        "centro": {
+         "x": 21.51,
+         "y": 2.18
+        },
+        "b": 1.53,
+        "h": 1.53,
+        "forma": "L"
+       },
+       {
+        "eje": "22/W",
+        "centro": {
+         "x": 8.01,
+         "y": 8.68
+        },
+        "b": 0.43,
+        "h": 0.43,
+        "forma": "rectangular"
+       },
+       {
+        "eje": "22/Y",
+        "centro": {
+         "x": 21.51,
+         "y": 8.68
+        },
+        "b": 0.43,
+        "h": 0.43,
+        "forma": "rectangular"
+       },
+       {
+        "eje": "19/W",
+        "centro": {
+         "x": 8.01,
+         "y": 16.18
+        },
+        "b": 0.43,
+        "h": 0.43,
+        "forma": "rectangular"
+       },
+       {
+        "eje": "19/Y",
+        "centro": {
+         "x": 21.51,
+         "y": 16.18
+        },
+        "b": 0.43,
+        "h": 0.43,
+        "forma": "rectangular"
+       },
+       {
+        "eje": "13/W",
+        "centro": {
+         "x": 8.01,
+         "y": 23.68
+        },
+        "b": 0.43,
+        "h": 0.43,
+        "forma": "rectangular"
+       },
+       {
+        "eje": "13/Y",
+        "centro": {
+         "x": 21.51,
+         "y": 23.68
+        },
+        "b": 0.43,
+        "h": 0.43,
+        "forma": "rectangular"
+       },
+       {
+        "eje": "9´/W",
+        "centro": {
+         "x": 8.01,
+         "y": 31.15
+        },
+        "b": 1.53,
+        "h": 1.52,
+        "forma": "L"
+       },
+       {
+        "eje": "9´/Y",
+        "centro": {
+         "x": 21.51,
+         "y": 31.15
+        },
+        "b": 0.43,
+        "h": 0.41,
+        "forma": "rectangular"
+       },
+       {
+        "eje": "9/Y",
+        "centro": {
+         "x": 21.51,
+         "y": 31.2
+        },
+        "b": 0.43,
+        "h": 0.41,
+        "forma": "rectangular"
+       },
+       {
+        "eje": "9/W",
+        "centro": {
+         "x": 8.01,
+         "y": 31.2
+        },
+        "b": 1.53,
+        "h": 1.52,
+        "forma": "L"
+       },
+       {
+        "eje": "6/W",
+        "centro": {
+         "x": 8.01,
+         "y": 38.68
+        },
+        "b": 0.43,
+        "h": 0.43,
         "forma": "rectangular"
        },
        {
         "eje": "6/Y",
         "centro": {
          "x": 21.51,
-         "y": 38.6
+         "y": 38.68
+        },
+        "b": 0.43,
+        "h": 0.43,
+        "forma": "rectangular"
+       },
+       {
+        "eje": "5/V´´",
+        "centro": {
+         "x": 7.96,
+         "y": 45.18
+        },
+        "b": 0.43,
+        "h": 0.43,
+        "forma": "rectangular"
+       },
+       {
+        "eje": "5/W",
+        "centro": {
+         "x": 8.01,
+         "y": 45.18
         },
         "b": 0.43,
         "h": 0.43,
@@ -22733,7 +23341,7 @@ export const CASOS = [
         "eje": "5/Y",
         "centro": {
          "x": 21.51,
-         "y": 45.1
+         "y": 45.18
         },
         "b": 0.43,
         "h": 0.43,
@@ -22743,7 +23351,7 @@ export const CASOS = [
         "eje": "5/V´",
         "centro": {
          "x": 2.25,
-         "y": 45.1
+         "y": 45.18
         },
         "b": 1.03,
         "h": 1.03,
@@ -22753,7 +23361,27 @@ export const CASOS = [
         "eje": "2/V´",
         "centro": {
          "x": 2.25,
-         "y": 53.3
+         "y": 53.38
+        },
+        "b": 0.43,
+        "h": 0.43,
+        "forma": "rectangular"
+       },
+       {
+        "eje": "2/V´´",
+        "centro": {
+         "x": 7.96,
+         "y": 53.38
+        },
+        "b": 1.03,
+        "h": 1.03,
+        "forma": "L"
+       },
+       {
+        "eje": "2/W",
+        "centro": {
+         "x": 8.01,
+         "y": 53.38
         },
         "b": 0.43,
         "h": 0.43,
@@ -22763,7 +23391,7 @@ export const CASOS = [
         "eje": "2/Y",
         "centro": {
          "x": 21.51,
-         "y": 53.3
+         "y": 53.38
         },
         "b": 0.43,
         "h": 0.43,
@@ -22773,7 +23401,7 @@ export const CASOS = [
         "eje": "1/Y",
         "centro": {
          "x": 21.51,
-         "y": 59.1
+         "y": 59.18
         },
         "b": 1.53,
         "h": 1.53,
@@ -22782,18 +23410,8 @@ export const CASOS = [
        {
         "eje": null,
         "centro": {
-         "x": 8.22,
-         "y": 8.6
-        },
-        "b": 0.43,
-        "h": 0.43,
-        "forma": "columneta"
-       },
-       {
-        "eje": null,
-        "centro": {
          "x": 13.2,
-         "y": 28.39
+         "y": 28.46
         },
         "b": 0.19,
         "h": 0.37,
@@ -22803,7 +23421,7 @@ export const CASOS = [
         "eje": null,
         "centro": {
          "x": 13.2,
-         "y": 26.48
+         "y": 26.55
         },
         "b": 0.19,
         "h": 0.37,
@@ -22813,7 +23431,7 @@ export const CASOS = [
         "eje": null,
         "centro": {
          "x": 13.2,
-         "y": 24.8
+         "y": 24.88
         },
         "b": 0.19,
         "h": 0.37,
@@ -22823,7 +23441,7 @@ export const CASOS = [
         "eje": null,
         "centro": {
          "x": 13.2,
-         "y": 22.69
+         "y": 22.76
         },
         "b": 0.19,
         "h": 0.37,
@@ -22833,7 +23451,7 @@ export const CASOS = [
         "eje": null,
         "centro": {
          "x": 13.2,
-         "y": 20.82
+         "y": 20.89
         },
         "b": 0.19,
         "h": 0.37,
@@ -22843,7 +23461,7 @@ export const CASOS = [
         "eje": null,
         "centro": {
          "x": 13.2,
-         "y": 18.95
+         "y": 19.02
         },
         "b": 0.19,
         "h": 0.37,
@@ -22853,7 +23471,7 @@ export const CASOS = [
         "eje": null,
         "centro": {
          "x": 13.2,
-         "y": 17.3
+         "y": 17.38
         },
         "b": 0.19,
         "h": 0.37,
@@ -22863,7 +23481,7 @@ export const CASOS = [
         "eje": null,
         "centro": {
          "x": 13.19,
-         "y": 15.16
+         "y": 15.23
         },
         "b": 0.19,
         "h": 0.37,
@@ -22873,7 +23491,7 @@ export const CASOS = [
         "eje": null,
         "centro": {
          "x": 13.19,
-         "y": 13.25
+         "y": 13.32
         },
         "b": 0.19,
         "h": 0.37,
@@ -22883,7 +23501,7 @@ export const CASOS = [
         "eje": null,
         "centro": {
          "x": 13.2,
-         "y": 11.34
+         "y": 11.42
         },
         "b": 0.19,
         "h": 0.37,
@@ -22893,7 +23511,7 @@ export const CASOS = [
         "eje": null,
         "centro": {
          "x": 13.19,
-         "y": 9.41
+         "y": 9.49
         },
         "b": 0.19,
         "h": 0.37,
@@ -22903,7 +23521,7 @@ export const CASOS = [
         "eje": null,
         "centro": {
          "x": 16.48,
-         "y": 26.49
+         "y": 26.56
         },
         "b": 0.19,
         "h": 0.37,
@@ -22913,7 +23531,7 @@ export const CASOS = [
         "eje": null,
         "centro": {
          "x": 16.48,
-         "y": 24.58
+         "y": 24.65
         },
         "b": 0.19,
         "h": 0.37,
@@ -22923,7 +23541,7 @@ export const CASOS = [
         "eje": null,
         "centro": {
          "x": 16.46,
-         "y": 20.82
+         "y": 20.9
         },
         "b": 0.19,
         "h": 0.37,
@@ -22933,7 +23551,7 @@ export const CASOS = [
         "eje": null,
         "centro": {
          "x": 16.48,
-         "y": 18.97
+         "y": 19.04
         },
         "b": 0.19,
         "h": 0.37,
@@ -22943,7 +23561,7 @@ export const CASOS = [
         "eje": null,
         "centro": {
          "x": 16.48,
-         "y": 17.08
+         "y": 17.15
         },
         "b": 0.19,
         "h": 0.37,
@@ -22953,7 +23571,7 @@ export const CASOS = [
         "eje": null,
         "centro": {
          "x": 16.48,
-         "y": 15.21
+         "y": 15.28
         },
         "b": 0.19,
         "h": 0.37,
@@ -22963,7 +23581,7 @@ export const CASOS = [
         "eje": null,
         "centro": {
          "x": 16.48,
-         "y": 13.27
+         "y": 13.35
         },
         "b": 0.19,
         "h": 0.37,
@@ -22973,7 +23591,7 @@ export const CASOS = [
         "eje": null,
         "centro": {
          "x": 16.47,
-         "y": 11.37
+         "y": 11.44
         },
         "b": 0.19,
         "h": 0.37,
@@ -22983,7 +23601,7 @@ export const CASOS = [
         "eje": null,
         "centro": {
          "x": 16.47,
-         "y": 9.38
+         "y": 9.46
         },
         "b": 0.19,
         "h": 0.37,
@@ -22993,7 +23611,7 @@ export const CASOS = [
         "eje": null,
         "centro": {
          "x": 16.48,
-         "y": 22.69
+         "y": 22.77
         },
         "b": 0.19,
         "h": 0.37,
@@ -23003,7 +23621,7 @@ export const CASOS = [
         "eje": null,
         "centro": {
          "x": 16.35,
-         "y": 41.91
+         "y": 41.98
         },
         "b": 0.13,
         "h": 0.25,
@@ -23013,7 +23631,7 @@ export const CASOS = [
         "eje": null,
         "centro": {
          "x": 16.35,
-         "y": 38.58
+         "y": 38.65
         },
         "b": 0.13,
         "h": 0.25,
@@ -23023,7 +23641,7 @@ export const CASOS = [
         "eje": null,
         "centro": {
          "x": 20.94,
-         "y": 45.19
+         "y": 45.26
         },
         "b": 0.25,
         "h": 0.13,
@@ -23033,7 +23651,7 @@ export const CASOS = [
         "eje": null,
         "centro": {
          "x": 16.41,
-         "y": 45.19
+         "y": 45.26
         },
         "b": 0.25,
         "h": 0.13,
@@ -23043,7 +23661,7 @@ export const CASOS = [
         "eje": null,
         "centro": {
          "x": 16.35,
-         "y": 44.07
+         "y": 44.14
         },
         "b": 0.13,
         "h": 0.25,
@@ -23053,7 +23671,7 @@ export const CASOS = [
         "eje": null,
         "centro": {
          "x": 19.84,
-         "y": 59.02
+         "y": 59.1
         },
         "b": 0.25,
         "h": 0.13,
@@ -23063,7 +23681,7 @@ export const CASOS = [
         "eje": null,
         "centro": {
          "x": 13.86,
-         "y": 59.02
+         "y": 59.1
         },
         "b": 0.25,
         "h": 0.13,
@@ -23073,7 +23691,7 @@ export const CASOS = [
         "eje": null,
         "centro": {
          "x": 16.5,
-         "y": 59.02
+         "y": 59.1
         },
         "b": 0.25,
         "h": 0.13,
@@ -23083,7 +23701,7 @@ export const CASOS = [
         "eje": null,
         "centro": {
          "x": 20.94,
-         "y": 53.22
+         "y": 53.29
         },
         "b": 0.25,
         "h": 0.13,
@@ -23093,7 +23711,7 @@ export const CASOS = [
         "eje": null,
         "centro": {
          "x": 15.9,
-         "y": 53.22
+         "y": 53.29
         },
         "b": 0.25,
         "h": 0.13,
@@ -23103,7 +23721,7 @@ export const CASOS = [
         "eje": null,
         "centro": {
          "x": 17.47,
-         "y": 49.06
+         "y": 49.13
         },
         "b": 0.25,
         "h": 0.13,
@@ -23113,7 +23731,7 @@ export const CASOS = [
         "eje": null,
         "centro": {
          "x": 17.47,
-         "y": 46.9
+         "y": 46.97
         },
         "b": 0.25,
         "h": 0.13,
@@ -23123,7 +23741,7 @@ export const CASOS = [
         "eje": null,
         "centro": {
          "x": 16.35,
-         "y": 46.96
+         "y": 47.03
         },
         "b": 0.13,
         "h": 0.25,
@@ -23133,6 +23751,106 @@ export const CASOS = [
         "eje": null,
         "centro": {
          "x": 16.35,
+         "y": 53.1
+        },
+        "b": 0.13,
+        "h": 0.25,
+        "forma": "columneta"
+       },
+       {
+        "eje": null,
+        "centro": {
+         "x": 21.43,
+         "y": 53.03
+        },
+        "b": 0.13,
+        "h": 0.25,
+        "forma": "columneta"
+       },
+       {
+        "eje": null,
+        "centro": {
+         "x": 13.42,
+         "y": 58.61
+        },
+        "b": 0.13,
+        "h": 0.25,
+        "forma": "columneta"
+       },
+       {
+        "eje": null,
+        "centro": {
+         "x": 13.42,
+         "y": 53.73
+        },
+        "b": 0.13,
+        "h": 0.25,
+        "forma": "columneta"
+       },
+       {
+        "eje": null,
+        "centro": {
+         "x": 8.57,
+         "y": 45.26
+        },
+        "b": 0.25,
+        "h": 0.13,
+        "forma": "columneta"
+       },
+       {
+        "eje": null,
+        "centro": {
+         "x": 13.16,
+         "y": 45.26
+        },
+        "b": 0.25,
+        "h": 0.13,
+        "forma": "columneta"
+       },
+       {
+        "eje": null,
+        "centro": {
+         "x": 11.66,
+         "y": 54.53
+        },
+        "b": 0.13,
+        "h": 0.25,
+        "forma": "columneta"
+       },
+       {
+        "eje": null,
+        "centro": {
+         "x": 10,
+         "y": 53.52
+        },
+        "b": 0.13,
+        "h": 0.25,
+        "forma": "columneta"
+       },
+       {
+        "eje": null,
+        "centro": {
+         "x": 11.6,
+         "y": 51.85
+        },
+        "b": 0.25,
+        "h": 0.13,
+        "forma": "columneta"
+       },
+       {
+        "eje": null,
+        "centro": {
+         "x": 8.15,
+         "y": 51.85
+        },
+        "b": 0.25,
+        "h": 0.13,
+        "forma": "columneta"
+       },
+       {
+        "eje": null,
+        "centro": {
+         "x": 8.09,
          "y": 53.03
         },
         "b": 0.13,
@@ -23143,107 +23861,7 @@ export const CASOS = [
         "eje": null,
         "centro": {
          "x": 21.43,
-         "y": 52.95
-        },
-        "b": 0.13,
-        "h": 0.25,
-        "forma": "columneta"
-       },
-       {
-        "eje": null,
-        "centro": {
-         "x": 13.42,
-         "y": 58.54
-        },
-        "b": 0.13,
-        "h": 0.25,
-        "forma": "columneta"
-       },
-       {
-        "eje": null,
-        "centro": {
-         "x": 13.42,
-         "y": 53.65
-        },
-        "b": 0.13,
-        "h": 0.25,
-        "forma": "columneta"
-       },
-       {
-        "eje": null,
-        "centro": {
-         "x": 8.57,
-         "y": 45.19
-        },
-        "b": 0.25,
-        "h": 0.13,
-        "forma": "columneta"
-       },
-       {
-        "eje": null,
-        "centro": {
-         "x": 13.16,
-         "y": 45.19
-        },
-        "b": 0.25,
-        "h": 0.13,
-        "forma": "columneta"
-       },
-       {
-        "eje": null,
-        "centro": {
-         "x": 11.66,
-         "y": 54.46
-        },
-        "b": 0.13,
-        "h": 0.25,
-        "forma": "columneta"
-       },
-       {
-        "eje": null,
-        "centro": {
-         "x": 10,
-         "y": 53.45
-        },
-        "b": 0.13,
-        "h": 0.25,
-        "forma": "columneta"
-       },
-       {
-        "eje": null,
-        "centro": {
-         "x": 11.6,
-         "y": 51.78
-        },
-        "b": 0.25,
-        "h": 0.13,
-        "forma": "columneta"
-       },
-       {
-        "eje": null,
-        "centro": {
-         "x": 8.15,
-         "y": 51.78
-        },
-        "b": 0.25,
-        "h": 0.13,
-        "forma": "columneta"
-       },
-       {
-        "eje": null,
-        "centro": {
-         "x": 8.09,
-         "y": 52.95
-        },
-        "b": 0.13,
-        "h": 0.25,
-        "forma": "columneta"
-       },
-       {
-        "eje": null,
-        "centro": {
-         "x": 21.43,
-         "y": 49.12
+         "y": 49.19
         },
         "b": 0.13,
         "h": 0.25,
@@ -23253,7 +23871,7 @@ export const CASOS = [
         "eje": null,
         "centro": {
          "x": 8.09,
-         "y": 48.76
+         "y": 48.83
         },
         "b": 0.13,
         "h": 0.25,
@@ -23263,7 +23881,7 @@ export const CASOS = [
         "eje": null,
         "centro": {
          "x": 8.09,
-         "y": 45.45
+         "y": 45.53
         },
         "b": 0.13,
         "h": 0.25,
@@ -23273,7 +23891,7 @@ export const CASOS = [
         "eje": null,
         "centro": {
          "x": 13.59,
-         "y": 38.95
+         "y": 39.03
         },
         "b": 0.13,
         "h": 0.25,
@@ -23283,7 +23901,7 @@ export const CASOS = [
         "eje": null,
         "centro": {
          "x": 13.59,
-         "y": 43.15
+         "y": 43.22
         },
         "b": 0.13,
         "h": 0.25,
@@ -23293,7 +23911,7 @@ export const CASOS = [
         "eje": null,
         "centro": {
          "x": 8.57,
-         "y": 38.68
+         "y": 38.76
         },
         "b": 0.25,
         "h": 0.13,
@@ -23303,7 +23921,7 @@ export const CASOS = [
         "eje": null,
         "centro": {
          "x": 13.16,
-         "y": 38.68
+         "y": 38.76
         },
         "b": 0.25,
         "h": 0.13,
@@ -23313,7 +23931,7 @@ export const CASOS = [
         "eje": null,
         "centro": {
          "x": 20.94,
-         "y": 38.52
+         "y": 38.59
         },
         "b": 0.25,
         "h": 0.13,
@@ -23323,7 +23941,7 @@ export const CASOS = [
         "eje": null,
         "centro": {
          "x": 16.41,
-         "y": 35.96
+         "y": 36.03
         },
         "b": 0.25,
         "h": 0.13,
@@ -23333,7 +23951,7 @@ export const CASOS = [
         "eje": null,
         "centro": {
          "x": 21.37,
-         "y": 35.96
+         "y": 36.03
         },
         "b": 0.25,
         "h": 0.13,
@@ -23343,7 +23961,7 @@ export const CASOS = [
         "eje": null,
         "centro": {
          "x": 16.41,
-         "y": 33.6
+         "y": 33.67
         },
         "b": 0.25,
         "h": 0.13,
@@ -23353,7 +23971,7 @@ export const CASOS = [
         "eje": null,
         "centro": {
          "x": 21.37,
-         "y": 33.6
+         "y": 33.67
         },
         "b": 0.25,
         "h": 0.13,
@@ -23363,7 +23981,7 @@ export const CASOS = [
         "eje": null,
         "centro": {
          "x": 16.41,
-         "y": 27.42
+         "y": 27.5
         },
         "b": 0.25,
         "h": 0.13,
@@ -23373,7 +23991,7 @@ export const CASOS = [
         "eje": null,
         "centro": {
          "x": 21.37,
-         "y": 27.42
+         "y": 27.5
         },
         "b": 0.25,
         "h": 0.13,
@@ -23383,7 +24001,7 @@ export const CASOS = [
         "eje": null,
         "centro": {
          "x": 16.41,
-         "y": 25.51
+         "y": 25.59
         },
         "b": 0.25,
         "h": 0.13,
@@ -23393,7 +24011,7 @@ export const CASOS = [
         "eje": null,
         "centro": {
          "x": 21.37,
-         "y": 25.51
+         "y": 25.59
         },
         "b": 0.25,
         "h": 0.13,
@@ -23403,7 +24021,7 @@ export const CASOS = [
         "eje": null,
         "centro": {
          "x": 16.41,
-         "y": 21.72
+         "y": 21.8
         },
         "b": 0.25,
         "h": 0.13,
@@ -23413,7 +24031,7 @@ export const CASOS = [
         "eje": null,
         "centro": {
          "x": 21.37,
-         "y": 21.72
+         "y": 21.8
         },
         "b": 0.25,
         "h": 0.13,
@@ -23423,7 +24041,7 @@ export const CASOS = [
         "eje": null,
         "centro": {
          "x": 16.41,
-         "y": 19.85
+         "y": 19.93
         },
         "b": 0.25,
         "h": 0.13,
@@ -23433,7 +24051,7 @@ export const CASOS = [
         "eje": null,
         "centro": {
          "x": 21.37,
-         "y": 19.85
+         "y": 19.93
         },
         "b": 0.25,
         "h": 0.13,
@@ -23443,7 +24061,7 @@ export const CASOS = [
         "eje": null,
         "centro": {
          "x": 16.41,
-         "y": 17.98
+         "y": 18.06
         },
         "b": 0.25,
         "h": 0.13,
@@ -23453,7 +24071,7 @@ export const CASOS = [
         "eje": null,
         "centro": {
          "x": 21.37,
-         "y": 17.98
+         "y": 18.06
         },
         "b": 0.25,
         "h": 0.13,
@@ -23463,7 +24081,7 @@ export const CASOS = [
         "eje": null,
         "centro": {
          "x": 16.41,
-         "y": 14.19
+         "y": 14.27
         },
         "b": 0.25,
         "h": 0.13,
@@ -23473,7 +24091,7 @@ export const CASOS = [
         "eje": null,
         "centro": {
          "x": 21.37,
-         "y": 14.19
+         "y": 14.27
         },
         "b": 0.25,
         "h": 0.13,
@@ -23483,7 +24101,7 @@ export const CASOS = [
         "eje": null,
         "centro": {
          "x": 16.41,
-         "y": 12.28
+         "y": 12.36
         },
         "b": 0.25,
         "h": 0.13,
@@ -23493,7 +24111,7 @@ export const CASOS = [
         "eje": null,
         "centro": {
          "x": 21.37,
-         "y": 12.28
+         "y": 12.36
         },
         "b": 0.25,
         "h": 0.13,
@@ -23503,7 +24121,7 @@ export const CASOS = [
         "eje": null,
         "centro": {
          "x": 16.41,
-         "y": 10.38
+         "y": 10.45
         },
         "b": 0.25,
         "h": 0.13,
@@ -23513,7 +24131,7 @@ export const CASOS = [
         "eje": null,
         "centro": {
          "x": 21.37,
-         "y": 10.38
+         "y": 10.45
         },
         "b": 0.25,
         "h": 0.13,
@@ -23523,7 +24141,7 @@ export const CASOS = [
         "eje": null,
         "centro": {
          "x": 16.41,
-         "y": 6.51
+         "y": 6.58
         },
         "b": 0.25,
         "h": 0.13,
@@ -23533,7 +24151,7 @@ export const CASOS = [
         "eje": null,
         "centro": {
          "x": 21.15,
-         "y": 6.51
+         "y": 6.58
         },
         "b": 0.25,
         "h": 0.13,
@@ -23543,7 +24161,7 @@ export const CASOS = [
         "eje": null,
         "centro": {
          "x": 16.41,
-         "y": 4.55
+         "y": 4.63
         },
         "b": 0.25,
         "h": 0.13,
@@ -23553,7 +24171,7 @@ export const CASOS = [
         "eje": null,
         "centro": {
          "x": 21.15,
-         "y": 4.55
+         "y": 4.63
         },
         "b": 0.25,
         "h": 0.13,
@@ -23563,7 +24181,7 @@ export const CASOS = [
         "eje": null,
         "centro": {
          "x": 20.94,
-         "y": 31
+         "y": 31.07
         },
         "b": 0.25,
         "h": 0.13,
@@ -23573,7 +24191,7 @@ export const CASOS = [
         "eje": null,
         "centro": {
          "x": 20.94,
-         "y": 23.6
+         "y": 23.68
         },
         "b": 0.25,
         "h": 0.13,
@@ -23583,7 +24201,7 @@ export const CASOS = [
         "eje": null,
         "centro": {
          "x": 20.94,
-         "y": 16.1
+         "y": 16.18
         },
         "b": 0.25,
         "h": 0.13,
@@ -23593,7 +24211,7 @@ export const CASOS = [
         "eje": null,
         "centro": {
          "x": 20.94,
-         "y": 8.52
+         "y": 8.59
         },
         "b": 0.25,
         "h": 0.13,
@@ -23603,7 +24221,7 @@ export const CASOS = [
         "eje": null,
         "centro": {
          "x": 15.99,
-         "y": 8.52
+         "y": 8.59
         },
         "b": 0.25,
         "h": 0.13,
@@ -23613,7 +24231,7 @@ export const CASOS = [
         "eje": null,
         "centro": {
          "x": 16.41,
-         "y": 16.1
+         "y": 16.18
         },
         "b": 0.25,
         "h": 0.13,
@@ -23623,7 +24241,7 @@ export const CASOS = [
         "eje": null,
         "centro": {
          "x": 16.41,
-         "y": 23.6
+         "y": 23.68
         },
         "b": 0.25,
         "h": 0.13,
@@ -23633,7 +24251,7 @@ export const CASOS = [
         "eje": null,
         "centro": {
          "x": 16.41,
-         "y": 31
+         "y": 31.07
         },
         "b": 0.25,
         "h": 0.13,
@@ -23643,7 +24261,7 @@ export const CASOS = [
         "eje": null,
         "centro": {
          "x": 16.35,
-         "y": 40.73
+         "y": 40.8
         },
         "b": 0.13,
         "h": 0.25,
@@ -23653,7 +24271,7 @@ export const CASOS = [
         "eje": null,
         "centro": {
          "x": 8.18,
-         "y": 33.22
+         "y": 33.3
         },
         "b": 0.31,
         "h": 0.13,
@@ -23663,7 +24281,7 @@ export const CASOS = [
         "eje": null,
         "centro": {
          "x": 8.15,
-         "y": 6.01
+         "y": 6.09
         },
         "b": 0.25,
         "h": 0.13,
@@ -23673,7 +24291,7 @@ export const CASOS = [
         "eje": null,
         "centro": {
          "x": 13.36,
-         "y": 35.13
+         "y": 35.21
         },
         "b": 0.25,
         "h": 0.13,
@@ -23683,7 +24301,7 @@ export const CASOS = [
         "eje": null,
         "centro": {
          "x": 13.36,
-         "y": 33.22
+         "y": 33.3
         },
         "b": 0.25,
         "h": 0.13,
@@ -23693,7 +24311,7 @@ export const CASOS = [
         "eje": null,
         "centro": {
          "x": 13.31,
-         "y": 6.01
+         "y": 6.09
         },
         "b": 0.25,
         "h": 0.13,
@@ -23703,7 +24321,7 @@ export const CASOS = [
         "eje": null,
         "centro": {
          "x": 13.16,
-         "y": 31.21
+         "y": 31.28
         },
         "b": 0.25,
         "h": 0.13,
@@ -23713,7 +24331,7 @@ export const CASOS = [
         "eje": null,
         "centro": {
          "x": 13.16,
-         "y": 23.6
+         "y": 23.68
         },
         "b": 0.25,
         "h": 0.13,
@@ -23723,7 +24341,7 @@ export const CASOS = [
         "eje": null,
         "centro": {
          "x": 13.16,
-         "y": 16.1
+         "y": 16.18
         },
         "b": 0.25,
         "h": 0.13,
@@ -23733,7 +24351,7 @@ export const CASOS = [
         "eje": null,
         "centro": {
          "x": 13.16,
-         "y": 8.52
+         "y": 8.59
         },
         "b": 0.25,
         "h": 0.13,
@@ -23743,7 +24361,7 @@ export const CASOS = [
         "eje": null,
         "centro": {
          "x": 8.57,
-         "y": 8.52
+         "y": 8.59
         },
         "b": 0.25,
         "h": 0.13,
@@ -23753,7 +24371,7 @@ export const CASOS = [
         "eje": null,
         "centro": {
          "x": 8.57,
-         "y": 16.1
+         "y": 16.18
         },
         "b": 0.25,
         "h": 0.13,
@@ -23763,7 +24381,7 @@ export const CASOS = [
         "eje": null,
         "centro": {
          "x": 8.57,
-         "y": 23.6
+         "y": 23.68
         },
         "b": 0.25,
         "h": 0.13,
@@ -23773,7 +24391,7 @@ export const CASOS = [
         "eje": null,
         "centro": {
          "x": 9.67,
-         "y": 31.21
+         "y": 31.28
         },
         "b": 0.25,
         "h": 0.13,
@@ -23783,7 +24401,7 @@ export const CASOS = [
         "eje": null,
         "centro": {
          "x": 13.42,
-         "y": 2.67
+         "y": 2.74
         },
         "b": 0.13,
         "h": 0.25,
@@ -23793,7 +24411,7 @@ export const CASOS = [
         "eje": null,
         "centro": {
          "x": 11.61,
-         "y": 36.86
+         "y": 36.94
         },
         "b": 0.13,
         "h": 0.25,
@@ -23803,7 +24421,7 @@ export const CASOS = [
         "eje": null,
         "centro": {
          "x": 8.09,
-         "y": 2.67
+         "y": 2.74
         },
         "b": 0.13,
         "h": 0.25,
@@ -23813,7 +24431,7 @@ export const CASOS = [
         "eje": null,
         "centro": {
          "x": 22.55,
-         "y": 45.24
+         "y": 45.31
         },
         "b": 0.25,
         "h": 0.13,
@@ -23822,18 +24440,8 @@ export const CASOS = [
        {
         "eje": null,
         "centro": {
-         "x": 7.74,
-         "y": 45.32
-        },
-        "b": 0.43,
-        "h": 0.43,
-        "forma": "columneta"
-       },
-       {
-        "eje": null,
-        "centro": {
          "x": 13.42,
-         "y": 49.16
+         "y": 49.23
         },
         "b": 0.13,
         "h": 0.25,
@@ -23843,7 +24451,7 @@ export const CASOS = [
         "eje": null,
         "centro": {
          "x": 13.42,
-         "y": 51.24
+         "y": 51.31
         },
         "b": 0.13,
         "h": 0.25,
@@ -23853,7 +24461,7 @@ export const CASOS = [
         "eje": null,
         "centro": {
          "x": 22.65,
-         "y": 2.18
+         "y": 2.26
         },
         "b": 0.25,
         "h": 0.13,
@@ -23863,17 +24471,7 @@ export const CASOS = [
         "eje": null,
         "centro": {
          "x": 6.97,
-         "y": 2.18
-        },
-        "b": 0.25,
-        "h": 0.13,
-        "forma": "columneta"
-       },
-       {
-        "eje": null,
-        "centro": {
-         "x": 6.97,
-         "y": 28.97
+         "y": 2.26
         },
         "b": 0.25,
         "h": 0.13,
@@ -23883,7 +24481,27 @@ export const CASOS = [
         "eje": null,
         "centro": {
          "x": 2.4,
-         "y": 28.97
+         "y": 2.26
+        },
+        "b": 0.25,
+        "h": 0.13,
+        "forma": "columneta"
+       },
+       {
+        "eje": null,
+        "centro": {
+         "x": 6.97,
+         "y": 29.05
+        },
+        "b": 0.25,
+        "h": 0.13,
+        "forma": "columneta"
+       },
+       {
+        "eje": null,
+        "centro": {
+         "x": 2.4,
+         "y": 29.05
         },
         "b": 0.25,
         "h": 0.13,
@@ -23893,7 +24511,7 @@ export const CASOS = [
         "eje": null,
         "centro": {
          "x": 2.34,
-         "y": 15.58
+         "y": 15.65
         },
         "b": 0.13,
         "h": 0.25,
@@ -23903,7 +24521,7 @@ export const CASOS = [
         "eje": null,
         "centro": {
          "x": 21.37,
-         "y": 46.9
+         "y": 46.97
         },
         "b": 0.25,
         "h": 0.13,
@@ -23913,7 +24531,7 @@ export const CASOS = [
         "eje": null,
         "centro": {
          "x": 21.43,
-         "y": 45.45
+         "y": 45.53
         },
         "b": 0.13,
         "h": 0.25,
@@ -23923,7 +24541,7 @@ export const CASOS = [
         "eje": null,
         "centro": {
          "x": 23.75,
-         "y": 49.06
+         "y": 49.13
         },
         "b": 0.25,
         "h": 0.13,
@@ -23933,7 +24551,7 @@ export const CASOS = [
         "eje": null,
         "centro": {
          "x": 24.84,
-         "y": 49
+         "y": 49.07
         },
         "b": 0.13,
         "h": 0.25,
@@ -23943,7 +24561,7 @@ export const CASOS = [
         "eje": null,
         "centro": {
          "x": 24.84,
-         "y": 45.3
+         "y": 45.37
         },
         "b": 0.13,
         "h": 0.25,
@@ -23953,7 +24571,7 @@ export const CASOS = [
         "eje": null,
         "centro": {
          "x": 24.84,
-         "y": 2.24
+         "y": 2.32
         },
         "b": 0.13,
         "h": 0.25,
@@ -23963,7 +24581,7 @@ export const CASOS = [
         "eje": null,
         "centro": {
          "x": 24.84,
-         "y": 7.1
+         "y": 7.18
         },
         "b": 0.13,
         "h": 0.25,
@@ -23973,7 +24591,7 @@ export const CASOS = [
         "eje": null,
         "centro": {
          "x": 24.84,
-         "y": 12.1
+         "y": 12.18
         },
         "b": 0.13,
         "h": 0.25,
@@ -23983,7 +24601,7 @@ export const CASOS = [
         "eje": null,
         "centro": {
          "x": 24.84,
-         "y": 17.1
+         "y": 17.18
         },
         "b": 0.13,
         "h": 0.25,
@@ -23993,7 +24611,7 @@ export const CASOS = [
         "eje": null,
         "centro": {
          "x": 24.84,
-         "y": 22.1
+         "y": 22.18
         },
         "b": 0.13,
         "h": 0.25,
@@ -24003,7 +24621,7 @@ export const CASOS = [
         "eje": null,
         "centro": {
          "x": 24.84,
-         "y": 27.1
+         "y": 27.18
         },
         "b": 0.13,
         "h": 0.25,
@@ -24013,7 +24631,7 @@ export const CASOS = [
         "eje": null,
         "centro": {
          "x": 24.84,
-         "y": 32.1
+         "y": 32.18
         },
         "b": 0.13,
         "h": 0.25,
@@ -24023,7 +24641,7 @@ export const CASOS = [
         "eje": null,
         "centro": {
          "x": 24.84,
-         "y": 37.1
+         "y": 37.18
         },
         "b": 0.13,
         "h": 0.25,
@@ -24033,7 +24651,7 @@ export const CASOS = [
         "eje": null,
         "centro": {
          "x": 24.84,
-         "y": 42.1
+         "y": 42.18
         },
         "b": 0.13,
         "h": 0.25,
@@ -24043,7 +24661,7 @@ export const CASOS = [
         "eje": null,
         "centro": {
          "x": 2.34,
-         "y": 7.1
+         "y": 7.18
         },
         "b": 0.13,
         "h": 0.25,
@@ -24053,7 +24671,7 @@ export const CASOS = [
         "eje": null,
         "centro": {
          "x": 2.34,
-         "y": 12.1
+         "y": 12.18
         },
         "b": 0.13,
         "h": 0.25,
@@ -24063,7 +24681,7 @@ export const CASOS = [
         "eje": null,
         "centro": {
          "x": 2.34,
-         "y": 19.05
+         "y": 19.13
         },
         "b": 0.13,
         "h": 0.25,
@@ -24073,7 +24691,7 @@ export const CASOS = [
         "eje": null,
         "centro": {
          "x": 2.34,
-         "y": 24.05
+         "y": 24.13
         },
         "b": 0.13,
         "h": 0.25,
@@ -24083,7 +24701,7 @@ export const CASOS = [
         "eje": null,
         "centro": {
          "x": 21.37,
-         "y": 41.85
+         "y": 41.92
         },
         "b": 0.25,
         "h": 0.13,
@@ -24093,7 +24711,7 @@ export const CASOS = [
         "eje": null,
         "centro": {
          "x": 13.42,
-         "y": 52.95
+         "y": 53.03
         },
         "b": 0.13,
         "h": 0.25,
@@ -24103,7 +24721,7 @@ export const CASOS = [
         "eje": null,
         "centro": {
          "x": 13.42,
-         "y": 45.45
+         "y": 45.53
         },
         "b": 0.13,
         "h": 0.25,
@@ -24113,7 +24731,7 @@ export const CASOS = [
         "eje": null,
         "centro": {
          "x": 19.84,
-         "y": 2.18
+         "y": 2.26
         },
         "b": 0.25,
         "h": 0.13,
@@ -24123,7 +24741,7 @@ export const CASOS = [
         "eje": null,
         "centro": {
          "x": 11.55,
-         "y": 2.18
+         "y": 2.26
         },
         "b": 0.25,
         "h": 0.13,
@@ -24133,7 +24751,7 @@ export const CASOS = [
         "eje": null,
         "centro": {
          "x": 8.57,
-         "y": 2.18
+         "y": 2.26
         },
         "b": 0.25,
         "h": 0.13,
@@ -24143,7 +24761,7 @@ export const CASOS = [
         "eje": null,
         "centro": {
          "x": 10.51,
-         "y": 2.18
+         "y": 2.26
         },
         "b": 0.25,
         "h": 0.13,
@@ -24153,7 +24771,7 @@ export const CASOS = [
         "eje": null,
         "centro": {
          "x": 15.46,
-         "y": 2.18
+         "y": 2.26
         },
         "b": 0.25,
         "h": 0.13,
@@ -24163,7 +24781,7 @@ export const CASOS = [
         "eje": null,
         "centro": {
          "x": 16.23,
-         "y": 2.18
+         "y": 2.26
         },
         "b": 0.25,
         "h": 0.13,
@@ -24173,7 +24791,7 @@ export const CASOS = [
         "eje": null,
         "centro": {
          "x": 18.65,
-         "y": 2.18
+         "y": 2.26
         },
         "b": 0.25,
         "h": 0.13,
@@ -24182,58 +24800,8 @@ export const CASOS = [
        {
         "eje": null,
         "centro": {
-         "x": 8.22,
-         "y": 16.1
-        },
-        "b": 0.43,
-        "h": 0.43,
-        "forma": "columneta"
-       },
-       {
-        "eje": null,
-        "centro": {
-         "x": 8.22,
-         "y": 23.6
-        },
-        "b": 0.43,
-        "h": 0.43,
-        "forma": "columneta"
-       },
-       {
-        "eje": null,
-        "centro": {
-         "x": 8.22,
-         "y": 38.6
-        },
-        "b": 0.43,
-        "h": 0.43,
-        "forma": "columneta"
-       },
-       {
-        "eje": null,
-        "centro": {
-         "x": 8.22,
-         "y": 45.1
-        },
-        "b": 0.43,
-        "h": 0.43,
-        "forma": "columneta"
-       },
-       {
-        "eje": null,
-        "centro": {
-         "x": 8.22,
-         "y": 53.3
-        },
-        "b": 0.43,
-        "h": 0.43,
-        "forma": "columneta"
-       },
-       {
-        "eje": null,
-        "centro": {
-         "x": 8.22,
-         "y": 2.32
+         "x": 13.51,
+         "y": 58.96
         },
         "b": 0.43,
         "h": 0.43,
@@ -24243,7 +24811,7 @@ export const CASOS = [
         "eje": null,
         "centro": {
          "x": 13.51,
-         "y": 58.89
+         "y": 8.68
         },
         "b": 0.43,
         "h": 0.43,
@@ -24253,7 +24821,7 @@ export const CASOS = [
         "eje": null,
         "centro": {
          "x": 13.51,
-         "y": 8.6
+         "y": 16.18
         },
         "b": 0.43,
         "h": 0.43,
@@ -24263,7 +24831,7 @@ export const CASOS = [
         "eje": null,
         "centro": {
          "x": 13.51,
-         "y": 16.1
+         "y": 23.68
         },
         "b": 0.43,
         "h": 0.43,
@@ -24273,7 +24841,7 @@ export const CASOS = [
         "eje": null,
         "centro": {
          "x": 13.51,
-         "y": 23.6
+         "y": 38.68
         },
         "b": 0.43,
         "h": 0.43,
@@ -24283,7 +24851,7 @@ export const CASOS = [
         "eje": null,
         "centro": {
          "x": 13.51,
-         "y": 38.6
+         "y": 45.18
         },
         "b": 0.43,
         "h": 0.43,
@@ -24293,7 +24861,7 @@ export const CASOS = [
         "eje": null,
         "centro": {
          "x": 13.51,
-         "y": 45.1
+         "y": 53.38
         },
         "b": 0.43,
         "h": 0.43,
@@ -24303,7 +24871,7 @@ export const CASOS = [
         "eje": null,
         "centro": {
          "x": 13.51,
-         "y": 53.3
+         "y": 2.39
         },
         "b": 0.43,
         "h": 0.43,
@@ -24313,57 +24881,7 @@ export const CASOS = [
         "eje": null,
         "centro": {
          "x": 13.51,
-         "y": 2.32
-        },
-        "b": 0.43,
-        "h": 0.43,
-        "forma": "columneta"
-       },
-       {
-        "eje": null,
-        "centro": {
-         "x": 21.29,
-         "y": 8.6
-        },
-        "b": 0.43,
-        "h": 0.43,
-        "forma": "columneta"
-       },
-       {
-        "eje": null,
-        "centro": {
-         "x": 21.29,
-         "y": 16.1
-        },
-        "b": 0.43,
-        "h": 0.43,
-        "forma": "columneta"
-       },
-       {
-        "eje": null,
-        "centro": {
-         "x": 21.29,
-         "y": 23.6
-        },
-        "b": 0.43,
-        "h": 0.43,
-        "forma": "columneta"
-       },
-       {
-        "eje": null,
-        "centro": {
-         "x": 21.29,
-         "y": 30.87
-        },
-        "b": 0.43,
-        "h": 0.41,
-        "forma": "columneta"
-       },
-       {
-        "eje": null,
-        "centro": {
-         "x": 21.29,
-         "y": 31.33
+         "y": 30.94
         },
         "b": 0.43,
         "h": 0.41,
@@ -24373,17 +24891,7 @@ export const CASOS = [
         "eje": null,
         "centro": {
          "x": 13.51,
-         "y": 30.87
-        },
-        "b": 0.43,
-        "h": 0.41,
-        "forma": "columneta"
-       },
-       {
-        "eje": null,
-        "centro": {
-         "x": 13.51,
-         "y": 31.33
+         "y": 31.41
         },
         "b": 0.43,
         "h": 0.41,
@@ -24393,7 +24901,7 @@ export const CASOS = [
         "eje": null,
         "centro": {
          "x": 13.86,
-         "y": 53.22
+         "y": 53.29
         },
         "b": 0.25,
         "h": 0.13,
@@ -24403,7 +24911,7 @@ export const CASOS = [
         "eje": null,
         "centro": {
          "x": 13.86,
-         "y": 38.52
+         "y": 38.59
         },
         "b": 0.25,
         "h": 0.13,
@@ -24413,7 +24921,7 @@ export const CASOS = [
         "eje": null,
         "centro": {
          "x": 16.5,
-         "y": 2.18
+         "y": 2.26
         },
         "b": 0.25,
         "h": 0.13,
@@ -24423,7 +24931,7 @@ export const CASOS = [
         "eje": null,
         "centro": {
          "x": 13.2,
-         "y": 34.19
+         "y": 34.26
         },
         "b": 0.19,
         "h": 0.37,
@@ -24433,7 +24941,7 @@ export const CASOS = [
         "eje": null,
         "centro": {
          "x": 8.54,
-         "y": 53.39
+         "y": 53.46
         },
         "b": 0.19,
         "h": 0.13,
@@ -24443,7 +24951,7 @@ export const CASOS = [
         "eje": null,
         "centro": {
          "x": 8.18,
-         "y": 12.28
+         "y": 12.36
         },
         "b": 0.32,
         "h": 0.13,
@@ -24453,7 +24961,7 @@ export const CASOS = [
         "eje": null,
         "centro": {
          "x": 13.36,
-         "y": 10.38
+         "y": 10.45
         },
         "b": 0.25,
         "h": 0.13,
@@ -24463,7 +24971,7 @@ export const CASOS = [
         "eje": null,
         "centro": {
          "x": 8.18,
-         "y": 10.38
+         "y": 10.45
         },
         "b": 0.32,
         "h": 0.13,
@@ -24473,7 +24981,7 @@ export const CASOS = [
         "eje": null,
         "centro": {
          "x": 13.36,
-         "y": 12.28
+         "y": 12.36
         },
         "b": 0.25,
         "h": 0.13,
@@ -24483,7 +24991,7 @@ export const CASOS = [
         "eje": null,
         "centro": {
          "x": 13.36,
-         "y": 14.19
+         "y": 14.27
         },
         "b": 0.25,
         "h": 0.13,
@@ -24493,7 +25001,7 @@ export const CASOS = [
         "eje": null,
         "centro": {
          "x": 8.18,
-         "y": 14.19
+         "y": 14.27
         },
         "b": 0.32,
         "h": 0.13,
@@ -24503,7 +25011,7 @@ export const CASOS = [
         "eje": null,
         "centro": {
          "x": 13.36,
-         "y": 17.98
+         "y": 18.06
         },
         "b": 0.25,
         "h": 0.13,
@@ -24513,7 +25021,7 @@ export const CASOS = [
         "eje": null,
         "centro": {
          "x": 8.18,
-         "y": 17.98
+         "y": 18.06
         },
         "b": 0.32,
         "h": 0.13,
@@ -24523,7 +25031,7 @@ export const CASOS = [
         "eje": null,
         "centro": {
          "x": 13.36,
-         "y": 19.85
+         "y": 19.93
         },
         "b": 0.25,
         "h": 0.13,
@@ -24533,7 +25041,7 @@ export const CASOS = [
         "eje": null,
         "centro": {
          "x": 8.18,
-         "y": 19.85
+         "y": 19.93
         },
         "b": 0.32,
         "h": 0.13,
@@ -24543,7 +25051,7 @@ export const CASOS = [
         "eje": null,
         "centro": {
          "x": 13.36,
-         "y": 21.72
+         "y": 21.8
         },
         "b": 0.25,
         "h": 0.13,
@@ -24553,7 +25061,7 @@ export const CASOS = [
         "eje": null,
         "centro": {
          "x": 8.18,
-         "y": 21.72
+         "y": 21.8
         },
         "b": 0.32,
         "h": 0.13,
@@ -24563,7 +25071,7 @@ export const CASOS = [
         "eje": null,
         "centro": {
          "x": 13.36,
-         "y": 25.51
+         "y": 25.59
         },
         "b": 0.25,
         "h": 0.13,
@@ -24573,7 +25081,7 @@ export const CASOS = [
         "eje": null,
         "centro": {
          "x": 8.18,
-         "y": 25.51
+         "y": 25.59
         },
         "b": 0.32,
         "h": 0.13,
@@ -24583,7 +25091,7 @@ export const CASOS = [
         "eje": null,
         "centro": {
          "x": 13.36,
-         "y": 27.42
+         "y": 27.5
         },
         "b": 0.25,
         "h": 0.13,
@@ -24593,7 +25101,7 @@ export const CASOS = [
         "eje": null,
         "centro": {
          "x": 8.18,
-         "y": 27.42
+         "y": 27.5
         },
         "b": 0.32,
         "h": 0.13,
@@ -24603,7 +25111,7 @@ export const CASOS = [
         "eje": null,
         "centro": {
          "x": 13.36,
-         "y": 29.33
+         "y": 29.4
         },
         "b": 0.25,
         "h": 0.13,
@@ -24613,7 +25121,7 @@ export const CASOS = [
         "eje": null,
         "centro": {
          "x": 8.18,
-         "y": 35.13
+         "y": 35.21
         },
         "b": 0.32,
         "h": 0.13,
@@ -24623,7 +25131,7 @@ export const CASOS = [
         "eje": null,
         "centro": {
          "x": 8.18,
-         "y": 36.92
+         "y": 37
         },
         "b": 0.31,
         "h": 0.13,
@@ -24633,7 +25141,7 @@ export const CASOS = [
         "eje": null,
         "centro": {
          "x": 13.42,
-         "y": 30.49
+         "y": 30.56
         },
         "b": 0.13,
         "h": 0.33,
@@ -24643,7 +25151,7 @@ export const CASOS = [
         "eje": null,
         "centro": {
          "x": 21.43,
-         "y": 44.75
+         "y": 44.83
         },
         "b": 0.13,
         "h": 0.25,
@@ -24653,7 +25161,7 @@ export const CASOS = [
         "eje": null,
         "centro": {
          "x": 21.43,
-         "y": 38.95
+         "y": 39.03
         },
         "b": 0.13,
         "h": 0.25,
@@ -24663,7 +25171,7 @@ export const CASOS = [
         "eje": null,
         "centro": {
          "x": 8.09,
-         "y": 35.7
+         "y": 35.78
         },
         "b": 0.13,
         "h": 0.25,
@@ -24673,7 +25181,7 @@ export const CASOS = [
         "eje": null,
         "centro": {
          "x": 21.43,
-         "y": 57.44
+         "y": 57.51
         },
         "b": 0.13,
         "h": 0.25,
@@ -24683,7 +25191,7 @@ export const CASOS = [
         "eje": null,
         "centro": {
          "x": 21.43,
-         "y": 31.68
+         "y": 31.75
         },
         "b": 0.13,
         "h": 0.25,
@@ -24693,7 +25201,7 @@ export const CASOS = [
         "eje": null,
         "centro": {
          "x": 21.43,
-         "y": 33.38
+         "y": 33.45
         },
         "b": 0.13,
         "h": 0.25,
@@ -24703,7 +25211,7 @@ export const CASOS = [
         "eje": null,
         "centro": {
          "x": 21.43,
-         "y": 33.81
+         "y": 33.89
         },
         "b": 0.13,
         "h": 0.25,
@@ -24713,7 +25221,7 @@ export const CASOS = [
         "eje": null,
         "centro": {
          "x": 21.43,
-         "y": 35.52
+         "y": 35.6
         },
         "b": 0.13,
         "h": 0.25,
@@ -24723,7 +25231,7 @@ export const CASOS = [
         "eje": null,
         "centro": {
          "x": 13.86,
-         "y": 8.52
+         "y": 8.59
         },
         "b": 0.25,
         "h": 0.13,
@@ -24733,7 +25241,7 @@ export const CASOS = [
         "eje": null,
         "centro": {
          "x": 11.61,
-         "y": 35.19
+         "y": 35.27
         },
         "b": 0.13,
         "h": 0.25,
@@ -24743,7 +25251,7 @@ export const CASOS = [
         "eje": null,
         "centro": {
          "x": 13.42,
-         "y": 4.19
+         "y": 4.27
         },
         "b": 0.13,
         "h": 0.25,
@@ -24753,7 +25261,7 @@ export const CASOS = [
         "eje": null,
         "centro": {
          "x": 16.35,
-         "y": 51.24
+         "y": 51.31
         },
         "b": 0.13,
         "h": 0.25,
@@ -24763,7 +25271,7 @@ export const CASOS = [
         "eje": null,
         "centro": {
          "x": 16.35,
-         "y": 50.06
+         "y": 50.13
         },
         "b": 0.13,
         "h": 0.25,
@@ -24782,111 +25290,111 @@ export const CASOS = [
        {
         "nombre": "9",
         "p": {
-         "x": 31.79,
+         "x": 31.71,
          "y": 24.33
         },
         "q": {
-         "x": 31.79,
+         "x": 31.71,
          "y": 0
         }
        },
        {
         "nombre": "6",
         "p": {
-         "x": 24.33,
+         "x": 24.25,
          "y": 24.33
         },
         "q": {
-         "x": 24.33,
+         "x": 24.25,
          "y": 0
         }
        },
        {
         "nombre": "2",
         "p": {
-         "x": 9.63,
+         "x": 9.55,
          "y": 24.33
         },
         "q": {
-         "x": 9.63,
+         "x": 9.55,
          "y": 0
         }
        },
        {
         "nombre": "1",
         "p": {
-         "x": 3.84,
+         "x": 3.76,
          "y": 24.33
         },
         "q": {
-         "x": 3.84,
+         "x": 3.76,
          "y": 0
         }
        },
        {
         "nombre": "5",
         "p": {
-         "x": 17.83,
+         "x": 17.75,
          "y": 24.33
         },
         "q": {
-         "x": 17.83,
+         "x": 17.75,
          "y": 0
+        }
+       },
+       {
+        "nombre": "W",
+        "p": {
+         "x": 0.45,
+         "y": 8.06
+        },
+        "q": {
+         "x": 33.38,
+         "y": 8.06
+        }
+       },
+       {
+        "nombre": "W´",
+        "p": {
+         "x": 0.45,
+         "y": 7.98
+        },
+        "q": {
+         "x": 33.38,
+         "y": 7.98
         }
        },
        {
         "nombre": "Y",
         "p": {
-         "x": 0.08,
+         "x": 0,
          "y": 21.53
         },
         "q": {
-         "x": 33.91,
+         "x": 33.83,
          "y": 21.53
         }
        },
        {
         "nombre": "X",
         "p": {
-         "x": 0.08,
+         "x": 0,
          "y": 13.54
         },
         "q": {
-         "x": 33.91,
+         "x": 33.83,
          "y": 13.54
         }
        },
        {
         "nombre": "V´",
         "p": {
-         "x": 0.08,
+         "x": 0,
          "y": 2.31
         },
         "q": {
-         "x": 33.91,
+         "x": 33.83,
          "y": 2.31
-        }
-       },
-       {
-        "nombre": "W",
-        "p": {
-         "x": 0,
-         "y": 8.61
-        },
-        "q": {
-         "x": 33.99,
-         "y": 8.61
-        }
-       },
-       {
-        "nombre": "W´",
-        "p": {
-         "x": 0,
-         "y": 7.43
-        },
-        "q": {
-         "x": 33.99,
-         "y": 7.43
         }
        }
       ],
@@ -24894,7 +25402,7 @@ export const CASOS = [
        {
         "eje": "2/V´",
         "centro": {
-         "x": 9.63,
+         "x": 9.55,
          "y": 2.31
         },
         "b": 0.4,
@@ -24904,7 +25412,7 @@ export const CASOS = [
        {
         "eje": "5/V´",
         "centro": {
-         "x": 17.83,
+         "x": 17.75,
          "y": 2.31
         },
         "b": 1,
@@ -24914,8 +25422,8 @@ export const CASOS = [
        {
         "eje": "2/W´",
         "centro": {
-         "x": 9.63,
-         "y": 7.43
+         "x": 9.55,
+         "y": 7.98
         },
         "b": 1,
         "h": 1,
@@ -24924,8 +25432,8 @@ export const CASOS = [
        {
         "eje": "5/W´",
         "centro": {
-         "x": 17.83,
-         "y": 7.43
+         "x": 17.75,
+         "y": 7.98
         },
         "b": 0.4,
         "h": 0.4,
@@ -24934,8 +25442,8 @@ export const CASOS = [
        {
         "eje": "2/W",
         "centro": {
-         "x": 9.63,
-         "y": 8.61
+         "x": 9.55,
+         "y": 8.06
         },
         "b": 0.4,
         "h": 0.4,
@@ -24944,8 +25452,8 @@ export const CASOS = [
        {
         "eje": "5/W",
         "centro": {
-         "x": 17.83,
-         "y": 8.61
+         "x": 17.75,
+         "y": 8.06
         },
         "b": 0.4,
         "h": 0.4,
@@ -24954,8 +25462,8 @@ export const CASOS = [
        {
         "eje": "6/W",
         "centro": {
-         "x": 24.33,
-         "y": 8.61
+         "x": 24.25,
+         "y": 8.06
         },
         "b": 0.4,
         "h": 0.4,
@@ -24964,8 +25472,8 @@ export const CASOS = [
        {
         "eje": "9/W",
         "centro": {
-         "x": 31.79,
-         "y": 8.61
+         "x": 31.71,
+         "y": 8.06
         },
         "b": 1.5,
         "h": 1.5,
@@ -24974,7 +25482,7 @@ export const CASOS = [
        {
         "eje": "1/X",
         "centro": {
-         "x": 3.84,
+         "x": 3.76,
          "y": 13.54
         },
         "b": 0.4,
@@ -24984,7 +25492,7 @@ export const CASOS = [
        {
         "eje": "2/X",
         "centro": {
-         "x": 9.63,
+         "x": 9.55,
          "y": 13.54
         },
         "b": 0.4,
@@ -24994,7 +25502,7 @@ export const CASOS = [
        {
         "eje": "5/X",
         "centro": {
-         "x": 17.83,
+         "x": 17.75,
          "y": 13.54
         },
         "b": 0.4,
@@ -25004,7 +25512,7 @@ export const CASOS = [
        {
         "eje": "6/X",
         "centro": {
-         "x": 24.33,
+         "x": 24.25,
          "y": 13.54
         },
         "b": 0.4,
@@ -25014,7 +25522,7 @@ export const CASOS = [
        {
         "eje": "9/X",
         "centro": {
-         "x": 31.79,
+         "x": 31.71,
          "y": 13.54
         },
         "b": 0.4,
@@ -25024,7 +25532,7 @@ export const CASOS = [
        {
         "eje": "1/Y",
         "centro": {
-         "x": 3.84,
+         "x": 3.76,
          "y": 21.53
         },
         "b": 1.5,
@@ -25034,7 +25542,7 @@ export const CASOS = [
        {
         "eje": "2/Y",
         "centro": {
-         "x": 9.63,
+         "x": 9.55,
          "y": 21.53
         },
         "b": 0.4,
@@ -25044,7 +25552,7 @@ export const CASOS = [
        {
         "eje": "5/Y",
         "centro": {
-         "x": 17.83,
+         "x": 17.75,
          "y": 21.53
         },
         "b": 0.4,
@@ -25054,7 +25562,7 @@ export const CASOS = [
        {
         "eje": "6/Y",
         "centro": {
-         "x": 24.33,
+         "x": 24.25,
          "y": 21.53
         },
         "b": 0.4,
@@ -25064,7 +25572,7 @@ export const CASOS = [
        {
         "eje": "9/Y",
         "centro": {
-         "x": 31.79,
+         "x": 31.71,
          "y": 21.53
         },
         "b": 0.4,
@@ -25085,109 +25593,109 @@ export const CASOS = [
         "nombre": "9",
         "p": {
          "x": 16.22,
-         "y": 1.47
+         "y": 1.41
         },
         "q": {
          "x": 0,
-         "y": 1.47
+         "y": 1.41
         }
        },
        {
         "nombre": "6",
         "p": {
          "x": 16.22,
-         "y": 6.44
+         "y": 6.39
         },
         "q": {
          "x": 0,
-         "y": 6.44
+         "y": 6.39
         }
        },
        {
         "nombre": "2",
         "p": {
          "x": 16.22,
-         "y": 16.24
+         "y": 16.19
         },
         "q": {
          "x": 0,
-         "y": 16.24
+         "y": 16.19
         }
        },
        {
         "nombre": "1",
         "p": {
          "x": 16.22,
-         "y": 20.1
+         "y": 20.04
         },
         "q": {
          "x": 0,
-         "y": 20.1
+         "y": 20.04
         }
        },
        {
         "nombre": "5",
         "p": {
          "x": 16.22,
-         "y": 10.77
+         "y": 10.72
         },
         "q": {
          "x": 0,
-         "y": 10.77
+         "y": 10.72
+        }
+       },
+       {
+        "nombre": "W",
+        "p": {
+         "x": 5.37,
+         "y": 22.25
+        },
+        "q": {
+         "x": 5.37,
+         "y": 0.3
+        }
+       },
+       {
+        "nombre": "W´",
+        "p": {
+         "x": 5.32,
+         "y": 22.25
+        },
+        "q": {
+         "x": 5.32,
+         "y": 0.3
         }
        },
        {
         "nombre": "Y",
         "p": {
          "x": 14.35,
-         "y": 22.61
+         "y": 22.55
         },
         "q": {
          "x": 14.35,
-         "y": 0.05
+         "y": 0
         }
        },
        {
         "nombre": "X",
         "p": {
          "x": 9.03,
-         "y": 22.61
+         "y": 22.55
         },
         "q": {
          "x": 9.03,
-         "y": 0.05
+         "y": 0
         }
        },
        {
         "nombre": "V´",
         "p": {
          "x": 1.54,
-         "y": 22.61
+         "y": 22.55
         },
         "q": {
          "x": 1.54,
-         "y": 0.05
-        }
-       },
-       {
-        "nombre": "W",
-        "p": {
-         "x": 5.74,
-         "y": 22.66
-        },
-        "q": {
-         "x": 5.74,
-         "y": 0
-        }
-       },
-       {
-        "nombre": "W´",
-        "p": {
-         "x": 4.95,
-         "y": 22.66
-        },
-        "q": {
-         "x": 4.95,
          "y": 0
         }
        }
@@ -25197,7 +25705,7 @@ export const CASOS = [
         "eje": "9/X",
         "centro": {
          "x": 9.03,
-         "y": 1.47
+         "y": 1.41
         },
         "b": 0.27,
         "h": 0.27,
@@ -25207,7 +25715,7 @@ export const CASOS = [
         "eje": "9/Y",
         "centro": {
          "x": 14.35,
-         "y": 1.47
+         "y": 1.41
         },
         "b": 0.27,
         "h": 0.27,
@@ -25216,8 +25724,8 @@ export const CASOS = [
        {
         "eje": "9/W",
         "centro": {
-         "x": 5.74,
-         "y": 1.47
+         "x": 5.37,
+         "y": 1.41
         },
         "b": 1,
         "h": 1,
@@ -25226,18 +25734,18 @@ export const CASOS = [
        {
         "eje": "6/W",
         "centro": {
-         "x": 5.74,
-         "y": 6.44
+         "x": 5.37,
+         "y": 6.39
         },
-        "b": 0.8,
-        "h": 1.47,
+        "b": 0.27,
+        "h": 0.27,
         "forma": "rectangular"
        },
        {
         "eje": "6/X",
         "centro": {
          "x": 9.03,
-         "y": 6.44
+         "y": 6.39
         },
         "b": 0.27,
         "h": 0.27,
@@ -25247,7 +25755,7 @@ export const CASOS = [
         "eje": "6/Y",
         "centro": {
          "x": 14.35,
-         "y": 6.44
+         "y": 6.39
         },
         "b": 0.27,
         "h": 0.27,
@@ -25256,28 +25764,28 @@ export const CASOS = [
        {
         "eje": "5/W´",
         "centro": {
-         "x": 4.95,
-         "y": 10.77
+         "x": 5.32,
+         "y": 10.72
         },
-        "b": 1,
-        "h": 1,
+        "b": 0.27,
+        "h": 0.27,
         "forma": "rectangular"
        },
        {
         "eje": "5/W",
         "centro": {
-         "x": 5.74,
-         "y": 10.77
+         "x": 5.37,
+         "y": 10.72
         },
-        "b": 0.8,
-        "h": 1.47,
+        "b": 0.27,
+        "h": 0.27,
         "forma": "rectangular"
        },
        {
         "eje": "5/X",
         "centro": {
          "x": 9.03,
-         "y": 10.77
+         "y": 10.72
         },
         "b": 0.27,
         "h": 0.27,
@@ -25287,7 +25795,7 @@ export const CASOS = [
         "eje": "5/Y",
         "centro": {
          "x": 14.35,
-         "y": 10.77
+         "y": 10.72
         },
         "b": 0.27,
         "h": 0.27,
@@ -25297,7 +25805,7 @@ export const CASOS = [
         "eje": "5/V´",
         "centro": {
          "x": 1.54,
-         "y": 10.77
+         "y": 10.72
         },
         "b": 0.67,
         "h": 0.67,
@@ -25307,7 +25815,7 @@ export const CASOS = [
         "eje": "2/V´",
         "centro": {
          "x": 1.54,
-         "y": 16.24
+         "y": 16.19
         },
         "b": 0.27,
         "h": 0.27,
@@ -25316,8 +25824,8 @@ export const CASOS = [
        {
         "eje": "2/W´",
         "centro": {
-         "x": 4.95,
-         "y": 16.24
+         "x": 5.32,
+         "y": 16.19
         },
         "b": 0.67,
         "h": 0.67,
@@ -25326,18 +25834,18 @@ export const CASOS = [
        {
         "eje": "2/W",
         "centro": {
-         "x": 5.74,
-         "y": 16.24
+         "x": 5.37,
+         "y": 16.19
         },
-        "b": 1,
-        "h": 1,
+        "b": 0.27,
+        "h": 0.27,
         "forma": "rectangular"
        },
        {
         "eje": "2/X",
         "centro": {
          "x": 9.03,
-         "y": 16.24
+         "y": 16.19
         },
         "b": 0.27,
         "h": 0.27,
@@ -25347,7 +25855,7 @@ export const CASOS = [
         "eje": "2/Y",
         "centro": {
          "x": 14.35,
-         "y": 16.24
+         "y": 16.19
         },
         "b": 0.27,
         "h": 0.27,
@@ -25357,7 +25865,7 @@ export const CASOS = [
         "eje": "1/Y",
         "centro": {
          "x": 14.35,
-         "y": 20.1
+         "y": 20.04
         },
         "b": 1,
         "h": 1,
@@ -25367,7 +25875,7 @@ export const CASOS = [
         "eje": "1/X",
         "centro": {
          "x": 9.03,
-         "y": 20.1
+         "y": 20.04
         },
         "b": 0.27,
         "h": 0.27,
@@ -25387,109 +25895,109 @@ export const CASOS = [
         "nombre": "9",
         "p": {
          "x": 16.22,
-         "y": 1.47
+         "y": 1.41
         },
         "q": {
          "x": 0,
-         "y": 1.47
+         "y": 1.41
         }
        },
        {
         "nombre": "6",
         "p": {
          "x": 16.22,
-         "y": 6.44
+         "y": 6.39
         },
         "q": {
          "x": 0,
-         "y": 6.44
+         "y": 6.39
         }
        },
        {
         "nombre": "2",
         "p": {
          "x": 16.22,
-         "y": 16.24
+         "y": 16.19
         },
         "q": {
          "x": 0,
-         "y": 16.24
+         "y": 16.19
         }
        },
        {
         "nombre": "1",
         "p": {
          "x": 16.22,
-         "y": 20.1
+         "y": 20.04
         },
         "q": {
          "x": 0,
-         "y": 20.1
+         "y": 20.04
         }
        },
        {
         "nombre": "5",
         "p": {
          "x": 16.22,
-         "y": 10.77
+         "y": 10.72
         },
         "q": {
          "x": 0,
-         "y": 10.77
+         "y": 10.72
+        }
+       },
+       {
+        "nombre": "W",
+        "p": {
+         "x": 5.37,
+         "y": 22.25
+        },
+        "q": {
+         "x": 5.37,
+         "y": 0.3
+        }
+       },
+       {
+        "nombre": "W´",
+        "p": {
+         "x": 5.32,
+         "y": 22.25
+        },
+        "q": {
+         "x": 5.32,
+         "y": 0.3
         }
        },
        {
         "nombre": "Y",
         "p": {
          "x": 14.35,
-         "y": 22.61
+         "y": 22.55
         },
         "q": {
          "x": 14.35,
-         "y": 0.05
+         "y": 0
         }
        },
        {
         "nombre": "X",
         "p": {
          "x": 9.03,
-         "y": 22.61
+         "y": 22.55
         },
         "q": {
          "x": 9.03,
-         "y": 0.05
+         "y": 0
         }
        },
        {
         "nombre": "V´",
         "p": {
          "x": 1.54,
-         "y": 22.61
+         "y": 22.55
         },
         "q": {
          "x": 1.54,
-         "y": 0.05
-        }
-       },
-       {
-        "nombre": "W",
-        "p": {
-         "x": 5.74,
-         "y": 22.66
-        },
-        "q": {
-         "x": 5.74,
-         "y": 0
-        }
-       },
-       {
-        "nombre": "W´",
-        "p": {
-         "x": 4.95,
-         "y": 22.66
-        },
-        "q": {
-         "x": 4.95,
          "y": 0
         }
        }
@@ -25499,7 +26007,7 @@ export const CASOS = [
         "eje": "9/X",
         "centro": {
          "x": 9.03,
-         "y": 1.47
+         "y": 1.41
         },
         "b": 0.27,
         "h": 0.27,
@@ -25509,7 +26017,7 @@ export const CASOS = [
         "eje": "9/Y",
         "centro": {
          "x": 14.35,
-         "y": 1.47
+         "y": 1.41
         },
         "b": 0.27,
         "h": 0.27,
@@ -25518,8 +26026,8 @@ export const CASOS = [
        {
         "eje": "9/W",
         "centro": {
-         "x": 5.74,
-         "y": 1.47
+         "x": 5.37,
+         "y": 1.41
         },
         "b": 1,
         "h": 1,
@@ -25528,8 +26036,8 @@ export const CASOS = [
        {
         "eje": "6/W",
         "centro": {
-         "x": 5.74,
-         "y": 6.44
+         "x": 5.37,
+         "y": 6.39
         },
         "b": 0.27,
         "h": 0.27,
@@ -25539,7 +26047,7 @@ export const CASOS = [
         "eje": "6/X",
         "centro": {
          "x": 9.03,
-         "y": 6.44
+         "y": 6.39
         },
         "b": 0.27,
         "h": 0.27,
@@ -25549,7 +26057,7 @@ export const CASOS = [
         "eje": "6/Y",
         "centro": {
          "x": 14.35,
-         "y": 6.44
+         "y": 6.39
         },
         "b": 0.27,
         "h": 0.27,
@@ -25558,8 +26066,8 @@ export const CASOS = [
        {
         "eje": "5/W´",
         "centro": {
-         "x": 4.95,
-         "y": 10.77
+         "x": 5.32,
+         "y": 10.72
         },
         "b": 0.27,
         "h": 0.27,
@@ -25568,8 +26076,8 @@ export const CASOS = [
        {
         "eje": "5/W",
         "centro": {
-         "x": 5.74,
-         "y": 10.77
+         "x": 5.37,
+         "y": 10.72
         },
         "b": 0.27,
         "h": 0.27,
@@ -25579,7 +26087,7 @@ export const CASOS = [
         "eje": "5/X",
         "centro": {
          "x": 9.03,
-         "y": 10.77
+         "y": 10.72
         },
         "b": 0.27,
         "h": 0.27,
@@ -25589,7 +26097,7 @@ export const CASOS = [
         "eje": "5/Y",
         "centro": {
          "x": 14.35,
-         "y": 10.77
+         "y": 10.72
         },
         "b": 0.27,
         "h": 0.27,
@@ -25599,7 +26107,7 @@ export const CASOS = [
         "eje": "5/V´",
         "centro": {
          "x": 1.54,
-         "y": 10.77
+         "y": 10.72
         },
         "b": 0.67,
         "h": 0.67,
@@ -25609,7 +26117,7 @@ export const CASOS = [
         "eje": "2/V´",
         "centro": {
          "x": 1.54,
-         "y": 16.24
+         "y": 16.19
         },
         "b": 0.27,
         "h": 0.27,
@@ -25618,8 +26126,8 @@ export const CASOS = [
        {
         "eje": "2/W´",
         "centro": {
-         "x": 4.95,
-         "y": 16.24
+         "x": 5.32,
+         "y": 16.19
         },
         "b": 0.67,
         "h": 0.67,
@@ -25628,8 +26136,8 @@ export const CASOS = [
        {
         "eje": "2/W",
         "centro": {
-         "x": 5.74,
-         "y": 16.24
+         "x": 5.37,
+         "y": 16.19
         },
         "b": 0.27,
         "h": 0.27,
@@ -25639,7 +26147,7 @@ export const CASOS = [
         "eje": "2/X",
         "centro": {
          "x": 9.03,
-         "y": 16.24
+         "y": 16.19
         },
         "b": 0.27,
         "h": 0.27,
@@ -25649,7 +26157,7 @@ export const CASOS = [
         "eje": "2/Y",
         "centro": {
          "x": 14.35,
-         "y": 16.24
+         "y": 16.19
         },
         "b": 0.27,
         "h": 0.27,
@@ -25659,7 +26167,7 @@ export const CASOS = [
         "eje": "1/Y",
         "centro": {
          "x": 14.35,
-         "y": 20.1
+         "y": 20.04
         },
         "b": 1,
         "h": 1,
@@ -25669,7 +26177,7 @@ export const CASOS = [
         "eje": "1/X",
         "centro": {
          "x": 9.03,
-         "y": 20.1
+         "y": 20.04
         },
         "b": 0.27,
         "h": 0.27,
@@ -25679,7 +26187,7 @@ export const CASOS = [
         "eje": null,
         "centro": {
          "x": 5.5,
-         "y": 16.48
+         "y": 16.42
         },
         "b": 0.23,
         "h": 0.18,
@@ -25689,7 +26197,7 @@ export const CASOS = [
         "eje": null,
         "centro": {
          "x": 8.79,
-         "y": 19.96
+         "y": 19.9
         },
         "b": 0.17,
         "h": 0.24,
@@ -25699,7 +26207,7 @@ export const CASOS = [
         "eje": null,
         "centro": {
          "x": 6.66,
-         "y": 17.67
+         "y": 17.62
         },
         "b": 0.15,
         "h": 0.15,
@@ -25709,7 +26217,7 @@ export const CASOS = [
         "eje": null,
         "centro": {
          "x": 7.76,
-         "y": 18.84
+         "y": 18.79
         },
         "b": 0.15,
         "h": 0.15,
@@ -25729,109 +26237,109 @@ export const CASOS = [
         "nombre": "9",
         "p": {
          "x": 16.22,
-         "y": 1.47
+         "y": 1.41
         },
         "q": {
          "x": 0,
-         "y": 1.47
+         "y": 1.41
         }
        },
        {
         "nombre": "6",
         "p": {
          "x": 16.22,
-         "y": 6.44
+         "y": 6.39
         },
         "q": {
          "x": 0,
-         "y": 6.44
+         "y": 6.39
         }
        },
        {
         "nombre": "2",
         "p": {
          "x": 16.22,
-         "y": 16.24
+         "y": 16.19
         },
         "q": {
          "x": 0,
-         "y": 16.24
+         "y": 16.19
         }
        },
        {
         "nombre": "1",
         "p": {
          "x": 16.22,
-         "y": 20.1
+         "y": 20.04
         },
         "q": {
          "x": 0,
-         "y": 20.1
+         "y": 20.04
         }
        },
        {
         "nombre": "5",
         "p": {
          "x": 16.22,
-         "y": 10.77
+         "y": 10.72
         },
         "q": {
          "x": 0,
-         "y": 10.77
+         "y": 10.72
+        }
+       },
+       {
+        "nombre": "W",
+        "p": {
+         "x": 5.37,
+         "y": 22.25
+        },
+        "q": {
+         "x": 5.37,
+         "y": 0.3
+        }
+       },
+       {
+        "nombre": "W´",
+        "p": {
+         "x": 5.32,
+         "y": 22.25
+        },
+        "q": {
+         "x": 5.32,
+         "y": 0.3
         }
        },
        {
         "nombre": "Y",
         "p": {
          "x": 14.35,
-         "y": 22.61
+         "y": 22.55
         },
         "q": {
          "x": 14.35,
-         "y": 0.05
+         "y": 0
         }
        },
        {
         "nombre": "X",
         "p": {
          "x": 9.03,
-         "y": 22.61
+         "y": 22.55
         },
         "q": {
          "x": 9.03,
-         "y": 0.05
+         "y": 0
         }
        },
        {
         "nombre": "V´",
         "p": {
          "x": 1.54,
-         "y": 22.61
+         "y": 22.55
         },
         "q": {
          "x": 1.54,
-         "y": 0.05
-        }
-       },
-       {
-        "nombre": "W",
-        "p": {
-         "x": 5.74,
-         "y": 22.66
-        },
-        "q": {
-         "x": 5.74,
-         "y": 0
-        }
-       },
-       {
-        "nombre": "W´",
-        "p": {
-         "x": 4.95,
-         "y": 22.66
-        },
-        "q": {
-         "x": 4.95,
          "y": 0
         }
        }
@@ -25841,7 +26349,7 @@ export const CASOS = [
         "eje": "9/X",
         "centro": {
          "x": 9.03,
-         "y": 1.47
+         "y": 1.41
         },
         "b": 0.27,
         "h": 0.27,
@@ -25851,7 +26359,7 @@ export const CASOS = [
         "eje": "9/Y",
         "centro": {
          "x": 14.35,
-         "y": 1.47
+         "y": 1.41
         },
         "b": 0.27,
         "h": 0.27,
@@ -25860,8 +26368,8 @@ export const CASOS = [
        {
         "eje": "9/W",
         "centro": {
-         "x": 5.74,
-         "y": 1.47
+         "x": 5.37,
+         "y": 1.41
         },
         "b": 1,
         "h": 1,
@@ -25870,8 +26378,8 @@ export const CASOS = [
        {
         "eje": "6/W",
         "centro": {
-         "x": 5.74,
-         "y": 6.44
+         "x": 5.37,
+         "y": 6.39
         },
         "b": 0.27,
         "h": 0.27,
@@ -25881,7 +26389,7 @@ export const CASOS = [
         "eje": "6/X",
         "centro": {
          "x": 9.03,
-         "y": 6.44
+         "y": 6.39
         },
         "b": 0.27,
         "h": 0.27,
@@ -25891,7 +26399,7 @@ export const CASOS = [
         "eje": "6/Y",
         "centro": {
          "x": 14.35,
-         "y": 6.44
+         "y": 6.39
         },
         "b": 0.27,
         "h": 0.27,
@@ -25900,8 +26408,8 @@ export const CASOS = [
        {
         "eje": "5/W´",
         "centro": {
-         "x": 4.95,
-         "y": 10.77
+         "x": 5.32,
+         "y": 10.72
         },
         "b": 0.27,
         "h": 0.27,
@@ -25910,8 +26418,8 @@ export const CASOS = [
        {
         "eje": "5/W",
         "centro": {
-         "x": 5.74,
-         "y": 10.77
+         "x": 5.37,
+         "y": 10.72
         },
         "b": 0.27,
         "h": 0.27,
@@ -25921,7 +26429,7 @@ export const CASOS = [
         "eje": "5/X",
         "centro": {
          "x": 9.03,
-         "y": 10.77
+         "y": 10.72
         },
         "b": 0.27,
         "h": 0.27,
@@ -25931,7 +26439,7 @@ export const CASOS = [
         "eje": "5/Y",
         "centro": {
          "x": 14.35,
-         "y": 10.77
+         "y": 10.72
         },
         "b": 0.27,
         "h": 0.27,
@@ -25941,7 +26449,7 @@ export const CASOS = [
         "eje": "5/V´",
         "centro": {
          "x": 1.54,
-         "y": 10.77
+         "y": 10.72
         },
         "b": 0.67,
         "h": 0.67,
@@ -25951,7 +26459,7 @@ export const CASOS = [
         "eje": "2/V´",
         "centro": {
          "x": 1.54,
-         "y": 16.24
+         "y": 16.19
         },
         "b": 0.27,
         "h": 0.27,
@@ -25960,8 +26468,8 @@ export const CASOS = [
        {
         "eje": "2/W´",
         "centro": {
-         "x": 4.95,
-         "y": 16.24
+         "x": 5.32,
+         "y": 16.19
         },
         "b": 0.67,
         "h": 0.67,
@@ -25970,8 +26478,8 @@ export const CASOS = [
        {
         "eje": "2/W",
         "centro": {
-         "x": 5.74,
-         "y": 16.24
+         "x": 5.37,
+         "y": 16.19
         },
         "b": 0.27,
         "h": 0.27,
@@ -25981,7 +26489,7 @@ export const CASOS = [
         "eje": "2/X",
         "centro": {
          "x": 9.03,
-         "y": 16.24
+         "y": 16.19
         },
         "b": 0.27,
         "h": 0.27,
@@ -25991,7 +26499,7 @@ export const CASOS = [
         "eje": "2/Y",
         "centro": {
          "x": 14.35,
-         "y": 16.24
+         "y": 16.19
         },
         "b": 0.27,
         "h": 0.27,
@@ -26001,7 +26509,7 @@ export const CASOS = [
         "eje": "1/Y",
         "centro": {
          "x": 14.35,
-         "y": 20.1
+         "y": 20.04
         },
         "b": 1,
         "h": 1,
@@ -26011,7 +26519,7 @@ export const CASOS = [
         "eje": "1/X",
         "centro": {
          "x": 9.03,
-         "y": 20.1
+         "y": 20.04
         },
         "b": 0.27,
         "h": 0.27,
@@ -26021,7 +26529,7 @@ export const CASOS = [
         "eje": null,
         "centro": {
          "x": 5.5,
-         "y": 16.48
+         "y": 16.42
         },
         "b": 0.23,
         "h": 0.18,
@@ -26031,7 +26539,7 @@ export const CASOS = [
         "eje": null,
         "centro": {
          "x": 8.79,
-         "y": 19.96
+         "y": 19.9
         },
         "b": 0.17,
         "h": 0.24,
@@ -26041,7 +26549,7 @@ export const CASOS = [
         "eje": null,
         "centro": {
          "x": 6.66,
-         "y": 17.67
+         "y": 17.62
         },
         "b": 0.15,
         "h": 0.15,
@@ -26051,7 +26559,7 @@ export const CASOS = [
         "eje": null,
         "centro": {
          "x": 7.76,
-         "y": 18.84
+         "y": 18.79
         },
         "b": 0.15,
         "h": 0.15,
@@ -26071,110 +26579,110 @@ export const CASOS = [
         "nombre": "9",
         "p": {
          "x": 16.69,
-         "y": 1.47
+         "y": 1.41
         },
         "q": {
          "x": 0,
-         "y": 1.47
+         "y": 1.41
         }
        },
        {
         "nombre": "6",
         "p": {
          "x": 16.69,
-         "y": 6.44
+         "y": 6.39
         },
         "q": {
          "x": 0,
-         "y": 6.44
+         "y": 6.39
         }
        },
        {
         "nombre": "2",
         "p": {
          "x": 16.69,
-         "y": 16.24
+         "y": 16.19
         },
         "q": {
          "x": 0,
-         "y": 16.24
+         "y": 16.19
         }
        },
        {
         "nombre": "1",
         "p": {
          "x": 16.69,
-         "y": 20.1
+         "y": 20.04
         },
         "q": {
          "x": 0,
-         "y": 20.1
+         "y": 20.04
         }
        },
        {
         "nombre": "5",
         "p": {
          "x": 16.69,
-         "y": 10.77
+         "y": 10.72
         },
         "q": {
          "x": 0,
-         "y": 10.77
+         "y": 10.72
+        }
+       },
+       {
+        "nombre": "W",
+        "p": {
+         "x": 5.37,
+         "y": 21.43
+        },
+        "q": {
+         "x": 5.37,
+         "y": 0.3
+        }
+       },
+       {
+        "nombre": "W´",
+        "p": {
+         "x": 5.32,
+         "y": 21.43
+        },
+        "q": {
+         "x": 5.32,
+         "y": 0.3
         }
        },
        {
         "nombre": "V´",
         "p": {
          "x": 1.54,
-         "y": 21.78
+         "y": 21.73
         },
         "q": {
          "x": 1.54,
-         "y": 0.05
+         "y": 0
         }
        },
        {
         "nombre": "Y",
         "p": {
          "x": 14.35,
-         "y": 0.05
+         "y": 0
         },
         "q": {
          "x": 14.35,
-         "y": 21.78
+         "y": 21.73
         }
        },
        {
         "nombre": "X",
         "p": {
          "x": 9.03,
-         "y": 0.05
+         "y": 0
         },
         "q": {
          "x": 9.03,
-         "y": 21.78
-        }
-       },
-       {
-        "nombre": "W",
-        "p": {
-         "x": 5.74,
-         "y": 21.83
-        },
-        "q": {
-         "x": 5.74,
-         "y": 0
-        }
-       },
-       {
-        "nombre": "W´",
-        "p": {
-         "x": 4.95,
-         "y": 21.83
-        },
-        "q": {
-         "x": 4.95,
-         "y": 0
+         "y": 21.73
         }
        }
       ],
@@ -26182,8 +26690,8 @@ export const CASOS = [
        {
         "eje": "5/W",
         "centro": {
-         "x": 5.74,
-         "y": 10.77
+         "x": 5.37,
+         "y": 10.72
         },
         "b": 0.27,
         "h": 0.27,
@@ -26193,7 +26701,7 @@ export const CASOS = [
         "eje": "5/X",
         "centro": {
          "x": 9.03,
-         "y": 10.77
+         "y": 10.72
         },
         "b": 0.27,
         "h": 0.27,
@@ -26202,8 +26710,8 @@ export const CASOS = [
        {
         "eje": "2/W",
         "centro": {
-         "x": 5.74,
-         "y": 16.24
+         "x": 5.37,
+         "y": 16.19
         },
         "b": 0.27,
         "h": 0.27,
@@ -26213,7 +26721,7 @@ export const CASOS = [
         "eje": "2/X",
         "centro": {
          "x": 9.03,
-         "y": 16.24
+         "y": 16.19
         },
         "b": 0.27,
         "h": 0.27,
@@ -26223,7 +26731,7 @@ export const CASOS = [
         "eje": null,
         "centro": {
          "x": 6.67,
-         "y": 17.68
+         "y": 17.63
         },
         "b": 0.18,
         "h": 0.18,
@@ -26233,7 +26741,7 @@ export const CASOS = [
         "eje": null,
         "centro": {
          "x": 7.78,
-         "y": 18.85
+         "y": 18.8
         },
         "b": 0.18,
         "h": 0.18,
@@ -26252,111 +26760,111 @@ export const CASOS = [
        {
         "nombre": "9",
         "p": {
-         "x": 30.55,
+         "x": 30.47,
          "y": 25.03
         },
         "q": {
-         "x": 30.55,
+         "x": 30.47,
          "y": 0
         }
        },
        {
         "nombre": "6",
         "p": {
-         "x": 23.09,
+         "x": 23.01,
          "y": 25.03
         },
         "q": {
-         "x": 23.09,
+         "x": 23.01,
          "y": 0
         }
        },
        {
         "nombre": "2",
         "p": {
-         "x": 8.39,
+         "x": 8.31,
          "y": 25.03
         },
         "q": {
-         "x": 8.39,
+         "x": 8.31,
          "y": 0
         }
        },
        {
         "nombre": "1",
         "p": {
-         "x": 2.61,
+         "x": 2.53,
          "y": 25.03
         },
         "q": {
-         "x": 2.61,
+         "x": 2.53,
          "y": 0
         }
        },
        {
         "nombre": "5",
         "p": {
-         "x": 16.59,
+         "x": 16.51,
          "y": 25.03
         },
         "q": {
-         "x": 16.59,
+         "x": 16.51,
          "y": 0
+        }
+       },
+       {
+        "nombre": "W",
+        "p": {
+         "x": 0.45,
+         "y": 8.06
+        },
+        "q": {
+         "x": 32.14,
+         "y": 8.06
+        }
+       },
+       {
+        "nombre": "W´",
+        "p": {
+         "x": 0.45,
+         "y": 7.98
+        },
+        "q": {
+         "x": 32.14,
+         "y": 7.98
         }
        },
        {
         "nombre": "V´",
         "p": {
-         "x": 0.08,
+         "x": 0,
          "y": 2.31
         },
         "q": {
-         "x": 32.67,
+         "x": 32.59,
          "y": 2.31
         }
        },
        {
         "nombre": "Y",
         "p": {
-         "x": 32.67,
+         "x": 32.59,
          "y": 21.53
         },
         "q": {
-         "x": 0.08,
+         "x": 0,
          "y": 21.53
         }
        },
        {
         "nombre": "X",
         "p": {
-         "x": 32.67,
+         "x": 32.59,
          "y": 13.54
         },
         "q": {
-         "x": 0.08,
+         "x": 0,
          "y": 13.54
-        }
-       },
-       {
-        "nombre": "W",
-        "p": {
-         "x": 0,
-         "y": 8.61
-        },
-        "q": {
-         "x": 32.75,
-         "y": 8.61
-        }
-       },
-       {
-        "nombre": "W´",
-        "p": {
-         "x": 0,
-         "y": 7.43
-        },
-        "q": {
-         "x": 32.75,
-         "y": 7.43
         }
        }
       ],
@@ -26364,7 +26872,7 @@ export const CASOS = [
        {
         "eje": "2/V´",
         "centro": {
-         "x": 8.39,
+         "x": 8.31,
          "y": 2.31
         },
         "b": 0.4,
@@ -26374,7 +26882,7 @@ export const CASOS = [
        {
         "eje": "5/V´",
         "centro": {
-         "x": 16.59,
+         "x": 16.51,
          "y": 2.31
         },
         "b": 1,
@@ -26384,8 +26892,8 @@ export const CASOS = [
        {
         "eje": "2/W´",
         "centro": {
-         "x": 8.39,
-         "y": 7.43
+         "x": 8.31,
+         "y": 7.98
         },
         "b": 1,
         "h": 1,
@@ -26394,8 +26902,8 @@ export const CASOS = [
        {
         "eje": "5/W´",
         "centro": {
-         "x": 16.59,
-         "y": 7.43
+         "x": 16.51,
+         "y": 7.98
         },
         "b": 0.4,
         "h": 0.4,
@@ -26404,8 +26912,8 @@ export const CASOS = [
        {
         "eje": "2/W",
         "centro": {
-         "x": 8.39,
-         "y": 8.61
+         "x": 8.31,
+         "y": 8.06
         },
         "b": 0.4,
         "h": 0.4,
@@ -26414,8 +26922,8 @@ export const CASOS = [
        {
         "eje": "5/W",
         "centro": {
-         "x": 16.59,
-         "y": 8.61
+         "x": 16.51,
+         "y": 8.06
         },
         "b": 0.4,
         "h": 0.4,
@@ -26424,8 +26932,8 @@ export const CASOS = [
        {
         "eje": "6/W",
         "centro": {
-         "x": 23.09,
-         "y": 8.61
+         "x": 23.01,
+         "y": 8.06
         },
         "b": 0.4,
         "h": 0.4,
@@ -26434,8 +26942,8 @@ export const CASOS = [
        {
         "eje": "9/W",
         "centro": {
-         "x": 30.55,
-         "y": 8.61
+         "x": 30.47,
+         "y": 8.06
         },
         "b": 1.5,
         "h": 1.5,
@@ -26444,7 +26952,7 @@ export const CASOS = [
        {
         "eje": "1/X",
         "centro": {
-         "x": 2.61,
+         "x": 2.53,
          "y": 13.54
         },
         "b": 0.4,
@@ -26454,7 +26962,7 @@ export const CASOS = [
        {
         "eje": "2/X",
         "centro": {
-         "x": 8.39,
+         "x": 8.31,
          "y": 13.54
         },
         "b": 0.4,
@@ -26464,7 +26972,7 @@ export const CASOS = [
        {
         "eje": "5/X",
         "centro": {
-         "x": 16.59,
+         "x": 16.51,
          "y": 13.54
         },
         "b": 0.4,
@@ -26474,7 +26982,7 @@ export const CASOS = [
        {
         "eje": "6/X",
         "centro": {
-         "x": 23.09,
+         "x": 23.01,
          "y": 13.54
         },
         "b": 0.4,
@@ -26484,7 +26992,7 @@ export const CASOS = [
        {
         "eje": "9/X",
         "centro": {
-         "x": 30.55,
+         "x": 30.47,
          "y": 13.54
         },
         "b": 0.4,
@@ -26494,7 +27002,7 @@ export const CASOS = [
        {
         "eje": "1/Y",
         "centro": {
-         "x": 2.61,
+         "x": 2.53,
          "y": 21.53
         },
         "b": 1.5,
@@ -26504,7 +27012,7 @@ export const CASOS = [
        {
         "eje": "2/Y",
         "centro": {
-         "x": 8.39,
+         "x": 8.31,
          "y": 21.53
         },
         "b": 0.4,
@@ -26514,7 +27022,7 @@ export const CASOS = [
        {
         "eje": "5/Y",
         "centro": {
-         "x": 16.59,
+         "x": 16.51,
          "y": 21.53
         },
         "b": 0.4,
@@ -26524,7 +27032,7 @@ export const CASOS = [
        {
         "eje": "6/Y",
         "centro": {
-         "x": 23.09,
+         "x": 23.01,
          "y": 21.53
         },
         "b": 0.4,
@@ -26534,7 +27042,7 @@ export const CASOS = [
        {
         "eje": "9/Y",
         "centro": {
-         "x": 30.55,
+         "x": 30.47,
          "y": 21.53
         },
         "b": 0.4,
@@ -26555,110 +27063,110 @@ export const CASOS = [
         "nombre": "9",
         "p": {
          "x": 16.69,
-         "y": 1.47
+         "y": 1.41
         },
         "q": {
          "x": 0,
-         "y": 1.47
+         "y": 1.41
         }
        },
        {
         "nombre": "6",
         "p": {
          "x": 16.69,
-         "y": 6.44
+         "y": 6.39
         },
         "q": {
          "x": 0,
-         "y": 6.44
+         "y": 6.39
         }
        },
        {
         "nombre": "2",
         "p": {
          "x": 16.69,
-         "y": 16.24
+         "y": 16.19
         },
         "q": {
          "x": 0,
-         "y": 16.24
+         "y": 16.19
         }
        },
        {
         "nombre": "1",
         "p": {
          "x": 16.69,
-         "y": 20.1
+         "y": 20.04
         },
         "q": {
          "x": 0,
-         "y": 20.1
+         "y": 20.04
         }
        },
        {
         "nombre": "5",
         "p": {
          "x": 16.69,
-         "y": 10.77
+         "y": 10.72
         },
         "q": {
          "x": 0,
-         "y": 10.77
+         "y": 10.72
+        }
+       },
+       {
+        "nombre": "W",
+        "p": {
+         "x": 5.37,
+         "y": 21.43
+        },
+        "q": {
+         "x": 5.37,
+         "y": 0.3
+        }
+       },
+       {
+        "nombre": "W´",
+        "p": {
+         "x": 5.32,
+         "y": 21.43
+        },
+        "q": {
+         "x": 5.32,
+         "y": 0.3
         }
        },
        {
         "nombre": "V´",
         "p": {
          "x": 1.54,
-         "y": 21.78
+         "y": 21.73
         },
         "q": {
          "x": 1.54,
-         "y": 0.05
+         "y": 0
         }
        },
        {
         "nombre": "Y",
         "p": {
          "x": 14.35,
-         "y": 0.05
+         "y": 0
         },
         "q": {
          "x": 14.35,
-         "y": 21.78
+         "y": 21.73
         }
        },
        {
         "nombre": "X",
         "p": {
          "x": 9.03,
-         "y": 0.05
+         "y": 0
         },
         "q": {
          "x": 9.03,
-         "y": 21.78
-        }
-       },
-       {
-        "nombre": "W",
-        "p": {
-         "x": 5.74,
-         "y": 21.83
-        },
-        "q": {
-         "x": 5.74,
-         "y": 0
-        }
-       },
-       {
-        "nombre": "W´",
-        "p": {
-         "x": 4.95,
-         "y": 21.83
-        },
-        "q": {
-         "x": 4.95,
-         "y": 0
+         "y": 21.73
         }
        }
       ],
@@ -26667,7 +27175,7 @@ export const CASOS = [
         "eje": "9/X",
         "centro": {
          "x": 9.03,
-         "y": 1.47
+         "y": 1.41
         },
         "b": 0.27,
         "h": 0.27,
@@ -26677,7 +27185,7 @@ export const CASOS = [
         "eje": "9/Y",
         "centro": {
          "x": 14.35,
-         "y": 1.47
+         "y": 1.41
         },
         "b": 0.27,
         "h": 0.27,
@@ -26686,8 +27194,8 @@ export const CASOS = [
        {
         "eje": "9/W",
         "centro": {
-         "x": 5.74,
-         "y": 1.47
+         "x": 5.37,
+         "y": 1.41
         },
         "b": 1,
         "h": 1,
@@ -26696,8 +27204,8 @@ export const CASOS = [
        {
         "eje": "6/W",
         "centro": {
-         "x": 5.74,
-         "y": 6.44
+         "x": 5.37,
+         "y": 6.39
         },
         "b": 0.27,
         "h": 0.27,
@@ -26707,7 +27215,7 @@ export const CASOS = [
         "eje": "6/X",
         "centro": {
          "x": 9.03,
-         "y": 6.44
+         "y": 6.39
         },
         "b": 0.27,
         "h": 0.27,
@@ -26717,7 +27225,7 @@ export const CASOS = [
         "eje": "6/Y",
         "centro": {
          "x": 14.35,
-         "y": 6.44
+         "y": 6.39
         },
         "b": 0.27,
         "h": 0.27,
@@ -26726,8 +27234,8 @@ export const CASOS = [
        {
         "eje": "5/W´",
         "centro": {
-         "x": 4.95,
-         "y": 10.77
+         "x": 5.32,
+         "y": 10.72
         },
         "b": 0.27,
         "h": 0.27,
@@ -26736,8 +27244,8 @@ export const CASOS = [
        {
         "eje": "5/W",
         "centro": {
-         "x": 5.74,
-         "y": 10.77
+         "x": 5.37,
+         "y": 10.72
         },
         "b": 0.27,
         "h": 0.27,
@@ -26747,7 +27255,7 @@ export const CASOS = [
         "eje": "5/X",
         "centro": {
          "x": 9.03,
-         "y": 10.77
+         "y": 10.72
         },
         "b": 0.27,
         "h": 0.27,
@@ -26757,7 +27265,7 @@ export const CASOS = [
         "eje": "5/Y",
         "centro": {
          "x": 14.35,
-         "y": 10.77
+         "y": 10.72
         },
         "b": 0.27,
         "h": 0.27,
@@ -26767,7 +27275,7 @@ export const CASOS = [
         "eje": "5/V´",
         "centro": {
          "x": 1.54,
-         "y": 10.77
+         "y": 10.72
         },
         "b": 0.67,
         "h": 0.67,
@@ -26777,7 +27285,7 @@ export const CASOS = [
         "eje": "2/V´",
         "centro": {
          "x": 1.54,
-         "y": 16.24
+         "y": 16.19
         },
         "b": 0.27,
         "h": 0.27,
@@ -26786,8 +27294,8 @@ export const CASOS = [
        {
         "eje": "2/W´",
         "centro": {
-         "x": 4.95,
-         "y": 16.24
+         "x": 5.32,
+         "y": 16.19
         },
         "b": 0.67,
         "h": 0.67,
@@ -26796,8 +27304,8 @@ export const CASOS = [
        {
         "eje": "2/W",
         "centro": {
-         "x": 5.74,
-         "y": 16.24
+         "x": 5.37,
+         "y": 16.19
         },
         "b": 0.27,
         "h": 0.27,
@@ -26807,7 +27315,7 @@ export const CASOS = [
         "eje": "2/X",
         "centro": {
          "x": 9.03,
-         "y": 16.24
+         "y": 16.19
         },
         "b": 0.27,
         "h": 0.27,
@@ -26817,7 +27325,7 @@ export const CASOS = [
         "eje": "2/Y",
         "centro": {
          "x": 14.35,
-         "y": 16.24
+         "y": 16.19
         },
         "b": 0.27,
         "h": 0.27,
@@ -26827,7 +27335,7 @@ export const CASOS = [
         "eje": "1/Y",
         "centro": {
          "x": 14.35,
-         "y": 20.1
+         "y": 20.04
         },
         "b": 1,
         "h": 1,
@@ -26837,7 +27345,7 @@ export const CASOS = [
         "eje": "1/X",
         "centro": {
          "x": 9.03,
-         "y": 20.1
+         "y": 20.04
         },
         "b": 0.27,
         "h": 0.27,
@@ -26857,110 +27365,110 @@ export const CASOS = [
         "nombre": "9",
         "p": {
          "x": 16.69,
-         "y": 1.47
+         "y": 1.41
         },
         "q": {
          "x": 0,
-         "y": 1.47
+         "y": 1.41
         }
        },
        {
         "nombre": "6",
         "p": {
          "x": 16.69,
-         "y": 6.44
+         "y": 6.39
         },
         "q": {
          "x": 0,
-         "y": 6.44
+         "y": 6.39
         }
        },
        {
         "nombre": "2",
         "p": {
          "x": 16.69,
-         "y": 16.24
+         "y": 16.19
         },
         "q": {
          "x": 0,
-         "y": 16.24
+         "y": 16.19
         }
        },
        {
         "nombre": "1",
         "p": {
          "x": 16.69,
-         "y": 20.1
+         "y": 20.04
         },
         "q": {
          "x": 0,
-         "y": 20.1
+         "y": 20.04
         }
        },
        {
         "nombre": "5",
         "p": {
          "x": 16.69,
-         "y": 10.77
+         "y": 10.72
         },
         "q": {
          "x": 0,
-         "y": 10.77
+         "y": 10.72
+        }
+       },
+       {
+        "nombre": "W",
+        "p": {
+         "x": 5.37,
+         "y": 21.43
+        },
+        "q": {
+         "x": 5.37,
+         "y": 0.3
+        }
+       },
+       {
+        "nombre": "W´",
+        "p": {
+         "x": 5.32,
+         "y": 21.43
+        },
+        "q": {
+         "x": 5.32,
+         "y": 0.3
         }
        },
        {
         "nombre": "V´",
         "p": {
          "x": 1.54,
-         "y": 21.78
+         "y": 21.73
         },
         "q": {
          "x": 1.54,
-         "y": 0.05
+         "y": 0
         }
        },
        {
         "nombre": "Y",
         "p": {
          "x": 14.35,
-         "y": 0.05
+         "y": 0
         },
         "q": {
          "x": 14.35,
-         "y": 21.78
+         "y": 21.73
         }
        },
        {
         "nombre": "X",
         "p": {
          "x": 9.03,
-         "y": 0.05
+         "y": 0
         },
         "q": {
          "x": 9.03,
-         "y": 21.78
-        }
-       },
-       {
-        "nombre": "W",
-        "p": {
-         "x": 5.74,
-         "y": 21.83
-        },
-        "q": {
-         "x": 5.74,
-         "y": 0
-        }
-       },
-       {
-        "nombre": "W´",
-        "p": {
-         "x": 4.95,
-         "y": 21.83
-        },
-        "q": {
-         "x": 4.95,
-         "y": 0
+         "y": 21.73
         }
        }
       ],
@@ -26969,7 +27477,7 @@ export const CASOS = [
         "eje": "9/X",
         "centro": {
          "x": 9.03,
-         "y": 1.47
+         "y": 1.41
         },
         "b": 0.27,
         "h": 0.27,
@@ -26979,7 +27487,7 @@ export const CASOS = [
         "eje": "9/Y",
         "centro": {
          "x": 14.35,
-         "y": 1.47
+         "y": 1.41
         },
         "b": 0.27,
         "h": 0.27,
@@ -26988,8 +27496,8 @@ export const CASOS = [
        {
         "eje": "9/W",
         "centro": {
-         "x": 5.74,
-         "y": 1.47
+         "x": 5.37,
+         "y": 1.41
         },
         "b": 1,
         "h": 1,
@@ -26998,8 +27506,8 @@ export const CASOS = [
        {
         "eje": "6/W",
         "centro": {
-         "x": 5.74,
-         "y": 6.44
+         "x": 5.37,
+         "y": 6.39
         },
         "b": 0.27,
         "h": 0.27,
@@ -27009,7 +27517,7 @@ export const CASOS = [
         "eje": "6/X",
         "centro": {
          "x": 9.03,
-         "y": 6.44
+         "y": 6.39
         },
         "b": 0.27,
         "h": 0.27,
@@ -27019,7 +27527,7 @@ export const CASOS = [
         "eje": "6/Y",
         "centro": {
          "x": 14.35,
-         "y": 6.44
+         "y": 6.39
         },
         "b": 0.27,
         "h": 0.27,
@@ -27028,8 +27536,8 @@ export const CASOS = [
        {
         "eje": "5/W´",
         "centro": {
-         "x": 4.95,
-         "y": 10.77
+         "x": 5.32,
+         "y": 10.72
         },
         "b": 0.27,
         "h": 0.27,
@@ -27038,8 +27546,8 @@ export const CASOS = [
        {
         "eje": "5/W",
         "centro": {
-         "x": 5.74,
-         "y": 10.77
+         "x": 5.37,
+         "y": 10.72
         },
         "b": 0.27,
         "h": 0.27,
@@ -27049,7 +27557,7 @@ export const CASOS = [
         "eje": "5/X",
         "centro": {
          "x": 9.03,
-         "y": 10.77
+         "y": 10.72
         },
         "b": 0.27,
         "h": 0.27,
@@ -27059,7 +27567,7 @@ export const CASOS = [
         "eje": "5/Y",
         "centro": {
          "x": 14.35,
-         "y": 10.77
+         "y": 10.72
         },
         "b": 0.27,
         "h": 0.27,
@@ -27069,7 +27577,7 @@ export const CASOS = [
         "eje": "5/V´",
         "centro": {
          "x": 1.54,
-         "y": 10.77
+         "y": 10.72
         },
         "b": 0.67,
         "h": 0.67,
@@ -27079,7 +27587,7 @@ export const CASOS = [
         "eje": "2/V´",
         "centro": {
          "x": 1.54,
-         "y": 16.24
+         "y": 16.19
         },
         "b": 0.27,
         "h": 0.27,
@@ -27088,8 +27596,8 @@ export const CASOS = [
        {
         "eje": "2/W´",
         "centro": {
-         "x": 4.95,
-         "y": 16.24
+         "x": 5.32,
+         "y": 16.19
         },
         "b": 0.67,
         "h": 0.67,
@@ -27098,8 +27606,8 @@ export const CASOS = [
        {
         "eje": "2/W",
         "centro": {
-         "x": 5.74,
-         "y": 16.24
+         "x": 5.37,
+         "y": 16.19
         },
         "b": 0.27,
         "h": 0.27,
@@ -27109,7 +27617,7 @@ export const CASOS = [
         "eje": "2/X",
         "centro": {
          "x": 9.03,
-         "y": 16.24
+         "y": 16.19
         },
         "b": 0.27,
         "h": 0.27,
@@ -27119,7 +27627,7 @@ export const CASOS = [
         "eje": "2/Y",
         "centro": {
          "x": 14.35,
-         "y": 16.24
+         "y": 16.19
         },
         "b": 0.27,
         "h": 0.27,
@@ -27129,7 +27637,7 @@ export const CASOS = [
         "eje": "1/Y",
         "centro": {
          "x": 14.35,
-         "y": 20.1
+         "y": 20.04
         },
         "b": 1,
         "h": 1,
@@ -27139,7 +27647,7 @@ export const CASOS = [
         "eje": "1/X",
         "centro": {
          "x": 9.03,
-         "y": 20.1
+         "y": 20.04
         },
         "b": 0.27,
         "h": 0.27,
@@ -27158,111 +27666,111 @@ export const CASOS = [
        {
         "nombre": "9",
         "p": {
-         "x": 30.55,
+         "x": 30.47,
          "y": 25.03
         },
         "q": {
-         "x": 30.55,
+         "x": 30.47,
          "y": 0
         }
        },
        {
         "nombre": "6",
         "p": {
-         "x": 23.09,
+         "x": 23.01,
          "y": 25.03
         },
         "q": {
-         "x": 23.09,
+         "x": 23.01,
          "y": 0
         }
        },
        {
         "nombre": "2",
         "p": {
-         "x": 8.39,
+         "x": 8.31,
          "y": 25.03
         },
         "q": {
-         "x": 8.39,
+         "x": 8.31,
          "y": 0
         }
        },
        {
         "nombre": "1",
         "p": {
-         "x": 2.61,
+         "x": 2.53,
          "y": 25.03
         },
         "q": {
-         "x": 2.61,
+         "x": 2.53,
          "y": 0
         }
        },
        {
         "nombre": "5",
         "p": {
-         "x": 16.59,
+         "x": 16.51,
          "y": 25.03
         },
         "q": {
-         "x": 16.59,
+         "x": 16.51,
          "y": 0
+        }
+       },
+       {
+        "nombre": "W",
+        "p": {
+         "x": 0.45,
+         "y": 8.06
+        },
+        "q": {
+         "x": 32.14,
+         "y": 8.06
+        }
+       },
+       {
+        "nombre": "W´",
+        "p": {
+         "x": 0.45,
+         "y": 7.98
+        },
+        "q": {
+         "x": 32.14,
+         "y": 7.98
         }
        },
        {
         "nombre": "V´",
         "p": {
-         "x": 0.08,
+         "x": 0,
          "y": 2.31
         },
         "q": {
-         "x": 32.67,
+         "x": 32.59,
          "y": 2.31
         }
        },
        {
         "nombre": "Y",
         "p": {
-         "x": 32.67,
+         "x": 32.59,
          "y": 21.53
         },
         "q": {
-         "x": 0.08,
+         "x": 0,
          "y": 21.53
         }
        },
        {
         "nombre": "X",
         "p": {
-         "x": 32.67,
+         "x": 32.59,
          "y": 13.54
         },
         "q": {
-         "x": 0.08,
+         "x": 0,
          "y": 13.54
-        }
-       },
-       {
-        "nombre": "W",
-        "p": {
-         "x": 0,
-         "y": 8.61
-        },
-        "q": {
-         "x": 32.75,
-         "y": 8.61
-        }
-       },
-       {
-        "nombre": "W´",
-        "p": {
-         "x": 0,
-         "y": 7.43
-        },
-        "q": {
-         "x": 32.75,
-         "y": 7.43
         }
        }
       ],
@@ -27270,7 +27778,7 @@ export const CASOS = [
        {
         "eje": "2/V´",
         "centro": {
-         "x": 8.39,
+         "x": 8.31,
          "y": 2.31
         },
         "b": 0.4,
@@ -27280,7 +27788,7 @@ export const CASOS = [
        {
         "eje": "5/V´",
         "centro": {
-         "x": 16.59,
+         "x": 16.51,
          "y": 2.31
         },
         "b": 1,
@@ -27290,8 +27798,8 @@ export const CASOS = [
        {
         "eje": "2/W´",
         "centro": {
-         "x": 8.39,
-         "y": 7.43
+         "x": 8.31,
+         "y": 7.98
         },
         "b": 1,
         "h": 1,
@@ -27300,8 +27808,8 @@ export const CASOS = [
        {
         "eje": "5/W´",
         "centro": {
-         "x": 16.59,
-         "y": 7.43
+         "x": 16.51,
+         "y": 7.98
         },
         "b": 0.4,
         "h": 0.4,
@@ -27310,8 +27818,8 @@ export const CASOS = [
        {
         "eje": "2/W",
         "centro": {
-         "x": 8.39,
-         "y": 8.61
+         "x": 8.31,
+         "y": 8.06
         },
         "b": 0.4,
         "h": 0.4,
@@ -27320,8 +27828,8 @@ export const CASOS = [
        {
         "eje": "5/W",
         "centro": {
-         "x": 16.59,
-         "y": 8.61
+         "x": 16.51,
+         "y": 8.06
         },
         "b": 0.4,
         "h": 0.4,
@@ -27330,8 +27838,8 @@ export const CASOS = [
        {
         "eje": "6/W",
         "centro": {
-         "x": 23.09,
-         "y": 8.61
+         "x": 23.01,
+         "y": 8.06
         },
         "b": 0.4,
         "h": 0.4,
@@ -27340,8 +27848,8 @@ export const CASOS = [
        {
         "eje": "9/W",
         "centro": {
-         "x": 30.55,
-         "y": 8.61
+         "x": 30.47,
+         "y": 8.06
         },
         "b": 1.5,
         "h": 1.5,
@@ -27350,7 +27858,7 @@ export const CASOS = [
        {
         "eje": "1/X",
         "centro": {
-         "x": 2.61,
+         "x": 2.53,
          "y": 13.54
         },
         "b": 0.4,
@@ -27360,7 +27868,7 @@ export const CASOS = [
        {
         "eje": "2/X",
         "centro": {
-         "x": 8.39,
+         "x": 8.31,
          "y": 13.54
         },
         "b": 0.4,
@@ -27370,7 +27878,7 @@ export const CASOS = [
        {
         "eje": "5/X",
         "centro": {
-         "x": 16.59,
+         "x": 16.51,
          "y": 13.54
         },
         "b": 0.4,
@@ -27380,7 +27888,7 @@ export const CASOS = [
        {
         "eje": "6/X",
         "centro": {
-         "x": 23.09,
+         "x": 23.01,
          "y": 13.54
         },
         "b": 0.4,
@@ -27390,7 +27898,7 @@ export const CASOS = [
        {
         "eje": "9/X",
         "centro": {
-         "x": 30.55,
+         "x": 30.47,
          "y": 13.54
         },
         "b": 0.4,
@@ -27400,7 +27908,7 @@ export const CASOS = [
        {
         "eje": "1/Y",
         "centro": {
-         "x": 2.61,
+         "x": 2.53,
          "y": 21.53
         },
         "b": 1.5,
@@ -27410,7 +27918,7 @@ export const CASOS = [
        {
         "eje": "2/Y",
         "centro": {
-         "x": 8.39,
+         "x": 8.31,
          "y": 21.53
         },
         "b": 0.4,
@@ -27420,7 +27928,7 @@ export const CASOS = [
        {
         "eje": "5/Y",
         "centro": {
-         "x": 16.59,
+         "x": 16.51,
          "y": 21.53
         },
         "b": 0.4,
@@ -27430,7 +27938,7 @@ export const CASOS = [
        {
         "eje": "6/Y",
         "centro": {
-         "x": 23.09,
+         "x": 23.01,
          "y": 21.53
         },
         "b": 0.4,
@@ -27440,7 +27948,7 @@ export const CASOS = [
        {
         "eje": "9/Y",
         "centro": {
-         "x": 30.55,
+         "x": 30.47,
          "y": 21.53
         },
         "b": 0.4,
@@ -27491,15 +27999,15 @@ export const CASOS = [
     {
      "nombre": "C1",
      "forma": "rectangular",
-     "b": 0.43,
-     "h": 0.43,
+     "b": 0.45,
+     "h": 0.45,
      "n": 14
     },
     {
      "nombre": "PL1",
      "forma": "L",
-     "b": 1.23,
-     "h": 1.23,
+     "b": 1.25,
+     "h": 1.25,
      "n": 4
     }
    ],
@@ -27529,7 +28037,7 @@ export const CASOS = [
    "fcColumnetas": 175,
    "estribos": "3/8\": 1@.05, 10@.10",
    "porticos": 9,
-   "mallaCimentacion": false,
+   "mallaCimentacion": null,
    "columnasComoArquitectura": true,
    "losaDeTecho": true
   },
@@ -28326,133 +28834,199 @@ export const CASOS = [
        {
         "nombre": "12",
         "p": {
-         "x": 0,
+         "x": 2.29,
          "y": 31.8
         },
         "q": {
-         "x": 18.19,
+         "x": 20.49,
          "y": 31.81
         }
        },
        {
         "nombre": "20",
         "p": {
-         "x": 0,
+         "x": 2.29,
          "y": 14.72
         },
         "q": {
-         "x": 18.19,
+         "x": 20.49,
          "y": 14.72
         }
        },
        {
         "nombre": "23",
         "p": {
-         "x": 0,
+         "x": 2.29,
          "y": 9.21
         },
         "q": {
-         "x": 18.19,
+         "x": 20.49,
          "y": 9.21
         }
        },
        {
         "nombre": "25",
         "p": {
-         "x": 0,
+         "x": 2.29,
          "y": 2.57
         },
         "q": {
-         "x": 18.19,
+         "x": 20.49,
          "y": 2.56
         }
        },
        {
         "nombre": "16",
         "p": {
-         "x": 0,
+         "x": 2.29,
          "y": 19.88
         },
         "q": {
-         "x": 18.19,
+         "x": 20.49,
          "y": 19.88
         }
        },
        {
         "nombre": "15",
         "p": {
+         "x": 2.29,
+         "y": 25.09
+        },
+        "q": {
+         "x": 20.49,
+         "y": 25.09
+        }
+       },
+       {
+        "nombre": "V",
+        "p": {
+         "x": 18.33,
+         "y": 34.13
+        },
+        "q": {
+         "x": 18.33,
+         "y": 0.24
+        }
+       },
+       {
+        "nombre": "T",
+        "p": {
+         "x": 9.97,
+         "y": 34.13
+        },
+        "q": {
+         "x": 9.97,
+         "y": 0.24
+        }
+       },
+       {
+        "nombre": "R",
+        "p": {
+         "x": 4.62,
+         "y": 34.13
+        },
+        "q": {
+         "x": 4.62,
+         "y": 0.24
+        }
+       },
+       {
+        "nombre": "T",
+        "p": {
+         "x": 9.61,
+         "y": 34.13
+        },
+        "q": {
+         "x": 9.97,
+         "y": 0
+        }
+       },
+       {
+        "nombre": "V",
+        "p": {
+         "x": 17.96,
+         "y": 34.13
+        },
+        "q": {
+         "x": 18.35,
+         "y": 0
+        }
+       },
+       {
+        "nombre": "R",
+        "p": {
+         "x": 4.99,
+         "y": 34.13
+        },
+        "q": {
+         "x": 4.61,
+         "y": 0
+        }
+       },
+       {
+        "nombre": "12",
+        "p": {
+         "x": 20.66,
+         "y": 31.8
+        },
+        "q": {
          "x": 0,
+         "y": 31.8
+        }
+       },
+       {
+        "nombre": "15",
+        "p": {
+         "x": 20.66,
          "y": 25.09
         },
         "q": {
-         "x": 18.19,
+         "x": 17.66,
          "y": 25.09
         }
        },
        {
-        "nombre": "V",
+        "nombre": "16",
         "p": {
-         "x": 16.04,
-         "y": 34.13
+         "x": 20.66,
+         "y": 19.88
         },
         "q": {
-         "x": 16.04,
-         "y": 0.24
+         "x": 18.35,
+         "y": 19.88
         }
        },
        {
-        "nombre": "T",
+        "nombre": "20",
         "p": {
-         "x": 7.68,
-         "y": 34.13
+         "x": 20.66,
+         "y": 14.72
         },
         "q": {
-         "x": 7.68,
-         "y": 0.24
+         "x": 18.35,
+         "y": 14.72
         }
        },
        {
-        "nombre": "R",
+        "nombre": "23",
         "p": {
-         "x": 2.33,
-         "y": 34.13
+         "x": 20.66,
+         "y": 9.21
         },
         "q": {
-         "x": 2.33,
-         "y": 0.24
+         "x": 18.35,
+         "y": 9.21
         }
        },
        {
-        "nombre": "R",
+        "nombre": "25",
         "p": {
-         "x": 2.32,
-         "y": 34.43
+         "x": 20.66,
+         "y": 2.57
         },
         "q": {
-         "x": 2.32,
-         "y": 0
-        }
-       },
-       {
-        "nombre": "T",
-        "p": {
-         "x": 7.68,
-         "y": 34.43
-        },
-        "q": {
-         "x": 7.68,
-         "y": 0
-        }
-       },
-       {
-        "nombre": "V",
-        "p": {
-         "x": 16.05,
-         "y": 34.43
-        },
-        "q": {
-         "x": 16.05,
-         "y": 0
+         "x": 8.59,
+         "y": 2.57
         }
        }
       ],
@@ -28460,7 +29034,7 @@ export const CASOS = [
        {
         "eje": "25/T",
         "centro": {
-         "x": 7.68,
+         "x": 9.97,
          "y": 2.57
         },
         "b": 0.4,
@@ -28470,7 +29044,7 @@ export const CASOS = [
        {
         "eje": "25/R",
         "centro": {
-         "x": 2.32,
+         "x": 4.61,
          "y": 2.57
         },
         "b": 1.2,
@@ -28480,8 +29054,8 @@ export const CASOS = [
        {
         "eje": "25/V",
         "centro": {
-         "x": 16.05,
-         "y": 2.56
+         "x": 18.34,
+         "y": 2.57
         },
         "b": 1.2,
         "h": 1.2,
@@ -28490,7 +29064,7 @@ export const CASOS = [
        {
         "eje": "23/R",
         "centro": {
-         "x": 2.28,
+         "x": 4.57,
          "y": 9.21
         },
         "b": 0.4,
@@ -28500,7 +29074,7 @@ export const CASOS = [
        {
         "eje": "23/T",
         "centro": {
-         "x": 7.68,
+         "x": 9.97,
          "y": 9.21
         },
         "b": 0.4,
@@ -28510,7 +29084,7 @@ export const CASOS = [
        {
         "eje": "23/V",
         "centro": {
-         "x": 16.09,
+         "x": 18.39,
          "y": 9.21
         },
         "b": 0.4,
@@ -28520,7 +29094,7 @@ export const CASOS = [
        {
         "eje": "20/R",
         "centro": {
-         "x": 2.25,
+         "x": 4.54,
          "y": 14.72
         },
         "b": 0.4,
@@ -28530,7 +29104,7 @@ export const CASOS = [
        {
         "eje": "20/T",
         "centro": {
-         "x": 7.68,
+         "x": 9.97,
          "y": 14.72
         },
         "b": 0.4,
@@ -28540,7 +29114,7 @@ export const CASOS = [
        {
         "eje": "20/V",
         "centro": {
-         "x": 16.13,
+         "x": 18.42,
          "y": 14.72
         },
         "b": 0.4,
@@ -28550,7 +29124,7 @@ export const CASOS = [
        {
         "eje": "16/R",
         "centro": {
-         "x": 2.24,
+         "x": 4.53,
          "y": 19.88
         },
         "b": 0.4,
@@ -28560,7 +29134,7 @@ export const CASOS = [
        {
         "eje": "16/T",
         "centro": {
-         "x": 7.68,
+         "x": 9.97,
          "y": 19.88
         },
         "b": 0.4,
@@ -28570,7 +29144,7 @@ export const CASOS = [
        {
         "eje": "16/V",
         "centro": {
-         "x": 16.13,
+         "x": 18.42,
          "y": 19.88
         },
         "b": 0.4,
@@ -28580,7 +29154,7 @@ export const CASOS = [
        {
         "eje": "15/R",
         "centro": {
-         "x": 2.27,
+         "x": 4.56,
          "y": 25.09
         },
         "b": 0.4,
@@ -28590,7 +29164,7 @@ export const CASOS = [
        {
         "eje": "15/T",
         "centro": {
-         "x": 7.68,
+         "x": 9.97,
          "y": 25.09
         },
         "b": 0.4,
@@ -28598,9 +29172,19 @@ export const CASOS = [
         "forma": "rectangular"
        },
        {
+        "eje": "15/T",
+        "centro": {
+         "x": 11.04,
+         "y": 25.09
+        },
+        "b": 0.43,
+        "h": 0.43,
+        "forma": "rectangular"
+       },
+       {
         "eje": "15/V",
         "centro": {
-         "x": 16.1,
+         "x": 18.39,
          "y": 25.09
         },
         "b": 0.4,
@@ -28610,7 +29194,7 @@ export const CASOS = [
        {
         "eje": "12/R",
         "centro": {
-         "x": 2.32,
+         "x": 4.61,
          "y": 31.8
         },
         "b": 1.2,
@@ -28620,8 +29204,8 @@ export const CASOS = [
        {
         "eje": "12/V",
         "centro": {
-         "x": 16.05,
-         "y": 31.81
+         "x": 18.35,
+         "y": 31.8
         },
         "b": 1.2,
         "h": 1.2,
@@ -28630,7 +29214,7 @@ export const CASOS = [
        {
         "eje": "12/T",
         "centro": {
-         "x": 7.68,
+         "x": 9.97,
          "y": 31.8
         },
         "b": 0.4,
@@ -28640,7 +29224,7 @@ export const CASOS = [
        {
         "eje": null,
         "centro": {
-         "x": 2.4,
+         "x": 4.69,
          "y": 30.45
         },
         "b": 0.13,
@@ -28650,7 +29234,7 @@ export const CASOS = [
        {
         "eje": null,
         "centro": {
-         "x": 2.4,
+         "x": 4.69,
          "y": 25.44
         },
         "b": 0.13,
@@ -28660,7 +29244,7 @@ export const CASOS = [
        {
         "eje": null,
         "centro": {
-         "x": 2.4,
+         "x": 4.69,
          "y": 27.95
         },
         "b": 0.13,
@@ -28670,7 +29254,7 @@ export const CASOS = [
        {
         "eje": null,
         "centro": {
-         "x": 7.76,
+         "x": 10.05,
          "y": 24.74
         },
         "b": 0.13,
@@ -28680,7 +29264,7 @@ export const CASOS = [
        {
         "eje": null,
         "centro": {
-         "x": 3.52,
+         "x": 5.81,
          "y": 22.4
         },
         "b": 0.25,
@@ -28690,7 +29274,7 @@ export const CASOS = [
        {
         "eje": null,
         "centro": {
-         "x": 4.9,
+         "x": 7.19,
          "y": 22.4
         },
         "b": 0.25,
@@ -28700,7 +29284,7 @@ export const CASOS = [
        {
         "eje": null,
         "centro": {
-         "x": 7.7,
+         "x": 9.99,
          "y": 22.4
         },
         "b": 0.25,
@@ -28710,7 +29294,7 @@ export const CASOS = [
        {
         "eje": null,
         "centro": {
-         "x": 2.88,
+         "x": 5.17,
          "y": 19.79
         },
         "b": 0.25,
@@ -28720,7 +29304,7 @@ export const CASOS = [
        {
         "eje": null,
         "centro": {
-         "x": 4.9,
+         "x": 7.19,
          "y": 19.79
         },
         "b": 0.13,
@@ -28730,7 +29314,7 @@ export const CASOS = [
        {
         "eje": null,
         "centro": {
-         "x": 4.9,
+         "x": 7.19,
          "y": 18.28
         },
         "b": 0.13,
@@ -28740,7 +29324,7 @@ export const CASOS = [
        {
         "eje": null,
         "centro": {
-         "x": 2.46,
+         "x": 4.75,
          "y": 18.22
         },
         "b": 0.25,
@@ -28750,7 +29334,7 @@ export const CASOS = [
        {
         "eje": null,
         "centro": {
-         "x": 7.76,
+         "x": 10.05,
          "y": 20.23
         },
         "b": 0.13,
@@ -28760,7 +29344,7 @@ export const CASOS = [
        {
         "eje": null,
         "centro": {
-         "x": 7.76,
+         "x": 10.05,
          "y": 19.53
         },
         "b": 0.13,
@@ -28770,7 +29354,7 @@ export const CASOS = [
        {
         "eje": null,
         "centro": {
-         "x": 7.76,
+         "x": 10.05,
          "y": 18.28
         },
         "b": 0.13,
@@ -28780,7 +29364,7 @@ export const CASOS = [
        {
         "eje": null,
         "centro": {
-         "x": 7.33,
+         "x": 9.62,
          "y": 14.63
         },
         "b": 0.25,
@@ -28790,7 +29374,7 @@ export const CASOS = [
        {
         "eje": null,
         "centro": {
-         "x": 2.88,
+         "x": 5.17,
          "y": 14.63
         },
         "b": 0.25,
@@ -28800,7 +29384,7 @@ export const CASOS = [
        {
         "eje": null,
         "centro": {
-         "x": 5.11,
+         "x": 7.4,
          "y": 14.63
         },
         "b": 0.25,
@@ -28810,7 +29394,7 @@ export const CASOS = [
        {
         "eje": null,
         "centro": {
-         "x": 7.77,
+         "x": 10.06,
          "y": 14.37
         },
         "b": 0.13,
@@ -28820,7 +29404,7 @@ export const CASOS = [
        {
         "eje": null,
         "centro": {
-         "x": 7.77,
+         "x": 10.06,
          "y": 11.96
         },
         "b": 0.13,
@@ -28830,7 +29414,7 @@ export const CASOS = [
        {
         "eje": null,
         "centro": {
-         "x": 7.77,
+         "x": 10.06,
          "y": 9.56
         },
         "b": 0.13,
@@ -28840,7 +29424,7 @@ export const CASOS = [
        {
         "eje": null,
         "centro": {
-         "x": 2.4,
+         "x": 4.69,
          "y": 8.86
         },
         "b": 0.13,
@@ -28850,7 +29434,7 @@ export const CASOS = [
        {
         "eje": null,
         "centro": {
-         "x": 2.4,
+         "x": 4.69,
          "y": 7.5
         },
         "b": 0.13,
@@ -28860,7 +29444,7 @@ export const CASOS = [
        {
         "eje": null,
         "centro": {
-         "x": 7.77,
+         "x": 10.06,
          "y": 8.86
         },
         "b": 0.13,
@@ -28870,7 +29454,7 @@ export const CASOS = [
        {
         "eje": null,
         "centro": {
-         "x": 7.77,
+         "x": 10.06,
          "y": 5.56
         },
         "b": 0.13,
@@ -28880,7 +29464,7 @@ export const CASOS = [
        {
         "eje": null,
         "centro": {
-         "x": 5.24,
+         "x": 7.54,
          "y": 5.57
         },
         "b": 0.25,
@@ -28890,7 +29474,7 @@ export const CASOS = [
        {
         "eje": null,
         "centro": {
-         "x": 2.46,
+         "x": 4.75,
          "y": 5.57
         },
         "b": 0.25,
@@ -28900,7 +29484,7 @@ export const CASOS = [
        {
         "eje": null,
         "centro": {
-         "x": 2.4,
+         "x": 4.69,
          "y": 3.92
         },
         "b": 0.13,
@@ -28910,7 +29494,7 @@ export const CASOS = [
        {
         "eje": null,
         "centro": {
-         "x": 3.68,
+         "x": 5.97,
          "y": 2.64
         },
         "b": 0.25,
@@ -28920,7 +29504,7 @@ export const CASOS = [
        {
         "eje": null,
         "centro": {
-         "x": 6.43,
+         "x": 8.72,
          "y": 2.64
         },
         "b": 0.25,
@@ -28930,7 +29514,7 @@ export const CASOS = [
        {
         "eje": null,
         "centro": {
-         "x": 7.77,
+         "x": 10.06,
          "y": 3.12
         },
         "b": 0.13,
@@ -28940,7 +29524,7 @@ export const CASOS = [
        {
         "eje": null,
         "centro": {
-         "x": 8.06,
+         "x": 10.35,
          "y": 2.64
         },
         "b": 0.3,
@@ -28950,7 +29534,7 @@ export const CASOS = [
        {
         "eje": null,
         "centro": {
-         "x": 14.69,
+         "x": 16.98,
          "y": 2.64
         },
         "b": 0.25,
@@ -28960,7 +29544,7 @@ export const CASOS = [
        {
         "eje": null,
         "centro": {
-         "x": 10.17,
+         "x": 12.47,
          "y": 2.64
         },
         "b": 0.25,
@@ -28970,7 +29554,7 @@ export const CASOS = [
        {
         "eje": null,
         "centro": {
-         "x": 15.97,
+         "x": 18.27,
          "y": 3.92
         },
         "b": 0.13,
@@ -28980,7 +29564,7 @@ export const CASOS = [
        {
         "eje": null,
         "centro": {
-         "x": 15.97,
+         "x": 18.27,
          "y": 6.39
         },
         "b": 0.13,
@@ -28990,7 +29574,7 @@ export const CASOS = [
        {
         "eje": null,
         "centro": {
-         "x": 15.97,
+         "x": 18.27,
          "y": 9.56
         },
         "b": 0.13,
@@ -29000,7 +29584,7 @@ export const CASOS = [
        {
         "eje": null,
         "centro": {
-         "x": 15.97,
+         "x": 18.27,
          "y": 15.07
         },
         "b": 0.13,
@@ -29010,7 +29594,7 @@ export const CASOS = [
        {
         "eje": null,
         "centro": {
-         "x": 15.97,
+         "x": 18.27,
          "y": 19.55
         },
         "b": 0.13,
@@ -29020,7 +29604,7 @@ export const CASOS = [
        {
         "eje": null,
         "centro": {
-         "x": 15.97,
+         "x": 18.27,
          "y": 20.23
         },
         "b": 0.13,
@@ -29030,7 +29614,7 @@ export const CASOS = [
        {
         "eje": null,
         "centro": {
-         "x": 15.97,
+         "x": 18.27,
          "y": 25.44
         },
         "b": 0.13,
@@ -29040,7 +29624,7 @@ export const CASOS = [
        {
         "eje": null,
         "centro": {
-         "x": 15.97,
+         "x": 18.27,
          "y": 30.45
         },
         "b": 0.13,
@@ -29050,7 +29634,7 @@ export const CASOS = [
        {
         "eje": null,
         "centro": {
-         "x": 15.97,
+         "x": 18.27,
          "y": 11.96
         },
         "b": 0.13,
@@ -29060,7 +29644,7 @@ export const CASOS = [
        {
         "eje": null,
         "centro": {
-         "x": 15.97,
+         "x": 18.27,
          "y": 17.3
         },
         "b": 0.13,
@@ -29070,7 +29654,7 @@ export const CASOS = [
        {
         "eje": null,
         "centro": {
-         "x": 15.91,
+         "x": 18.21,
          "y": 22.4
         },
         "b": 0.25,
@@ -29080,7 +29664,7 @@ export const CASOS = [
        {
         "eje": null,
         "centro": {
-         "x": 15.97,
+         "x": 18.27,
          "y": 27.9
         },
         "b": 0.13,
@@ -29090,7 +29674,7 @@ export const CASOS = [
        {
         "eje": null,
         "centro": {
-         "x": 8.03,
+         "x": 10.32,
          "y": 25.18
         },
         "b": 0.25,
@@ -29100,7 +29684,7 @@ export const CASOS = [
        {
         "eje": null,
         "centro": {
-         "x": 15.49,
+         "x": 17.78,
          "y": 25.18
         },
         "b": 0.25,
@@ -29110,7 +29694,7 @@ export const CASOS = [
        {
         "eje": null,
         "centro": {
-         "x": 15.97,
+         "x": 18.27,
          "y": 24.74
         },
         "b": 0.13,
@@ -29120,7 +29704,7 @@ export const CASOS = [
        {
         "eje": null,
         "centro": {
-         "x": 2.4,
+         "x": 4.69,
          "y": 20.23
         },
         "b": 0.13,
@@ -29130,7 +29714,7 @@ export const CASOS = [
        {
         "eje": null,
         "centro": {
-         "x": 12.15,
+         "x": 14.44,
          "y": 22.46
         },
         "b": 0.13,
@@ -29140,7 +29724,7 @@ export const CASOS = [
        {
         "eje": null,
         "centro": {
-         "x": 12.09,
+         "x": 14.38,
          "y": 25.18
         },
         "b": 0.25,
@@ -29150,7 +29734,7 @@ export const CASOS = [
        {
         "eje": null,
         "centro": {
-         "x": 15.91,
+         "x": 18.21,
          "y": 23.79
         },
         "b": 0.25,
@@ -29160,7 +29744,7 @@ export const CASOS = [
        {
         "eje": null,
         "centro": {
-         "x": 13.37,
+         "x": 15.67,
          "y": 23.79
         },
         "b": 0.25,
@@ -29170,7 +29754,7 @@ export const CASOS = [
        {
         "eje": null,
         "centro": {
-         "x": 12.43,
+         "x": 14.72,
          "y": 2.64
         },
         "b": 0.25,
@@ -29180,7 +29764,7 @@ export const CASOS = [
        {
         "eje": null,
         "centro": {
-         "x": 15.97,
+         "x": 18.27,
          "y": 14.37
         },
         "b": 0.13,
@@ -29190,7 +29774,7 @@ export const CASOS = [
        {
         "eje": null,
         "centro": {
-         "x": 7.33,
+         "x": 9.62,
          "y": 9.29
         },
         "b": 0.25,
@@ -29200,7 +29784,7 @@ export const CASOS = [
        {
         "eje": null,
         "centro": {
-         "x": 3.89,
+         "x": 6.18,
          "y": 9.29
         },
         "b": 0.25,
@@ -29210,7 +29794,7 @@ export const CASOS = [
        {
         "eje": null,
         "centro": {
-         "x": 2.4,
+         "x": 4.69,
          "y": 23.74
         },
         "b": 0.13,
@@ -29220,7 +29804,7 @@ export const CASOS = [
        {
         "eje": null,
         "centro": {
-         "x": 15.97,
+         "x": 18.27,
          "y": 8.86
         },
         "b": 0.13,
@@ -29230,7 +29814,7 @@ export const CASOS = [
        {
         "eje": null,
         "centro": {
-         "x": 13.37,
+         "x": 15.67,
          "y": 25.18
         },
         "b": 0.25,
@@ -29248,17 +29832,6 @@ export const CASOS = [
      "categorias": {
       "ejes": [
        {
-        "nombre": "12",
-        "p": {
-         "x": 2.52,
-         "y": 32.29
-        },
-        "q": {
-         "x": 20.69,
-         "y": 32.3
-        }
-       },
-       {
         "nombre": "20",
         "p": {
          "x": 2.52,
@@ -29278,17 +29851,6 @@ export const CASOS = [
         "q": {
          "x": 20.69,
          "y": 9.7
-        }
-       },
-       {
-        "nombre": "25",
-        "p": {
-         "x": 2.52,
-         "y": 3.07
-        },
-        "q": {
-         "x": 20.69,
-         "y": 3.05
         }
        },
        {
@@ -29316,12 +29878,67 @@ export const CASOS = [
        {
         "nombre": "12",
         "p": {
-         "x": 20.89,
+         "x": 2.52,
          "y": 32.29
         },
         "q": {
-         "x": 0,
-         "y": 32.3
+         "x": 20.89,
+         "y": 32.29
+        }
+       },
+       {
+        "nombre": "25",
+        "p": {
+         "x": 2.52,
+         "y": 3.07
+        },
+        "q": {
+         "x": 20.89,
+         "y": 3.07
+        }
+       },
+       {
+        "nombre": "16",
+        "p": {
+         "x": 38.94,
+         "y": 20.37
+        },
+        "q": {
+         "x": 59.76,
+         "y": 20.37
+        }
+       },
+       {
+        "nombre": "20",
+        "p": {
+         "x": 38.94,
+         "y": 15.21
+        },
+        "q": {
+         "x": 59.76,
+         "y": 15.21
+        }
+       },
+       {
+        "nombre": "23",
+        "p": {
+         "x": 38.94,
+         "y": 9.7
+        },
+        "q": {
+         "x": 59.76,
+         "y": 9.7
+        }
+       },
+       {
+        "nombre": "15",
+        "p": {
+         "x": 38.94,
+         "y": 25.58
+        },
+        "q": {
+         "x": 59.76,
+         "y": 25.58
         }
        },
        {
@@ -29347,17 +29964,6 @@ export const CASOS = [
         }
        },
        {
-        "nombre": "25",
-        "p": {
-         "x": 20.89,
-         "y": 3.07
-        },
-        "q": {
-         "x": 0,
-         "y": 3.05
-        }
-       },
-       {
         "nombre": "16",
         "p": {
          "x": 20.89,
@@ -29380,6 +29986,72 @@ export const CASOS = [
         }
        },
        {
+        "nombre": "12",
+        "p": {
+         "x": 38.53,
+         "y": 32.29
+        },
+        "q": {
+         "x": 59.76,
+         "y": 32.3
+        }
+       },
+       {
+        "nombre": "25",
+        "p": {
+         "x": 38.53,
+         "y": 3.07
+        },
+        "q": {
+         "x": 59.76,
+         "y": 3.05
+        }
+       },
+       {
+        "nombre": "20",
+        "p": {
+         "x": 38.53,
+         "y": 15.21
+        },
+        "q": {
+         "x": 59.89,
+         "y": 15.21
+        }
+       },
+       {
+        "nombre": "23",
+        "p": {
+         "x": 38.53,
+         "y": 9.7
+        },
+        "q": {
+         "x": 59.89,
+         "y": 9.7
+        }
+       },
+       {
+        "nombre": "16",
+        "p": {
+         "x": 38.53,
+         "y": 20.37
+        },
+        "q": {
+         "x": 59.89,
+         "y": 20.37
+        }
+       },
+       {
+        "nombre": "15",
+        "p": {
+         "x": 38.53,
+         "y": 25.58
+        },
+        "q": {
+         "x": 59.89,
+         "y": 25.58
+        }
+       },
+       {
         "nombre": "V",
         "p": {
          "x": 18.56,
@@ -29391,8 +30063,30 @@ export const CASOS = [
         }
        },
        {
+        "nombre": "VA",
+        "p": {
+         "x": 57.56,
+         "y": 34.62
+        },
+        "q": {
+         "x": 57.56,
+         "y": 0.74
+        }
+       },
+       {
         "nombre": "T",
         "p": {
+         "x": 49.21,
+         "y": 34.62
+        },
+        "q": {
+         "x": 49.21,
+         "y": 0.74
+        }
+       },
+       {
+        "nombre": "TA",
+        "p": {
          "x": 10.2,
          "y": 34.62
         },
@@ -29402,7 +30096,7 @@ export const CASOS = [
         }
        },
        {
-        "nombre": "R",
+        "nombre": "RA",
         "p": {
          "x": 4.85,
          "y": 34.62
@@ -29414,6 +30108,50 @@ export const CASOS = [
        },
        {
         "nombre": "R",
+        "p": {
+         "x": 43.86,
+         "y": 34.62
+        },
+        "q": {
+         "x": 43.86,
+         "y": 0.74
+        }
+       },
+       {
+        "nombre": "R",
+        "p": {
+         "x": 43.84,
+         "y": 34.97
+        },
+        "q": {
+         "x": 43.84,
+         "y": 0
+        }
+       },
+       {
+        "nombre": "T",
+        "p": {
+         "x": 49.21,
+         "y": 34.97
+        },
+        "q": {
+         "x": 49.21,
+         "y": 0
+        }
+       },
+       {
+        "nombre": "VA",
+        "p": {
+         "x": 57.58,
+         "y": 34.97
+        },
+        "q": {
+         "x": 57.58,
+         "y": 0
+        }
+       },
+       {
+        "nombre": "RA",
         "p": {
          "x": 4.83,
          "y": 34.97
@@ -29424,7 +30162,7 @@ export const CASOS = [
         }
        },
        {
-        "nombre": "T",
+        "nombre": "TA",
         "p": {
          "x": 10.2,
          "y": 34.97
@@ -29443,12 +30181,34 @@ export const CASOS = [
         "q": {
          "x": 18.57,
          "y": 0
+        }
+       },
+       {
+        "nombre": "12",
+        "p": {
+         "x": 59.89,
+         "y": 32.29
+        },
+        "q": {
+         "x": 0,
+         "y": 32.3
+        }
+       },
+       {
+        "nombre": "25",
+        "p": {
+         "x": 59.89,
+         "y": 3.07
+        },
+        "q": {
+         "x": 0,
+         "y": 3.05
         }
        }
       ],
       "columnas": [
        {
-        "eje": "25/T",
+        "eje": "25/TA",
         "centro": {
          "x": 10.2,
          "y": 3.07
@@ -29458,7 +30218,7 @@ export const CASOS = [
         "forma": "rectangular"
        },
        {
-        "eje": "25/R",
+        "eje": "25/RA",
         "centro": {
          "x": 4.85,
          "y": 3.07
@@ -29471,14 +30231,14 @@ export const CASOS = [
         "eje": "25/V",
         "centro": {
          "x": 18.56,
-         "y": 3.05
+         "y": 3.07
         },
         "b": 1.2,
         "h": 1.2,
         "forma": "L"
        },
        {
-        "eje": "23/R",
+        "eje": "23/RA",
         "centro": {
          "x": 4.85,
          "y": 9.7
@@ -29488,7 +30248,7 @@ export const CASOS = [
         "forma": "rectangular"
        },
        {
-        "eje": "23/T",
+        "eje": "23/TA",
         "centro": {
          "x": 10.2,
          "y": 9.7
@@ -29508,7 +30268,27 @@ export const CASOS = [
         "forma": "rectangular"
        },
        {
-        "eje": "20/R",
+        "eje": "23/R",
+        "centro": {
+         "x": 43.86,
+         "y": 9.7
+        },
+        "b": 0.4,
+        "h": 0.4,
+        "forma": "rectangular"
+       },
+       {
+        "eje": "23/T",
+        "centro": {
+         "x": 49.21,
+         "y": 9.7
+        },
+        "b": 0.4,
+        "h": 0.4,
+        "forma": "rectangular"
+       },
+       {
+        "eje": "20/RA",
         "centro": {
          "x": 4.85,
          "y": 15.21
@@ -29518,7 +30298,7 @@ export const CASOS = [
         "forma": "rectangular"
        },
        {
-        "eje": "20/T",
+        "eje": "20/TA",
         "centro": {
          "x": 10.2,
          "y": 15.21
@@ -29538,7 +30318,27 @@ export const CASOS = [
         "forma": "rectangular"
        },
        {
-        "eje": "16/R",
+        "eje": "20/R",
+        "centro": {
+         "x": 43.86,
+         "y": 15.21
+        },
+        "b": 0.4,
+        "h": 0.4,
+        "forma": "rectangular"
+       },
+       {
+        "eje": "20/T",
+        "centro": {
+         "x": 49.21,
+         "y": 15.21
+        },
+        "b": 0.4,
+        "h": 0.4,
+        "forma": "rectangular"
+       },
+       {
+        "eje": "16/RA",
         "centro": {
          "x": 4.76,
          "y": 20.37
@@ -29548,7 +30348,7 @@ export const CASOS = [
         "forma": "rectangular"
        },
        {
-        "eje": "16/T",
+        "eje": "16/TA",
         "centro": {
          "x": 10.2,
          "y": 20.37
@@ -29568,7 +30368,7 @@ export const CASOS = [
         "forma": "rectangular"
        },
        {
-        "eje": "15/R",
+        "eje": "15/RA",
         "centro": {
          "x": 4.79,
          "y": 25.58
@@ -29578,7 +30378,7 @@ export const CASOS = [
         "forma": "rectangular"
        },
        {
-        "eje": "15/T",
+        "eje": "15/TA",
         "centro": {
          "x": 10.2,
          "y": 25.58
@@ -29598,7 +30398,7 @@ export const CASOS = [
         "forma": "rectangular"
        },
        {
-        "eje": "12/R",
+        "eje": "12/RA",
         "centro": {
          "x": 4.83,
          "y": 32.29
@@ -29611,14 +30411,14 @@ export const CASOS = [
         "eje": "12/V",
         "centro": {
          "x": 18.57,
-         "y": 32.3
+         "y": 32.29
         },
         "b": 1.2,
         "h": 1.2,
         "forma": "L"
        },
        {
-        "eje": "12/T",
+        "eje": "12/TA",
         "centro": {
          "x": 10.2,
          "y": 32.29
@@ -30166,321 +30966,21 @@ export const CASOS = [
         "b": 0.25,
         "h": 0.13,
         "forma": "columneta"
-       }
-      ],
-      "murosVanos": null,
-      "losas": null
-     }
-    },
-    {
-     "id": "vista-04",
-     "nivel": null,
-     "categorias": {
-      "ejes": [
-       {
-        "nombre": "12",
-        "p": {
-         "x": 0.41,
-         "y": 32.3
-        },
-        "q": {
-         "x": 21.23,
-         "y": 32.3
-        }
-       },
-       {
-        "nombre": "16",
-        "p": {
-         "x": 0.41,
-         "y": 20.37
-        },
-        "q": {
-         "x": 21.23,
-         "y": 20.37
-        }
-       },
-       {
-        "nombre": "20",
-        "p": {
-         "x": 0.41,
-         "y": 15.21
-        },
-        "q": {
-         "x": 21.23,
-         "y": 15.21
-        }
-       },
-       {
-        "nombre": "23",
-        "p": {
-         "x": 0.41,
-         "y": 9.7
-        },
-        "q": {
-         "x": 21.23,
-         "y": 9.7
-        }
-       },
-       {
-        "nombre": "25",
-        "p": {
-         "x": 0.41,
-         "y": 3.05
-        },
-        "q": {
-         "x": 21.23,
-         "y": 3.05
-        }
-       },
-       {
-        "nombre": "15",
-        "p": {
-         "x": 0.41,
-         "y": 25.58
-        },
-        "q": {
-         "x": 21.23,
-         "y": 25.58
-        }
-       },
-       {
-        "nombre": "12",
-        "p": {
-         "x": 0,
-         "y": 32.29
-        },
-        "q": {
-         "x": 21.36,
-         "y": 32.29
-        }
-       },
-       {
-        "nombre": "20",
-        "p": {
-         "x": 0,
-         "y": 15.21
-        },
-        "q": {
-         "x": 21.36,
-         "y": 15.21
-        }
-       },
-       {
-        "nombre": "23",
-        "p": {
-         "x": 0,
-         "y": 9.7
-        },
-        "q": {
-         "x": 21.36,
-         "y": 9.7
-        }
-       },
-       {
-        "nombre": "25",
-        "p": {
-         "x": 0,
-         "y": 3.07
-        },
-        "q": {
-         "x": 21.36,
-         "y": 3.07
-        }
-       },
-       {
-        "nombre": "16",
-        "p": {
-         "x": 0,
-         "y": 20.37
-        },
-        "q": {
-         "x": 21.36,
-         "y": 20.37
-        }
-       },
-       {
-        "nombre": "15",
-        "p": {
-         "x": 0,
-         "y": 25.58
-        },
-        "q": {
-         "x": 21.36,
-         "y": 25.58
-        }
-       },
-       {
-        "nombre": "V",
-        "p": {
-         "x": 19.03,
-         "y": 34.62
-        },
-        "q": {
-         "x": 19.03,
-         "y": 0.74
-        }
-       },
-       {
-        "nombre": "T",
-        "p": {
-         "x": 10.67,
-         "y": 34.62
-        },
-        "q": {
-         "x": 10.67,
-         "y": 0.74
-        }
-       },
-       {
-        "nombre": "R",
-        "p": {
-         "x": 5.32,
-         "y": 34.62
-        },
-        "q": {
-         "x": 5.32,
-         "y": 0.74
-        }
-       },
-       {
-        "nombre": "R",
-        "p": {
-         "x": 5.31,
-         "y": 34.97
-        },
-        "q": {
-         "x": 5.31,
-         "y": 0
-        }
-       },
-       {
-        "nombre": "T",
-        "p": {
-         "x": 10.67,
-         "y": 34.97
-        },
-        "q": {
-         "x": 10.67,
-         "y": 0
-        }
-       },
-       {
-        "nombre": "V",
-        "p": {
-         "x": 19.05,
-         "y": 34.97
-        },
-        "q": {
-         "x": 19.05,
-         "y": 0
-        }
-       }
-      ],
-      "columnas": [
-       {
-        "eje": "25/R",
-        "centro": {
-         "x": 5.32,
-         "y": 3.05
-        },
-        "b": 0.25,
-        "h": 0.13,
-        "forma": "rectangular"
-       },
-       {
-        "eje": "25/V",
-        "centro": {
-         "x": 19.03,
-         "y": 3.05
-        },
-        "b": 0.25,
-        "h": 0.13,
-        "forma": "rectangular"
-       },
-       {
-        "eje": "23/R",
-        "centro": {
-         "x": 5.32,
-         "y": 9.7
-        },
-        "b": 0.4,
-        "h": 0.4,
-        "forma": "rectangular"
-       },
-       {
-        "eje": "23/T",
-        "centro": {
-         "x": 10.67,
-         "y": 9.7
-        },
-        "b": 0.4,
-        "h": 0.4,
-        "forma": "rectangular"
-       },
-       {
-        "eje": "20/R",
-        "centro": {
-         "x": 5.32,
-         "y": 15.21
-        },
-        "b": 0.4,
-        "h": 0.4,
-        "forma": "rectangular"
-       },
-       {
-        "eje": "20/T",
-        "centro": {
-         "x": 10.67,
-         "y": 15.21
-        },
-        "b": 0.4,
-        "h": 0.4,
-        "forma": "rectangular"
-       },
-       {
-        "eje": "16/R",
-        "centro": {
-         "x": 5.23,
-         "y": 20.37
-        },
-        "b": 0.25,
-        "h": 0.13,
-        "forma": "rectangular"
-       },
-       {
-        "eje": "16/V",
-        "centro": {
-         "x": 19.12,
-         "y": 20.37
-        },
-        "b": 0.13,
-        "h": 0.25,
-        "forma": "rectangular"
-       },
-       {
-        "eje": "12/R",
-        "centro": {
-         "x": 5.31,
-         "y": 32.3
-        },
-        "b": 0.13,
-        "h": 0.25,
-        "forma": "rectangular"
-       },
-       {
-        "eje": "12/V",
-        "centro": {
-         "x": 19.05,
-         "y": 32.3
-        },
-        "b": 0.13,
-        "h": 0.25,
-        "forma": "rectangular"
        },
        {
         "eje": null,
         "centro": {
-         "x": 5.39,
+         "x": 43.92,
+         "y": 32.16
+        },
+        "b": 0.13,
+        "h": 0.25,
+        "forma": "columneta"
+       },
+       {
+        "eje": null,
+        "centro": {
+         "x": 43.92,
          "y": 29.16
         },
         "b": 0.13,
@@ -30490,7 +30990,7 @@ export const CASOS = [
        {
         "eje": null,
         "centro": {
-         "x": 5.39,
+         "x": 43.92,
          "y": 26.16
         },
         "b": 0.13,
@@ -30500,7 +31000,7 @@ export const CASOS = [
        {
         "eje": null,
         "centro": {
-         "x": 5.39,
+         "x": 43.92,
          "y": 23.16
         },
         "b": 0.13,
@@ -30510,7 +31010,7 @@ export const CASOS = [
        {
         "eje": null,
         "centro": {
-         "x": 2.48,
+         "x": 43.86,
          "y": 20.45
         },
         "b": 0.25,
@@ -30520,7 +31020,27 @@ export const CASOS = [
        {
         "eje": null,
         "centro": {
-         "x": 18.97,
+         "x": 41.01,
+         "y": 20.45
+        },
+        "b": 0.25,
+        "h": 0.13,
+        "forma": "columneta"
+       },
+       {
+        "eje": null,
+        "centro": {
+         "x": 57.5,
+         "y": 32.16
+        },
+        "b": 0.13,
+        "h": 0.25,
+        "forma": "columneta"
+       },
+       {
+        "eje": null,
+        "centro": {
+         "x": 57.5,
          "y": 29.16
         },
         "b": 0.13,
@@ -30530,7 +31050,7 @@ export const CASOS = [
        {
         "eje": null,
         "centro": {
-         "x": 18.97,
+         "x": 57.5,
          "y": 26.16
         },
         "b": 0.13,
@@ -30540,7 +31060,7 @@ export const CASOS = [
        {
         "eje": null,
         "centro": {
-         "x": 18.97,
+         "x": 57.5,
          "y": 23.16
         },
         "b": 0.13,
@@ -30550,7 +31070,17 @@ export const CASOS = [
        {
         "eje": null,
         "centro": {
-         "x": 18.97,
+         "x": 57.5,
+         "y": 20.16
+        },
+        "b": 0.13,
+        "h": 0.25,
+        "forma": "columneta"
+       },
+       {
+        "eje": null,
+        "centro": {
+         "x": 57.5,
          "y": 17.16
         },
         "b": 0.13,
@@ -30560,7 +31090,7 @@ export const CASOS = [
        {
         "eje": null,
         "centro": {
-         "x": 18.97,
+         "x": 57.5,
          "y": 14.16
         },
         "b": 0.13,
@@ -30570,7 +31100,7 @@ export const CASOS = [
        {
         "eje": null,
         "centro": {
-         "x": 18.97,
+         "x": 57.5,
          "y": 11.16
         },
         "b": 0.13,
@@ -30580,7 +31110,7 @@ export const CASOS = [
        {
         "eje": null,
         "centro": {
-         "x": 18.97,
+         "x": 57.5,
          "y": 8.16
         },
         "b": 0.13,
@@ -30590,7 +31120,7 @@ export const CASOS = [
        {
         "eje": null,
         "centro": {
-         "x": 18.97,
+         "x": 57.5,
          "y": 5.16
         },
         "b": 0.13,
@@ -30600,7 +31130,7 @@ export const CASOS = [
        {
         "eje": null,
         "centro": {
-         "x": 5.33,
+         "x": 43.86,
          "y": 7.95
         },
         "b": 0.25,
@@ -30610,7 +31140,7 @@ export const CASOS = [
        {
         "eje": null,
         "centro": {
-         "x": 2.48,
+         "x": 41.01,
          "y": 7.95
         },
         "b": 0.25,
@@ -30620,7 +31150,7 @@ export const CASOS = [
        {
         "eje": null,
         "centro": {
-         "x": 15.91,
+         "x": 57.44,
          "y": 3.14
         },
         "b": 0.25,
@@ -30630,7 +31160,17 @@ export const CASOS = [
        {
         "eje": null,
         "centro": {
-         "x": 5.39,
+         "x": 54.44,
+         "y": 3.14
+        },
+        "b": 0.25,
+        "h": 0.13,
+        "forma": "columneta"
+       },
+       {
+        "eje": null,
+        "centro": {
+         "x": 43.92,
          "y": 5.54
         },
         "b": 0.13,
@@ -30640,47 +31180,7 @@ export const CASOS = [
        {
         "eje": null,
         "centro": {
-         "x": 8.33,
-         "y": 32.22
-        },
-        "b": 0.25,
-        "h": 0.13,
-        "forma": "columneta"
-       },
-       {
-        "eje": null,
-        "centro": {
-         "x": 11.33,
-         "y": 32.22
-        },
-        "b": 0.25,
-        "h": 0.13,
-        "forma": "columneta"
-       },
-       {
-        "eje": null,
-        "centro": {
-         "x": 14.33,
-         "y": 32.22
-        },
-        "b": 0.25,
-        "h": 0.13,
-        "forma": "columneta"
-       },
-       {
-        "eje": null,
-        "centro": {
-         "x": 16.68,
-         "y": 32.22
-        },
-        "b": 0.25,
-        "h": 0.13,
-        "forma": "columneta"
-       },
-       {
-        "eje": null,
-        "centro": {
-         "x": 12.91,
+         "x": 43.98,
          "y": 3.14
         },
         "b": 0.25,
@@ -30690,7 +31190,47 @@ export const CASOS = [
        {
         "eje": null,
         "centro": {
-         "x": 9.91,
+         "x": 46.86,
+         "y": 32.22
+        },
+        "b": 0.25,
+        "h": 0.13,
+        "forma": "columneta"
+       },
+       {
+        "eje": null,
+        "centro": {
+         "x": 49.86,
+         "y": 32.22
+        },
+        "b": 0.25,
+        "h": 0.13,
+        "forma": "columneta"
+       },
+       {
+        "eje": null,
+        "centro": {
+         "x": 52.86,
+         "y": 32.22
+        },
+        "b": 0.25,
+        "h": 0.13,
+        "forma": "columneta"
+       },
+       {
+        "eje": null,
+        "centro": {
+         "x": 55.21,
+         "y": 32.22
+        },
+        "b": 0.25,
+        "h": 0.13,
+        "forma": "columneta"
+       },
+       {
+        "eje": null,
+        "centro": {
+         "x": 51.44,
          "y": 3.14
         },
         "b": 0.25,
@@ -30700,7 +31240,7 @@ export const CASOS = [
        {
         "eje": null,
         "centro": {
-         "x": 7.68,
+         "x": 48.44,
          "y": 3.14
         },
         "b": 0.25,
@@ -30710,7 +31250,17 @@ export const CASOS = [
        {
         "eje": null,
         "centro": {
-         "x": 10.76,
+         "x": 46.21,
+         "y": 3.14
+        },
+        "b": 0.25,
+        "h": 0.13,
+        "forma": "columneta"
+       },
+       {
+        "eje": null,
+        "centro": {
+         "x": 49.29,
          "y": 10.05
         },
         "b": 0.13,
@@ -30720,7 +31270,7 @@ export const CASOS = [
        {
         "eje": null,
         "centro": {
-         "x": 10.32,
+         "x": 48.86,
          "y": 9.79
         },
         "b": 0.25,
@@ -30730,7 +31280,7 @@ export const CASOS = [
        {
         "eje": null,
         "centro": {
-         "x": 5.87,
+         "x": 44.41,
          "y": 9.79
         },
         "b": 0.25,
@@ -30740,7 +31290,7 @@ export const CASOS = [
        {
         "eje": null,
         "centro": {
-         "x": 8.1,
+         "x": 46.63,
          "y": 9.79
         },
         "b": 0.25,
@@ -30750,7 +31300,7 @@ export const CASOS = [
        {
         "eje": null,
         "centro": {
-         "x": 10.7,
+         "x": 49.23,
          "y": 13.32
         },
         "b": 0.25,
@@ -30760,7 +31310,7 @@ export const CASOS = [
        {
         "eje": null,
         "centro": {
-         "x": 7.04,
+         "x": 45.57,
          "y": 13.32
         },
         "b": 0.25,
@@ -30770,7 +31320,7 @@ export const CASOS = [
        {
         "eje": null,
         "centro": {
-         "x": 6.98,
+         "x": 45.51,
          "y": 10.99
         },
         "b": 0.13,
@@ -30780,7 +31330,7 @@ export const CASOS = [
        {
         "eje": null,
         "centro": {
-         "x": 8.87,
+         "x": 47.4,
          "y": 13.32
         },
         "b": 0.25,
@@ -30793,7 +31343,7 @@ export const CASOS = [
      }
     },
     {
-     "id": "vista-05",
+     "id": "vista-04",
      "nivel": null,
      "categorias": {
       "ejes": [
@@ -30984,7 +31534,7 @@ export const CASOS = [
      }
     },
     {
-     "id": "vista-06",
+     "id": "vista-05",
      "nivel": null,
      "categorias": {
       "ejes": [
@@ -31264,6 +31814,297 @@ export const CASOS = [
         "centro": {
          "x": 10.99,
          "y": 21.33
+        },
+        "b": 0.8,
+        "h": 0.8,
+        "forma": "L"
+       }
+      ],
+      "murosVanos": null,
+      "losas": null
+     }
+    },
+    {
+     "id": "vista-06",
+     "nivel": null,
+     "categorias": {
+      "ejes": [
+       {
+        "nombre": "12",
+        "p": {
+         "x": 0,
+         "y": 21.03
+        },
+        "q": {
+         "x": 12.25,
+         "y": 21.03
+        }
+       },
+       {
+        "nombre": "20",
+        "p": {
+         "x": 0,
+         "y": 9.65
+        },
+        "q": {
+         "x": 12.25,
+         "y": 9.65
+        }
+       },
+       {
+        "nombre": "23",
+        "p": {
+         "x": 0,
+         "y": 5.98
+        },
+        "q": {
+         "x": 12.25,
+         "y": 5.98
+        }
+       },
+       {
+        "nombre": "25",
+        "p": {
+         "x": 0,
+         "y": 1.55
+        },
+        "q": {
+         "x": 12.25,
+         "y": 1.55
+        }
+       },
+       {
+        "nombre": "16",
+        "p": {
+         "x": 0,
+         "y": 13.09
+        },
+        "q": {
+         "x": 12.25,
+         "y": 13.09
+        }
+       },
+       {
+        "nombre": "15",
+        "p": {
+         "x": 0,
+         "y": 16.57
+        },
+        "q": {
+         "x": 12.25,
+         "y": 16.57
+        }
+       },
+       {
+        "nombre": "V",
+        "p": {
+         "x": 10.69,
+         "y": 22.59
+        },
+        "q": {
+         "x": 10.69,
+         "y": 0
+        }
+       },
+       {
+        "nombre": "T",
+        "p": {
+         "x": 5.12,
+         "y": 22.59
+        },
+        "q": {
+         "x": 5.12,
+         "y": 0
+        }
+       },
+       {
+        "nombre": "R",
+        "p": {
+         "x": 1.55,
+         "y": 22.59
+        },
+        "q": {
+         "x": 1.55,
+         "y": 0
+        }
+       }
+      ],
+      "columnas": [
+       {
+        "eje": "25/R",
+        "centro": {
+         "x": 1.55,
+         "y": 1.55
+        },
+        "b": 0.8,
+        "h": 0.8,
+        "forma": "L"
+       },
+       {
+        "eje": "25/T",
+        "centro": {
+         "x": 5.12,
+         "y": 1.55
+        },
+        "b": 0.27,
+        "h": 0.27,
+        "forma": "rectangular"
+       },
+       {
+        "eje": "25/V",
+        "centro": {
+         "x": 10.69,
+         "y": 1.55
+        },
+        "b": 0.8,
+        "h": 0.8,
+        "forma": "L"
+       },
+       {
+        "eje": "23/R",
+        "centro": {
+         "x": 1.55,
+         "y": 5.98
+        },
+        "b": 0.27,
+        "h": 0.27,
+        "forma": "rectangular"
+       },
+       {
+        "eje": "23/T",
+        "centro": {
+         "x": 5.12,
+         "y": 5.98
+        },
+        "b": 0.27,
+        "h": 0.27,
+        "forma": "rectangular"
+       },
+       {
+        "eje": "23/V",
+        "centro": {
+         "x": 10.69,
+         "y": 5.98
+        },
+        "b": 0.27,
+        "h": 0.27,
+        "forma": "rectangular"
+       },
+       {
+        "eje": "20/R",
+        "centro": {
+         "x": 1.55,
+         "y": 9.65
+        },
+        "b": 0.27,
+        "h": 0.27,
+        "forma": "rectangular"
+       },
+       {
+        "eje": "20/T",
+        "centro": {
+         "x": 5.12,
+         "y": 9.65
+        },
+        "b": 0.27,
+        "h": 0.27,
+        "forma": "rectangular"
+       },
+       {
+        "eje": "20/V",
+        "centro": {
+         "x": 10.69,
+         "y": 9.65
+        },
+        "b": 0.27,
+        "h": 0.27,
+        "forma": "rectangular"
+       },
+       {
+        "eje": "16/R",
+        "centro": {
+         "x": 1.55,
+         "y": 13.09
+        },
+        "b": 0.27,
+        "h": 0.27,
+        "forma": "rectangular"
+       },
+       {
+        "eje": "16/T",
+        "centro": {
+         "x": 5.12,
+         "y": 13.09
+        },
+        "b": 0.27,
+        "h": 0.27,
+        "forma": "rectangular"
+       },
+       {
+        "eje": "16/V",
+        "centro": {
+         "x": 10.69,
+         "y": 13.09
+        },
+        "b": 0.27,
+        "h": 0.27,
+        "forma": "rectangular"
+       },
+       {
+        "eje": "15/R",
+        "centro": {
+         "x": 1.55,
+         "y": 16.57
+        },
+        "b": 0.27,
+        "h": 0.27,
+        "forma": "rectangular"
+       },
+       {
+        "eje": "15/T",
+        "centro": {
+         "x": 5.12,
+         "y": 16.57
+        },
+        "b": 0.27,
+        "h": 0.27,
+        "forma": "rectangular"
+       },
+       {
+        "eje": "15/V",
+        "centro": {
+         "x": 10.69,
+         "y": 16.57
+        },
+        "b": 0.27,
+        "h": 0.27,
+        "forma": "rectangular"
+       },
+       {
+        "eje": "12/R",
+        "centro": {
+         "x": 1.55,
+         "y": 21.03
+        },
+        "b": 0.8,
+        "h": 0.8,
+        "forma": "L"
+       },
+       {
+        "eje": "12/T",
+        "centro": {
+         "x": 5.12,
+         "y": 21.03
+        },
+        "b": 0.27,
+        "h": 0.27,
+        "forma": "rectangular"
+       },
+       {
+        "eje": "12/V",
+        "centro": {
+         "x": 10.69,
+         "y": 21.03
         },
         "b": 0.8,
         "h": 0.8,
@@ -31276,297 +32117,6 @@ export const CASOS = [
     },
     {
      "id": "vista-07",
-     "nivel": null,
-     "categorias": {
-      "ejes": [
-       {
-        "nombre": "12",
-        "p": {
-         "x": 0,
-         "y": 21.03
-        },
-        "q": {
-         "x": 12.25,
-         "y": 21.03
-        }
-       },
-       {
-        "nombre": "20",
-        "p": {
-         "x": 0,
-         "y": 9.65
-        },
-        "q": {
-         "x": 12.25,
-         "y": 9.65
-        }
-       },
-       {
-        "nombre": "23",
-        "p": {
-         "x": 0,
-         "y": 5.98
-        },
-        "q": {
-         "x": 12.25,
-         "y": 5.98
-        }
-       },
-       {
-        "nombre": "25",
-        "p": {
-         "x": 0,
-         "y": 1.55
-        },
-        "q": {
-         "x": 12.25,
-         "y": 1.55
-        }
-       },
-       {
-        "nombre": "16",
-        "p": {
-         "x": 0,
-         "y": 13.09
-        },
-        "q": {
-         "x": 12.25,
-         "y": 13.09
-        }
-       },
-       {
-        "nombre": "15",
-        "p": {
-         "x": 0,
-         "y": 16.57
-        },
-        "q": {
-         "x": 12.25,
-         "y": 16.57
-        }
-       },
-       {
-        "nombre": "V",
-        "p": {
-         "x": 10.69,
-         "y": 22.59
-        },
-        "q": {
-         "x": 10.69,
-         "y": 0
-        }
-       },
-       {
-        "nombre": "T",
-        "p": {
-         "x": 5.12,
-         "y": 22.59
-        },
-        "q": {
-         "x": 5.12,
-         "y": 0
-        }
-       },
-       {
-        "nombre": "R",
-        "p": {
-         "x": 1.55,
-         "y": 22.59
-        },
-        "q": {
-         "x": 1.55,
-         "y": 0
-        }
-       }
-      ],
-      "columnas": [
-       {
-        "eje": "25/R",
-        "centro": {
-         "x": 1.55,
-         "y": 1.55
-        },
-        "b": 0.8,
-        "h": 0.8,
-        "forma": "L"
-       },
-       {
-        "eje": "25/T",
-        "centro": {
-         "x": 5.12,
-         "y": 1.55
-        },
-        "b": 0.27,
-        "h": 0.27,
-        "forma": "rectangular"
-       },
-       {
-        "eje": "25/V",
-        "centro": {
-         "x": 10.69,
-         "y": 1.55
-        },
-        "b": 0.8,
-        "h": 0.8,
-        "forma": "L"
-       },
-       {
-        "eje": "23/R",
-        "centro": {
-         "x": 1.55,
-         "y": 5.98
-        },
-        "b": 0.27,
-        "h": 0.27,
-        "forma": "rectangular"
-       },
-       {
-        "eje": "23/T",
-        "centro": {
-         "x": 5.12,
-         "y": 5.98
-        },
-        "b": 0.27,
-        "h": 0.27,
-        "forma": "rectangular"
-       },
-       {
-        "eje": "23/V",
-        "centro": {
-         "x": 10.69,
-         "y": 5.98
-        },
-        "b": 0.27,
-        "h": 0.27,
-        "forma": "rectangular"
-       },
-       {
-        "eje": "20/R",
-        "centro": {
-         "x": 1.55,
-         "y": 9.65
-        },
-        "b": 0.27,
-        "h": 0.27,
-        "forma": "rectangular"
-       },
-       {
-        "eje": "20/T",
-        "centro": {
-         "x": 5.12,
-         "y": 9.65
-        },
-        "b": 0.27,
-        "h": 0.27,
-        "forma": "rectangular"
-       },
-       {
-        "eje": "20/V",
-        "centro": {
-         "x": 10.69,
-         "y": 9.65
-        },
-        "b": 0.27,
-        "h": 0.27,
-        "forma": "rectangular"
-       },
-       {
-        "eje": "16/R",
-        "centro": {
-         "x": 1.55,
-         "y": 13.09
-        },
-        "b": 0.27,
-        "h": 0.27,
-        "forma": "rectangular"
-       },
-       {
-        "eje": "16/T",
-        "centro": {
-         "x": 5.12,
-         "y": 13.09
-        },
-        "b": 0.27,
-        "h": 0.27,
-        "forma": "rectangular"
-       },
-       {
-        "eje": "16/V",
-        "centro": {
-         "x": 10.69,
-         "y": 13.09
-        },
-        "b": 0.27,
-        "h": 0.27,
-        "forma": "rectangular"
-       },
-       {
-        "eje": "15/R",
-        "centro": {
-         "x": 1.55,
-         "y": 16.57
-        },
-        "b": 0.27,
-        "h": 0.27,
-        "forma": "rectangular"
-       },
-       {
-        "eje": "15/T",
-        "centro": {
-         "x": 5.12,
-         "y": 16.57
-        },
-        "b": 0.27,
-        "h": 0.27,
-        "forma": "rectangular"
-       },
-       {
-        "eje": "15/V",
-        "centro": {
-         "x": 10.69,
-         "y": 16.57
-        },
-        "b": 0.27,
-        "h": 0.27,
-        "forma": "rectangular"
-       },
-       {
-        "eje": "12/R",
-        "centro": {
-         "x": 1.55,
-         "y": 21.03
-        },
-        "b": 0.8,
-        "h": 0.8,
-        "forma": "L"
-       },
-       {
-        "eje": "12/T",
-        "centro": {
-         "x": 5.12,
-         "y": 21.03
-        },
-        "b": 0.27,
-        "h": 0.27,
-        "forma": "rectangular"
-       },
-       {
-        "eje": "12/V",
-        "centro": {
-         "x": 10.69,
-         "y": 21.03
-        },
-        "b": 0.8,
-        "h": 0.8,
-        "forma": "L"
-       }
-      ],
-      "murosVanos": null,
-      "losas": null
-     }
-    },
-    {
-     "id": "vista-08",
      "nivel": 2,
      "categorias": {
       "ejes": [
@@ -31857,7 +32407,7 @@ export const CASOS = [
      }
     },
     {
-     "id": "vista-09",
+     "id": "vista-08",
      "nivel": 3,
      "categorias": {
       "ejes": [
@@ -32008,7 +32558,7 @@ export const CASOS = [
      }
     },
     {
-     "id": "vista-10",
+     "id": "vista-09",
      "nivel": 1,
      "categorias": {
       "ejes": [
@@ -32299,7 +32849,7 @@ export const CASOS = [
      }
     },
     {
-     "id": "vista-11",
+     "id": "vista-10",
      "nivel": 1,
      "categorias": {
       "ejes": [
@@ -33070,7 +33620,7 @@ export const CASOS = [
      }
     },
     {
-     "id": "vista-12",
+     "id": "vista-11",
      "nivel": 2,
      "categorias": {
       "ejes": [
@@ -33721,7 +34271,7 @@ export const CASOS = [
      }
     },
     {
-     "id": "vista-13",
+     "id": "vista-12",
      "nivel": 2,
      "categorias": {
       "ejes": [
@@ -34012,7 +34562,7 @@ export const CASOS = [
      }
     },
     {
-     "id": "vista-14",
+     "id": "vista-13",
      "nivel": null,
      "categorias": {
       "ejes": [
@@ -34275,22 +34825,22 @@ export const CASOS = [
     {
      "nombre": "C1",
      "forma": "rectangular",
-     "b": 0.63,
-     "h": 0.33,
+     "b": 0.65,
+     "h": 0.35,
      "n": 11
     },
     {
      "nombre": "PL1",
      "forma": "rectangular",
-     "b": 1.43,
-     "h": 0.33,
+     "b": 1.45,
+     "h": 0.35,
      "n": 2
     },
     {
      "nombre": "PL2",
      "forma": "L",
-     "b": 1.53,
-     "h": 1.53,
+     "b": 1.55,
+     "h": 1.55,
      "n": 2
     }
    ],
@@ -34320,7 +34870,7 @@ export const CASOS = [
    "fcColumnetas": 175,
    "estribos": "3/8\": 1@.05, 17@.10",
    "porticos": 8,
-   "mallaCimentacion": false,
+   "mallaCimentacion": null,
    "columnasComoArquitectura": true,
    "losaDeTecho": true
   },
@@ -34330,144 +34880,104 @@ export const CASOS = [
    "vistas": [
     {
      "id": "vista-01",
-     "nivel": 2,
+     "nivel": null,
      "categorias": {
       "ejes": [
+       {
+        "nombre": "G",
+        "p": {
+         "x": 3.17,
+         "y": 23
+        },
+        "q": {
+         "x": 3.17,
+         "y": 0
+        }
+       },
        {
         "nombre": "I",
         "p": {
          "x": 8.8,
-         "y": 30.6
+         "y": 23
         },
         "q": {
          "x": 8.8,
-         "y": 7.6
+         "y": 0
         }
        },
        {
         "nombre": "L",
         "p": {
          "x": 14.16,
-         "y": 30.6
+         "y": 23
         },
         "q": {
          "x": 14.16,
-         "y": 7.6
+         "y": 0
         }
        },
        {
         "nombre": "O",
         "p": {
          "x": 17.4,
-         "y": 30.6
+         "y": 23
         },
         "q": {
          "x": 17.4,
-         "y": 7.6
+         "y": 0
         }
        },
        {
         "nombre": "Q",
         "p": {
          "x": 21.13,
-         "y": 30.6
+         "y": 23
         },
         "q": {
          "x": 21.13,
-         "y": 7.6
+         "y": 0
         }
        },
        {
         "nombre": "25",
         "p": {
          "x": 0,
-         "y": 10.6
+         "y": 3
         },
         "q": {
          "x": 24.3,
-         "y": 10.6
+         "y": 3
         }
        },
        {
         "nombre": "18",
         "p": {
          "x": 0,
-         "y": 27.6
+         "y": 20
         },
         "q": {
          "x": 24.3,
-         "y": 27.6
+         "y": 20
         }
        },
        {
         "nombre": "21",
         "p": {
          "x": 0,
-         "y": 21.1
+         "y": 13.5
         },
         "q": {
          "x": 24.3,
-         "y": 21.1
-        }
-       },
-       {
-        "nombre": "G",
-        "p": {
-         "x": 3.17,
-         "y": 0
-        },
-        "q": {
-         "x": 3.17,
-         "y": 30.6
+         "y": 13.5
         }
        }
       ],
       "columnas": [
        {
-        "eje": "25/G",
-        "centro": {
-         "x": 3.17,
-         "y": 10.6
-        },
-        "b": 0.25,
-        "h": 0.13,
-        "forma": "rectangular"
-       },
-       {
-        "eje": "25/I",
-        "centro": {
-         "x": 8.8,
-         "y": 10.6
-        },
-        "b": 0.25,
-        "h": 0.13,
-        "forma": "rectangular"
-       },
-       {
-        "eje": "25/Q",
-        "centro": {
-         "x": 21.13,
-         "y": 10.6
-        },
-        "b": 0.25,
-        "h": 0.13,
-        "forma": "rectangular"
-       },
-       {
-        "eje": "21/I",
-        "centro": {
-         "x": 8.8,
-         "y": 21.1
-        },
-        "b": 0.25,
-        "h": 0.13,
-        "forma": "rectangular"
-       },
-       {
         "eje": "18/G",
         "centro": {
          "x": 3.17,
-         "y": 27.6
+         "y": 20
         },
         "b": 1.43,
         "h": 0.33,
@@ -34477,27 +34987,17 @@ export const CASOS = [
         "eje": "18/I",
         "centro": {
          "x": 8.8,
-         "y": 27.6
+         "y": 20
         },
         "b": 0.33,
         "h": 0.63,
         "forma": "rectangular"
        },
        {
-        "eje": "18/Q",
-        "centro": {
-         "x": 21.13,
-         "y": 27.6
-        },
-        "b": 0.13,
-        "h": 0.25,
-        "forma": "rectangular"
-       },
-       {
         "eje": null,
         "centro": {
          "x": 4.73,
-         "y": 27.35
+         "y": 19.75
         },
         "b": 0.25,
         "h": 0.13,
@@ -34507,7 +35007,7 @@ export const CASOS = [
         "eje": null,
         "centro": {
          "x": 8.49,
-         "y": 27.35
+         "y": 19.75
         },
         "b": 0.25,
         "h": 0.13,
@@ -34517,7 +35017,7 @@ export const CASOS = [
         "eje": null,
         "centro": {
          "x": 3.31,
-         "y": 23.79
+         "y": 16.19
         },
         "b": 0.25,
         "h": 0.13,
@@ -34527,7 +35027,7 @@ export const CASOS = [
         "eje": null,
         "centro": {
          "x": 8.65,
-         "y": 23.79
+         "y": 16.19
         },
         "b": 0.25,
         "h": 0.13,
@@ -34537,7 +35037,17 @@ export const CASOS = [
         "eje": null,
         "centro": {
          "x": 8.71,
-         "y": 26.83
+         "y": 19.23
+        },
+        "b": 0.13,
+        "h": 0.25,
+        "forma": "columneta"
+       },
+       {
+        "eje": null,
+        "centro": {
+         "x": 21.05,
+         "y": 19.86
         },
         "b": 0.13,
         "h": 0.25,
@@ -34547,7 +35057,7 @@ export const CASOS = [
         "eje": null,
         "centro": {
          "x": 9.09,
-         "y": 27.52
+         "y": 19.92
         },
         "b": 0.25,
         "h": 0.13,
@@ -34557,7 +35067,7 @@ export const CASOS = [
         "eje": null,
         "centro": {
          "x": 12.09,
-         "y": 27.52
+         "y": 19.92
         },
         "b": 0.25,
         "h": 0.13,
@@ -34567,7 +35077,7 @@ export const CASOS = [
         "eje": null,
         "centro": {
          "x": 15.09,
-         "y": 27.52
+         "y": 19.92
         },
         "b": 0.25,
         "h": 0.13,
@@ -34577,7 +35087,7 @@ export const CASOS = [
         "eje": null,
         "centro": {
          "x": 18.09,
-         "y": 27.52
+         "y": 19.92
         },
         "b": 0.25,
         "h": 0.13,
@@ -34587,7 +35097,7 @@ export const CASOS = [
         "eje": null,
         "centro": {
          "x": 21.05,
-         "y": 25.47
+         "y": 17.86
         },
         "b": 0.13,
         "h": 0.25,
@@ -34597,7 +35107,7 @@ export const CASOS = [
         "eje": null,
         "centro": {
          "x": 21.05,
-         "y": 23.47
+         "y": 15.87
         },
         "b": 0.13,
         "h": 0.25,
@@ -34607,7 +35117,7 @@ export const CASOS = [
         "eje": null,
         "centro": {
          "x": 21.05,
-         "y": 17.05
+         "y": 9.45
         },
         "b": 0.13,
         "h": 0.25,
@@ -34617,7 +35127,7 @@ export const CASOS = [
         "eje": null,
         "centro": {
          "x": 21.05,
-         "y": 13.98
+         "y": 6.37
         },
         "b": 0.13,
         "h": 0.25,
@@ -34627,7 +35137,7 @@ export const CASOS = [
         "eje": null,
         "centro": {
          "x": 18.09,
-         "y": 10.68
+         "y": 3.08
         },
         "b": 0.25,
         "h": 0.13,
@@ -34637,7 +35147,7 @@ export const CASOS = [
         "eje": null,
         "centro": {
          "x": 15.09,
-         "y": 10.68
+         "y": 3.08
         },
         "b": 0.25,
         "h": 0.13,
@@ -34647,7 +35157,17 @@ export const CASOS = [
         "eje": null,
         "centro": {
          "x": 12.09,
-         "y": 10.68
+         "y": 3.08
+        },
+        "b": 0.25,
+        "h": 0.13,
+        "forma": "columneta"
+       },
+       {
+        "eje": null,
+        "centro": {
+         "x": 9.09,
+         "y": 3.08
         },
         "b": 0.25,
         "h": 0.13,
@@ -34657,7 +35177,17 @@ export const CASOS = [
         "eje": null,
         "centro": {
          "x": 6.09,
-         "y": 10.68
+         "y": 3.08
+        },
+        "b": 0.25,
+        "h": 0.13,
+        "forma": "columneta"
+       },
+       {
+        "eje": null,
+        "centro": {
+         "x": 20.99,
+         "y": 3.08
         },
         "b": 0.25,
         "h": 0.13,
@@ -34667,7 +35197,17 @@ export const CASOS = [
         "eje": null,
         "centro": {
          "x": 4.16,
-         "y": 21.19
+         "y": 13.58
+        },
+        "b": 0.25,
+        "h": 0.13,
+        "forma": "columneta"
+       },
+       {
+        "eje": null,
+        "centro": {
+         "x": 8.65,
+         "y": 13.58
         },
         "b": 0.25,
         "h": 0.13,
@@ -34677,7 +35217,7 @@ export const CASOS = [
         "eje": null,
         "centro": {
          "x": 8.71,
-         "y": 23.59
+         "y": 15.98
         },
         "b": 0.13,
         "h": 0.25,
@@ -34686,8 +35226,18 @@ export const CASOS = [
        {
         "eje": null,
         "centro": {
+         "x": 3.31,
+         "y": 3.08
+        },
+        "b": 0.25,
+        "h": 0.13,
+        "forma": "columneta"
+       },
+       {
+        "eje": null,
+        "centro": {
          "x": 3.25,
-         "y": 26.13
+         "y": 18.53
         },
         "b": 0.13,
         "h": 0.25,
@@ -37004,6 +37554,17 @@ export const CASOS = [
      "categorias": {
       "ejes": [
        {
+        "nombre": "G",
+        "p": {
+         "x": 3.17,
+         "y": 23
+        },
+        "q": {
+         "x": 3.17,
+         "y": 0
+        }
+       },
+       {
         "nombre": "I",
         "p": {
          "x": 8.8,
@@ -37083,33 +37644,13 @@ export const CASOS = [
       ],
       "columnas": [
        {
-        "eje": "25/I",
+        "eje": "18/G",
         "centro": {
-         "x": 8.8,
-         "y": 3
+         "x": 3.17,
+         "y": 20
         },
-        "b": 0.25,
-        "h": 0.13,
-        "forma": "rectangular"
-       },
-       {
-        "eje": "25/Q",
-        "centro": {
-         "x": 21.13,
-         "y": 3
-        },
-        "b": 0.25,
-        "h": 0.13,
-        "forma": "rectangular"
-       },
-       {
-        "eje": "21/I",
-        "centro": {
-         "x": 8.8,
-         "y": 13.5
-        },
-        "b": 0.25,
-        "h": 0.13,
+        "b": 1.43,
+        "h": 0.33,
         "forma": "rectangular"
        },
        {
@@ -37120,16 +37661,6 @@ export const CASOS = [
         },
         "b": 0.33,
         "h": 0.63,
-        "forma": "rectangular"
-       },
-       {
-        "eje": "18/Q",
-        "centro": {
-         "x": 21.13,
-         "y": 20
-        },
-        "b": 0.13,
-        "h": 0.25,
         "forma": "rectangular"
        },
        {
@@ -37177,6 +37708,16 @@ export const CASOS = [
         "centro": {
          "x": 8.71,
          "y": 19.23
+        },
+        "b": 0.13,
+        "h": 0.25,
+        "forma": "columneta"
+       },
+       {
+        "eje": null,
+        "centro": {
+         "x": 21.05,
+         "y": 19.86
         },
         "b": 0.13,
         "h": 0.25,
@@ -37295,6 +37836,16 @@ export const CASOS = [
        {
         "eje": null,
         "centro": {
+         "x": 9.09,
+         "y": 3.08
+        },
+        "b": 0.25,
+        "h": 0.13,
+        "forma": "columneta"
+       },
+       {
+        "eje": null,
+        "centro": {
          "x": 6.09,
          "y": 3.08
         },
@@ -37305,7 +37856,27 @@ export const CASOS = [
        {
         "eje": null,
         "centro": {
+         "x": 20.99,
+         "y": 3.08
+        },
+        "b": 0.25,
+        "h": 0.13,
+        "forma": "columneta"
+       },
+       {
+        "eje": null,
+        "centro": {
          "x": 4.16,
+         "y": 13.58
+        },
+        "b": 0.25,
+        "h": 0.13,
+        "forma": "columneta"
+       },
+       {
+        "eje": null,
+        "centro": {
+         "x": 8.65,
          "y": 13.58
         },
         "b": 0.25,
@@ -40553,26 +41124,6 @@ export const CASOS = [
       ],
       "columnas": [
        {
-        "eje": "25/G",
-        "centro": {
-         "x": 2.08,
-         "y": 2.08
-        },
-        "b": 0.25,
-        "h": 0.13,
-        "forma": "rectangular"
-       },
-       {
-        "eje": "25/P",
-        "centro": {
-         "x": 20.02,
-         "y": 2.08
-        },
-        "b": 0.25,
-        "h": 0.13,
-        "forma": "rectangular"
-       },
-       {
         "eje": "21/G",
         "centro": {
          "x": 2.08,
@@ -40613,14 +41164,14 @@ export const CASOS = [
         "forma": "rectangular"
        },
        {
-        "eje": "18/P",
+        "eje": null,
         "centro": {
-         "x": 20.02,
-         "y": 19.05
+         "x": 2.21,
+         "y": 2.15
         },
-        "b": 0.13,
-        "h": 0.25,
-        "forma": "rectangular"
+        "b": 0.25,
+        "h": 0.13,
+        "forma": "columneta"
        },
        {
         "eje": null,
@@ -40675,6 +41226,16 @@ export const CASOS = [
        {
         "eje": null,
         "centro": {
+         "x": 19.89,
+         "y": 2.15
+        },
+        "b": 0.25,
+        "h": 0.13,
+        "forma": "columneta"
+       },
+       {
+        "eje": null,
+        "centro": {
          "x": 19.95,
          "y": 5.16
         },
@@ -40687,6 +41248,16 @@ export const CASOS = [
         "centro": {
          "x": 19.95,
          "y": 13.84
+        },
+        "b": 0.13,
+        "h": 0.25,
+        "forma": "columneta"
+       },
+       {
+        "eje": null,
+        "centro": {
+         "x": 19.95,
+         "y": 18.93
         },
         "b": 0.13,
         "h": 0.25,
@@ -41414,15 +41985,15 @@ export const CASOS = [
     {
      "nombre": "C1",
      "forma": "rectangular",
-     "b": 1.03,
-     "h": 0.33,
+     "b": 1.05,
+     "h": 0.35,
      "n": 8
     },
     {
      "nombre": "PL1",
      "forma": "L",
-     "b": 1.53,
-     "h": 1.53,
+     "b": 1.55,
+     "h": 1.55,
      "n": 2
     }
    ],
@@ -41477,13 +42048,46 @@ export const CASOS = [
         }
        },
        {
+        "nombre": "K",
+        "p": {
+         "x": 11.62,
+         "y": 18.32
+        },
+        "q": {
+         "x": 11.62,
+         "y": 0
+        }
+       },
+       {
+        "nombre": "N",
+        "p": {
+         "x": 15.94,
+         "y": 18.32
+        },
+        "q": {
+         "x": 15.94,
+         "y": 0
+        }
+       },
+       {
+        "nombre": "Q",
+        "p": {
+         "x": 20.52,
+         "y": 18.32
+        },
+        "q": {
+         "x": 20.53,
+         "y": 0
+        }
+       },
+       {
         "nombre": "11",
         "p": {
          "x": 0,
          "y": 14.9
         },
         "q": {
-         "x": 2.56,
+         "x": 17.18,
          "y": 14.9
         }
        },
@@ -41494,8 +42098,19 @@ export const CASOS = [
          "y": 2.63
         },
         "q": {
-         "x": 2.56,
+         "x": 22.98,
          "y": 2.63
+        }
+       },
+       {
+        "nombre": "H",
+        "p": {
+         "x": 7.3,
+         "y": 18.32
+        },
+        "q": {
+         "x": 7.3,
+         "y": 15.23
         }
        }
       ],
@@ -41511,6 +42126,36 @@ export const CASOS = [
         "forma": "L"
        },
        {
+        "eje": "17/K",
+        "centro": {
+         "x": 11.62,
+         "y": 2.63
+        },
+        "b": 0.33,
+        "h": 1.03,
+        "forma": "rectangular"
+       },
+       {
+        "eje": "17/N",
+        "centro": {
+         "x": 15.94,
+         "y": 2.63
+        },
+        "b": 0.33,
+        "h": 1.03,
+        "forma": "rectangular"
+       },
+       {
+        "eje": "17/Q",
+        "centro": {
+         "x": 20.52,
+         "y": 2.63
+        },
+        "b": 0.33,
+        "h": 1.03,
+        "forma": "rectangular"
+       },
+       {
         "eje": "11/G",
         "centro": {
          "x": 2.56,
@@ -41519,6 +42164,286 @@ export const CASOS = [
         "b": 0.33,
         "h": 1.03,
         "forma": "rectangular"
+       },
+       {
+        "eje": "11/H",
+        "centro": {
+         "x": 7.3,
+         "y": 14.9
+        },
+        "b": 0.33,
+        "h": 1.03,
+        "forma": "rectangular"
+       },
+       {
+        "eje": "11/K",
+        "centro": {
+         "x": 11.62,
+         "y": 14.9
+        },
+        "b": 0.33,
+        "h": 1.03,
+        "forma": "rectangular"
+       },
+       {
+        "eje": "11/N",
+        "centro": {
+         "x": 15.94,
+         "y": 14.9
+        },
+        "b": 0.33,
+        "h": 1.03,
+        "forma": "rectangular"
+       },
+       {
+        "eje": "11/Q",
+        "centro": {
+         "x": 20.52,
+         "y": 14.9
+        },
+        "b": 1.53,
+        "h": 1.53,
+        "forma": "L"
+       },
+       {
+        "eje": null,
+        "centro": {
+         "x": 5.2,
+         "y": 10.89
+        },
+        "b": 0.13,
+        "h": 0.25,
+        "forma": "columneta"
+       },
+       {
+        "eje": null,
+        "centro": {
+         "x": 5.14,
+         "y": 10.24
+        },
+        "b": 0.25,
+        "h": 0.13,
+        "forma": "columneta"
+       },
+       {
+        "eje": null,
+        "centro": {
+         "x": 5.14,
+         "y": 11.99
+        },
+        "b": 0.25,
+        "h": 0.13,
+        "forma": "columneta"
+       },
+       {
+        "eje": null,
+        "centro": {
+         "x": 17.05,
+         "y": 14.82
+        },
+        "b": 0.25,
+        "h": 0.13,
+        "forma": "columneta"
+       },
+       {
+        "eje": null,
+        "centro": {
+         "x": 5.14,
+         "y": 7.66
+        },
+        "b": 0.25,
+        "h": 0.13,
+        "forma": "columneta"
+       },
+       {
+        "eje": null,
+        "centro": {
+         "x": 5.2,
+         "y": 5.6
+        },
+        "b": 0.13,
+        "h": 0.25,
+        "forma": "columneta"
+       },
+       {
+        "eje": null,
+        "centro": {
+         "x": 2.7,
+         "y": 7.66
+        },
+        "b": 0.25,
+        "h": 0.13,
+        "forma": "columneta"
+       },
+       {
+        "eje": null,
+        "centro": {
+         "x": 2.7,
+         "y": 5.54
+        },
+        "b": 0.25,
+        "h": 0.13,
+        "forma": "columneta"
+       },
+       {
+        "eje": null,
+        "centro": {
+         "x": 7,
+         "y": 2.71
+        },
+        "b": 0.25,
+        "h": 0.13,
+        "forma": "columneta"
+       },
+       {
+        "eje": null,
+        "centro": {
+         "x": 4.22,
+         "y": 2.71
+        },
+        "b": 0.25,
+        "h": 0.13,
+        "forma": "columneta"
+       },
+       {
+        "eje": null,
+        "centro": {
+         "x": 7.61,
+         "y": 2.71
+        },
+        "b": 0.25,
+        "h": 0.13,
+        "forma": "columneta"
+       },
+       {
+        "eje": null,
+        "centro": {
+         "x": 20.44,
+         "y": 3.79
+        },
+        "b": 0.13,
+        "h": 0.25,
+        "forma": "columneta"
+       },
+       {
+        "eje": null,
+        "centro": {
+         "x": 20.44,
+         "y": 13.23
+        },
+        "b": 0.13,
+        "h": 0.25,
+        "forma": "columneta"
+       },
+       {
+        "eje": null,
+        "centro": {
+         "x": 5.2,
+         "y": 9.49
+        },
+        "b": 0.13,
+        "h": 0.25,
+        "forma": "columneta"
+       },
+       {
+        "eje": null,
+        "centro": {
+         "x": 11.32,
+         "y": 2.71
+        },
+        "b": 0.25,
+        "h": 0.13,
+        "forma": "columneta"
+       },
+       {
+        "eje": null,
+        "centro": {
+         "x": 11.93,
+         "y": 2.71
+        },
+        "b": 0.25,
+        "h": 0.13,
+        "forma": "columneta"
+       },
+       {
+        "eje": null,
+        "centro": {
+         "x": 15.64,
+         "y": 2.71
+        },
+        "b": 0.25,
+        "h": 0.13,
+        "forma": "columneta"
+       },
+       {
+        "eje": null,
+        "centro": {
+         "x": 16.25,
+         "y": 2.71
+        },
+        "b": 0.25,
+        "h": 0.13,
+        "forma": "columneta"
+       },
+       {
+        "eje": null,
+        "centro": {
+         "x": 20.06,
+         "y": 2.71
+        },
+        "b": 0.25,
+        "h": 0.13,
+        "forma": "columneta"
+       },
+       {
+        "eje": null,
+        "centro": {
+         "x": 5.11,
+         "y": 9.19
+        },
+        "b": 0.33,
+        "h": 0.33,
+        "forma": "columneta"
+       },
+       {
+        "eje": null,
+        "centro": {
+         "x": 2.72,
+         "y": 9.19
+        },
+        "b": 0.33,
+        "h": 0.33,
+        "forma": "columneta"
+       },
+       {
+        "eje": null,
+        "centro": {
+         "x": 20.36,
+         "y": 9.19
+        },
+        "b": 0.33,
+        "h": 0.33,
+        "forma": "columneta"
+       },
+       {
+        "eje": null,
+        "centro": {
+         "x": 2.7,
+         "y": 11.99
+        },
+        "b": 0.25,
+        "h": 0.13,
+        "forma": "columneta"
+       },
+       {
+        "eje": null,
+        "centro": {
+         "x": 2.7,
+         "y": 10.24
+        },
+        "b": 0.25,
+        "h": 0.13,
+        "forma": "columneta"
        }
       ],
       "murosVanos": null,
@@ -43111,44 +44036,14 @@ export const CASOS = [
       ],
       "columnas": [
        {
-        "eje": "17/Q",
+        "eje": null,
         "centro": {
-         "x": 19.18,
-         "y": 1.3
-        },
-        "b": 0.13,
-        "h": 0.25,
-        "forma": "rectangular"
-       },
-       {
-        "eje": "11/G",
-        "centro": {
-         "x": 1.24,
-         "y": 13.54
+         "x": 1.37,
+         "y": 13.48
         },
         "b": 0.25,
         "h": 0.13,
-        "forma": "rectangular"
-       },
-       {
-        "eje": "11/K",
-        "centro": {
-         "x": 10.29,
-         "y": 13.54
-        },
-        "b": 0.25,
-        "h": 0.13,
-        "forma": "rectangular"
-       },
-       {
-        "eje": "11/Q",
-        "centro": {
-         "x": 19.18,
-         "y": 13.54
-        },
-        "b": 0.25,
-        "h": 0.13,
-        "forma": "rectangular"
+        "forma": "columneta"
        },
        {
         "eje": null,
@@ -43173,6 +44068,16 @@ export const CASOS = [
        {
         "eje": null,
         "centro": {
+         "x": 10.37,
+         "y": 13.48
+        },
+        "b": 0.25,
+        "h": 0.13,
+        "forma": "columneta"
+       },
+       {
+        "eje": null,
+        "centro": {
          "x": 13.37,
          "y": 13.48
         },
@@ -43184,6 +44089,16 @@ export const CASOS = [
         "eje": null,
         "centro": {
          "x": 16.37,
+         "y": 13.48
+        },
+        "b": 0.25,
+        "h": 0.13,
+        "forma": "columneta"
+       },
+       {
+        "eje": null,
+        "centro": {
+         "x": 19.05,
          "y": 13.48
         },
         "b": 0.25,
@@ -43215,6 +44130,16 @@ export const CASOS = [
         "centro": {
          "x": 19.11,
          "y": 4.35
+        },
+        "b": 0.13,
+        "h": 0.25,
+        "forma": "columneta"
+       },
+       {
+        "eje": null,
+        "centro": {
+         "x": 19.11,
+         "y": 1.43
         },
         "b": 0.13,
         "h": 0.25,
@@ -43875,39 +44800,25 @@ export const CASOS = [
    "area": 139.7,
    "luzLosa": 6.64,
    "luzMax": 7.13,
-   "columnas": 9,
+   "columnas": 8,
    "tipos": [
     {
      "nombre": "C1",
      "forma": "rectangular",
-     "b": 0.43,
-     "h": 0.43,
+     "b": 0.45,
+     "h": 0.45,
      "n": 6
     },
     {
      "nombre": "PL1",
      "forma": "L",
-     "b": 1.23,
-     "h": 1.23,
-     "n": 1
-    },
-    {
-     "nombre": "C2",
-     "forma": "rectangular",
-     "b": 0.25,
-     "h": 0.13,
-     "n": 1
-    },
-    {
-     "nombre": "PL2",
-     "forma": "L",
-     "b": 1.23,
-     "h": 1.23,
-     "n": 1
+     "b": 1.25,
+     "h": 1.25,
+     "n": 2
     }
    ],
    "placas": true,
-   "columnetas": 20,
+   "columnetas": 28,
    "techoLiviano": true,
    "cubierta": true,
    "falsoCielo": false,
@@ -43932,7 +44843,7 @@ export const CASOS = [
    "fcColumnetas": 175,
    "estribos": "3/8\": 1@.05, 17@.10",
    "porticos": 6,
-   "mallaCimentacion": false,
+   "mallaCimentacion": null,
    "columnasComoArquitectura": true,
    "losaDeTecho": true
   },
@@ -44001,6 +44912,17 @@ export const CASOS = [
         }
        },
        {
+        "nombre": "25",
+        "p": {
+         "x": 0,
+         "y": 2.61
+        },
+        "q": {
+         "x": 20.21,
+         "y": 2.61
+        }
+       },
+       {
         "nombre": "21",
         "p": {
          "x": 0,
@@ -44010,20 +44932,39 @@ export const CASOS = [
          "x": 20.21,
          "y": 13.11
         }
-       },
-       {
-        "nombre": "25",
-        "p": {
-         "x": 0,
-         "y": 2.61
-        },
-        "q": {
-         "x": 3.5,
-         "y": 2.61
-        }
        }
       ],
       "columnas": [
+       {
+        "eje": "25/B",
+        "centro": {
+         "x": 7.19,
+         "y": 2.61
+        },
+        "b": 0.43,
+        "h": 0.43,
+        "forma": "rectangular"
+       },
+       {
+        "eje": "25/E",
+        "centro": {
+         "x": 14.33,
+         "y": 2.61
+        },
+        "b": 0.43,
+        "h": 0.43,
+        "forma": "rectangular"
+       },
+       {
+        "eje": "25/F",
+        "centro": {
+         "x": 17.43,
+         "y": 2.61
+        },
+        "b": 0.43,
+        "h": 0.43,
+        "forma": "rectangular"
+       },
        {
         "eje": "25/A",
         "centro": {
@@ -44073,36 +45014,6 @@ export const CASOS = [
         "b": 0.43,
         "h": 0.43,
         "forma": "rectangular"
-       },
-       {
-        "eje": null,
-        "centro": {
-         "x": 7.19,
-         "y": 2.83
-        },
-        "b": 0.43,
-        "h": 0.43,
-        "forma": "columneta"
-       },
-       {
-        "eje": null,
-        "centro": {
-         "x": 17.21,
-         "y": 2.83
-        },
-        "b": 0.43,
-        "h": 0.43,
-        "forma": "columneta"
-       },
-       {
-        "eje": null,
-        "centro": {
-         "x": 14.33,
-         "y": 2.83
-        },
-        "b": 0.43,
-        "h": 0.43,
-        "forma": "columneta"
        },
        {
         "eje": null,
@@ -44444,16 +45355,6 @@ export const CASOS = [
         "forma": "L"
        },
        {
-        "eje": "23/E",
-        "centro": {
-         "x": 14.33,
-         "y": 9.25
-        },
-        "b": 0.13,
-        "h": 0.25,
-        "forma": "rectangular"
-       },
-       {
         "eje": "23/A",
         "centro": {
          "x": 4.13,
@@ -44518,6 +45419,16 @@ export const CASOS = [
         "centro": {
          "x": 14.24,
          "y": 6.82
+        },
+        "b": 0.13,
+        "h": 0.25,
+        "forma": "columneta"
+       },
+       {
+        "eje": null,
+        "centro": {
+         "x": 14.24,
+         "y": 8.9
         },
         "b": 0.13,
         "h": 0.25,
@@ -45814,26 +46725,6 @@ export const CASOS = [
       ],
       "columnas": [
        {
-        "eje": "25/A",
-        "centro": {
-         "x": 2.93,
-         "y": 1.51
-        },
-        "b": 0.13,
-        "h": 0.25,
-        "forma": "rectangular"
-       },
-       {
-        "eje": "25/B",
-        "centro": {
-         "x": 5.98,
-         "y": 1.51
-        },
-        "b": 0.25,
-        "h": 0.13,
-        "forma": "rectangular"
-       },
-       {
         "eje": "25/E",
         "centro": {
          "x": 13.11,
@@ -45844,14 +46735,14 @@ export const CASOS = [
         "forma": "rectangular"
        },
        {
-        "eje": "25/F",
+        "eje": null,
         "centro": {
-         "x": 16.2,
-         "y": 1.51
+         "x": 5.93,
+         "y": 1.57
         },
         "b": 0.25,
         "h": 0.13,
-        "forma": "rectangular"
+        "forma": "columneta"
        },
        {
         "eje": null,
@@ -45898,6 +46789,26 @@ export const CASOS = [
         "centro": {
          "x": 2.99,
          "y": 8.21
+        },
+        "b": 0.13,
+        "h": 0.25,
+        "forma": "columneta"
+       },
+       {
+        "eje": null,
+        "centro": {
+         "x": 16.08,
+         "y": 1.57
+        },
+        "b": 0.25,
+        "h": 0.13,
+        "forma": "columneta"
+       },
+       {
+        "eje": null,
+        "centro": {
+         "x": 2.99,
+         "y": 1.63
         },
         "b": 0.13,
         "h": 0.25,
@@ -46606,7 +47517,7 @@ export const CASOS = [
    "niveles": 2,
    "ejes": {
     "x": 4,
-    "y": 4
+    "y": 6
    },
    "luces": {
     "x": [
@@ -46615,7 +47526,8 @@ export const CASOS = [
      3.1
     ],
     "y": [
-     13,
+     6.45,
+     6.5,
      7.3,
      6.7
     ]
@@ -46624,40 +47536,40 @@ export const CASOS = [
    "ancho": 13.3,
    "area": 359.18,
    "luzLosa": 6,
-   "luzMax": 13,
-   "columnas": 13,
+   "luzMax": 7.3,
+   "columnas": 20,
    "tipos": [
     {
      "nombre": "C1",
      "forma": "rectangular",
-     "b": 0.43,
-     "h": 0.43,
-     "n": 10
-    },
-    {
-     "nombre": "C2",
-     "forma": "rectangular",
-     "b": 0.43,
-     "h": 0.41,
-     "n": 1
+     "b": 0.45,
+     "h": 0.45,
+     "n": 15
     },
     {
      "nombre": "PL1",
      "forma": "L",
-     "b": 1.23,
-     "h": 1.23,
-     "n": 1
+     "b": 1.25,
+     "h": 1.25,
+     "n": 2
     },
     {
      "nombre": "PL2",
      "forma": "L",
-     "b": 1.03,
-     "h": 1.03,
+     "b": 1.05,
+     "h": 1.05,
+     "n": 2
+    },
+    {
+     "nombre": "C2",
+     "forma": "rectangular",
+     "b": 0.45,
+     "h": 0.4,
      "n": 1
     }
    ],
    "placas": true,
-   "columnetas": 42,
+   "columnetas": 37,
    "techoLiviano": false,
    "cubierta": true,
    "falsoCielo": false,
@@ -46682,7 +47594,7 @@ export const CASOS = [
    "fcColumnetas": 175,
    "estribos": "3/8\": 1@.05, 10@.10",
    "porticos": 10,
-   "mallaCimentacion": true,
+   "mallaCimentacion": null,
    "columnasComoArquitectura": true,
    "losaDeTecho": true
   },
@@ -46695,6 +47607,28 @@ export const CASOS = [
      "nivel": 1,
      "categorias": {
       "ejes": [
+       {
+        "nombre": "17",
+        "p": {
+         "x": 0.6,
+         "y": 8.68
+        },
+        "q": {
+         "x": 18.02,
+         "y": 8.68
+        }
+       },
+       {
+        "nombre": "18",
+        "p": {
+         "x": 0.6,
+         "y": 8.63
+        },
+        "q": {
+         "x": 18.02,
+         "y": 8.63
+        }
+       },
        {
         "nombre": "8",
         "p": {
@@ -46773,26 +47707,96 @@ export const CASOS = [
         }
        },
        {
-        "nombre": "14",
+        "nombre": "14A",
         "p": {
          "x": 18.62,
          "y": 2.18
         },
         "q": {
-         "x": 16.48,
+         "x": 7.16,
          "y": 2.18
         }
        }
       ],
       "columnas": [
        {
-        "eje": "14/F",
+        "eje": "14A/C",
+        "centro": {
+         "x": 7.38,
+         "y": 2.18
+        },
+        "b": 0.43,
+        "h": 0.43,
+        "forma": "rectangular"
+       },
+       {
+        "eje": "14A/F",
         "centro": {
          "x": 16.48,
          "y": 2.18
         },
         "b": 1.03,
         "h": 1.03,
+        "forma": "L"
+       },
+       {
+        "eje": "18/C",
+        "centro": {
+         "x": 7.38,
+         "y": 8.63
+        },
+        "b": 1.03,
+        "h": 1.03,
+        "forma": "L"
+       },
+       {
+        "eje": "18/F",
+        "centro": {
+         "x": 16.48,
+         "y": 8.63
+        },
+        "b": 0.43,
+        "h": 0.43,
+        "forma": "rectangular"
+       },
+       {
+        "eje": "17/C",
+        "centro": {
+         "x": 7.38,
+         "y": 8.68
+        },
+        "b": 0.43,
+        "h": 0.43,
+        "forma": "rectangular"
+       },
+       {
+        "eje": "17/E",
+        "centro": {
+         "x": 13.38,
+         "y": 8.68
+        },
+        "b": 0.43,
+        "h": 0.43,
+        "forma": "rectangular"
+       },
+       {
+        "eje": "17/F",
+        "centro": {
+         "x": 16.48,
+         "y": 8.68
+        },
+        "b": 0.43,
+        "h": 0.43,
+        "forma": "rectangular"
+       },
+       {
+        "eje": "17/A",
+        "centro": {
+         "x": 3.18,
+         "y": 8.68
+        },
+        "b": 1.23,
+        "h": 1.23,
         "forma": "L"
        },
        {
@@ -46914,36 +47918,6 @@ export const CASOS = [
         "b": 0.43,
         "h": 0.43,
         "forma": "rectangular"
-       },
-       {
-        "eje": null,
-        "centro": {
-         "x": 7.38,
-         "y": 8.89
-        },
-        "b": 0.43,
-        "h": 0.43,
-        "forma": "columneta"
-       },
-       {
-        "eje": null,
-        "centro": {
-         "x": 16.27,
-         "y": 8.89
-        },
-        "b": 0.43,
-        "h": 0.43,
-        "forma": "columneta"
-       },
-       {
-        "eje": null,
-        "centro": {
-         "x": 13.38,
-         "y": 8.89
-        },
-        "b": 0.43,
-        "h": 0.43,
-        "forma": "columneta"
        },
        {
         "eje": null,
@@ -47158,26 +48132,6 @@ export const CASOS = [
        {
         "eje": null,
         "centro": {
-         "x": 7.38,
-         "y": 2.39
-        },
-        "b": 0.43,
-        "h": 0.43,
-        "forma": "columneta"
-       },
-       {
-        "eje": null,
-        "centro": {
-         "x": 16.27,
-         "y": 8.41
-        },
-        "b": 0.43,
-        "h": 0.43,
-        "forma": "columneta"
-       },
-       {
-        "eje": null,
-        "centro": {
          "x": 4.54,
          "y": 8.76
         },
@@ -47346,6 +48300,28 @@ export const CASOS = [
      "categorias": {
       "ejes": [
        {
+        "nombre": "17",
+        "p": {
+         "x": 0.6,
+         "y": 8.68
+        },
+        "q": {
+         "x": 18.02,
+         "y": 8.68
+        }
+       },
+       {
+        "nombre": "18",
+        "p": {
+         "x": 0.6,
+         "y": 8.63
+        },
+        "q": {
+         "x": 18.02,
+         "y": 8.63
+        }
+       },
+       {
         "nombre": "8",
         "p": {
          "x": 0,
@@ -47424,6 +48400,66 @@ export const CASOS = [
        }
       ],
       "columnas": [
+       {
+        "eje": "18/C",
+        "centro": {
+         "x": 7.38,
+         "y": 8.63
+        },
+        "b": 1.03,
+        "h": 1.03,
+        "forma": "L"
+       },
+       {
+        "eje": "18/F",
+        "centro": {
+         "x": 16.48,
+         "y": 8.63
+        },
+        "b": 0.43,
+        "h": 0.43,
+        "forma": "rectangular"
+       },
+       {
+        "eje": "17/C",
+        "centro": {
+         "x": 7.38,
+         "y": 8.68
+        },
+        "b": 0.43,
+        "h": 0.43,
+        "forma": "rectangular"
+       },
+       {
+        "eje": "17/E",
+        "centro": {
+         "x": 13.38,
+         "y": 8.68
+        },
+        "b": 0.43,
+        "h": 0.43,
+        "forma": "rectangular"
+       },
+       {
+        "eje": "17/F",
+        "centro": {
+         "x": 16.48,
+         "y": 8.68
+        },
+        "b": 0.43,
+        "h": 0.43,
+        "forma": "rectangular"
+       },
+       {
+        "eje": "17/A",
+        "centro": {
+         "x": 3.18,
+         "y": 8.68
+        },
+        "b": 1.23,
+        "h": 1.23,
+        "forma": "L"
+       },
        {
         "eje": "14/A",
         "centro": {
@@ -47547,36 +48583,6 @@ export const CASOS = [
        {
         "eje": null,
         "centro": {
-         "x": 7.36,
-         "y": 8.89
-        },
-        "b": 0.43,
-        "h": 0.43,
-        "forma": "columneta"
-       },
-       {
-        "eje": null,
-        "centro": {
-         "x": 16.25,
-         "y": 8.89
-        },
-        "b": 0.43,
-        "h": 0.43,
-        "forma": "columneta"
-       },
-       {
-        "eje": null,
-        "centro": {
-         "x": 13.36,
-         "y": 8.89
-        },
-        "b": 0.43,
-        "h": 0.43,
-        "forma": "columneta"
-       },
-       {
-        "eje": null,
-        "centro": {
          "x": 3.73,
          "y": 29.1
         },
@@ -47619,16 +48625,6 @@ export const CASOS = [
         "centro": {
          "x": 7.36,
          "y": 2.39
-        },
-        "b": 0.43,
-        "h": 0.43,
-        "forma": "columneta"
-       },
-       {
-        "eje": null,
-        "centro": {
-         "x": 16.25,
-         "y": 8.41
         },
         "b": 0.43,
         "h": 0.43,
@@ -47694,6 +48690,39 @@ export const CASOS = [
      "nivel": null,
      "categorias": {
       "ejes": [
+       {
+        "nombre": "17",
+        "p": {
+         "x": 0.59,
+         "y": 8.68
+        },
+        "q": {
+         "x": 18.47,
+         "y": 8.68
+        }
+       },
+       {
+        "nombre": "18",
+        "p": {
+         "x": 0.59,
+         "y": 8.63
+        },
+        "q": {
+         "x": 18.47,
+         "y": 8.63
+        }
+       },
+       {
+        "nombre": "8",
+        "p": {
+         "x": 0.6,
+         "y": 29.18
+        },
+        "q": {
+         "x": 18.47,
+         "y": 29.18
+        }
+       },
        {
         "nombre": "10",
         "p": {
@@ -47904,10 +48933,30 @@ export const CASOS = [
         "forma": "L"
        },
        {
+        "eje": "18/C",
+        "centro": {
+         "x": 4.82,
+         "y": 5.81
+        },
+        "b": 0.67,
+        "h": 0.67,
+        "forma": "L"
+       },
+       {
+        "eje": "18/F",
+        "centro": {
+         "x": 10.88,
+         "y": 5.81
+        },
+        "b": 0.27,
+        "h": 0.27,
+        "forma": "rectangular"
+       },
+       {
         "eje": "17/A",
         "centro": {
          "x": 2.03,
-         "y": 5.73
+         "y": 5.86
         },
         "b": 0.8,
         "h": 0.8,
@@ -47917,7 +48966,7 @@ export const CASOS = [
         "eje": "17/C",
         "centro": {
          "x": 4.82,
-         "y": 5.52
+         "y": 5.86
         },
         "b": 0.27,
         "h": 0.27,
@@ -47927,7 +48976,7 @@ export const CASOS = [
         "eje": "17/E",
         "centro": {
          "x": 8.82,
-         "y": 5.63
+         "y": 5.86
         },
         "b": 0.27,
         "h": 0.27,
@@ -47937,7 +48986,7 @@ export const CASOS = [
         "eje": "17/F",
         "centro": {
          "x": 10.88,
-         "y": 5.79
+         "y": 5.86
         },
         "b": 0.27,
         "h": 0.27,
@@ -48062,16 +49111,6 @@ export const CASOS = [
         "b": 0.27,
         "h": 0.27,
         "forma": "rectangular"
-       },
-       {
-        "eje": null,
-        "centro": {
-         "x": 10.74,
-         "y": 5.67
-        },
-        "b": 0.27,
-        "h": 0.27,
-        "forma": "columneta"
        }
       ],
       "murosVanos": null,
@@ -48216,40 +49255,60 @@ export const CASOS = [
         "forma": "L"
        },
        {
-        "eje": "18/A",
+        "eje": "18/C",
+        "centro": {
+         "x": 4.82,
+         "y": 5.51
+        },
+        "b": 0.67,
+        "h": 0.67,
+        "forma": "L"
+       },
+       {
+        "eje": "18/F",
+        "centro": {
+         "x": 10.88,
+         "y": 5.51
+        },
+        "b": 0.27,
+        "h": 0.27,
+        "forma": "rectangular"
+       },
+       {
+        "eje": "17/A",
         "centro": {
          "x": 2.03,
-         "y": 5.63
+         "y": 5.56
         },
         "b": 0.8,
         "h": 0.8,
         "forma": "L"
        },
        {
-        "eje": "18/C",
+        "eje": "17/C",
         "centro": {
          "x": 4.82,
-         "y": 5.84
+         "y": 5.56
         },
         "b": 0.27,
         "h": 0.27,
         "forma": "rectangular"
        },
        {
-        "eje": "18/E",
+        "eje": "17/E",
         "centro": {
          "x": 8.82,
-         "y": 5.73
+         "y": 5.56
         },
         "b": 0.27,
         "h": 0.27,
         "forma": "rectangular"
        },
        {
-        "eje": "18/F",
+        "eje": "17/F",
         "centro": {
          "x": 10.88,
-         "y": 5.58
+         "y": 5.56
         },
         "b": 0.27,
         "h": 0.27,
@@ -48374,16 +49433,6 @@ export const CASOS = [
         "b": 0.27,
         "h": 0.27,
         "forma": "rectangular"
-       },
-       {
-        "eje": null,
-        "centro": {
-         "x": 10.74,
-         "y": 5.37
-        },
-        "b": 0.27,
-        "h": 0.27,
-        "forma": "columneta"
        },
        {
         "eje": null,
@@ -48538,40 +49587,60 @@ export const CASOS = [
         "forma": "L"
        },
        {
+        "eje": "18/C",
+        "centro": {
+         "x": 4.82,
+         "y": 5.51
+        },
+        "b": 0.67,
+        "h": 0.67,
+        "forma": "L"
+       },
+       {
         "eje": "18/F",
         "centro": {
          "x": 10.88,
-         "y": 5.58
+         "y": 5.51
         },
         "b": 0.27,
         "h": 0.27,
         "forma": "rectangular"
        },
        {
-        "eje": "18/A",
+        "eje": "17/A",
         "centro": {
          "x": 2.03,
-         "y": 5.63
+         "y": 5.56
         },
         "b": 0.8,
         "h": 0.8,
         "forma": "L"
        },
        {
-        "eje": "18/C",
+        "eje": "17/C",
         "centro": {
          "x": 4.82,
-         "y": 5.84
+         "y": 5.56
         },
         "b": 0.27,
         "h": 0.27,
         "forma": "rectangular"
        },
        {
-        "eje": "18/E",
+        "eje": "17/E",
         "centro": {
          "x": 8.82,
-         "y": 5.73
+         "y": 5.56
+        },
+        "b": 0.27,
+        "h": 0.27,
+        "forma": "rectangular"
+       },
+       {
+        "eje": "17/F",
+        "centro": {
+         "x": 10.88,
+         "y": 5.56
         },
         "b": 0.27,
         "h": 0.27,
@@ -48696,16 +49765,6 @@ export const CASOS = [
         "b": 0.27,
         "h": 0.27,
         "forma": "rectangular"
-       },
-       {
-        "eje": null,
-        "centro": {
-         "x": 10.74,
-         "y": 5.69
-        },
-        "b": 0.27,
-        "h": 0.27,
-        "forma": "columneta"
        }
       ],
       "murosVanos": null,
@@ -48971,40 +50030,60 @@ export const CASOS = [
         "forma": "L"
        },
        {
-        "eje": "18/A",
+        "eje": "18/C",
+        "centro": {
+         "x": 4.82,
+         "y": 5.51
+        },
+        "b": 0.67,
+        "h": 0.67,
+        "forma": "L"
+       },
+       {
+        "eje": "18/F",
+        "centro": {
+         "x": 10.88,
+         "y": 5.51
+        },
+        "b": 0.27,
+        "h": 0.27,
+        "forma": "rectangular"
+       },
+       {
+        "eje": "17/A",
         "centro": {
          "x": 2.03,
-         "y": 5.63
+         "y": 5.56
         },
         "b": 0.8,
         "h": 0.8,
         "forma": "L"
        },
        {
-        "eje": "18/C",
+        "eje": "17/C",
         "centro": {
          "x": 4.82,
-         "y": 5.84
+         "y": 5.56
         },
         "b": 0.27,
         "h": 0.27,
         "forma": "rectangular"
        },
        {
-        "eje": "18/E",
+        "eje": "17/E",
         "centro": {
          "x": 8.82,
-         "y": 5.73
+         "y": 5.56
         },
         "b": 0.27,
         "h": 0.27,
         "forma": "rectangular"
        },
        {
-        "eje": "18/F",
+        "eje": "17/F",
         "centro": {
          "x": 10.88,
-         "y": 5.58
+         "y": 5.56
         },
         "b": 0.27,
         "h": 0.27,
@@ -49129,16 +50208,6 @@ export const CASOS = [
         "b": 0.27,
         "h": 0.27,
         "forma": "rectangular"
-       },
-       {
-        "eje": null,
-        "centro": {
-         "x": 10.74,
-         "y": 5.37
-        },
-        "b": 0.27,
-        "h": 0.27,
-        "forma": "columneta"
        }
       ],
       "murosVanos": null,
@@ -49283,40 +50352,60 @@ export const CASOS = [
         "forma": "L"
        },
        {
-        "eje": "18/A",
+        "eje": "18/C",
+        "centro": {
+         "x": 4.82,
+         "y": 5.51
+        },
+        "b": 0.67,
+        "h": 0.67,
+        "forma": "L"
+       },
+       {
+        "eje": "18/F",
+        "centro": {
+         "x": 10.88,
+         "y": 5.51
+        },
+        "b": 0.27,
+        "h": 0.27,
+        "forma": "rectangular"
+       },
+       {
+        "eje": "17/A",
         "centro": {
          "x": 2.03,
-         "y": 5.63
+         "y": 5.56
         },
         "b": 0.8,
         "h": 0.8,
         "forma": "L"
        },
        {
-        "eje": "18/C",
+        "eje": "17/C",
         "centro": {
          "x": 4.82,
-         "y": 5.84
+         "y": 5.56
         },
         "b": 0.27,
         "h": 0.27,
         "forma": "rectangular"
        },
        {
-        "eje": "18/E",
+        "eje": "17/E",
         "centro": {
          "x": 8.82,
-         "y": 5.73
+         "y": 5.56
         },
         "b": 0.27,
         "h": 0.27,
         "forma": "rectangular"
        },
        {
-        "eje": "18/F",
+        "eje": "17/F",
         "centro": {
          "x": 10.88,
-         "y": 5.58
+         "y": 5.56
         },
         "b": 0.27,
         "h": 0.27,
@@ -49441,16 +50530,6 @@ export const CASOS = [
         "b": 0.27,
         "h": 0.27,
         "forma": "rectangular"
-       },
-       {
-        "eje": null,
-        "centro": {
-         "x": 10.74,
-         "y": 5.37
-        },
-        "b": 0.27,
-        "h": 0.27,
-        "forma": "columneta"
        }
       ],
       "murosVanos": null,
@@ -49471,7 +50550,7 @@ export const CASOS = [
    "niveles": 2,
    "ejes": {
     "x": 4,
-    "y": 3
+    "y": 4
    },
    "luces": {
     "x": [
@@ -49480,48 +50559,56 @@ export const CASOS = [
      3.1
     ],
     "y": [
+     7.92,
      7.03,
      6.75
     ]
    },
-   "largo": 13.78,
+   "largo": 21.7,
    "ancho": 13.3,
-   "area": 183.38,
+   "area": 288.68,
    "luzLosa": 5.5,
-   "luzMax": 7.03,
-   "columnas": 9,
+   "luzMax": 7.92,
+   "columnas": 13,
    "tipos": [
     {
      "nombre": "C1",
      "forma": "rectangular",
-     "b": 0.43,
-     "h": 0.43,
+     "b": 0.45,
+     "h": 0.45,
      "n": 6
     },
     {
      "nombre": "C2",
+     "forma": "rectangular",
+     "b": 0.45,
+     "h": 0.4,
+     "n": 4
+    },
+    {
+     "nombre": "C3",
      "forma": "trapecio",
-     "b": 0.61,
-     "h": 0.43,
+     "b": 0.6,
+     "h": 0.45,
      "n": 1
     },
     {
      "nombre": "PL1",
      "forma": "L",
      "b": 1.7,
-     "h": 1.26,
+     "h": 1.25,
      "n": 1
     },
     {
-     "nombre": "C3",
-     "forma": "rectangular",
-     "b": 0.43,
-     "h": 0.41,
+     "nombre": "PL2",
+     "forma": "L",
+     "b": 1.25,
+     "h": 1.2,
      "n": 1
     }
    ],
    "placas": true,
-   "columnetas": 29,
+   "columnetas": 26,
    "techoLiviano": false,
    "cubierta": true,
    "falsoCielo": false,
@@ -49545,7 +50632,7 @@ export const CASOS = [
    "fcColumnetas": 175,
    "estribos": "3/8\": 1@.05, 10@.10",
    "porticos": 8,
-   "mallaCimentacion": false,
+   "mallaCimentacion": null,
    "columnasComoArquitectura": true,
    "losaDeTecho": true
   },
@@ -50029,6 +51116,17 @@ export const CASOS = [
      "categorias": {
       "ejes": [
        {
+        "nombre": "7",
+        "p": {
+         "x": 0.6,
+         "y": 1.93
+        },
+        "q": {
+         "x": 18.02,
+         "y": 1.93
+        }
+       },
+       {
         "nombre": "3",
         "p": {
          "x": 0,
@@ -50101,12 +51199,52 @@ export const CASOS = [
          "y": 23.63
         },
         "q": {
-         "x": 3.18,
+         "x": 16.48,
          "y": 23.63
         }
        }
       ],
       "columnas": [
+       {
+        "eje": "7/D",
+        "centro": {
+         "x": 8.68,
+         "y": 1.93
+        },
+        "b": 0.43,
+        "h": 0.41,
+        "forma": "rectangular"
+       },
+       {
+        "eje": "7/E",
+        "centro": {
+         "x": 13.38,
+         "y": 1.93
+        },
+        "b": 0.43,
+        "h": 0.41,
+        "forma": "rectangular"
+       },
+       {
+        "eje": "7/F",
+        "centro": {
+         "x": 16.48,
+         "y": 1.93
+        },
+        "b": 0.43,
+        "h": 0.41,
+        "forma": "rectangular"
+       },
+       {
+        "eje": "7/A",
+        "centro": {
+         "x": 3.18,
+         "y": 1.93
+        },
+        "b": 1.23,
+        "h": 1.21,
+        "forma": "L"
+       },
        {
         "eje": "5/A",
         "centro": {
@@ -50196,26 +51334,6 @@ export const CASOS = [
         "b": 0.43,
         "h": 0.61,
         "forma": "trapecio"
-       },
-       {
-        "eje": null,
-        "centro": {
-         "x": 8.68,
-         "y": 2.14
-        },
-        "b": 0.43,
-        "h": 0.41,
-        "forma": "columneta"
-       },
-       {
-        "eje": null,
-        "centro": {
-         "x": 13.38,
-         "y": 2.14
-        },
-        "b": 0.43,
-        "h": 0.41,
-        "forma": "columneta"
        },
        {
         "eje": null,
@@ -50325,16 +51443,6 @@ export const CASOS = [
         },
         "b": 0.13,
         "h": 0.25,
-        "forma": "columneta"
-       },
-       {
-        "eje": null,
-        "centro": {
-         "x": 16.27,
-         "y": 2.14
-        },
-        "b": 0.43,
-        "h": 0.41,
         "forma": "columneta"
        },
        {
@@ -50497,6 +51605,17 @@ export const CASOS = [
      "nivel": null,
      "categorias": {
       "ejes": [
+       {
+        "nombre": "7",
+        "p": {
+         "x": 0.6,
+         "y": 1.74
+        },
+        "q": {
+         "x": 18.17,
+         "y": 1.74
+        }
+       },
        {
         "nombre": "1",
         "p": {
@@ -51946,26 +53065,6 @@ export const CASOS = [
       ],
       "columnas": [
        {
-        "eje": "7/A",
-        "centro": {
-         "x": 2.71,
-         "y": 1.5
-        },
-        "b": 0.13,
-        "h": 0.25,
-        "forma": "rectangular"
-       },
-       {
-        "eje": "7/F",
-        "centro": {
-         "x": 15.98,
-         "y": 1.5
-        },
-        "b": 0.13,
-        "h": 0.25,
-        "forma": "rectangular"
-       },
-       {
         "eje": null,
         "centro": {
          "x": 2.78,
@@ -52028,6 +53127,16 @@ export const CASOS = [
        {
         "eje": null,
         "centro": {
+         "x": 2.78,
+         "y": 1.63
+        },
+        "b": 0.13,
+        "h": 0.25,
+        "forma": "columneta"
+       },
+       {
+        "eje": null,
+        "centro": {
          "x": 15.92,
          "y": 11.88
         },
@@ -52050,6 +53159,16 @@ export const CASOS = [
         "centro": {
          "x": 15.92,
          "y": 5.88
+        },
+        "b": 0.13,
+        "h": 0.25,
+        "forma": "columneta"
+       },
+       {
+        "eje": null,
+        "centro": {
+         "x": 15.92,
+         "y": 1.63
         },
         "b": 0.13,
         "h": 0.25,
@@ -52621,1316 +53740,39 @@ export const CASOS = [
      4
     ],
     "y": [
-     2.03
+     1.53
     ]
    },
    "largo": 4,
-   "ancho": 2.03,
-   "area": 8.12,
-   "luzLosa": 2.03,
+   "ancho": 1.53,
+   "area": 6.14,
+   "luzLosa": 1.53,
    "luzMax": 4,
    "columnas": 4,
    "tipos": [
     {
      "nombre": "C1",
      "forma": "rectangular",
-     "b": 0.28,
-     "h": 0.28,
-     "n": 4
-    }
-   ],
-   "placas": false,
-   "columnetas": 8,
-   "techoLiviano": false,
-   "cubierta": false,
-   "falsoCielo": false,
-   "deportivo": false,
-   "agua": false,
-   "banos": false
-  },
-  "decisiones": {
-   "cimentacion": "zapatas",
-   "cimientoCorrido": true,
-   "hz": 0.6,
-   "df": 1.5,
-   "losa": "aligerada",
-   "espesorLosa": 0.2,
-   "plantasDeLosa": 1,
-   "vigas": [
-    "25x25"
-   ],
-   "fcColumnas": 280,
-   "fcColumnetas": 175,
-   "estribos": "3/8\": 1@.05, 10@.10",
-   "porticos": 4,
-   "mallaCimentacion": false,
-   "columnasComoArquitectura": null,
-   "losaDeTecho": true
-  },
-  "geometria": {
-   "version": 1,
-   "unidad": "m",
-   "vistas": [
-    {
-     "id": "vista-01",
-     "nivel": null,
-     "categorias": {
-      "ejes": [
-       {
-        "nombre": "H",
-        "p": {
-         "x": 26.43,
-         "y": 67.63
-        },
-        "q": {
-         "x": 26.43,
-         "y": 0
-        }
-       },
-       {
-        "nombre": "K",
-        "p": {
-         "x": 30.74,
-         "y": 67.63
-        },
-        "q": {
-         "x": 30.74,
-         "y": 0
-        }
-       },
-       {
-        "nombre": "L",
-        "p": {
-         "x": 32.67,
-         "y": 67.63
-        },
-        "q": {
-         "x": 32.67,
-         "y": 0
-        }
-       },
-       {
-        "nombre": "M",
-        "p": {
-         "x": 33.86,
-         "y": 67.63
-        },
-        "q": {
-         "x": 33.86,
-         "y": 0
-        }
-       },
-       {
-        "nombre": "N",
-        "p": {
-         "x": 35.06,
-         "y": 67.63
-        },
-        "q": {
-         "x": 35.06,
-         "y": 0
-        }
-       },
-       {
-        "nombre": "O",
-        "p": {
-         "x": 35.91,
-         "y": 67.63
-        },
-        "q": {
-         "x": 35.91,
-         "y": 0
-        }
-       },
-       {
-        "nombre": "Q",
-        "p": {
-         "x": 39.65,
-         "y": 67.63
-        },
-        "q": {
-         "x": 39.65,
-         "y": 0
-        }
-       },
-       {
-        "nombre": "R",
-        "p": {
-         "x": 42.63,
-         "y": 67.63
-        },
-        "q": {
-         "x": 42.63,
-         "y": 0
-        }
-       },
-       {
-        "nombre": "S",
-        "p": {
-         "x": 44.96,
-         "y": 67.63
-        },
-        "q": {
-         "x": 44.96,
-         "y": 0
-        }
-       },
-       {
-        "nombre": "Y",
-        "p": {
-         "x": 75.66,
-         "y": 67.63
-        },
-        "q": {
-         "x": 75.66,
-         "y": 0
-        }
-       },
-       {
-        "nombre": "J",
-        "p": {
-         "x": 27.86,
-         "y": 67.63
-        },
-        "q": {
-         "x": 27.86,
-         "y": 0
-        }
-       },
-       {
-        "nombre": "A",
-        "p": {
-         "x": 8.33,
-         "y": 67.63
-        },
-        "q": {
-         "x": 8.33,
-         "y": 0
-        }
-       },
-       {
-        "nombre": "E",
-        "p": {
-         "x": 18.53,
-         "y": 67.63
-        },
-        "q": {
-         "x": 18.53,
-         "y": 0
-        }
-       },
-       {
-        "nombre": "D",
-        "p": {
-         "x": 13.83,
-         "y": 67.63
-        },
-        "q": {
-         "x": 13.83,
-         "y": 0
-        }
-       },
-       {
-        "nombre": "B",
-        "p": {
-         "x": 11.4,
-         "y": 0
-        },
-        "q": {
-         "x": 11.4,
-         "y": 67.63
-        }
-       },
-       {
-        "nombre": "C",
-        "p": {
-         "x": 12.53,
-         "y": 0
-        },
-        "q": {
-         "x": 12.53,
-         "y": 67.63
-        }
-       },
-       {
-        "nombre": "F",
-        "p": {
-         "x": 21.19,
-         "y": 67.63
-        },
-        "q": {
-         "x": 21.19,
-         "y": 0
-        }
-       },
-       {
-        "nombre": "G",
-        "p": {
-         "x": 21.88,
-         "y": 67.63
-        },
-        "q": {
-         "x": 21.88,
-         "y": 0
-        }
-       },
-       {
-        "nombre": "T",
-        "p": {
-         "x": 47.99,
-         "y": 67.63
-        },
-        "q": {
-         "x": 47.99,
-         "y": 0
-        }
-       },
-       {
-        "nombre": "U",
-        "p": {
-         "x": 50.67,
-         "y": 67.63
-        },
-        "q": {
-         "x": 50.67,
-         "y": 0
-        }
-       },
-       {
-        "nombre": "V",
-        "p": {
-         "x": 56.36,
-         "y": 67.63
-        },
-        "q": {
-         "x": 56.36,
-         "y": 0
-        }
-       },
-       {
-        "nombre": "W",
-        "p": {
-         "x": 62.16,
-         "y": 67.63
-        },
-        "q": {
-         "x": 62.16,
-         "y": 0
-        }
-       },
-       {
-        "nombre": "X",
-        "p": {
-         "x": 67.66,
-         "y": 67.63
-        },
-        "q": {
-         "x": 67.66,
-         "y": 0
-        }
-       },
-       {
-        "nombre": "7",
-        "p": {
-         "x": 0.01,
-         "y": 41.05
-        },
-        "q": {
-         "x": 83.95,
-         "y": 41.05
-        }
-       },
-       {
-        "nombre": "23",
-        "p": {
-         "x": 0.01,
-         "y": 9.65
-        },
-        "q": {
-         "x": 83.95,
-         "y": 9.65
-        }
-       },
-       {
-        "nombre": "25",
-        "p": {
-         "x": 0.01,
-         "y": 3.01
-        },
-        "q": {
-         "x": 83.95,
-         "y": 3.01
-        }
-       },
-       {
-        "nombre": "4",
-        "p": {
-         "x": 0,
-         "y": 52.46
-        },
-        "q": {
-         "x": 83.96,
-         "y": 52.46
-        }
-       },
-       {
-        "nombre": "6",
-        "p": {
-         "x": 0,
-         "y": 41.81
-        },
-        "q": {
-         "x": 83.96,
-         "y": 41.81
-        }
-       },
-       {
-        "nombre": "9",
-        "p": {
-         "x": 0,
-         "y": 34.31
-        },
-        "q": {
-         "x": 83.96,
-         "y": 34.31
-        }
-       },
-       {
-        "nombre": "22",
-        "p": {
-         "x": 0,
-         "y": 11.81
-        },
-        "q": {
-         "x": 83.96,
-         "y": 11.81
-        }
-       },
-       {
-        "nombre": "3",
-        "p": {
-         "x": 0,
-         "y": 55.56
-        },
-        "q": {
-         "x": 83.96,
-         "y": 55.56
-        }
-       },
-       {
-        "nombre": "5",
-        "p": {
-         "x": 0,
-         "y": 48.31
-        },
-        "q": {
-         "x": 83.96,
-         "y": 48.31
-        }
-       },
-       {
-        "nombre": "8",
-        "p": {
-         "x": 0,
-         "y": 40.24
-        },
-        "q": {
-         "x": 83.96,
-         "y": 40.24
-        }
-       },
-       {
-        "nombre": "14",
-        "p": {
-         "x": 0,
-         "y": 26.56
-        },
-        "q": {
-         "x": 83.96,
-         "y": 26.56
-        }
-       },
-       {
-        "nombre": "17",
-        "p": {
-         "x": 0,
-         "y": 20.55
-        },
-        "q": {
-         "x": 83.96,
-         "y": 20.55
-        }
-       },
-       {
-        "nombre": "18",
-        "p": {
-         "x": 0,
-         "y": 19.69
-        },
-        "q": {
-         "x": 83.96,
-         "y": 19.69
-        }
-       },
-       {
-        "nombre": "21",
-        "p": {
-         "x": 0,
-         "y": 13.51
-        },
-        "q": {
-         "x": 83.96,
-         "y": 13.51
-        }
-       },
-       {
-        "nombre": "2",
-        "p": {
-         "x": 0,
-         "y": 56.51
-        },
-        "q": {
-         "x": 83.96,
-         "y": 56.51
-        }
-       },
-       {
-        "nombre": "15",
-        "p": {
-         "x": 0,
-         "y": 25.54
-        },
-        "q": {
-         "x": 83.96,
-         "y": 25.54
-        }
-       },
-       {
-        "nombre": "20",
-        "p": {
-         "x": 0,
-         "y": 15.16
-        },
-        "q": {
-         "x": 83.96,
-         "y": 15.16
-        }
-       },
-       {
-        "nombre": "19",
-        "p": {
-         "x": 0,
-         "y": 19.02
-        },
-        "q": {
-         "x": 83.96,
-         "y": 19.02
-        }
-       },
-       {
-        "nombre": "16",
-        "p": {
-         "x": 0,
-         "y": 21.23
-        },
-        "q": {
-         "x": 83.96,
-         "y": 21.23
-        }
-       },
-       {
-        "nombre": "24",
-        "p": {
-         "x": 0,
-         "y": 5.31
-        },
-        "q": {
-         "x": 83.96,
-         "y": 5.31
-        }
-       },
-       {
-        "nombre": "11",
-        "p": {
-         "x": 0,
-         "y": 32.77
-        },
-        "q": {
-         "x": 83.96,
-         "y": 32.77
-        }
-       },
-       {
-        "nombre": "12",
-        "p": {
-         "x": 0,
-         "y": 31.93
-        },
-        "q": {
-         "x": 83.96,
-         "y": 31.93
-        }
-       },
-       {
-        "nombre": "13",
-        "p": {
-         "x": 0,
-         "y": 27.26
-        },
-        "q": {
-         "x": 83.96,
-         "y": 27.26
-        }
-       },
-       {
-        "nombre": "1",
-        "p": {
-         "x": 0,
-         "y": 62.31
-        },
-        "q": {
-         "x": 83.96,
-         "y": 62.31
-        }
-       },
-       {
-        "nombre": "10",
-        "p": {
-         "x": 0,
-         "y": 33.86
-        },
-        "q": {
-         "x": 83.64,
-         "y": 33.86
-        }
-       },
-       {
-        "nombre": "9",
-        "p": {
-         "x": 83.96,
-         "y": 33.86
-        },
-        "q": {
-         "x": 0.33,
-         "y": 33.86
-        }
-       },
-       {
-        "nombre": "I",
-        "p": {
-         "x": 27.31,
-         "y": 67.63
-        },
-        "q": {
-         "x": 27.31,
-         "y": 0.33
-        }
-       },
-       {
-        "nombre": "P",
-        "p": {
-         "x": 39.26,
-         "y": 67.63
-        },
-        "q": {
-         "x": 39.65,
-         "y": 0.33
-        }
-       },
-       {
-        "nombre": "J",
-        "p": {
-         "x": 27.31,
-         "y": 0
-        },
-        "q": {
-         "x": 27.31,
-         "y": 67.31
-        }
-       },
-       {
-        "nombre": "Q",
-        "p": {
-         "x": 39.26,
-         "y": 0
-        },
-        "q": {
-         "x": 39.65,
-         "y": 67.31
-        }
-       }
-      ],
-      "columnas": [
-       {
-        "eje": "25/B",
-        "centro": {
-         "x": 11.4,
-         "y": 3.01
-        },
-        "b": 0.43,
-        "h": 0.43,
-        "forma": "rectangular"
-       },
-       {
-        "eje": "25/E",
-        "centro": {
-         "x": 18.53,
-         "y": 3.01
-        },
-        "b": 0.43,
-        "h": 0.43,
-        "forma": "rectangular"
-       },
-       {
-        "eje": "25/F",
-        "centro": {
-         "x": 21.19,
-         "y": 3.01
-        },
-        "b": 0.43,
-        "h": 0.43,
-        "forma": "rectangular"
-       },
-       {
-        "eje": "25/A",
-        "centro": {
-         "x": 8.33,
-         "y": 3.01
-        },
-        "b": 1.2,
-        "h": 1.2,
-        "forma": "L"
-       },
-       {
-        "eje": "23/A",
-        "centro": {
-         "x": 8.33,
-         "y": 9.65
-        },
-        "b": 0.43,
-        "h": 0.43,
-        "forma": "rectangular"
-       },
-       {
-        "eje": "21/F",
-        "centro": {
-         "x": 21.19,
-         "y": 13.51
-        },
-        "b": 1.23,
-        "h": 1.23,
-        "forma": "L"
-       },
-       {
-        "eje": "21/B",
-        "centro": {
-         "x": 11.4,
-         "y": 13.51
-        },
-        "b": 0.43,
-        "h": 0.43,
-        "forma": "rectangular"
-       },
-       {
-        "eje": "21/E",
-        "centro": {
-         "x": 18.53,
-         "y": 13.51
-        },
-        "b": 0.43,
-        "h": 0.43,
-        "forma": "rectangular"
-       },
-       {
-        "eje": "1/Y",
-        "centro": {
-         "x": 75.66,
-         "y": 62.31
-        },
-        "b": 0.28,
-        "h": 0.28,
-        "forma": "rectangular"
-       },
-       {
-        "eje": null,
-        "centro": {
-         "x": 5.47,
-         "y": 0.62
-        },
-        "b": 0.28,
-        "h": 0.28,
-        "forma": "columneta"
-       },
-       {
-        "eje": null,
-        "centro": {
-         "x": 5.47,
-         "y": 2.82
-        },
-        "b": 0.28,
-        "h": 0.28,
-        "forma": "columneta"
-       },
-       {
-        "eje": null,
-        "centro": {
-         "x": 8.52,
-         "y": 2.82
-        },
-        "b": 0.28,
-        "h": 0.28,
-        "forma": "columneta"
-       },
-       {
-        "eje": null,
-        "centro": {
-         "x": 8.52,
-         "y": 0.62
-        },
-        "b": 0.28,
-        "h": 0.28,
-        "forma": "columneta"
-       },
-       {
-        "eje": null,
-        "centro": {
-         "x": 79.55,
-         "y": 60.42
-        },
-        "b": 0.28,
-        "h": 0.28,
-        "forma": "columneta"
-       },
-       {
-        "eje": null,
-        "centro": {
-         "x": 75.83,
-         "y": 60.42
-        },
-        "b": 0.28,
-        "h": 0.28,
-        "forma": "columneta"
-       },
-       {
-        "eje": null,
-        "centro": {
-         "x": 11.78,
-         "y": 13.43
-        },
-        "b": 0.32,
-        "h": 0.13,
-        "forma": "columneta"
-       },
-       {
-        "eje": null,
-        "centro": {
-         "x": 18.15,
-         "y": 13.43
-        },
-        "b": 0.32,
-        "h": 0.13,
-        "forma": "columneta"
-       },
-       {
-        "eje": null,
-        "centro": {
-         "x": 11.02,
-         "y": 3.09
-        },
-        "b": 0.32,
-        "h": 0.13,
-        "forma": "columneta"
-       },
-       {
-        "eje": null,
-        "centro": {
-         "x": 18.62,
-         "y": 3.57
-        },
-        "b": 0.13,
-        "h": 0.25,
-        "forma": "columneta"
-       },
-       {
-        "eje": null,
-        "centro": {
-         "x": 17.28,
-         "y": 3.09
-        },
-        "b": 0.25,
-        "h": 0.13,
-        "forma": "columneta"
-       },
-       {
-        "eje": null,
-        "centro": {
-         "x": 14.82,
-         "y": 6.03
-        },
-        "b": 0.13,
-        "h": 0.25,
-        "forma": "columneta"
-       },
-       {
-        "eje": null,
-        "centro": {
-         "x": 18.62,
-         "y": 6.03
-        },
-        "b": 0.13,
-        "h": 0.25,
-        "forma": "columneta"
-       },
-       {
-        "eje": null,
-        "centro": {
-         "x": 18.45,
-         "y": 10.45
-        },
-        "b": 0.13,
-        "h": 0.25,
-        "forma": "columneta"
-       },
-       {
-        "eje": null,
-        "centro": {
-         "x": 11.11,
-         "y": 13.34
-        },
-        "b": 0.15,
-        "h": 0.28,
-        "forma": "columneta"
-       },
-       {
-        "eje": null,
-        "centro": {
-         "x": 8.48,
-         "y": 9.97
-        },
-        "b": 0.25,
-        "h": 0.19,
-        "forma": "columneta"
-       },
-       {
-        "eje": null,
-        "centro": {
-         "x": 18.96,
-         "y": 10.39
-        },
-        "b": 0.25,
-        "h": 0.13,
-        "forma": "columneta"
-       },
-       {
-        "eje": null,
-        "centro": {
-         "x": 21.04,
-         "y": 10.39
-        },
-        "b": 0.25,
-        "h": 0.13,
-        "forma": "columneta"
-       },
-       {
-        "eje": null,
-        "centro": {
-         "x": 18.96,
-         "y": 6.09
-        },
-        "b": 0.25,
-        "h": 0.13,
-        "forma": "columneta"
-       },
-       {
-        "eje": null,
-        "centro": {
-         "x": 21.04,
-         "y": 6.09
-        },
-        "b": 0.25,
-        "h": 0.13,
-        "forma": "columneta"
-       },
-       {
-        "eje": null,
-        "centro": {
-         "x": 11.74,
-         "y": 3.09
-        },
-        "b": 0.25,
-        "h": 0.13,
-        "forma": "columneta"
-       },
-       {
-        "eje": null,
-        "centro": {
-         "x": 21.56,
-         "y": 3.57
-        },
-        "b": 0.13,
-        "h": 0.25,
-        "forma": "columneta"
-       },
-       {
-        "eje": null,
-        "centro": {
-         "x": 21.56,
-         "y": 7.86
-        },
-        "b": 0.13,
-        "h": 0.25,
-        "forma": "columneta"
-       },
-       {
-        "eje": null,
-        "centro": {
-         "x": 9.73,
-         "y": 3.09
-        },
-        "b": 0.32,
-        "h": 0.13,
-        "forma": "columneta"
-       }
-      ],
-      "murosVanos": null,
-      "losas": null
-     }
+     "b": 0.3,
+     "h": 0.3,
+     "n": 3
     },
     {
-     "id": "vista-02",
-     "nivel": null,
-     "categorias": {
-      "ejes": [
-       {
-        "nombre": "Y´",
-        "p": {
-         "x": 1.72,
-         "y": 7.44
-        },
-        "q": {
-         "x": 1.72,
-         "y": 0
-        }
-       },
-       {
-        "nombre": "Z",
-        "p": {
-         "x": 9.66,
-         "y": 7.44
-        },
-        "q": {
-         "x": 9.66,
-         "y": 0
-        }
-       },
-       {
-        "nombre": "1",
-        "p": {
-         "x": 0,
-         "y": 5.72
-        },
-        "q": {
-         "x": 11.37,
-         "y": 5.72
-        }
-       },
-       {
-        "nombre": "1´",
-        "p": {
-         "x": 0,
-         "y": 1.72
-        },
-        "q": {
-         "x": 11.37,
-         "y": 1.72
-        }
-       }
-      ],
-      "columnas": [
-       {
-        "eje": "1´/Y´",
-        "centro": {
-         "x": 1.72,
-         "y": 1.72
-        },
-        "b": 0.5,
-        "h": 0.5,
-        "forma": "rectangular"
-       },
-       {
-        "eje": "1´/Z",
-        "centro": {
-         "x": 9.66,
-         "y": 1.72
-        },
-        "b": 0.5,
-        "h": 0.5,
-        "forma": "rectangular"
-       },
-       {
-        "eje": "1/Y´",
-        "centro": {
-         "x": 1.72,
-         "y": 5.72
-        },
-        "b": 0.5,
-        "h": 0.5,
-        "forma": "rectangular"
-       },
-       {
-        "eje": "1/Z",
-        "centro": {
-         "x": 9.66,
-         "y": 5.72
-        },
-        "b": 0.5,
-        "h": 0.5,
-        "forma": "rectangular"
-       }
-      ],
-      "murosVanos": null,
-      "losas": null
-     }
-    },
-    {
-     "id": "vista-03",
-     "nivel": null,
-     "categorias": {
-      "ejes": [
-       {
-        "nombre": "Y´",
-        "p": {
-         "x": 1.72,
-         "y": 7.44
-        },
-        "q": {
-         "x": 1.72,
-         "y": 0
-        }
-       },
-       {
-        "nombre": "Z",
-        "p": {
-         "x": 9.66,
-         "y": 7.44
-        },
-        "q": {
-         "x": 9.66,
-         "y": 0
-        }
-       },
-       {
-        "nombre": "1",
-        "p": {
-         "x": 0,
-         "y": 5.72
-        },
-        "q": {
-         "x": 11.37,
-         "y": 5.72
-        }
-       },
-       {
-        "nombre": "1´",
-        "p": {
-         "x": 0,
-         "y": 1.72
-        },
-        "q": {
-         "x": 11.37,
-         "y": 1.72
-        }
-       }
-      ],
-      "columnas": [
-       {
-        "eje": "1´/Y´",
-        "centro": {
-         "x": 1.72,
-         "y": 1.72
-        },
-        "b": 0.5,
-        "h": 0.5,
-        "forma": "rectangular"
-       },
-       {
-        "eje": "1´/Z",
-        "centro": {
-         "x": 9.66,
-         "y": 1.72
-        },
-        "b": 0.5,
-        "h": 0.5,
-        "forma": "rectangular"
-       },
-       {
-        "eje": "1/Y´",
-        "centro": {
-         "x": 1.72,
-         "y": 5.72
-        },
-        "b": 0.5,
-        "h": 0.5,
-        "forma": "rectangular"
-       },
-       {
-        "eje": "1/Z",
-        "centro": {
-         "x": 9.66,
-         "y": 5.72
-        },
-        "b": 0.5,
-        "h": 0.5,
-        "forma": "rectangular"
-       }
-      ],
-      "murosVanos": null,
-      "losas": null
-     }
-    },
-    {
-     "id": "vista-04",
-     "nivel": null,
-     "categorias": {
-      "ejes": [
-       {
-        "nombre": "Y´",
-        "p": {
-         "x": 1.99,
-         "y": 0
-        },
-        "q": {
-         "x": 1.99,
-         "y": 9.44
-        }
-       },
-       {
-        "nombre": "Z",
-        "p": {
-         "x": 9.93,
-         "y": 9.44
-        },
-        "q": {
-         "x": 9.93,
-         "y": 0
-        }
-       },
-       {
-        "nombre": "1",
-        "p": {
-         "x": 0,
-         "y": 6.72
-        },
-        "q": {
-         "x": 11.92,
-         "y": 6.72
-        }
-       },
-       {
-        "nombre": "1´",
-        "p": {
-         "x": 0,
-         "y": 2.72
-        },
-        "q": {
-         "x": 11.92,
-         "y": 2.72
-        }
-       }
-      ],
-      "columnas": [
-       {
-        "eje": "1´/Y´",
-        "centro": {
-         "x": 1.99,
-         "y": 2.72
-        },
-        "b": 0.5,
-        "h": 0.5,
-        "forma": "rectangular"
-       },
-       {
-        "eje": "1´/Z",
-        "centro": {
-         "x": 9.93,
-         "y": 2.72
-        },
-        "b": 0.5,
-        "h": 0.5,
-        "forma": "rectangular"
-       },
-       {
-        "eje": "1/Y´",
-        "centro": {
-         "x": 1.99,
-         "y": 6.72
-        },
-        "b": 0.5,
-        "h": 0.5,
-        "forma": "rectangular"
-       },
-       {
-        "eje": "1/Z",
-        "centro": {
-         "x": 9.93,
-         "y": 6.72
-        },
-        "b": 0.5,
-        "h": 0.5,
-        "forma": "rectangular"
-       }
-      ],
-      "murosVanos": null,
-      "losas": null
-     }
-    }
-   ]
-  }
- },
- {
-  "nombre": "ilo:modulo-10",
-  "grupo": "ilo",
-  "id": "modulo-10",
-  "etiqueta": null,
-  "rasgos": {
-   "vista": "vista-01",
-   "areaAbierta": false,
-   "niveles": 1,
-   "ejes": {
-    "x": 2,
-    "y": 2
-   },
-   "luces": {
-    "x": [
-     3.33
-    ],
-    "y": [
-     2.5
-    ]
-   },
-   "largo": 3.33,
-   "ancho": 2.5,
-   "area": 8.33,
-   "luzLosa": 2.5,
-   "luzMax": 3.33,
-   "columnas": 4,
-   "tipos": [
-    {
-     "nombre": "C1",
+     "nombre": "PL1",
      "forma": "rectangular",
-     "b": 0.28,
-     "h": 0.28,
-     "n": 4
+     "b": 0.55,
+     "h": 0.15,
+     "n": 1
     }
    ],
-   "placas": false,
-   "columnetas": 10,
+   "placas": true,
+   "columnetas": 9,
    "techoLiviano": false,
    "cubierta": false,
    "falsoCielo": false,
    "deportivo": false,
    "agua": false,
-   "banos": false
+   "banos": true
   },
   "decisiones": {
    "cimentacion": "zapatas",
@@ -54631,11 +54473,1305 @@ export const CASOS = [
          "x": 75.66,
          "y": 62.31
         },
+        "b": 1.23,
+        "h": 1.23,
+        "forma": "L"
+       },
+       {
+        "eje": null,
+        "centro": {
+         "x": 5.47,
+         "y": 0.62
+        },
         "b": 0.28,
         "h": 0.28,
+        "forma": "columneta"
+       },
+       {
+        "eje": null,
+        "centro": {
+         "x": 5.47,
+         "y": 2.82
+        },
+        "b": 0.28,
+        "h": 0.28,
+        "forma": "columneta"
+       },
+       {
+        "eje": null,
+        "centro": {
+         "x": 8.52,
+         "y": 2.82
+        },
+        "b": 0.28,
+        "h": 0.28,
+        "forma": "columneta"
+       },
+       {
+        "eje": null,
+        "centro": {
+         "x": 8.52,
+         "y": 0.62
+        },
+        "b": 0.28,
+        "h": 0.28,
+        "forma": "columneta"
+       },
+       {
+        "eje": null,
+        "centro": {
+         "x": 75.83,
+         "y": 62.17
+        },
+        "b": 0.28,
+        "h": 0.28,
+        "forma": "columneta"
+       },
+       {
+        "eje": null,
+        "centro": {
+         "x": 79.55,
+         "y": 60.42
+        },
+        "b": 0.28,
+        "h": 0.28,
+        "forma": "columneta"
+       },
+       {
+        "eje": null,
+        "centro": {
+         "x": 75.83,
+         "y": 60.42
+        },
+        "b": 0.28,
+        "h": 0.28,
+        "forma": "columneta"
+       },
+       {
+        "eje": null,
+        "centro": {
+         "x": 11.78,
+         "y": 13.43
+        },
+        "b": 0.32,
+        "h": 0.13,
+        "forma": "columneta"
+       },
+       {
+        "eje": null,
+        "centro": {
+         "x": 18.15,
+         "y": 13.43
+        },
+        "b": 0.32,
+        "h": 0.13,
+        "forma": "columneta"
+       },
+       {
+        "eje": null,
+        "centro": {
+         "x": 11.02,
+         "y": 3.09
+        },
+        "b": 0.32,
+        "h": 0.13,
+        "forma": "columneta"
+       },
+       {
+        "eje": null,
+        "centro": {
+         "x": 18.62,
+         "y": 3.57
+        },
+        "b": 0.13,
+        "h": 0.25,
+        "forma": "columneta"
+       },
+       {
+        "eje": null,
+        "centro": {
+         "x": 17.28,
+         "y": 3.09
+        },
+        "b": 0.25,
+        "h": 0.13,
+        "forma": "columneta"
+       },
+       {
+        "eje": null,
+        "centro": {
+         "x": 14.82,
+         "y": 6.03
+        },
+        "b": 0.13,
+        "h": 0.25,
+        "forma": "columneta"
+       },
+       {
+        "eje": null,
+        "centro": {
+         "x": 18.62,
+         "y": 6.03
+        },
+        "b": 0.13,
+        "h": 0.25,
+        "forma": "columneta"
+       },
+       {
+        "eje": null,
+        "centro": {
+         "x": 18.45,
+         "y": 10.45
+        },
+        "b": 0.13,
+        "h": 0.25,
+        "forma": "columneta"
+       },
+       {
+        "eje": null,
+        "centro": {
+         "x": 11.11,
+         "y": 13.34
+        },
+        "b": 0.15,
+        "h": 0.28,
+        "forma": "columneta"
+       },
+       {
+        "eje": null,
+        "centro": {
+         "x": 8.48,
+         "y": 9.97
+        },
+        "b": 0.25,
+        "h": 0.19,
+        "forma": "columneta"
+       },
+       {
+        "eje": null,
+        "centro": {
+         "x": 18.96,
+         "y": 10.39
+        },
+        "b": 0.25,
+        "h": 0.13,
+        "forma": "columneta"
+       },
+       {
+        "eje": null,
+        "centro": {
+         "x": 21.04,
+         "y": 10.39
+        },
+        "b": 0.25,
+        "h": 0.13,
+        "forma": "columneta"
+       },
+       {
+        "eje": null,
+        "centro": {
+         "x": 18.96,
+         "y": 6.09
+        },
+        "b": 0.25,
+        "h": 0.13,
+        "forma": "columneta"
+       },
+       {
+        "eje": null,
+        "centro": {
+         "x": 21.04,
+         "y": 6.09
+        },
+        "b": 0.25,
+        "h": 0.13,
+        "forma": "columneta"
+       },
+       {
+        "eje": null,
+        "centro": {
+         "x": 11.74,
+         "y": 3.09
+        },
+        "b": 0.25,
+        "h": 0.13,
+        "forma": "columneta"
+       },
+       {
+        "eje": null,
+        "centro": {
+         "x": 21.56,
+         "y": 3.57
+        },
+        "b": 0.13,
+        "h": 0.25,
+        "forma": "columneta"
+       },
+       {
+        "eje": null,
+        "centro": {
+         "x": 21.56,
+         "y": 7.86
+        },
+        "b": 0.13,
+        "h": 0.25,
+        "forma": "columneta"
+       },
+       {
+        "eje": null,
+        "centro": {
+         "x": 9.73,
+         "y": 3.09
+        },
+        "b": 0.32,
+        "h": 0.13,
+        "forma": "columneta"
+       }
+      ],
+      "murosVanos": null,
+      "losas": null
+     }
+    },
+    {
+     "id": "vista-02",
+     "nivel": null,
+     "categorias": {
+      "ejes": [
+       {
+        "nombre": "Y´",
+        "p": {
+         "x": 1.72,
+         "y": 7.44
+        },
+        "q": {
+         "x": 1.72,
+         "y": 0
+        }
+       },
+       {
+        "nombre": "Z",
+        "p": {
+         "x": 9.66,
+         "y": 7.44
+        },
+        "q": {
+         "x": 9.66,
+         "y": 0
+        }
+       },
+       {
+        "nombre": "1",
+        "p": {
+         "x": 0,
+         "y": 5.72
+        },
+        "q": {
+         "x": 11.37,
+         "y": 5.72
+        }
+       },
+       {
+        "nombre": "1´",
+        "p": {
+         "x": 0,
+         "y": 1.72
+        },
+        "q": {
+         "x": 11.37,
+         "y": 1.72
+        }
+       }
+      ],
+      "columnas": [
+       {
+        "eje": "1´/Y´",
+        "centro": {
+         "x": 1.72,
+         "y": 1.72
+        },
+        "b": 0.5,
+        "h": 0.5,
         "forma": "rectangular"
        },
        {
+        "eje": "1´/Z",
+        "centro": {
+         "x": 9.66,
+         "y": 1.72
+        },
+        "b": 0.5,
+        "h": 0.5,
+        "forma": "rectangular"
+       },
+       {
+        "eje": "1/Y´",
+        "centro": {
+         "x": 1.72,
+         "y": 5.72
+        },
+        "b": 0.5,
+        "h": 0.5,
+        "forma": "rectangular"
+       },
+       {
+        "eje": "1/Z",
+        "centro": {
+         "x": 9.66,
+         "y": 5.72
+        },
+        "b": 0.5,
+        "h": 0.5,
+        "forma": "rectangular"
+       }
+      ],
+      "murosVanos": null,
+      "losas": null
+     }
+    },
+    {
+     "id": "vista-03",
+     "nivel": null,
+     "categorias": {
+      "ejes": [
+       {
+        "nombre": "Y´",
+        "p": {
+         "x": 1.72,
+         "y": 7.44
+        },
+        "q": {
+         "x": 1.72,
+         "y": 0
+        }
+       },
+       {
+        "nombre": "Z",
+        "p": {
+         "x": 9.66,
+         "y": 7.44
+        },
+        "q": {
+         "x": 9.66,
+         "y": 0
+        }
+       },
+       {
+        "nombre": "1",
+        "p": {
+         "x": 0,
+         "y": 5.72
+        },
+        "q": {
+         "x": 11.37,
+         "y": 5.72
+        }
+       },
+       {
+        "nombre": "1´",
+        "p": {
+         "x": 0,
+         "y": 1.72
+        },
+        "q": {
+         "x": 11.37,
+         "y": 1.72
+        }
+       }
+      ],
+      "columnas": [
+       {
+        "eje": "1´/Y´",
+        "centro": {
+         "x": 1.72,
+         "y": 1.72
+        },
+        "b": 0.5,
+        "h": 0.5,
+        "forma": "rectangular"
+       },
+       {
+        "eje": "1´/Z",
+        "centro": {
+         "x": 9.66,
+         "y": 1.72
+        },
+        "b": 0.5,
+        "h": 0.5,
+        "forma": "rectangular"
+       },
+       {
+        "eje": "1/Y´",
+        "centro": {
+         "x": 1.72,
+         "y": 5.72
+        },
+        "b": 0.5,
+        "h": 0.5,
+        "forma": "rectangular"
+       },
+       {
+        "eje": "1/Z",
+        "centro": {
+         "x": 9.66,
+         "y": 5.72
+        },
+        "b": 0.5,
+        "h": 0.5,
+        "forma": "rectangular"
+       }
+      ],
+      "murosVanos": null,
+      "losas": null
+     }
+    },
+    {
+     "id": "vista-04",
+     "nivel": null,
+     "categorias": {
+      "ejes": [
+       {
+        "nombre": "Y´",
+        "p": {
+         "x": 1.99,
+         "y": 0
+        },
+        "q": {
+         "x": 1.99,
+         "y": 9.44
+        }
+       },
+       {
+        "nombre": "Z",
+        "p": {
+         "x": 9.93,
+         "y": 9.44
+        },
+        "q": {
+         "x": 9.93,
+         "y": 0
+        }
+       },
+       {
+        "nombre": "1",
+        "p": {
+         "x": 0,
+         "y": 6.72
+        },
+        "q": {
+         "x": 11.92,
+         "y": 6.72
+        }
+       },
+       {
+        "nombre": "1´",
+        "p": {
+         "x": 0,
+         "y": 2.72
+        },
+        "q": {
+         "x": 11.92,
+         "y": 2.72
+        }
+       }
+      ],
+      "columnas": [
+       {
+        "eje": "1´/Y´",
+        "centro": {
+         "x": 1.99,
+         "y": 2.72
+        },
+        "b": 0.5,
+        "h": 0.5,
+        "forma": "rectangular"
+       },
+       {
+        "eje": "1´/Z",
+        "centro": {
+         "x": 9.93,
+         "y": 2.72
+        },
+        "b": 0.5,
+        "h": 0.5,
+        "forma": "rectangular"
+       },
+       {
+        "eje": "1/Y´",
+        "centro": {
+         "x": 1.99,
+         "y": 6.72
+        },
+        "b": 0.5,
+        "h": 0.5,
+        "forma": "rectangular"
+       },
+       {
+        "eje": "1/Z",
+        "centro": {
+         "x": 9.93,
+         "y": 6.72
+        },
+        "b": 0.5,
+        "h": 0.5,
+        "forma": "rectangular"
+       }
+      ],
+      "murosVanos": null,
+      "losas": null
+     }
+    }
+   ]
+  }
+ },
+ {
+  "nombre": "ilo:modulo-10",
+  "grupo": "ilo",
+  "id": "modulo-10",
+  "etiqueta": null,
+  "rasgos": {
+   "vista": "vista-01",
+   "areaAbierta": false,
+   "niveles": 1,
+   "ejes": {
+    "x": 2,
+    "y": 2
+   },
+   "luces": {
+    "x": [
+     3.33
+    ],
+    "y": [
+     2.5
+    ]
+   },
+   "largo": 3.33,
+   "ancho": 2.5,
+   "area": 8.33,
+   "luzLosa": 2.5,
+   "luzMax": 3.33,
+   "columnas": 4,
+   "tipos": [
+    {
+     "nombre": "C1",
+     "forma": "rectangular",
+     "b": 0.3,
+     "h": 0.3,
+     "n": 4
+    }
+   ],
+   "placas": false,
+   "columnetas": 10,
+   "techoLiviano": false,
+   "cubierta": false,
+   "falsoCielo": false,
+   "deportivo": false,
+   "agua": false,
+   "banos": true
+  },
+  "decisiones": {
+   "cimentacion": "zapatas",
+   "cimientoCorrido": true,
+   "hz": 0.6,
+   "df": 1.5,
+   "losa": "aligerada",
+   "espesorLosa": 0.2,
+   "plantasDeLosa": 1,
+   "vigas": [
+    "25x25"
+   ],
+   "fcColumnas": 280,
+   "fcColumnetas": 175,
+   "estribos": "3/8\": 1@.05, 10@.10",
+   "porticos": 4,
+   "mallaCimentacion": null,
+   "columnasComoArquitectura": null,
+   "losaDeTecho": true
+  },
+  "geometria": {
+   "version": 1,
+   "unidad": "m",
+   "vistas": [
+    {
+     "id": "vista-01",
+     "nivel": null,
+     "categorias": {
+      "ejes": [
+       {
+        "nombre": "H",
+        "p": {
+         "x": 26.43,
+         "y": 67.63
+        },
+        "q": {
+         "x": 26.43,
+         "y": 0
+        }
+       },
+       {
+        "nombre": "K",
+        "p": {
+         "x": 30.74,
+         "y": 67.63
+        },
+        "q": {
+         "x": 30.74,
+         "y": 0
+        }
+       },
+       {
+        "nombre": "L",
+        "p": {
+         "x": 32.67,
+         "y": 67.63
+        },
+        "q": {
+         "x": 32.67,
+         "y": 0
+        }
+       },
+       {
+        "nombre": "M",
+        "p": {
+         "x": 33.86,
+         "y": 67.63
+        },
+        "q": {
+         "x": 33.86,
+         "y": 0
+        }
+       },
+       {
+        "nombre": "N",
+        "p": {
+         "x": 35.06,
+         "y": 67.63
+        },
+        "q": {
+         "x": 35.06,
+         "y": 0
+        }
+       },
+       {
+        "nombre": "O",
+        "p": {
+         "x": 35.91,
+         "y": 67.63
+        },
+        "q": {
+         "x": 35.91,
+         "y": 0
+        }
+       },
+       {
+        "nombre": "Q",
+        "p": {
+         "x": 39.65,
+         "y": 67.63
+        },
+        "q": {
+         "x": 39.65,
+         "y": 0
+        }
+       },
+       {
+        "nombre": "R",
+        "p": {
+         "x": 42.63,
+         "y": 67.63
+        },
+        "q": {
+         "x": 42.63,
+         "y": 0
+        }
+       },
+       {
+        "nombre": "S",
+        "p": {
+         "x": 44.96,
+         "y": 67.63
+        },
+        "q": {
+         "x": 44.96,
+         "y": 0
+        }
+       },
+       {
+        "nombre": "Y",
+        "p": {
+         "x": 75.66,
+         "y": 67.63
+        },
+        "q": {
+         "x": 75.66,
+         "y": 0
+        }
+       },
+       {
+        "nombre": "J",
+        "p": {
+         "x": 27.86,
+         "y": 67.63
+        },
+        "q": {
+         "x": 27.86,
+         "y": 0
+        }
+       },
+       {
+        "nombre": "A",
+        "p": {
+         "x": 8.33,
+         "y": 67.63
+        },
+        "q": {
+         "x": 8.33,
+         "y": 0
+        }
+       },
+       {
+        "nombre": "E",
+        "p": {
+         "x": 18.53,
+         "y": 67.63
+        },
+        "q": {
+         "x": 18.53,
+         "y": 0
+        }
+       },
+       {
+        "nombre": "D",
+        "p": {
+         "x": 13.83,
+         "y": 67.63
+        },
+        "q": {
+         "x": 13.83,
+         "y": 0
+        }
+       },
+       {
+        "nombre": "B",
+        "p": {
+         "x": 11.4,
+         "y": 0
+        },
+        "q": {
+         "x": 11.4,
+         "y": 67.63
+        }
+       },
+       {
+        "nombre": "C",
+        "p": {
+         "x": 12.53,
+         "y": 0
+        },
+        "q": {
+         "x": 12.53,
+         "y": 67.63
+        }
+       },
+       {
+        "nombre": "F",
+        "p": {
+         "x": 21.19,
+         "y": 67.63
+        },
+        "q": {
+         "x": 21.19,
+         "y": 0
+        }
+       },
+       {
+        "nombre": "G",
+        "p": {
+         "x": 21.88,
+         "y": 67.63
+        },
+        "q": {
+         "x": 21.88,
+         "y": 0
+        }
+       },
+       {
+        "nombre": "T",
+        "p": {
+         "x": 47.99,
+         "y": 67.63
+        },
+        "q": {
+         "x": 47.99,
+         "y": 0
+        }
+       },
+       {
+        "nombre": "U",
+        "p": {
+         "x": 50.67,
+         "y": 67.63
+        },
+        "q": {
+         "x": 50.67,
+         "y": 0
+        }
+       },
+       {
+        "nombre": "V",
+        "p": {
+         "x": 56.36,
+         "y": 67.63
+        },
+        "q": {
+         "x": 56.36,
+         "y": 0
+        }
+       },
+       {
+        "nombre": "W",
+        "p": {
+         "x": 62.16,
+         "y": 67.63
+        },
+        "q": {
+         "x": 62.16,
+         "y": 0
+        }
+       },
+       {
+        "nombre": "X",
+        "p": {
+         "x": 67.66,
+         "y": 67.63
+        },
+        "q": {
+         "x": 67.66,
+         "y": 0
+        }
+       },
+       {
+        "nombre": "7",
+        "p": {
+         "x": 0.01,
+         "y": 41.05
+        },
+        "q": {
+         "x": 83.95,
+         "y": 41.05
+        }
+       },
+       {
+        "nombre": "23",
+        "p": {
+         "x": 0.01,
+         "y": 9.65
+        },
+        "q": {
+         "x": 83.95,
+         "y": 9.65
+        }
+       },
+       {
+        "nombre": "25",
+        "p": {
+         "x": 0.01,
+         "y": 3.01
+        },
+        "q": {
+         "x": 83.95,
+         "y": 3.01
+        }
+       },
+       {
+        "nombre": "4",
+        "p": {
+         "x": 0,
+         "y": 52.46
+        },
+        "q": {
+         "x": 83.96,
+         "y": 52.46
+        }
+       },
+       {
+        "nombre": "6",
+        "p": {
+         "x": 0,
+         "y": 41.81
+        },
+        "q": {
+         "x": 83.96,
+         "y": 41.81
+        }
+       },
+       {
+        "nombre": "9",
+        "p": {
+         "x": 0,
+         "y": 34.31
+        },
+        "q": {
+         "x": 83.96,
+         "y": 34.31
+        }
+       },
+       {
+        "nombre": "22",
+        "p": {
+         "x": 0,
+         "y": 11.81
+        },
+        "q": {
+         "x": 83.96,
+         "y": 11.81
+        }
+       },
+       {
+        "nombre": "3",
+        "p": {
+         "x": 0,
+         "y": 55.56
+        },
+        "q": {
+         "x": 83.96,
+         "y": 55.56
+        }
+       },
+       {
+        "nombre": "5",
+        "p": {
+         "x": 0,
+         "y": 48.31
+        },
+        "q": {
+         "x": 83.96,
+         "y": 48.31
+        }
+       },
+       {
+        "nombre": "8",
+        "p": {
+         "x": 0,
+         "y": 40.24
+        },
+        "q": {
+         "x": 83.96,
+         "y": 40.24
+        }
+       },
+       {
+        "nombre": "14",
+        "p": {
+         "x": 0,
+         "y": 26.56
+        },
+        "q": {
+         "x": 83.96,
+         "y": 26.56
+        }
+       },
+       {
+        "nombre": "17",
+        "p": {
+         "x": 0,
+         "y": 20.55
+        },
+        "q": {
+         "x": 83.96,
+         "y": 20.55
+        }
+       },
+       {
+        "nombre": "18",
+        "p": {
+         "x": 0,
+         "y": 19.69
+        },
+        "q": {
+         "x": 83.96,
+         "y": 19.69
+        }
+       },
+       {
+        "nombre": "21",
+        "p": {
+         "x": 0,
+         "y": 13.51
+        },
+        "q": {
+         "x": 83.96,
+         "y": 13.51
+        }
+       },
+       {
+        "nombre": "2",
+        "p": {
+         "x": 0,
+         "y": 56.51
+        },
+        "q": {
+         "x": 83.96,
+         "y": 56.51
+        }
+       },
+       {
+        "nombre": "15",
+        "p": {
+         "x": 0,
+         "y": 25.54
+        },
+        "q": {
+         "x": 83.96,
+         "y": 25.54
+        }
+       },
+       {
+        "nombre": "20",
+        "p": {
+         "x": 0,
+         "y": 15.16
+        },
+        "q": {
+         "x": 83.96,
+         "y": 15.16
+        }
+       },
+       {
+        "nombre": "19",
+        "p": {
+         "x": 0,
+         "y": 19.02
+        },
+        "q": {
+         "x": 83.96,
+         "y": 19.02
+        }
+       },
+       {
+        "nombre": "16",
+        "p": {
+         "x": 0,
+         "y": 21.23
+        },
+        "q": {
+         "x": 83.96,
+         "y": 21.23
+        }
+       },
+       {
+        "nombre": "24",
+        "p": {
+         "x": 0,
+         "y": 5.31
+        },
+        "q": {
+         "x": 83.96,
+         "y": 5.31
+        }
+       },
+       {
+        "nombre": "11",
+        "p": {
+         "x": 0,
+         "y": 32.77
+        },
+        "q": {
+         "x": 83.96,
+         "y": 32.77
+        }
+       },
+       {
+        "nombre": "12",
+        "p": {
+         "x": 0,
+         "y": 31.93
+        },
+        "q": {
+         "x": 83.96,
+         "y": 31.93
+        }
+       },
+       {
+        "nombre": "13",
+        "p": {
+         "x": 0,
+         "y": 27.26
+        },
+        "q": {
+         "x": 83.96,
+         "y": 27.26
+        }
+       },
+       {
+        "nombre": "1",
+        "p": {
+         "x": 0,
+         "y": 62.31
+        },
+        "q": {
+         "x": 83.96,
+         "y": 62.31
+        }
+       },
+       {
+        "nombre": "10",
+        "p": {
+         "x": 0,
+         "y": 33.86
+        },
+        "q": {
+         "x": 83.64,
+         "y": 33.86
+        }
+       },
+       {
+        "nombre": "9",
+        "p": {
+         "x": 83.96,
+         "y": 33.86
+        },
+        "q": {
+         "x": 0.33,
+         "y": 33.86
+        }
+       },
+       {
+        "nombre": "I",
+        "p": {
+         "x": 27.31,
+         "y": 67.63
+        },
+        "q": {
+         "x": 27.31,
+         "y": 0.33
+        }
+       },
+       {
+        "nombre": "P",
+        "p": {
+         "x": 39.26,
+         "y": 67.63
+        },
+        "q": {
+         "x": 39.65,
+         "y": 0.33
+        }
+       },
+       {
+        "nombre": "J",
+        "p": {
+         "x": 27.31,
+         "y": 0
+        },
+        "q": {
+         "x": 27.31,
+         "y": 67.31
+        }
+       },
+       {
+        "nombre": "Q",
+        "p": {
+         "x": 39.26,
+         "y": 0
+        },
+        "q": {
+         "x": 39.65,
+         "y": 67.31
+        }
+       }
+      ],
+      "columnas": [
+       {
+        "eje": "25/B",
+        "centro": {
+         "x": 11.4,
+         "y": 3.01
+        },
+        "b": 0.43,
+        "h": 0.43,
+        "forma": "rectangular"
+       },
+       {
+        "eje": "25/E",
+        "centro": {
+         "x": 18.53,
+         "y": 3.01
+        },
+        "b": 0.43,
+        "h": 0.43,
+        "forma": "rectangular"
+       },
+       {
+        "eje": "25/F",
+        "centro": {
+         "x": 21.19,
+         "y": 3.01
+        },
+        "b": 0.43,
+        "h": 0.43,
+        "forma": "rectangular"
+       },
+       {
+        "eje": "25/A",
+        "centro": {
+         "x": 8.33,
+         "y": 3.01
+        },
+        "b": 1.2,
+        "h": 1.2,
+        "forma": "L"
+       },
+       {
+        "eje": "23/A",
+        "centro": {
+         "x": 8.33,
+         "y": 9.65
+        },
+        "b": 0.43,
+        "h": 0.43,
+        "forma": "rectangular"
+       },
+       {
+        "eje": "21/F",
+        "centro": {
+         "x": 21.19,
+         "y": 13.51
+        },
+        "b": 1.23,
+        "h": 1.23,
+        "forma": "L"
+       },
+       {
+        "eje": "21/B",
+        "centro": {
+         "x": 11.4,
+         "y": 13.51
+        },
+        "b": 0.43,
+        "h": 0.43,
+        "forma": "rectangular"
+       },
+       {
+        "eje": "21/E",
+        "centro": {
+         "x": 18.53,
+         "y": 13.51
+        },
+        "b": 0.43,
+        "h": 0.43,
+        "forma": "rectangular"
+       },
+       {
+        "eje": "1/Y",
+        "centro": {
+         "x": 75.66,
+         "y": 62.31
+        },
+        "b": 1.23,
+        "h": 1.23,
+        "forma": "L"
+       },
+       {
         "eje": null,
         "centro": {
          "x": 5.47,
@@ -54670,6 +55806,16 @@ export const CASOS = [
         "centro": {
          "x": 8.52,
          "y": 0.62
+        },
+        "b": 0.28,
+        "h": 0.28,
+        "forma": "columneta"
+       },
+       {
+        "eje": null,
+        "centro": {
+         "x": 75.83,
+         "y": 62.17
         },
         "b": 0.28,
         "h": 0.28,
@@ -54889,37 +56035,58 @@ export const CASOS = [
         "nombre": "25´",
         "p": {
          "x": 10.04,
-         "y": 0
+         "y": 0.5
         },
         "q": {
          "x": 0,
-         "y": 0
+         "y": 0.5
         }
        },
        {
         "nombre": "A´",
         "p": {
          "x": 1.72,
-         "y": 1.69
+         "y": 2.19
         },
         "q": {
          "x": 1.72,
-         "y": 0.31
+         "y": 0
         }
        },
        {
         "nombre": "A",
         "p": {
          "x": 8.32,
-         "y": 1.69
+         "y": 2.19
         },
         "q": {
          "x": 8.32,
-         "y": 0.31
+         "y": 0
         }
        }
       ],
-      "columnas": [],
+      "columnas": [
+       {
+        "eje": "25´/A´",
+        "centro": {
+         "x": 1.72,
+         "y": 0.5
+        },
+        "b": 0.5,
+        "h": 0.5,
+        "forma": "rectangular"
+       },
+       {
+        "eje": "25´/A",
+        "centro": {
+         "x": 8.32,
+         "y": 0.5
+        },
+        "b": 0.5,
+        "h": 0.5,
+        "forma": "rectangular"
+       }
+      ],
       "murosVanos": null,
       "losas": null
      }
@@ -54933,37 +56100,58 @@ export const CASOS = [
         "nombre": "25´",
         "p": {
          "x": 10.04,
-         "y": 0
+         "y": 1.08
         },
         "q": {
          "x": 0,
-         "y": 0
+         "y": 1.08
         }
        },
        {
         "nombre": "A´",
         "p": {
          "x": 1.72,
-         "y": 1.69
+         "y": 2.77
         },
         "q": {
          "x": 1.72,
-         "y": 0.31
+         "y": 0
         }
        },
        {
         "nombre": "A",
         "p": {
          "x": 8.32,
-         "y": 1.69
+         "y": 2.77
         },
         "q": {
          "x": 8.32,
-         "y": 0.31
+         "y": 0
         }
        }
       ],
-      "columnas": [],
+      "columnas": [
+       {
+        "eje": "25´/A´",
+        "centro": {
+         "x": 1.72,
+         "y": 1.08
+        },
+        "b": 0.5,
+        "h": 0.5,
+        "forma": "rectangular"
+       },
+       {
+        "eje": "25´/A",
+        "centro": {
+         "x": 8.32,
+         "y": 1.08
+        },
+        "b": 0.5,
+        "h": 0.5,
+        "forma": "rectangular"
+       }
+      ],
       "murosVanos": null,
       "losas": null
      }
@@ -54974,40 +56162,61 @@ export const CASOS = [
      "categorias": {
       "ejes": [
        {
-        "nombre": "26",
+        "nombre": "25´",
         "p": {
-         "x": 10.04,
-         "y": 1.69
-        },
-        "q": {
          "x": 0,
-         "y": 1.69
+         "y": 0.5
+        },
+        "q": {
+         "x": 12.58,
+         "y": 0.5
         }
        },
        {
-        "nombre": "80",
+        "nombre": "A´",
         "p": {
-         "x": 1.72,
-         "y": 0
+         "x": 2.99,
+         "y": 2.52
         },
         "q": {
-         "x": 1.72,
-         "y": 1.38
+         "x": 2.99,
+         "y": 0
         }
        },
        {
-        "nombre": "80",
+        "nombre": "A",
         "p": {
-         "x": 8.32,
-         "y": 0
+         "x": 9.59,
+         "y": 2.52
         },
         "q": {
-         "x": 8.32,
-         "y": 1.38
+         "x": 9.59,
+         "y": 0
         }
        }
       ],
-      "columnas": [],
+      "columnas": [
+       {
+        "eje": "25´/A´",
+        "centro": {
+         "x": 2.99,
+         "y": 0.5
+        },
+        "b": 0.5,
+        "h": 0.5,
+        "forma": "rectangular"
+       },
+       {
+        "eje": "25´/A",
+        "centro": {
+         "x": 9.59,
+         "y": 0.5
+        },
+        "b": 0.5,
+        "h": 0.5,
+        "forma": "rectangular"
+       }
+      ],
       "murosVanos": null,
       "losas": null
      }
@@ -55036,18 +56245,18 @@ export const CASOS = [
         },
         "q": {
          "x": 1.72,
-         "y": 1.38
+         "y": 2.19
         }
        },
        {
-        "nombre": "80",
+        "nombre": "80A",
         "p": {
          "x": 8.32,
          "y": 0
         },
         "q": {
          "x": 8.32,
-         "y": 1.38
+         "y": 2.19
         }
        }
       ],
@@ -55063,10 +56272,140 @@ export const CASOS = [
         "forma": "rectangular"
        },
        {
-        "eje": "26/80",
+        "eje": "26/80A",
         "centro": {
          "x": 8.32,
          "y": 1.69
+        },
+        "b": 0.5,
+        "h": 0.5,
+        "forma": "rectangular"
+       }
+      ],
+      "murosVanos": null,
+      "losas": null
+     }
+    },
+    {
+     "id": "vista-06",
+     "nivel": null,
+     "categorias": {
+      "ejes": [
+       {
+        "nombre": "26",
+        "p": {
+         "x": 10.04,
+         "y": 1.69
+        },
+        "q": {
+         "x": 0,
+         "y": 1.69
+        }
+       },
+       {
+        "nombre": "80",
+        "p": {
+         "x": 1.72,
+         "y": 0
+        },
+        "q": {
+         "x": 1.72,
+         "y": 2.71
+        }
+       },
+       {
+        "nombre": "80A",
+        "p": {
+         "x": 8.32,
+         "y": 0
+        },
+        "q": {
+         "x": 8.32,
+         "y": 2.71
+        }
+       }
+      ],
+      "columnas": [
+       {
+        "eje": "26/80",
+        "centro": {
+         "x": 1.72,
+         "y": 1.69
+        },
+        "b": 0.5,
+        "h": 0.5,
+        "forma": "rectangular"
+       },
+       {
+        "eje": "26/80A",
+        "centro": {
+         "x": 8.32,
+         "y": 1.69
+        },
+        "b": 0.5,
+        "h": 0.5,
+        "forma": "rectangular"
+       }
+      ],
+      "murosVanos": null,
+      "losas": null
+     }
+    },
+    {
+     "id": "vista-07",
+     "nivel": null,
+     "categorias": {
+      "ejes": [
+       {
+        "nombre": "26",
+        "p": {
+         "x": 0,
+         "y": 2.46
+        },
+        "q": {
+         "x": 12.58,
+         "y": 2.46
+        }
+       },
+       {
+        "nombre": "80",
+        "p": {
+         "x": 2.99,
+         "y": 0
+        },
+        "q": {
+         "x": 2.99,
+         "y": 2.96
+        }
+       },
+       {
+        "nombre": "80A",
+        "p": {
+         "x": 9.59,
+         "y": 0
+        },
+        "q": {
+         "x": 9.59,
+         "y": 2.96
+        }
+       }
+      ],
+      "columnas": [
+       {
+        "eje": "26/80",
+        "centro": {
+         "x": 2.99,
+         "y": 2.46
+        },
+        "b": 0.5,
+        "h": 0.5,
+        "forma": "rectangular"
+       },
+       {
+        "eje": "26/80A",
+        "centro": {
+         "x": 9.59,
+         "y": 2.46
         },
         "b": 0.5,
         "h": 0.5,
@@ -57055,6 +58394,534 @@ export const EVENTOS_USO = [
    "deportivo": true,
    "agua": false,
    "banos": false
+  }
+ },
+ {
+  "tipo": "confirmacion",
+  "clave": "losa",
+  "valor": "aligerada",
+  "rasgos": {
+   "niveles": 1,
+   "luzLosa": 3.8,
+   "luzMax": 4.49,
+   "largo": 9.73,
+   "ancho": 4.49,
+   "area": 43.63,
+   "columnas": 8,
+   "columnetas": 19,
+   "placas": false,
+   "techoLiviano": true,
+   "cubierta": true,
+   "falsoCielo": true,
+   "deportivo": false,
+   "agua": false,
+   "banos": true
+  }
+ },
+ {
+  "tipo": "confirmacion",
+  "clave": "losa",
+  "valor": "aligerada",
+  "rasgos": {
+   "niveles": 1,
+   "luzLosa": 3.8,
+   "luzMax": 4.49,
+   "largo": 9.73,
+   "ancho": 4.49,
+   "area": 43.63,
+   "columnas": 8,
+   "columnetas": 19,
+   "placas": false,
+   "techoLiviano": true,
+   "cubierta": true,
+   "falsoCielo": true,
+   "deportivo": false,
+   "agua": false,
+   "banos": true
+  }
+ },
+ {
+  "tipo": "confirmacion",
+  "clave": "losa",
+  "valor": "aligerada",
+  "rasgos": {
+   "niveles": 1,
+   "luzLosa": 3.8,
+   "luzMax": 4.49,
+   "largo": 9.73,
+   "ancho": 4.49,
+   "area": 43.63,
+   "columnas": 8,
+   "columnetas": 19,
+   "placas": false,
+   "techoLiviano": true,
+   "cubierta": true,
+   "falsoCielo": true,
+   "deportivo": false,
+   "agua": false,
+   "banos": true
+  }
+ },
+ {
+  "tipo": "confirmacion",
+  "clave": "losa",
+  "valor": "aligerada",
+  "rasgos": {
+   "niveles": 1,
+   "luzLosa": 3.8,
+   "luzMax": 4.49,
+   "largo": 9.73,
+   "ancho": 4.49,
+   "area": 43.63,
+   "columnas": 8,
+   "columnetas": 19,
+   "placas": false,
+   "techoLiviano": true,
+   "cubierta": true,
+   "falsoCielo": true,
+   "deportivo": false,
+   "agua": false,
+   "banos": true
+  }
+ },
+ {
+  "tipo": "confirmacion",
+  "clave": "losa",
+  "valor": "aligerada",
+  "rasgos": {
+   "niveles": 1,
+   "luzLosa": 3.8,
+   "luzMax": 4.49,
+   "largo": 9.73,
+   "ancho": 4.49,
+   "area": 43.63,
+   "columnas": 8,
+   "columnetas": 19,
+   "placas": false,
+   "techoLiviano": true,
+   "cubierta": true,
+   "falsoCielo": true,
+   "deportivo": false,
+   "agua": false,
+   "banos": true
+  }
+ },
+ {
+  "tipo": "confirmacion",
+  "clave": "losa",
+  "valor": "aligerada",
+  "rasgos": {
+   "niveles": 1,
+   "luzLosa": 3.8,
+   "luzMax": 4.49,
+   "largo": 9.73,
+   "ancho": 4.49,
+   "area": 43.63,
+   "columnas": 8,
+   "columnetas": 19,
+   "placas": false,
+   "techoLiviano": true,
+   "cubierta": true,
+   "falsoCielo": true,
+   "deportivo": false,
+   "agua": false,
+   "banos": true
+  }
+ },
+ {
+  "tipo": "confirmacion",
+  "clave": "losa",
+  "valor": "aligerada",
+  "rasgos": {
+   "niveles": 1,
+   "luzLosa": 3.8,
+   "luzMax": 4.49,
+   "largo": 9.73,
+   "ancho": 4.49,
+   "area": 43.63,
+   "columnas": 8,
+   "columnetas": 19,
+   "placas": false,
+   "techoLiviano": true,
+   "cubierta": true,
+   "falsoCielo": true,
+   "deportivo": false,
+   "agua": false,
+   "banos": true
+  }
+ },
+ {
+  "tipo": "confirmacion",
+  "clave": "mallaCimentacion",
+  "valor": true,
+  "rasgos": {
+   "niveles": 1,
+   "luzLosa": 3.8,
+   "luzMax": 4.49,
+   "largo": 9.73,
+   "ancho": 4.49,
+   "area": 43.63,
+   "columnas": 8,
+   "columnetas": 19,
+   "placas": false,
+   "techoLiviano": true,
+   "cubierta": true,
+   "falsoCielo": true,
+   "deportivo": false,
+   "agua": false,
+   "banos": true
+  }
+ },
+ {
+  "tipo": "correccion",
+  "clave": "losa",
+  "valor": "aligerada y maciza",
+  "rasgos": {
+   "niveles": 1,
+   "luzLosa": 3.8,
+   "luzMax": 4.49,
+   "largo": 9.73,
+   "ancho": 4.49,
+   "area": 43.63,
+   "columnas": 8,
+   "columnetas": 19,
+   "placas": false,
+   "techoLiviano": true,
+   "cubierta": true,
+   "falsoCielo": true,
+   "deportivo": false,
+   "agua": false,
+   "banos": true
+  }
+ },
+ {
+  "tipo": "confirmacion",
+  "clave": "losa",
+  "valor": "aligerada",
+  "rasgos": {
+   "niveles": 1,
+   "luzLosa": 3.8,
+   "luzMax": 4.49,
+   "largo": 9.73,
+   "ancho": 4.49,
+   "area": 43.63,
+   "columnas": 8,
+   "columnetas": 19,
+   "placas": false,
+   "techoLiviano": true,
+   "cubierta": true,
+   "falsoCielo": true,
+   "deportivo": false,
+   "agua": false,
+   "banos": true
+  }
+ },
+ {
+  "tipo": "confirmacion",
+  "clave": "mallaCimentacion",
+  "valor": true,
+  "rasgos": {
+   "niveles": 1,
+   "luzLosa": 3.8,
+   "luzMax": 4.49,
+   "largo": 9.73,
+   "ancho": 4.49,
+   "area": 43.63,
+   "columnas": 8,
+   "columnetas": 19,
+   "placas": false,
+   "techoLiviano": true,
+   "cubierta": true,
+   "falsoCielo": true,
+   "deportivo": false,
+   "agua": false,
+   "banos": true
+  }
+ },
+ {
+  "tipo": "confirmacion",
+  "clave": "losa",
+  "valor": "aligerada",
+  "rasgos": {
+   "niveles": 1,
+   "luzLosa": 3.8,
+   "luzMax": 4.49,
+   "largo": 9.73,
+   "ancho": 4.49,
+   "area": 43.63,
+   "columnas": 8,
+   "columnetas": 19,
+   "placas": false,
+   "techoLiviano": true,
+   "cubierta": true,
+   "falsoCielo": true,
+   "deportivo": false,
+   "agua": false,
+   "banos": true
+  }
+ },
+ {
+  "tipo": "confirmacion",
+  "clave": "mallaCimentacion",
+  "valor": true,
+  "rasgos": {
+   "niveles": 1,
+   "luzLosa": 3.8,
+   "luzMax": 4.49,
+   "largo": 9.73,
+   "ancho": 4.49,
+   "area": 43.63,
+   "columnas": 8,
+   "columnetas": 19,
+   "placas": false,
+   "techoLiviano": true,
+   "cubierta": true,
+   "falsoCielo": true,
+   "deportivo": false,
+   "agua": false,
+   "banos": true
+  }
+ },
+ {
+  "tipo": "confirmacion",
+  "clave": "losa",
+  "valor": "aligerada",
+  "rasgos": {
+   "niveles": 1,
+   "luzLosa": 3.8,
+   "luzMax": 4.49,
+   "largo": 9.73,
+   "ancho": 4.49,
+   "area": 43.63,
+   "columnas": 8,
+   "columnetas": 19,
+   "placas": false,
+   "techoLiviano": true,
+   "cubierta": true,
+   "falsoCielo": true,
+   "deportivo": false,
+   "agua": false,
+   "banos": true
+  }
+ },
+ {
+  "tipo": "confirmacion",
+  "clave": "losa",
+  "valor": "aligerada",
+  "rasgos": {
+   "niveles": 1,
+   "luzLosa": 3.8,
+   "luzMax": 4.49,
+   "largo": 9.73,
+   "ancho": 4.49,
+   "area": 43.63,
+   "columnas": 8,
+   "columnetas": 19,
+   "placas": false,
+   "techoLiviano": true,
+   "cubierta": true,
+   "falsoCielo": true,
+   "deportivo": false,
+   "agua": false,
+   "banos": true
+  }
+ },
+ {
+  "tipo": "confirmacion",
+  "clave": "losa",
+  "valor": "aligerada",
+  "rasgos": {
+   "niveles": 1,
+   "luzLosa": 3.8,
+   "luzMax": 4.49,
+   "largo": 9.73,
+   "ancho": 4.49,
+   "area": 43.63,
+   "columnas": 8,
+   "columnetas": 19,
+   "placas": false,
+   "techoLiviano": true,
+   "cubierta": true,
+   "falsoCielo": true,
+   "deportivo": false,
+   "agua": false,
+   "banos": true
+  }
+ },
+ {
+  "tipo": "confirmacion",
+  "clave": "losa",
+  "valor": "aligerada",
+  "rasgos": {
+   "niveles": 1,
+   "luzLosa": 3.8,
+   "luzMax": 4.49,
+   "largo": 9.73,
+   "ancho": 4.49,
+   "area": 43.63,
+   "columnas": 8,
+   "columnetas": 19,
+   "placas": false,
+   "techoLiviano": true,
+   "cubierta": true,
+   "falsoCielo": true,
+   "deportivo": false,
+   "agua": false,
+   "banos": true
+  }
+ },
+ {
+  "tipo": "confirmacion",
+  "clave": "mallaCimentacion",
+  "valor": true,
+  "rasgos": {
+   "niveles": 1,
+   "luzLosa": 3.8,
+   "luzMax": 4.49,
+   "largo": 9.73,
+   "ancho": 4.49,
+   "area": 43.63,
+   "columnas": 8,
+   "columnetas": 19,
+   "placas": false,
+   "techoLiviano": true,
+   "cubierta": true,
+   "falsoCielo": true,
+   "deportivo": false,
+   "agua": false,
+   "banos": true
+  }
+ },
+ {
+  "tipo": "confirmacion",
+  "clave": "losa",
+  "valor": "aligerada",
+  "rasgos": {
+   "niveles": 1,
+   "luzLosa": 3.8,
+   "luzMax": 4.49,
+   "largo": 9.73,
+   "ancho": 4.49,
+   "area": 43.63,
+   "columnas": 8,
+   "columnetas": 19,
+   "placas": false,
+   "techoLiviano": true,
+   "cubierta": true,
+   "falsoCielo": true,
+   "deportivo": false,
+   "agua": false,
+   "banos": true
+  }
+ },
+ {
+  "tipo": "confirmacion",
+  "clave": "losa",
+  "valor": "aligerada",
+  "rasgos": {
+   "niveles": 1,
+   "luzLosa": 3.8,
+   "luzMax": 4.49,
+   "largo": 9.73,
+   "ancho": 4.49,
+   "area": 43.63,
+   "columnas": 8,
+   "columnetas": 19,
+   "placas": false,
+   "techoLiviano": true,
+   "cubierta": true,
+   "falsoCielo": true,
+   "deportivo": false,
+   "agua": false,
+   "banos": true
+  }
+ },
+ {
+  "tipo": "confirmacion",
+  "clave": "mallaCimentacion",
+  "valor": true,
+  "rasgos": {
+   "niveles": 1,
+   "luzLosa": 3.8,
+   "luzMax": 4.49,
+   "largo": 9.73,
+   "ancho": 4.49,
+   "area": 43.63,
+   "columnas": 8,
+   "columnetas": 19,
+   "placas": false,
+   "techoLiviano": true,
+   "cubierta": true,
+   "falsoCielo": true,
+   "deportivo": false,
+   "agua": false,
+   "banos": true
+  }
+ },
+ {
+  "tipo": "confirmacion",
+  "clave": "losa",
+  "valor": "aligerada",
+  "rasgos": {
+   "niveles": 1,
+   "luzLosa": 3.8,
+   "luzMax": 4.49,
+   "largo": 9.73,
+   "ancho": 4.49,
+   "area": 43.63,
+   "columnas": 8,
+   "columnetas": 19,
+   "placas": false,
+   "techoLiviano": true,
+   "cubierta": true,
+   "falsoCielo": true,
+   "deportivo": false,
+   "agua": false,
+   "banos": true
+  }
+ },
+ {
+  "tipo": "confirmacion",
+  "clave": "mallaCimentacion",
+  "valor": true,
+  "rasgos": {
+   "niveles": 1,
+   "luzLosa": 3.8,
+   "luzMax": 4.49,
+   "largo": 9.73,
+   "ancho": 4.49,
+   "area": 43.63,
+   "columnas": 8,
+   "columnetas": 19,
+   "placas": false,
+   "techoLiviano": true,
+   "cubierta": true,
+   "falsoCielo": true,
+   "deportivo": false,
+   "agua": false,
+   "banos": true
+  }
+ },
+ {
+  "tipo": "correccion",
+  "clave": "techoDosAguas",
+  "valor": "sí, dos aguas, pendiente preliminar 33 %",
+  "rasgos": {
+   "niveles": 1,
+   "luzLosa": 3.86,
+   "luzMax": 4.18,
+   "largo": 8,
+   "ancho": 3.86,
+   "area": 30.88,
+   "columnas": 6,
+   "columnetas": 16,
+   "placas": true,
+   "techoLiviano": true,
+   "cubierta": true,
+   "falsoCielo": true,
+   "deportivo": false,
+   "agua": false,
+   "banos": true
   }
  }
 ];

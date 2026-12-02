@@ -2,7 +2,7 @@
  "nombre": "vinchos:modulo-08",
  "grupo": "vinchos",
  "id": "modulo-08",
- "aprendido": "2026-11-24",
+ "aprendido": "2026-12-02",
  "etiqueta": null,
  "rasgos": {
   "vista": "vista-01",
@@ -31,31 +31,17 @@
   "tipos": [
    {
     "nombre": "C1",
-    "forma": "rectangular",
-    "b": 0.3,
-    "h": 0.3,
-    "n": 3
+    "forma": "L",
+    "b": 0.5,
+    "h": 0.5,
+    "n": 4
    },
    {
     "nombre": "C2",
-    "forma": "L",
-    "b": 0.5,
-    "h": 0.5,
-    "n": 2
-   },
-   {
-    "nombre": "C3",
-    "forma": "L",
-    "b": 0.5,
-    "h": 0.5,
-    "n": 2
-   },
-   {
-    "nombre": "C4",
     "forma": "rectangular",
-    "b": 0.32,
+    "b": 0.3,
     "h": 0.3,
-    "n": 1
+    "n": 4
    }
   ],
   "placas": false,
@@ -92,50 +78,50 @@
   "filas": [
    {
     "cruce": "31´/X",
-    "arq": "C3 0.5x0.5",
-    "est": "C3 0.5x0.5",
+    "arq": "C1 0.5x0.5",
+    "est": "C1 0.5x0.5",
     "igual": true
    },
    {
     "cruce": "33´/X",
-    "arq": "C3 0.5x0.5",
-    "est": "C3 0.5x0.5",
+    "arq": "C1 0.5x0.5",
+    "est": "C1 0.5x0.5",
     "igual": true
    },
    {
     "cruce": "31´/U´",
-    "arq": "C4 0.3x0.32",
-    "est": "C1 0.3x0.3",
+    "arq": "C2 0.3x0.32",
+    "est": "C2 0.3x0.3",
     "igual": true
    },
    {
     "cruce": "33´/U´",
-    "arq": "C1 0.3x0.3",
-    "est": "C1 0.3x0.3",
+    "arq": "C2 0.3x0.3",
+    "est": "C2 0.3x0.3",
     "igual": true
    },
    {
     "cruce": "31´/S",
-    "arq": "C1 0.3x0.3",
-    "est": "C1 0.3x0.3",
+    "arq": "C2 0.3x0.3",
+    "est": "C2 0.3x0.3",
     "igual": true
    },
    {
     "cruce": "33´/S",
-    "arq": "C1 0.3x0.3",
-    "est": "C1 0.3x0.3",
+    "arq": "C2 0.3x0.3",
+    "est": "C2 0.3x0.3",
     "igual": true
    },
    {
     "cruce": "31´/O",
-    "arq": "C2 0.5x0.5",
-    "est": "C2 0.5x0.5",
+    "arq": "C1 0.5x0.5",
+    "est": "C1 0.5x0.5",
     "igual": true
    },
    {
     "cruce": "33´/O",
-    "arq": "C2 0.5x0.5",
-    "est": "C2 0.5x0.5",
+    "arq": "C1 0.5x0.5",
+    "est": "C1 0.5x0.5",
     "igual": true
    }
   ],

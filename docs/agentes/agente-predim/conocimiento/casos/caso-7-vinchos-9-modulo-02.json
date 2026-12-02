@@ -2,7 +2,7 @@
  "nombre": "vinchos:modulo-02",
  "grupo": "vinchos",
  "id": "modulo-02",
- "aprendido": "2026-11-24",
+ "aprendido": "2026-12-02",
  "etiqueta": null,
  "rasgos": {
   "vista": "vista-01",
@@ -37,28 +37,14 @@
     "forma": "T",
     "b": 1,
     "h": 0.6,
-    "n": 9
+    "n": 10
    },
    {
     "nombre": "PL1",
     "forma": "L",
     "b": 1.5,
     "h": 1,
-    "n": 3
-   },
-   {
-    "nombre": "CT2",
-    "forma": "T",
-    "b": 1,
-    "h": 0.6,
-    "n": 1
-   },
-   {
-    "nombre": "PL2",
-    "forma": "rectangular",
-    "b": 2.5,
-    "h": 0.16,
-    "n": 1
+    "n": 4
    }
   ],
   "placas": true,
@@ -94,12 +80,6 @@
   "escala": 1,
   "filas": [
    {
-    "cruce": "4/D",
-    "arq": "PL2 0.16x2.5",
-    "est": "PL1 1x1.5",
-    "igual": false
-   },
-   {
     "cruce": "5/D",
     "arq": "CT1 1x0.6",
     "est": "CT1 1x0.6",
@@ -130,6 +110,12 @@
     "igual": true
    },
    {
+    "cruce": "4/D",
+    "arq": "PL1 1x1.5",
+    "est": "PL1 1x1.5",
+    "igual": true
+   },
+   {
     "cruce": "13/D",
     "arq": "PL1 1x1.5",
     "est": "PL1 1x1.5",
@@ -149,7 +135,7 @@
    },
    {
     "cruce": "5/B",
-    "arq": "CT2 1x0.6",
+    "arq": "CT1 1x0.6",
     "est": "CT1 1x0.6",
     "igual": true
    },
@@ -178,7 +164,7 @@
     "igual": true
    }
   ],
-  "coincidencia": 0.93
+  "coincidencia": 1
  },
  "geometria": {
   "version": 1,

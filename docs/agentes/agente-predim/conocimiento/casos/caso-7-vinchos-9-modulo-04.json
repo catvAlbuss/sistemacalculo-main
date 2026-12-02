@@ -2,7 +2,7 @@
  "nombre": "vinchos:modulo-04",
  "grupo": "vinchos",
  "id": "modulo-04",
- "aprendido": "2026-11-24",
+ "aprendido": "2026-12-02",
  "etiqueta": null,
  "rasgos": {
   "vista": "vista-01",
@@ -59,14 +59,14 @@
    {
     "nombre": "PL3",
     "forma": "rectangular",
-    "b": 1.99,
+    "b": 2,
     "h": 0.3,
     "n": 1
    },
    {
     "nombre": "PL4",
     "forma": "rectangular",
-    "b": 1.87,
+    "b": 1.85,
     "h": 0.3,
     "n": 1
    },
@@ -80,8 +80,8 @@
    {
     "nombre": "PL6",
     "forma": "rectangular",
-    "b": 2.02,
-    "h": 0.33,
+    "b": 2,
+    "h": 0.35,
     "n": 1
    }
   ],
@@ -654,6 +654,16 @@
        "forma": "rectangular"
       },
       {
+       "eje": "20/C´",
+       "centro": {
+        "x": 4.23,
+        "y": 2.31
+       },
+       "b": 1.3,
+       "h": 0.13,
+       "forma": "rectangular"
+      },
+      {
        "eje": "19/C´",
        "centro": {
         "x": 3.31,
@@ -741,6 +751,16 @@
        },
        "b": 0.24,
        "h": 1.91,
+       "forma": "rectangular"
+      },
+      {
+       "eje": "20/B´´",
+       "centro": {
+        "x": 4.23,
+        "y": 5.51
+       },
+       "b": 1.1,
+       "h": 0.13,
        "forma": "rectangular"
       },
       {
@@ -1518,6 +1538,16 @@
        "forma": "rectangular"
       },
       {
+       "eje": "20/C´",
+       "centro": {
+        "x": 4.23,
+        "y": 4.77
+       },
+       "b": 1.3,
+       "h": 0.13,
+       "forma": "rectangular"
+      },
+      {
        "eje": "19/C´",
        "centro": {
         "x": 3.31,
@@ -1605,6 +1635,16 @@
        },
        "b": 0.24,
        "h": 1.91,
+       "forma": "rectangular"
+      },
+      {
+       "eje": "20/B´´",
+       "centro": {
+        "x": 4.23,
+        "y": 7.97
+       },
+       "b": 1.1,
+       "h": 0.13,
        "forma": "rectangular"
       },
       {
@@ -2415,6 +2455,16 @@
        "eje": "18/D",
        "centro": {
         "x": 0.99,
+        "y": 3.6
+       },
+       "b": 0.3,
+       "h": 1.93,
+       "forma": "rectangular"
+      },
+      {
+       "eje": "24/D",
+       "centro": {
+        "x": 9.19,
         "y": 3.6
        },
        "b": 0.3,

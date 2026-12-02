@@ -2,7 +2,7 @@
  "nombre": "ilo:modulo-10",
  "grupo": "ilo",
  "id": "modulo-10",
- "aprendido": "2026-11-24",
+ "aprendido": "2026-12-02",
  "etiqueta": null,
  "rasgos": {
   "vista": "vista-01",
@@ -30,8 +30,8 @@
    {
     "nombre": "C1",
     "forma": "rectangular",
-    "b": 0.28,
-    "h": 0.28,
+    "b": 0.3,
+    "h": 0.3,
     "n": 4
    }
   ],
@@ -42,7 +42,7 @@
   "falsoCielo": false,
   "deportivo": false,
   "agua": false,
-  "banos": false
+  "banos": true
  },
  "decisiones": {
   "cimentacion": "zapatas",
@@ -773,9 +773,9 @@
         "x": 75.66,
         "y": 62.31
        },
-       "b": 0.28,
-       "h": 0.28,
-       "forma": "rectangular"
+       "b": 1.23,
+       "h": 1.23,
+       "forma": "L"
       },
       {
        "eje": null,
@@ -812,6 +812,16 @@
        "centro": {
         "x": 8.52,
         "y": 0.62
+       },
+       "b": 0.28,
+       "h": 0.28,
+       "forma": "columneta"
+      },
+      {
+       "eje": null,
+       "centro": {
+        "x": 75.83,
+        "y": 62.17
        },
        "b": 0.28,
        "h": 0.28,
@@ -1031,37 +1041,58 @@
        "nombre": "25´",
        "p": {
         "x": 10.04,
-        "y": 0
+        "y": 0.5
        },
        "q": {
         "x": 0,
-        "y": 0
+        "y": 0.5
        }
       },
       {
        "nombre": "A´",
        "p": {
         "x": 1.72,
-        "y": 1.69
+        "y": 2.19
        },
        "q": {
         "x": 1.72,
-        "y": 0.31
+        "y": 0
        }
       },
       {
        "nombre": "A",
        "p": {
         "x": 8.32,
-        "y": 1.69
+        "y": 2.19
        },
        "q": {
         "x": 8.32,
-        "y": 0.31
+        "y": 0
        }
       }
      ],
-     "columnas": [],
+     "columnas": [
+      {
+       "eje": "25´/A´",
+       "centro": {
+        "x": 1.72,
+        "y": 0.5
+       },
+       "b": 0.5,
+       "h": 0.5,
+       "forma": "rectangular"
+      },
+      {
+       "eje": "25´/A",
+       "centro": {
+        "x": 8.32,
+        "y": 0.5
+       },
+       "b": 0.5,
+       "h": 0.5,
+       "forma": "rectangular"
+      }
+     ],
      "murosVanos": null,
      "losas": null
     }
@@ -1075,37 +1106,58 @@
        "nombre": "25´",
        "p": {
         "x": 10.04,
-        "y": 0
+        "y": 1.08
        },
        "q": {
         "x": 0,
-        "y": 0
+        "y": 1.08
        }
       },
       {
        "nombre": "A´",
        "p": {
         "x": 1.72,
-        "y": 1.69
+        "y": 2.77
        },
        "q": {
         "x": 1.72,
-        "y": 0.31
+        "y": 0
        }
       },
       {
        "nombre": "A",
        "p": {
         "x": 8.32,
-        "y": 1.69
+        "y": 2.77
        },
        "q": {
         "x": 8.32,
-        "y": 0.31
+        "y": 0
        }
       }
      ],
-     "columnas": [],
+     "columnas": [
+      {
+       "eje": "25´/A´",
+       "centro": {
+        "x": 1.72,
+        "y": 1.08
+       },
+       "b": 0.5,
+       "h": 0.5,
+       "forma": "rectangular"
+      },
+      {
+       "eje": "25´/A",
+       "centro": {
+        "x": 8.32,
+        "y": 1.08
+       },
+       "b": 0.5,
+       "h": 0.5,
+       "forma": "rectangular"
+      }
+     ],
      "murosVanos": null,
      "losas": null
     }
@@ -1116,40 +1168,61 @@
     "categorias": {
      "ejes": [
       {
-       "nombre": "26",
+       "nombre": "25´",
        "p": {
-        "x": 10.04,
-        "y": 1.69
-       },
-       "q": {
         "x": 0,
-        "y": 1.69
+        "y": 0.5
+       },
+       "q": {
+        "x": 12.58,
+        "y": 0.5
        }
       },
       {
-       "nombre": "80",
+       "nombre": "A´",
        "p": {
-        "x": 1.72,
-        "y": 0
+        "x": 2.99,
+        "y": 2.52
        },
        "q": {
-        "x": 1.72,
-        "y": 1.38
+        "x": 2.99,
+        "y": 0
        }
       },
       {
-       "nombre": "80",
+       "nombre": "A",
        "p": {
-        "x": 8.32,
-        "y": 0
+        "x": 9.59,
+        "y": 2.52
        },
        "q": {
-        "x": 8.32,
-        "y": 1.38
+        "x": 9.59,
+        "y": 0
        }
       }
      ],
-     "columnas": [],
+     "columnas": [
+      {
+       "eje": "25´/A´",
+       "centro": {
+        "x": 2.99,
+        "y": 0.5
+       },
+       "b": 0.5,
+       "h": 0.5,
+       "forma": "rectangular"
+      },
+      {
+       "eje": "25´/A",
+       "centro": {
+        "x": 9.59,
+        "y": 0.5
+       },
+       "b": 0.5,
+       "h": 0.5,
+       "forma": "rectangular"
+      }
+     ],
      "murosVanos": null,
      "losas": null
     }
@@ -1178,18 +1251,18 @@
        },
        "q": {
         "x": 1.72,
-        "y": 1.38
+        "y": 2.19
        }
       },
       {
-       "nombre": "80",
+       "nombre": "80A",
        "p": {
         "x": 8.32,
         "y": 0
        },
        "q": {
         "x": 8.32,
-        "y": 1.38
+        "y": 2.19
        }
       }
      ],
@@ -1205,10 +1278,140 @@
        "forma": "rectangular"
       },
       {
-       "eje": "26/80",
+       "eje": "26/80A",
        "centro": {
         "x": 8.32,
         "y": 1.69
+       },
+       "b": 0.5,
+       "h": 0.5,
+       "forma": "rectangular"
+      }
+     ],
+     "murosVanos": null,
+     "losas": null
+    }
+   },
+   {
+    "id": "vista-06",
+    "nivel": null,
+    "categorias": {
+     "ejes": [
+      {
+       "nombre": "26",
+       "p": {
+        "x": 10.04,
+        "y": 1.69
+       },
+       "q": {
+        "x": 0,
+        "y": 1.69
+       }
+      },
+      {
+       "nombre": "80",
+       "p": {
+        "x": 1.72,
+        "y": 0
+       },
+       "q": {
+        "x": 1.72,
+        "y": 2.71
+       }
+      },
+      {
+       "nombre": "80A",
+       "p": {
+        "x": 8.32,
+        "y": 0
+       },
+       "q": {
+        "x": 8.32,
+        "y": 2.71
+       }
+      }
+     ],
+     "columnas": [
+      {
+       "eje": "26/80",
+       "centro": {
+        "x": 1.72,
+        "y": 1.69
+       },
+       "b": 0.5,
+       "h": 0.5,
+       "forma": "rectangular"
+      },
+      {
+       "eje": "26/80A",
+       "centro": {
+        "x": 8.32,
+        "y": 1.69
+       },
+       "b": 0.5,
+       "h": 0.5,
+       "forma": "rectangular"
+      }
+     ],
+     "murosVanos": null,
+     "losas": null
+    }
+   },
+   {
+    "id": "vista-07",
+    "nivel": null,
+    "categorias": {
+     "ejes": [
+      {
+       "nombre": "26",
+       "p": {
+        "x": 0,
+        "y": 2.46
+       },
+       "q": {
+        "x": 12.58,
+        "y": 2.46
+       }
+      },
+      {
+       "nombre": "80",
+       "p": {
+        "x": 2.99,
+        "y": 0
+       },
+       "q": {
+        "x": 2.99,
+        "y": 2.96
+       }
+      },
+      {
+       "nombre": "80A",
+       "p": {
+        "x": 9.59,
+        "y": 0
+       },
+       "q": {
+        "x": 9.59,
+        "y": 2.96
+       }
+      }
+     ],
+     "columnas": [
+      {
+       "eje": "26/80",
+       "centro": {
+        "x": 2.99,
+        "y": 2.46
+       },
+       "b": 0.5,
+       "h": 0.5,
+       "forma": "rectangular"
+      },
+      {
+       "eje": "26/80A",
+       "centro": {
+        "x": 9.59,
+        "y": 2.46
        },
        "b": 0.5,
        "h": 0.5,

@@ -2,7 +2,7 @@
  "nombre": "vinchos:modulo-11",
  "grupo": "vinchos",
  "id": "modulo-11",
- "aprendido": "2026-11-24",
+ "aprendido": "2026-12-02",
  "etiqueta": null,
  "rasgos": {
   "vista": "vista-01",
@@ -30,25 +30,18 @@
   "columnas": 8,
   "tipos": [
    {
+    "nombre": "PL1",
+    "forma": "L",
+    "b": 1.5,
+    "h": 1,
+    "n": 4
+   },
+   {
     "nombre": "CT1",
     "forma": "T",
     "b": 1,
     "h": 0.85,
     "n": 4
-   },
-   {
-    "nombre": "PL1",
-    "forma": "L",
-    "b": 1.5,
-    "h": 1,
-    "n": 2
-   },
-   {
-    "nombre": "PL2",
-    "forma": "L",
-    "b": 1.5,
-    "h": 1,
-    "n": 2
    }
   ],
   "placas": true,
@@ -73,7 +66,7 @@
   "fcColumnetas": 175,
   "estribos": "3/8\": 1@.05, 10@.10",
   "porticos": 4,
-  "mallaCimentacion": true,
+  "mallaCimentacion": null,
   "columnasComoArquitectura": true,
   "losaDeTecho": true
  },
@@ -88,8 +81,8 @@
    },
    {
     "cruce": "27/P",
-    "arq": "PL2 1.5x1",
-    "est": "PL2 1.5x1",
+    "arq": "PL1 1.5x1",
+    "est": "PL1 1.5x1",
     "igual": true
    },
    {
@@ -124,8 +117,8 @@
    },
    {
     "cruce": "27/F",
-    "arq": "PL2 1.5x1",
-    "est": "PL2 1.5x1",
+    "arq": "PL1 1.5x1",
+    "est": "PL1 1.5x1",
     "igual": true
    }
   ],

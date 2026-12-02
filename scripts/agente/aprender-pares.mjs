@@ -51,7 +51,11 @@ async function leer(ruta) {
 // la grilla: módulos 4, 6, 7, 8 y 11) o solo contorno y bastones (< 1 m/m²). null si no hay plano.
 const NO_DIBUJO = /texto|text|cota|acot|dim|eje|axis|cuadro|membr|arqui|mobil|equip|titul/i;
 function mallaDeCimentacion(est) {
-  const v = est.vistas.find((x) => /PLATEA|CIMENTACI/i.test(x.titulo) && !/CIMIENTO\s+CORRIDO/i.test(x.titulo));
+  // La vista de cimentación por su título o, si el lector le puso el título de la vecina (VINCHOS 14:
+  // la platea salía como «CIMIENTO CORRIDO» y el dato quedaba vacío), por lo que tiene escrito adentro.
+  const escrito = (x) => est.items.filter((it) => it.tipo === 'texto' && it.centro && it.centro.x >= x.caja.x0 && it.centro.x <= x.caja.x1 && it.centro.y >= x.caja.y0 && it.centro.y <= x.caja.y1).map((it) => it.texto).join(' ');
+  const v = est.vistas.find((x) => /PLATEA|CIMENTACI/i.test(x.titulo) && !/CIMIENTO\s+CORRIDO/i.test(x.titulo))
+    ?? est.vistas.find((x) => { const t = escrito(x); return /PLATEA|ZAPATA\s+CORRIDA/i.test(t) && /Hz\s*=/i.test(t) && !/ALIGERAD|VIGUETA/i.test(t); });
   if (!v) return null;
   const k = escalaPorBurbuja(v.radio), c = v.caja, area = ((c.x1 - c.x0) / k) * ((c.y1 - c.y0) / k);
   let largo = 0;
@@ -74,6 +78,9 @@ try {
   console.error(`No se pudo leer el manifiesto local ${rutaManifiesto}: ${error.message}`);
   process.exit(1);
 }
+// Los planos de prueba (holdout: los que el agente nunca vio) no se aprenden: sirven para medir si generaliza.
+// Sin este filtro el entrenamiento se detenía entero al encontrarlos en el manifiesto.
+manifiesto = Object.fromEntries(Object.entries(manifiesto).map(([g, lista]) => [g, (Array.isArray(lista) ? lista : []).filter((p) => !p?.holdout)]).filter(([, lista]) => lista.length));
 let descubrimiento;
 try {
   // Archivos de la base y de la subcarpeta de cada proyecto (un proyecto por carpeta).
@@ -99,7 +106,9 @@ for (const par of pares) {
   const rasgosLeidos = rasgosDeArquitectura(arq.lecturas, arq.textos);
   const rasgos = {...rasgosLeidos, vista: 'vista-01'};
   const decisiones = decisionesDeEstructura(est.textos);
-  decisiones.mallaCimentacion = mallaDeCimentacion(est);
+  // La malla solo se dibuja en plateas: de una planta de zapatas no se aprende ese estilo (la densidad
+  // de trazos ahí mide los contornos de las zapatas, no una malla).
+  decisiones.mallaCimentacion = decisiones.cimentacion === 'platea' ? mallaDeCimentacion(est) : null;
   const plantaArq = arq.lecturas.find((l) => l.titulo === rasgosLeidos.vista)?.lectura;
   const plantaEst = [...est.lecturas].sort((a, b) => b.lectura.columnas.length - a.lectura.columnas.length)[0]?.lectura;
   const columnas = compararColumnas(plantaArq, plantaEst);

@@ -2,7 +2,7 @@
  "nombre": "vinchos:modulo-03",
  "grupo": "vinchos",
  "id": "modulo-03",
- "aprendido": "2026-11-24",
+ "aprendido": "2026-12-02",
  "etiqueta": null,
  "rasgos": {
   "vista": "vista-01",
@@ -30,21 +30,21 @@
    {
     "nombre": "PL1",
     "forma": "T",
-    "b": 1.76,
+    "b": 1.75,
     "h": 0.8,
     "n": 1
    },
    {
     "nombre": "PL2",
     "forma": "T",
-    "b": 1.53,
+    "b": 1.55,
     "h": 0.8,
     "n": 1
    },
    {
     "nombre": "PL3",
     "forma": "L",
-    "b": 2.69,
+    "b": 2.7,
     "h": 0.5,
     "n": 1
    },
@@ -52,7 +52,7 @@
     "nombre": "C1",
     "forma": "rectangular",
     "b": 0.5,
-    "h": 0.24,
+    "h": 0.25,
     "n": 1
    }
   ],

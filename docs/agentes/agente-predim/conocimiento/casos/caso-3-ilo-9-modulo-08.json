@@ -2,7 +2,7 @@
  "nombre": "ilo:modulo-08",
  "grupo": "ilo",
  "id": "modulo-08",
- "aprendido": "2026-11-24",
+ "aprendido": "2026-12-02",
  "etiqueta": null,
  "rasgos": {
   "vista": "vista-01",
@@ -10,7 +10,7 @@
   "niveles": 2,
   "ejes": {
    "x": 4,
-   "y": 3
+   "y": 4
   },
   "luces": {
    "x": [
@@ -19,48 +19,56 @@
     3.1
    ],
    "y": [
+    7.92,
     7.03,
     6.75
    ]
   },
-  "largo": 13.78,
+  "largo": 21.7,
   "ancho": 13.3,
-  "area": 183.38,
+  "area": 288.68,
   "luzLosa": 5.5,
-  "luzMax": 7.03,
-  "columnas": 9,
+  "luzMax": 7.92,
+  "columnas": 13,
   "tipos": [
    {
     "nombre": "C1",
     "forma": "rectangular",
-    "b": 0.43,
-    "h": 0.43,
+    "b": 0.45,
+    "h": 0.45,
     "n": 6
    },
    {
     "nombre": "C2",
+    "forma": "rectangular",
+    "b": 0.45,
+    "h": 0.4,
+    "n": 4
+   },
+   {
+    "nombre": "C3",
     "forma": "trapecio",
-    "b": 0.61,
-    "h": 0.43,
+    "b": 0.6,
+    "h": 0.45,
     "n": 1
    },
    {
     "nombre": "PL1",
     "forma": "L",
     "b": 1.7,
-    "h": 1.26,
+    "h": 1.25,
     "n": 1
    },
    {
-    "nombre": "C3",
-    "forma": "rectangular",
-    "b": 0.43,
-    "h": 0.41,
+    "nombre": "PL2",
+    "forma": "L",
+    "b": 1.25,
+    "h": 1.2,
     "n": 1
    }
   ],
   "placas": true,
-  "columnetas": 29,
+  "columnetas": 26,
   "techoLiviano": false,
   "cubierta": true,
   "falsoCielo": false,
@@ -84,7 +92,7 @@
   "fcColumnetas": 175,
   "estribos": "3/8\": 1@.05, 10@.10",
   "porticos": 8,
-  "mallaCimentacion": false,
+  "mallaCimentacion": null,
   "columnasComoArquitectura": true,
   "losaDeTecho": true
  },
@@ -92,58 +100,82 @@
   "escala": 1,
   "filas": [
    {
+    "cruce": "7/D",
+    "arq": "C2 0.43x0.41",
+    "est": "C2 0.43x0.41",
+    "igual": true
+   },
+   {
+    "cruce": "7/E",
+    "arq": "C2 0.43x0.41",
+    "est": "C2 0.43x0.41",
+    "igual": true
+   },
+   {
+    "cruce": "7/F",
+    "arq": "C2 0.43x0.41",
+    "est": "C2 0.43x0.41",
+    "igual": true
+   },
+   {
+    "cruce": "7/A",
+    "arq": "PL2 1.23x1.21",
+    "est": "PL2 1.23x1.21",
+    "igual": true
+   },
+   {
     "cruce": "5/A",
     "arq": "C1 0.43x0.43",
-    "est": "C1 0.4x0.4",
+    "est": "C1 0.43x0.43",
     "igual": true
    },
    {
     "cruce": "5/D",
     "arq": "C1 0.43x0.43",
-    "est": "C1 0.4x0.4",
+    "est": "C1 0.43x0.43",
     "igual": true
    },
    {
     "cruce": "5/E",
     "arq": "C1 0.43x0.43",
-    "est": "C1 0.4x0.4",
+    "est": "C1 0.43x0.43",
     "igual": true
    },
    {
     "cruce": "5/F",
     "arq": "C1 0.43x0.43",
-    "est": "C1 0.4x0.4",
+    "est": "C1 0.43x0.43",
     "igual": true
    },
    {
     "cruce": "3/A",
-    "arq": "C3 0.43x0.41",
-    "est": "C1 0.4x0.4",
+    "arq": "C2 0.43x0.41",
+    "est": "C2 0.43x0.41",
     "igual": true
    },
    {
     "cruce": "3/D",
     "arq": "C1 0.43x0.43",
-    "est": "C1 0.4x0.4",
+    "est": "C1 0.43x0.43",
     "igual": true
    },
    {
     "cruce": "3/E",
     "arq": "C1 0.43x0.43",
-    "est": "C1 0.4x0.4",
+    "est": "C1 0.43x0.43",
     "igual": true
    },
    {
     "cruce": "3/F",
     "arq": "PL1 1.26x1.7",
-    "est": "PL1 1.22x1.66",
+    "est": "PL1 1.26x1.7",
     "igual": true
    },
    {
     "cruce": "1/A",
-    "arq": "C2 0.43x0.61",
-    "est": null,
-    "igual": false
+    "arq": "C3 0.43x0.61",
+    "est": "C3 0.43x0.61",
+    "igual": true
    }
   ],
   "coincidencia": 1
@@ -628,6 +660,17 @@
     "categorias": {
      "ejes": [
       {
+       "nombre": "7",
+       "p": {
+        "x": 0.6,
+        "y": 1.93
+       },
+       "q": {
+        "x": 18.02,
+        "y": 1.93
+       }
+      },
+      {
        "nombre": "3",
        "p": {
         "x": 0,
@@ -700,12 +743,52 @@
         "y": 23.63
        },
        "q": {
-        "x": 3.18,
+        "x": 16.48,
         "y": 23.63
        }
       }
      ],
      "columnas": [
+      {
+       "eje": "7/D",
+       "centro": {
+        "x": 8.68,
+        "y": 1.93
+       },
+       "b": 0.43,
+       "h": 0.41,
+       "forma": "rectangular"
+      },
+      {
+       "eje": "7/E",
+       "centro": {
+        "x": 13.38,
+        "y": 1.93
+       },
+       "b": 0.43,
+       "h": 0.41,
+       "forma": "rectangular"
+      },
+      {
+       "eje": "7/F",
+       "centro": {
+        "x": 16.48,
+        "y": 1.93
+       },
+       "b": 0.43,
+       "h": 0.41,
+       "forma": "rectangular"
+      },
+      {
+       "eje": "7/A",
+       "centro": {
+        "x": 3.18,
+        "y": 1.93
+       },
+       "b": 1.23,
+       "h": 1.21,
+       "forma": "L"
+      },
       {
        "eje": "5/A",
        "centro": {
@@ -795,26 +878,6 @@
        "b": 0.43,
        "h": 0.61,
        "forma": "trapecio"
-      },
-      {
-       "eje": null,
-       "centro": {
-        "x": 8.68,
-        "y": 2.14
-       },
-       "b": 0.43,
-       "h": 0.41,
-       "forma": "columneta"
-      },
-      {
-       "eje": null,
-       "centro": {
-        "x": 13.38,
-        "y": 2.14
-       },
-       "b": 0.43,
-       "h": 0.41,
-       "forma": "columneta"
       },
       {
        "eje": null,
@@ -924,16 +987,6 @@
        },
        "b": 0.13,
        "h": 0.25,
-       "forma": "columneta"
-      },
-      {
-       "eje": null,
-       "centro": {
-        "x": 16.27,
-        "y": 2.14
-       },
-       "b": 0.43,
-       "h": 0.41,
        "forma": "columneta"
       },
       {
@@ -1096,6 +1149,17 @@
     "nivel": null,
     "categorias": {
      "ejes": [
+      {
+       "nombre": "7",
+       "p": {
+        "x": 0.6,
+        "y": 1.74
+       },
+       "q": {
+        "x": 18.17,
+        "y": 1.74
+       }
+      },
       {
        "nombre": "1",
        "p": {
@@ -2545,26 +2609,6 @@
      ],
      "columnas": [
       {
-       "eje": "7/A",
-       "centro": {
-        "x": 2.71,
-        "y": 1.5
-       },
-       "b": 0.13,
-       "h": 0.25,
-       "forma": "rectangular"
-      },
-      {
-       "eje": "7/F",
-       "centro": {
-        "x": 15.98,
-        "y": 1.5
-       },
-       "b": 0.13,
-       "h": 0.25,
-       "forma": "rectangular"
-      },
-      {
        "eje": null,
        "centro": {
         "x": 2.78,
@@ -2627,6 +2671,16 @@
       {
        "eje": null,
        "centro": {
+        "x": 2.78,
+        "y": 1.63
+       },
+       "b": 0.13,
+       "h": 0.25,
+       "forma": "columneta"
+      },
+      {
+       "eje": null,
+       "centro": {
         "x": 15.92,
         "y": 11.88
        },
@@ -2649,6 +2703,16 @@
        "centro": {
         "x": 15.92,
         "y": 5.88
+       },
+       "b": 0.13,
+       "h": 0.25,
+       "forma": "columneta"
+      },
+      {
+       "eje": null,
+       "centro": {
+        "x": 15.92,
+        "y": 1.63
        },
        "b": 0.13,
        "h": 0.25,
