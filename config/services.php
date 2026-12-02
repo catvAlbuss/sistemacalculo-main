@@ -84,6 +84,9 @@ return [
         // Segundos que puede durar un cálculo antes de cortarlo con un mensaje claro. Debe ser menor
         // que el corte del hosting (que devuelve una página de error y deja el proceso huérfano).
         'timeout' => (int) env('PYTHON_ENGINE_TIMEOUT', 240),
+        // Plazo de un cálculo que corre después de responder (App\Support\TrabajosMotor): no depende
+        // del corte del hosting, solo evita un proceso eterno.
+        'timeout_trabajo' => (int) env('PYTHON_ENGINE_TIMEOUT_TRABAJO', 900),
     ],
 
 ];

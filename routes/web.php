@@ -389,6 +389,14 @@ Route::get('/calculadora/asistente/memoria-descriptiva/demolicion', function () 
 });
 // Las rutas públicas storage/profile y storage/firmas se retiraron: no se usaban y servían archivos por nombre sin sesión.
 
+// Resultado de un cálculo en segundo plano. Fuera del límite de 30 cálculos por minuto: preguntar cada
+// pocos segundos no es calcular.
+Route::get('api/backend/trabajo/{id}', function (string $id) {
+    [$status, $body] = \App\Support\TrabajosMotor::leer($id, (int) request()->user()->id);
+
+    return response($body, $status)->header('Content-Type', 'application/json')->header('Cache-Control', 'no-store');
+})->middleware(['auth', 'check.subscription', 'throttle:120,1']);
+
 Route::prefix('api/backend')
     ->middleware(['auth', 'check.subscription', 'throttle:30,1,calculation-engine'])
     ->group(function () {
@@ -429,17 +437,21 @@ Route::prefix('api/backend')
         });
 
         // Todos los casos espectrales del modelo en una llamada (un proceso, el modelo viaja una vez).
-        Route::post('/seismic/analyze-batch', function () use ($jsonPayload) {
-            [$status, $body] = PythonEngineController::run('seismic-analyze-batch', $jsonPayload());
+        // Con X-Motor-Async el cálculo corre después de responder y el navegador pregunta por el resultado
+        // (GET api/backend/trabajo/{id}): un análisis largo ya no depende del corte del hosting.
+        $sismico = function (string $modo) use ($jsonPayload) {
+            if (request()->header('X-Motor-Async') === '1') {
+                $id = \App\Support\TrabajosMotor::iniciar($modo, $jsonPayload(), (int) request()->user()->id);
+                if ($id !== null) {
+                    return response()->json(['success' => true, 'trabajo' => $id], 202);
+                }
+            }
+            [$status, $body] = PythonEngineController::run($modo, $jsonPayload());
 
             return response($body, $status)->header('Content-Type', 'application/json');
-        });
-
-        Route::post('/seismic/analyze', function () use ($jsonPayload) {
-            [$status, $body] = PythonEngineController::run('seismic-analyze', $jsonPayload());
-
-            return response($body, $status)->header('Content-Type', 'application/json');
-        });
+        };
+        Route::post('/seismic/analyze-batch', fn () => $sismico('seismic-analyze-batch'));
+        Route::post('/seismic/analyze', fn () => $sismico('seismic-analyze'));
 
         Route::post('/seismic/parse-spectrum', function () {
             if (request()->files && request()->hasFile('file')) {
