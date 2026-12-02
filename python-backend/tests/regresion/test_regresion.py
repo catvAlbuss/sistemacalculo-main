@@ -122,6 +122,10 @@ def _assert_close(actual, expected, path=""):
         for i, (a, e) in enumerate(zip(actual, expected)):
             _assert_close(a, e, f"{path}[{i}]")
     elif isinstance(expected, float):
+        # Una fuerza o momento en la base que es cero por simetría sale como ruido de 1e-9 N (frente a
+        # cortantes de 1e5 N) y cambia con el orden de las operaciones: no es una diferencia del análisis.
+        if path.startswith(".base_shear.") and abs(actual) < 1e-6 and abs(expected) < 1e-6:
+            return
         assert actual == pytest.approx(expected, rel=RTOL, abs=1e-12), f"{path}: {actual} != {expected}"
     else:
         assert actual == expected, f"{path}: {actual!r} != {expected!r}"
