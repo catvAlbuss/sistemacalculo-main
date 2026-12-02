@@ -36,15 +36,42 @@ const cajaDentro = (c, poli) => [[c.x0, c.y0], [c.x1, c.y0], [c.x1, c.y1], [c.x0
 // valor/h: el rótulo; preferido {x, y}; zona: polígono [{x, y}] donde debe quedar (o null);
 // ocupadas: cajas de lo ya dibujado; variantes: rótulos más cortos para cuando el completo no
 // cabe ni achicado (paño chico: "Paño 08\PE=25CM (4 VIG.)"). Devuelve {x, y, h, valor, libre}.
-export function ubicarSinEncimar({valor, h, preferido, zona = null, ocupadas = [], escalas = [1, 0.9, 0.8, 0.7], variantes = []}) {
-  for (const v of [valor, ...variantes]) {
-    const r = ubicarUno({valor: v, h, preferido, zona, ocupadas, escalas});
-    if (r.libre) return {...r, valor: v};
+// segmentos: líneas del dibujo [[x0, y0], [x1, y1]] (bastones, bordes de viga, ejes). Primero se busca
+// un sitio que no cruce ninguna, aunque sea con el rótulo corto o la letra achicada: un rótulo atravesado
+// por líneas no se lee. Si el paño no tiene ese hueco, se coloca como antes (libre solo de otros textos).
+export function ubicarSinEncimar({valor, h, preferido, zona = null, ocupadas = [], escalas = [1, 0.9, 0.8, 0.7], variantes = [], segmentos = []}) {
+  for (const segs of segmentos.length ? [segmentos, []] : [[]]) for (const v of [valor, ...variantes]) {
+    const r = ubicarUno({valor: v, h, preferido, zona, ocupadas, escalas, segmentos: segs});
+    if (r.libre) return {...r, valor: v, ...(segmentos.length ? {sinCruces: segs.length > 0} : {})};
   }
   return {x: preferido.x, y: preferido.y, h, valor, libre: false};
 }
 
-function ubicarUno({valor, h, preferido, zona, ocupadas, escalas}) {
+// ¿El segmento a–b pasa por la caja? (recorte de Liang–Barsky)
+export function segmentoCruzaCaja([a, b], c, aire = 0) {
+  const x0 = c.x0 - aire, x1 = c.x1 + aire, y0 = c.y0 - aire, y1 = c.y1 + aire, dx = b[0] - a[0], dy = b[1] - a[1];
+  let t0 = 0, t1 = 1;
+  for (const [p, q] of [[-dx, a[0] - x0], [dx, x1 - a[0]], [-dy, a[1] - y0], [dy, y1 - a[1]]]) {
+    if (Math.abs(p) < 1e-12) { if (q < 0) return false; continue; }
+    const t = q / p;
+    if (p < 0) { if (t > t1) return false; if (t > t0) t0 = t; } else { if (t < t0) return false; if (t < t1) t1 = t; }
+  }
+  return t0 <= t1;
+}
+
+// Segmentos de las líneas y polilíneas dibujadas que tocan una zona (su caja), para ubicarSinEncimar.
+export function segmentosDeLineas(primitivas, zona = null) {
+  const caja = zona?.length ? {x0: Math.min(...zona.map((p) => p.x)), y0: Math.min(...zona.map((p) => p.y)), x1: Math.max(...zona.map((p) => p.x)), y1: Math.max(...zona.map((p) => p.y))} : null;
+  const out = [];
+  const agregar = (a, b) => { if (a && b && (!caja || segmentoCruzaCaja([a, b], caja))) out.push([a, b]); };
+  for (const p of primitivas) {
+    if (p?.type === "line") agregar(p.a, p.b);
+    else if (p?.type === "pline") { for (let i = 1; i < p.points.length; i++) agregar(p.points[i - 1], p.points[i]); if (p.closed && p.points.length > 2) agregar(p.points.at(-1), p.points[0]); }
+  }
+  return out;
+}
+
+function ubicarUno({valor, h, preferido, zona, ocupadas, escalas, segmentos = []}) {
   for (const s of escalas) {
     const hh = h * s;
     const base = cajaPrimitivaTexto({type: "text", value: valor, h: hh, at: [0, 0]});
@@ -52,12 +79,16 @@ function ubicarUno({valor, h, preferido, zona, ocupadas, escalas}) {
     const paso = Math.max(hh * 0.5, 0.02);
     // Espiral de candidatos alrededor del preferido, del más cercano al más lejano.
     const candidatos = [];
-    for (let i = -14; i <= 14; i++) for (let j = -14; j <= 14; j++) candidatos.push({x: preferido.x + i * paso, y: preferido.y + j * paso, d: Math.hypot(i, j * 1.3)});
+    // Esquivando líneas el hueco puede estar lejos del preferido: se busca en toda la zona.
+    const ext = segmentos.length && zona?.length ? Math.max(...zona.map((p) => Math.max(Math.abs(p.x - preferido.x), Math.abs(p.y - preferido.y)))) : 0;
+    const N = Math.min(45, Math.max(14, Math.ceil(ext / paso)));
+    for (let i = -N; i <= N; i++) for (let j = -N; j <= N; j++) candidatos.push({x: preferido.x + i * paso, y: preferido.y + j * paso, d: Math.hypot(i, j * 1.3)});
     candidatos.sort((p, q) => p.d - q.d);
     for (const c of candidatos) {
       const caja = {x0: c.x - w / 2, y0: c.y - a / 2, x1: c.x + w / 2, y1: c.y + a / 2, h: hh};
       if (zona && !cajaDentro(caja, zona)) continue;
       if (ocupadas.some((o) => seEncima(caja, o, 0))) continue;
+      if (segmentos.some((s) => segmentoCruzaCaja(s, caja, hh * 0.15))) continue;
       return {x: c.x, y: c.y, h: hh, libre: true};
     }
   }

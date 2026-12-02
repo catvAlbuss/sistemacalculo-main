@@ -8,7 +8,7 @@ import {cambioDeViga} from "../agente/cambiosElementos.js";
 import {L, line, pline, text, hatch} from "../cad/primitives.js";
 import {primitivasBase, tramosEntreColumnas, envolvente, huellaColumnas, banda, rotularTramos, murosDelEdificio, escalerasEnPlanta} from "./cimentacionPlano.js";
 import {CRITERIOS, espesorPorLuz} from "../criterios/criteriosEstructurales.js";
-import {ubicarSinEncimar, cajasDeTextos} from "../laminas/colocarTextos.js";
+import {ubicarSinEncimar, cajasDeTextos, segmentosDeLineas} from "../laminas/colocarTextos.js";
 import {receta} from "../aprendizaje/recetas.js";
 import {disenarVigueta, textoBarras} from "../diseno/vigueta.js";
 import {disenarMaciza} from "../diseno/platea.js";
@@ -817,8 +817,11 @@ function aligeradoDeBloque({lectura, items = [], k = 1, espesorFijo = null, losa
     // 1Ø3/8" del bastón y con los rótulos de columnas: módulo 09).
     const flecha = {x0: Math.min(A.x, B.x) - h * 0.3, y0: Math.min(A.y, B.y) - h * 0.3, x1: Math.max(A.x, B.x) + h * 0.3, y1: Math.max(A.y, B.y) + h * 0.3, h: hp};
     const corto = `E=${Math.round(espesorPano * 100)}CM (${n} VIG.)`;
-    const variantes = (panos.length > 1 || deBloque) ? [`Paño ${String(i + 1 + (deBloque?.desde ?? 0)).padStart(2, "0")}\\P${corto}`, `P-${String(i + 1 + (deBloque?.desde ?? 0)).padStart(2, "0")} ${corto}`, `(${n} VIG.)`] : [corto, `(${n} VIG.)`];
-    const sitio = ubicarSinEncimar({valor, variantes, h: hPano, preferido: r, zona: Pin?.length >= 3 ? Pin : P, ocupadas: [...cajasDeTextos([...base.primitivas, ...prim]), flecha]});
+    // En un paño angosto el rótulo va en renglones cortos (nombre / espesor / viguetas) antes que perder el espesor.
+    const nombrePano = `Paño ${String(i + 1 + (deBloque?.desde ?? 0)).padStart(2, "0")}`;
+    const variantes = (panos.length > 1 || deBloque) ? [`Paño ${String(i + 1 + (deBloque?.desde ?? 0)).padStart(2, "0")}\\P${corto}`, `P-${String(i + 1 + (deBloque?.desde ?? 0)).padStart(2, "0")} ${corto}`, `${nombrePano}\\PE=${Math.round(espesorPano * 100)}CM\\P(${n} VIG.)`, `(${n} VIG.)`] : [corto, `E=${Math.round(espesorPano * 100)}CM\\P(${n} VIG.)`, `(${n} VIG.)`];
+    const zonaRotulo = Pin?.length >= 3 ? Pin : P;
+    const sitio = ubicarSinEncimar({valor, variantes, h: hPano, preferido: r, zona: zonaRotulo, ocupadas: [...cajasDeTextos([...base.primitivas, ...prim]), flecha], segmentos: segmentosDeLineas([...base.primitivas, ...prim], zonaRotulo)});
     // En un paño angosto donde no cabe (menos de 3 m²) el rótulo se omite: encimado no se lee.
     // Sus viguetas tampoco cuentan en el total rotulado, que es lo que afirma el mensaje del agente.
     if (sitio.libre !== false || areaDe(P) >= 3) prim.push(text(L.TEXTO_LOSA, pt(sitio), sitio.valor, sitio.h));
