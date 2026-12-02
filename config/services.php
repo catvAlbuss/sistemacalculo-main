@@ -81,6 +81,9 @@ return [
         // venv del motor. null → en Linux ~/domains/<sitio>/motor-python/venv (fuera de lo que borra
         // el deploy de Git); en Windows python-backend/venv. Ver App\Support\MotorPython.
         'venv' => env('PYTHON_ENGINE_VENV'),
+        // Segundos que puede durar un cálculo antes de cortarlo con un mensaje claro. Debe ser menor
+        // que el corte del hosting (que devuelve una página de error y deja el proceso huérfano).
+        'timeout' => (int) env('PYTHON_ENGINE_TIMEOUT', 240),
     ],
 
 ];

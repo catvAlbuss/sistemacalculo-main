@@ -78,3 +78,24 @@ test('column batches share the same rule: sequential fallback, and a 503 is not 
   assert.ok(rs.every((x) => x.status === 'rejected' && x.reason.message === 'sin motor'));
   assert.deepEqual(urls, ['/lote']);
 });
+
+// El servidor a veces contesta con una página (login o corte del hosting): el ingeniero veía «Unexpected token '<'».
+const pagina = (status, html, extra = {}) => Object.assign(new Response(html, {status, headers: {'Content-Type': 'text/html'}}), extra);
+test('a page instead of JSON is explained: expired session, time cut, rate limit', async () => {
+  const {leerRespuestaMotor} = await import('../../resources/js/cad/engine/motorBackend.js');
+  await assert.rejects(leerRespuestaMotor(pagina(200, '<!DOCTYPE html><form action="/login"><input name="password">')), (e) => e.sesion && /sesión venció/.test(e.message));
+  await assert.rejects(leerRespuestaMotor(pagina(419, '<html>Page Expired')), (e) => e.sesion === true);
+  await assert.rejects(leerRespuestaMotor(pagina(504, '<html>Gateway Timeout')), (e) => e.tiempo && /HTTP 504/.test(e.message));
+  await assert.rejects(leerRespuestaMotor(pagina(429, '<html>Too Many')), (e) => e.limite === true);
+  assert.deepEqual(await leerRespuestaMotor(respuesta(504, {success: false, error: 'x'})), {success: false, error: 'x'});
+});
+
+test('batch cut by the host: cases go one by one; expired session: stops with its message', async () => {
+  const urls = [];
+  const r = await analizarCasosSismicos(casos, {...rutas, pedir: async (url, o) => { urls.push(url); return url === '/lote' ? pagina(504, '<html>timeout') : respuesta(200, {success: true, n: JSON.parse(o.body).seismicCaseName}); }});
+  assert.deepEqual(urls, ['/lote', '/sola', '/sola']); assert.deepEqual(r.map((x) => x.n), ['SDX', 'DER XX']);
+  const otra = [];
+  await assert.rejects(analizarCasosSismicos(casos, {...rutas, pedir: async (url) => { otra.push(url); return pagina(200, '<html><a href="/login">'); }}), (e) => e.sesion === true);
+  assert.deepEqual(otra, ['/lote']);
+  await assert.rejects(analizarCasosSismicos([casos[0]], {...rutas, pedir: async () => pagina(504, '<html>')}), (e) => e.tiempo === true);
+});
