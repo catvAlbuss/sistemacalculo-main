@@ -44,6 +44,35 @@ export async function leerRespuestaMotor(res) {
   throw falla(`El servidor respondió algo inesperado (HTTP ${res.status}). Recarga la página y vuelve a intentar.`, "inesperado");
 }
 
+// Un cálculo largo no cabe en una petición: el hosting la corta a los pocos minutos. Se pide con
+// X-Motor-Async, el servidor responde 202 {trabajo} y calcula después de responder; aquí se pregunta
+// cada pocos segundos hasta que el resultado esté. Si el servidor responde de frente (versión anterior
+// o sin dónde guardar el trabajo), esa respuesta es el resultado. Devuelve {status, ok, body}.
+export async function pedirConEspera(url, opciones, {urlTrabajo, pedir = fetchMotor, consultar = (u, o) => fetch(u, o), dormir = (ms) => new Promise((r) => setTimeout(r, ms)),
+  cadaMs = 3000, maximoMs = 20 * 60 * 1000, alEsperar = avisoPorDefecto} = {}) {
+  const res = await pedir(url, urlTrabajo ? {...opciones, headers: {...opciones.headers, "X-Motor-Async": "1"}} : opciones);
+  const body = await leerRespuestaMotor(res);
+  if (res.status !== 202 || !body?.trabajo || !urlTrabajo) return {status: res.status, ok: res.ok, body};
+  const inicio = Date.now();
+  for (let fallos = 0; ;) {
+    await dormir(cadaMs);
+    const seg = Math.round((Date.now() - inicio) / 1000);
+    if (Date.now() - inicio > maximoMs) throw Object.assign(new Error(`El cálculo lleva ${Math.round(seg / 60)} min sin terminar. Reduce los modos o los casos y vuelve a analizar.`), {tiempo: true});
+    let r, b;
+    try {
+      r = await consultar(`${urlTrabajo}/${body.trabajo}`, {headers: {Accept: "application/json"}, cache: "no-store", credentials: "same-origin"});
+      b = await leerRespuestaMotor(r);
+    } catch (error) {
+      // Un corte de red o un 5xx suelto mientras se espera no pierde el cálculo: se vuelve a preguntar.
+      if (error?.sesion || ++fallos > 5) throw error;
+      continue;
+    }
+    fallos = 0;
+    if (r.status === 202) { alEsperar(`Calculando en el servidor… ${seg} s. Puedes esperar con esta ventana abierta.`); continue; }
+    return {status: r.status, ok: r.ok, body: b};
+  }
+}
+
 // Agrupa en UNA petición las llamadas al motor que llegan casi a la vez (el diseño pide la
 // interacción y el cortante de todas las columnas en paralelo). En el servidor eran N procesos
 // de Python compitiendo por la CPU compartida y recalculando la misma superficie; en lote es
@@ -109,12 +138,11 @@ export function separarComun(payloads) {
 // Analiza los casos espectrales de un modelo en una sola llamada. Devuelve un resultado por payload, en
 // el mismo orden ({success: false, error} si ese caso falla). Si la ruta por lotes no está o no responde,
 // los casos van de uno en uno; si el motor no está disponible (503) se informa sin repetir la espera.
-export async function analizarCasosSismicos(payloads, {urlLote, urlSola, cabeceras = () => ({"Content-Type": "application/json"}), pedir = fetchMotor}) {
-  const enviar = (url, cuerpo) => pedir(url, {method: "POST", cache: "no-store", headers: cabeceras(), body: JSON.stringify(cuerpo)});
+export async function analizarCasosSismicos(payloads, {urlLote, urlSola, urlTrabajo = null, cabeceras = () => ({"Content-Type": "application/json"}), pedir = fetchMotor, espera = {}}) {
+  const enviar = (url, cuerpo) => pedirConEspera(url, {method: "POST", cache: "no-store", headers: cabeceras(), body: JSON.stringify(cuerpo)}, {urlTrabajo, pedir, ...espera});
   if (payloads.length > 1) {
     try {
-      const res = await enviar(urlLote, separarComun(payloads));
-      const body = await leerRespuestaMotor(res);
+      const res = await enviar(urlLote, separarComun(payloads)), body = res.body;
       if (res.ok && body?.success && Array.isArray(body.results) && body.results.length === payloads.length) return body.results;
       if (res.status === 503) return payloads.map(() => ({success: false, error: body?.error || "Motor de cálculo no disponible."}));
     } catch (error) {
@@ -124,6 +152,6 @@ export async function analizarCasosSismicos(payloads, {urlLote, urlSola, cabecer
     }
   }
   const out = [];
-  for (const p of payloads) out.push(await leerRespuestaMotor(await enviar(urlSola, p)));
+  for (const p of payloads) out.push((await enviar(urlSola, p)).body);
   return out;
 }

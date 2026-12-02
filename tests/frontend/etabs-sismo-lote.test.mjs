@@ -99,3 +99,32 @@ test('batch cut by the host: cases go one by one; expired session: stops with it
   assert.deepEqual(otra, ['/lote']);
   await assert.rejects(analizarCasosSismicos([casos[0]], {...rutas, pedir: async () => pagina(504, '<html>')}), (e) => e.tiempo === true);
 });
+
+// Cálculo en segundo plano: el servidor responde 202 {trabajo} y aquí se espera el resultado.
+test('a long analysis runs as a background job: asks once, then polls until the result is ready', async () => {
+  const {pedirConEspera} = await import('../../resources/js/cad/engine/motorBackend.js');
+  const pedidos = [], consultas = [], avisos = [];
+  let vueltas = 0;
+  const opciones = {urlTrabajo: '/trabajo', dormir: async () => {}, alEsperar: (t) => avisos.push(t),
+    pedir: async (url, o) => { pedidos.push([url, o.headers['X-Motor-Async']]); return respuesta(202, {success: true, trabajo: 'abc123'}); },
+    consultar: async (url) => { consultas.push(url); if (++vueltas === 2) throw new TypeError('Failed to fetch'); return vueltas < 4 ? respuesta(202, {pendiente: true}) : respuesta(200, {success: true, results: [1, 2]}); }};
+  const r = await pedirConEspera('/lote', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: '{}'}, opciones);
+  assert.deepEqual(pedidos, [['/lote', '1']]);                       // el cálculo se pide una sola vez
+  assert.deepEqual(consultas, Array(4).fill('/trabajo/abc123'));     // un corte de red suelto no lo pierde
+  assert.deepEqual(r, {status: 200, ok: true, body: {success: true, results: [1, 2]}});
+  assert.ok(avisos.length && avisos.every((t) => /Calculando en el servidor/.test(t)));
+  // Un servidor que responde de frente (sin trabajos) sigue sirviendo.
+  const directo = await pedirConEspera('/lote', {headers: {}}, {...opciones, pedir: async () => respuesta(200, {success: true})});
+  assert.deepEqual(directo.body, {success: true});
+  // Sesión vencida mientras se espera: se dice, no se sigue preguntando.
+  await assert.rejects(pedirConEspera('/lote', {headers: {}}, {...opciones, consultar: async () => pagina(200, '<a href="/login">')}), (e) => e.sesion === true);
+  // Demasiado tiempo: se corta con un mensaje claro.
+  await assert.rejects(pedirConEspera('/lote', {headers: {}}, {...opciones, maximoMs: -1, consultar: async () => respuesta(202, {pendiente: true})}), (e) => e.tiempo === true);
+});
+
+test('all the spectral cases travel in one background job', async () => {
+  const urls = [];
+  const r = await analizarCasosSismicos(casos, {...rutas, urlTrabajo: '/trabajo', espera: {dormir: async () => {}, alEsperar: () => {}, consultar: async (u) => { urls.push(u); return respuesta(200, {success: true, results: [{success: true, n: 'SDX'}, {success: true, n: 'DER XX'}]}); }},
+    pedir: async (url) => { urls.push(url); return respuesta(202, {success: true, trabajo: 't1'}); }});
+  assert.deepEqual(urls, ['/lote', '/trabajo/t1']); assert.deepEqual(r.map((x) => x.n), ['SDX', 'DER XX']);
+});

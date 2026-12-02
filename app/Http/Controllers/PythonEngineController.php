@@ -48,7 +48,7 @@ class PythonEngineController extends Controller
     /**
      * @return array{0:int,1:string} [statusCode, jsonBody]
      */
-    public static function run(string $mode, array $payload): array
+    public static function run(string $mode, array $payload, ?int $limite = null): array
     {
         // En Windows (desarrollo local) se usa el MISMO camino que producción si existe el venv
         // del motor (python-backend/venv, ver requirements.txt): un subproceso por análisis, sin
@@ -57,7 +57,7 @@ class PythonEngineController extends Controller
             return self::runViaHttp($mode, $payload);
         }
 
-        return self::runViaCli($mode, $payload);
+        return self::runViaCli($mode, $payload, $limite);
     }
 
     private static function runViaHttp(string $mode, array $payload): array
@@ -85,7 +85,7 @@ class PythonEngineController extends Controller
         }
     }
 
-    private static function runViaCli(string $mode, array $payload): array
+    private static function runViaCli(string $mode, array $payload, ?int $plazo = null): array
     {
         // El código del motor (python-backend/) llega con el deploy; el venv vive fuera de lo que el
         // deploy borra y se autorrepara (App\Support\MotorPython).
@@ -119,7 +119,7 @@ class PythonEngineController extends Controller
         // El cálculo no cuenta para max_execution_time, pero el pedido sí debe poder esperarlo.
         @set_time_limit(0);
         $inicio = microtime(true);
-        $limite = max(10, (int) config('services.python_backend.timeout', 240));
+        $limite = max(10, $plazo ?? (int) config('services.python_backend.timeout', 240));
 
         fwrite($pipes[0], json_encode($payload));
         fclose($pipes[0]);

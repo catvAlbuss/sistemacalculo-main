@@ -376,6 +376,7 @@ export const seismicCoreMixin = {
         const resultados = await analizarCasosSismicos(payloads.map((x) => x.payload), {
           urlLote: `${BACKEND_URL}/seismic/analyze-batch`,
           urlSola: `${BACKEND_URL}/seismic/analyze`,
+          urlTrabajo: `${BACKEND_URL}/trabajo`, // el cálculo corre en segundo plano y aquí se espera el resultado
           cabeceras: () => ({ ...csrfHeaders(),
             "Accept": "application/json", // sesión vencida o límite: respuesta JSON, no una página
             "Content-Type": "application/json",
