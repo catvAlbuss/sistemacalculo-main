@@ -2,7 +2,7 @@
  "nombre": "vinchos:modulo-09",
  "grupo": "vinchos",
  "id": "modulo-09",
- "aprendido": "2026-11-24",
+ "aprendido": "2026-12-02",
  "etiqueta": null,
  "rasgos": {
   "vista": "vista-01",
@@ -66,7 +66,7 @@
   "fcColumnetas": 175,
   "estribos": "1/4\": 1@.05, 10@.10",
   "porticos": 5,
-  "mallaCimentacion": null,
+  "mallaCimentacion": true,
   "columnasComoArquitectura": true,
   "losaDeTecho": true
  },

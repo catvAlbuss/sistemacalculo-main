@@ -2,7 +2,7 @@
  "nombre": "vinchos:modulo-10",
  "grupo": "vinchos",
  "id": "modulo-10",
- "aprendido": "2026-11-24",
+ "aprendido": "2026-12-02",
  "etiqueta": null,
  "rasgos": {
   "vista": "vista-01",
@@ -32,22 +32,15 @@
    {
     "nombre": "C1",
     "forma": "rectangular",
-    "b": 0.52,
+    "b": 0.5,
     "h": 0.3,
-    "n": 2
+    "n": 4
    },
    {
     "nombre": "C2",
     "forma": "rectangular",
-    "b": 0.5,
-    "h": 0.3,
-    "n": 2
-   },
-   {
-    "nombre": "C3",
-    "forma": "rectangular",
-    "b": 0.36,
-    "h": 0.17,
+    "b": 0.35,
+    "h": 0.15,
     "n": 1
    },
    {
@@ -60,15 +53,15 @@
    {
     "nombre": "PL2",
     "forma": "L",
-    "b": 1.48,
-    "h": 0.88,
+    "b": 1.5,
+    "h": 0.9,
     "n": 1
    },
    {
-    "nombre": "C4",
+    "nombre": "C3",
     "forma": "L",
     "b": 0.85,
-    "h": 0.68,
+    "h": 0.7,
     "n": 1
    }
   ],
@@ -106,20 +99,20 @@
   "filas": [
    {
     "cruce": "19/V",
-    "arq": "C2 0.3x0.5",
-    "est": "C3 0.3x0.5",
+    "arq": "C1 0.3x0.5",
+    "est": "C1 0.3x0.5",
     "igual": true
    },
    {
     "cruce": "22/V",
-    "arq": "C2 0.3x0.5",
-    "est": "C3 0.3x0.5",
+    "arq": "C1 0.3x0.5",
+    "est": "C1 0.3x0.5",
     "igual": true
    },
    {
     "cruce": "26/V",
-    "arq": "C4 0.85x0.68",
-    "est": "C1 0.85x0.68",
+    "arq": "C3 0.85x0.68",
+    "est": "C2 0.85x0.68",
     "igual": true
    },
    {
@@ -136,20 +129,20 @@
    },
    {
     "cruce": "16/Q",
-    "arq": "C3 0.17x0.36",
-    "est": "C1 0.85x0.68",
+    "arq": "C2 0.17x0.36",
+    "est": "C2 0.85x0.68",
     "igual": false
    },
    {
     "cruce": "19/Q",
     "arq": "C1 0.3x0.52",
-    "est": "C2 0.3x0.52",
+    "est": "C1 0.3x0.52",
     "igual": true
    },
    {
     "cruce": "22/Q",
     "arq": "C1 0.3x0.52",
-    "est": "C2 0.3x0.52",
+    "est": "C1 0.3x0.52",
     "igual": true
    }
   ],

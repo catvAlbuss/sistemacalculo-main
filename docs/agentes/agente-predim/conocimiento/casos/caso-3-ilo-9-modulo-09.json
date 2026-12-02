@@ -2,7 +2,7 @@
  "nombre": "ilo:modulo-09",
  "grupo": "ilo",
  "id": "modulo-09",
- "aprendido": "2026-11-24",
+ "aprendido": "2026-12-02",
  "etiqueta": null,
  "rasgos": {
   "vista": "vista-01",
@@ -17,32 +17,39 @@
     4
    ],
    "y": [
-    2.03
+    1.53
    ]
   },
   "largo": 4,
-  "ancho": 2.03,
-  "area": 8.12,
-  "luzLosa": 2.03,
+  "ancho": 1.53,
+  "area": 6.14,
+  "luzLosa": 1.53,
   "luzMax": 4,
   "columnas": 4,
   "tipos": [
    {
     "nombre": "C1",
     "forma": "rectangular",
-    "b": 0.28,
-    "h": 0.28,
-    "n": 4
+    "b": 0.3,
+    "h": 0.3,
+    "n": 3
+   },
+   {
+    "nombre": "PL1",
+    "forma": "rectangular",
+    "b": 0.55,
+    "h": 0.15,
+    "n": 1
    }
   ],
-  "placas": false,
-  "columnetas": 8,
+  "placas": true,
+  "columnetas": 9,
   "techoLiviano": false,
   "cubierta": false,
   "falsoCielo": false,
   "deportivo": false,
   "agua": false,
-  "banos": false
+  "banos": true
  },
  "decisiones": {
   "cimentacion": "zapatas",
@@ -59,7 +66,7 @@
   "fcColumnetas": 175,
   "estribos": "3/8\": 1@.05, 10@.10",
   "porticos": 4,
-  "mallaCimentacion": false,
+  "mallaCimentacion": null,
   "columnasComoArquitectura": null,
   "losaDeTecho": true
  },
@@ -79,13 +86,13 @@
     "igual": false
    },
    {
-    "cruce": "1/Y´",
-    "arq": "C1 0.28x0.28",
+    "cruce": "1/Z",
+    "arq": "PL1 0.13x0.54",
     "est": null,
     "igual": false
    },
    {
-    "cruce": "1/Z",
+    "cruce": "1/Y´",
     "arq": "C1 0.28x0.28",
     "est": null,
     "igual": false
@@ -773,9 +780,9 @@
         "x": 75.66,
         "y": 62.31
        },
-       "b": 0.28,
-       "h": 0.28,
-       "forma": "rectangular"
+       "b": 1.23,
+       "h": 1.23,
+       "forma": "L"
       },
       {
        "eje": null,
@@ -812,6 +819,16 @@
        "centro": {
         "x": 8.52,
         "y": 0.62
+       },
+       "b": 0.28,
+       "h": 0.28,
+       "forma": "columneta"
+      },
+      {
+       "eje": null,
+       "centro": {
+        "x": 75.83,
+        "y": 62.17
        },
        "b": 0.28,
        "h": 0.28,

@@ -2,19 +2,20 @@
  "nombre": "ilo:modulo-01",
  "grupo": "ilo",
  "id": "modulo-01",
- "aprendido": "2026-11-24",
+ "aprendido": "2026-12-02",
  "etiqueta": null,
  "rasgos": {
   "vista": "vista-01",
   "areaAbierta": false,
   "niveles": 2,
   "ejes": {
-   "x": 6,
+   "x": 8,
    "y": 3
   },
   "luces": {
    "x": [
-    12.18,
+    6.13,
+    6,
     5.4,
     5.7,
     5.71,
@@ -28,34 +29,34 @@
   "largo": 34.68,
   "ancho": 14,
   "area": 485.49,
-  "luzLosa": 8.2,
-  "luzMax": 12.18,
-  "columnas": 17,
+  "luzLosa": 6.13,
+  "luzMax": 8.2,
+  "columnas": 22,
   "tipos": [
    {
     "nombre": "C1",
     "forma": "rectangular",
-    "b": 0.43,
-    "h": 0.43,
-    "n": 15
+    "b": 0.45,
+    "h": 0.45,
+    "n": 19
    },
    {
     "nombre": "PL1",
     "forma": "L",
-    "b": 2.43,
-    "h": 1.03,
-    "n": 1
+    "b": 1.05,
+    "h": 1.05,
+    "n": 2
    },
    {
     "nombre": "PL2",
     "forma": "L",
-    "b": 1.03,
-    "h": 1.03,
+    "b": 2.45,
+    "h": 1.05,
     "n": 1
    }
   ],
   "placas": true,
-  "columnetas": 70,
+  "columnetas": 66,
   "techoLiviano": false,
   "cubierta": true,
   "falsoCielo": false,
@@ -79,13 +80,25 @@
   "fcColumnetas": 175,
   "estribos": "3/8\": 1@.05, 10@.10",
   "porticos": 11,
-  "mallaCimentacion": true,
+  "mallaCimentacion": null,
   "columnasComoArquitectura": true,
   "losaDeTecho": true
  },
  "columnas": {
   "escala": 0.67,
   "filas": [
+   {
+    "cruce": "5/I´",
+    "arq": "C1 0.43x0.43",
+    "est": "C1 0.41x0.41",
+    "igual": true
+   },
+   {
+    "cruce": "5/J",
+    "arq": "C1 0.43x0.43",
+    "est": "C1 0.41x0.41",
+    "igual": true
+   },
    {
     "cruce": "5/M",
     "arq": "C1 0.43x0.43",
@@ -118,12 +131,24 @@
    },
    {
     "cruce": "5/G",
-    "arq": "PL2 1.03x1.03",
-    "est": "PL2 1.01x1.01",
+    "arq": "PL1 1.03x1.03",
+    "est": "PL1 1.01x1.01",
+    "igual": true
+   },
+   {
+    "cruce": "2/I´",
+    "arq": "PL1 1.03x1.03",
+    "est": "PL1 1.01x1.01",
     "igual": true
    },
    {
     "cruce": "2/G",
+    "arq": "C1 0.43x0.43",
+    "est": "C1 0.41x0.41",
+    "igual": true
+   },
+   {
+    "cruce": "2/J",
     "arq": "C1 0.43x0.43",
     "est": "C1 0.41x0.41",
     "igual": true
@@ -160,8 +185,14 @@
    },
    {
     "cruce": "1/V",
-    "arq": "PL1 1.03x2.43",
-    "est": "PL1 1.01x2.4",
+    "arq": "PL2 1.03x2.43",
+    "est": "PL2 1.01x2.4",
+    "igual": true
+   },
+   {
+    "cruce": "1/J",
+    "arq": "C1 0.43x0.43",
+    "est": "C1 0.41x0.41",
     "igual": true
    },
    {
@@ -334,9 +365,19 @@
        "forma": "L"
       },
       {
+       "eje": "5/I´",
+       "centro": {
+        "x": 5.34,
+        "y": 1.16
+       },
+       "b": 0.27,
+       "h": 0.27,
+       "forma": "rectangular"
+      },
+      {
        "eje": "5/J",
        "centro": {
-        "x": 5.33,
+        "x": 5.39,
         "y": 1.16
        },
        "b": 0.27,
@@ -404,9 +445,19 @@
        "forma": "rectangular"
       },
       {
+       "eje": "2/I´",
+       "centro": {
+        "x": 5.34,
+        "y": 6.62
+       },
+       "b": 0.67,
+       "h": 0.67,
+       "forma": "L"
+      },
+      {
        "eje": "2/J",
        "centro": {
-        "x": 5.03,
+        "x": 5.39,
         "y": 6.62
        },
        "b": 0.27,
@@ -476,7 +527,7 @@
       {
        "eje": "1/J",
        "centro": {
-        "x": 5.32,
+        "x": 5.39,
         "y": 10.47
        },
        "b": 0.27,
@@ -522,16 +573,6 @@
        "b": 0.27,
        "h": 0.27,
        "forma": "rectangular"
-      },
-      {
-       "eje": null,
-       "centro": {
-        "x": 5.53,
-        "y": 1.29
-       },
-       "b": 0.27,
-       "h": 0.27,
-       "forma": "columneta"
       }
      ],
      "murosVanos": null,
@@ -881,6 +922,39 @@
    },
    {
     "id": "vista-03",
+    "nivel": null,
+    "categorias": {
+     "ejes": [
+      {
+       "nombre": "J",
+       "p": {
+        "x": 0.79,
+        "y": 0.35
+       },
+       "q": {
+        "x": 0.42,
+        "y": 0
+       }
+      },
+      {
+       "nombre": "I´",
+       "p": {
+        "x": 0,
+        "y": 0.35
+       },
+       "q": {
+        "x": 0.37,
+        "y": 0
+       }
+      }
+     ],
+     "columnas": [],
+     "murosVanos": null,
+     "losas": null
+    }
+   },
+   {
+    "id": "vista-04",
     "nivel": 2,
     "categorias": {
      "ejes": [
@@ -1211,7 +1285,40 @@
     }
    },
    {
-    "id": "vista-04",
+    "id": "vista-05",
+    "nivel": null,
+    "categorias": {
+     "ejes": [
+      {
+       "nombre": "J",
+       "p": {
+        "x": 0.79,
+        "y": 0.35
+       },
+       "q": {
+        "x": 0.42,
+        "y": 0
+       }
+      },
+      {
+       "nombre": "I´",
+       "p": {
+        "x": 0,
+        "y": 0.35
+       },
+       "q": {
+        "x": 0.37,
+        "y": 0
+       }
+      }
+     ],
+     "columnas": [],
+     "murosVanos": null,
+     "losas": null
+    }
+   },
+   {
+    "id": "vista-06",
     "nivel": 3,
     "categorias": {
      "ejes": [
@@ -1362,7 +1469,40 @@
     }
    },
    {
-    "id": "vista-05",
+    "id": "vista-07",
+    "nivel": null,
+    "categorias": {
+     "ejes": [
+      {
+       "nombre": "J",
+       "p": {
+        "x": 0.79,
+        "y": 0.35
+       },
+       "q": {
+        "x": 0.42,
+        "y": 0
+       }
+      },
+      {
+       "nombre": "I´",
+       "p": {
+        "x": 0,
+        "y": 0.35
+       },
+       "q": {
+        "x": 0.37,
+        "y": 0
+       }
+      }
+     ],
+     "columnas": [],
+     "murosVanos": null,
+     "losas": null
+    }
+   },
+   {
+    "id": "vista-08",
     "nivel": 1,
     "categorias": {
      "ejes": [
@@ -1683,7 +1823,40 @@
     }
    },
    {
-    "id": "vista-06",
+    "id": "vista-09",
+    "nivel": null,
+    "categorias": {
+     "ejes": [
+      {
+       "nombre": "J",
+       "p": {
+        "x": 0.79,
+        "y": 0.35
+       },
+       "q": {
+        "x": 0.42,
+        "y": 0
+       }
+      },
+      {
+       "nombre": "I´",
+       "p": {
+        "x": 0,
+        "y": 0.35
+       },
+       "q": {
+        "x": 0.37,
+        "y": 0
+       }
+      }
+     ],
+     "columnas": [],
+     "murosVanos": null,
+     "losas": null
+    }
+   },
+   {
+    "id": "vista-10",
     "nivel": 2,
     "categorias": {
      "ejes": [
@@ -1999,6 +2172,204 @@
        "forma": "columneta"
       }
      ],
+     "murosVanos": null,
+     "losas": null
+    }
+   },
+   {
+    "id": "vista-11",
+    "nivel": null,
+    "categorias": {
+     "ejes": [
+      {
+       "nombre": "J",
+       "p": {
+        "x": 0.79,
+        "y": 0.35
+       },
+       "q": {
+        "x": 0.42,
+        "y": 0
+       }
+      },
+      {
+       "nombre": "I´",
+       "p": {
+        "x": 0,
+        "y": 0.35
+       },
+       "q": {
+        "x": 0.37,
+        "y": 0
+       }
+      }
+     ],
+     "columnas": [],
+     "murosVanos": null,
+     "losas": null
+    }
+   },
+   {
+    "id": "vista-12",
+    "nivel": null,
+    "categorias": {
+     "ejes": [
+      {
+       "nombre": "J",
+       "p": {
+        "x": 0.79,
+        "y": 0
+       },
+       "q": {
+        "x": 0.42,
+        "y": 0.35
+       }
+      },
+      {
+       "nombre": "I´",
+       "p": {
+        "x": 0,
+        "y": 0
+       },
+       "q": {
+        "x": 0.37,
+        "y": 0.35
+       }
+      }
+     ],
+     "columnas": [],
+     "murosVanos": null,
+     "losas": null
+    }
+   },
+   {
+    "id": "vista-13",
+    "nivel": null,
+    "categorias": {
+     "ejes": [
+      {
+       "nombre": "J",
+       "p": {
+        "x": 0.79,
+        "y": 0
+       },
+       "q": {
+        "x": 0.42,
+        "y": 0.35
+       }
+      },
+      {
+       "nombre": "I´",
+       "p": {
+        "x": 0,
+        "y": 0
+       },
+       "q": {
+        "x": 0.37,
+        "y": 0.35
+       }
+      }
+     ],
+     "columnas": [],
+     "murosVanos": null,
+     "losas": null
+    }
+   },
+   {
+    "id": "vista-14",
+    "nivel": null,
+    "categorias": {
+     "ejes": [
+      {
+       "nombre": "J",
+       "p": {
+        "x": 0.79,
+        "y": 0
+       },
+       "q": {
+        "x": 0.42,
+        "y": 0.35
+       }
+      },
+      {
+       "nombre": "I´",
+       "p": {
+        "x": 0,
+        "y": 0
+       },
+       "q": {
+        "x": 0.37,
+        "y": 0.35
+       }
+      }
+     ],
+     "columnas": [],
+     "murosVanos": null,
+     "losas": null
+    }
+   },
+   {
+    "id": "vista-15",
+    "nivel": null,
+    "categorias": {
+     "ejes": [
+      {
+       "nombre": "J",
+       "p": {
+        "x": 0.79,
+        "y": 0
+       },
+       "q": {
+        "x": 0.42,
+        "y": 0.35
+       }
+      },
+      {
+       "nombre": "I´",
+       "p": {
+        "x": 0,
+        "y": 0
+       },
+       "q": {
+        "x": 0.37,
+        "y": 0.35
+       }
+      }
+     ],
+     "columnas": [],
+     "murosVanos": null,
+     "losas": null
+    }
+   },
+   {
+    "id": "vista-16",
+    "nivel": null,
+    "categorias": {
+     "ejes": [
+      {
+       "nombre": "J",
+       "p": {
+        "x": 0.79,
+        "y": 0
+       },
+       "q": {
+        "x": 0.42,
+        "y": 0.35
+       }
+      },
+      {
+       "nombre": "I´",
+       "p": {
+        "x": 0,
+        "y": 0
+       },
+       "q": {
+        "x": 0.37,
+        "y": 0.35
+       }
+      }
+     ],
+     "columnas": [],
      "murosVanos": null,
      "losas": null
     }

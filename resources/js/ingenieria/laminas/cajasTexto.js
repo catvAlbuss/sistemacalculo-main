@@ -86,13 +86,34 @@ export function cajaTexto(e, factor = 1) {
   // paréntesis) y subrayado abajo. Un renglón solo de mayúsculas sin acentos no sobresale.
   caja.ma = /[ÁÉÍÓÚÑÜáéíóúñü´`^~¨]/.test(t) ? 0.25 : 0.05;
   caja.mb = /[gjpqy,;()_\[\]{}@$|Ç]/.test(t) || /%%U|\\L/i.test(crudo) ? 0.25 : 0.05;
+  // A 90° lo que sobresale de la letra va a lo ancho: se suma a la caja y arriba/abajo no lleva margen extra.
+  if (caja.girado) { const m = caja.h * 0.25; caja.x0 -= m; caja.x1 += m; caja.ma = 0; caja.mb = 0; }
   return caja;
 }
 
+// Textos a 90° (rótulos de vigas y canaletas a lo largo de un eje vertical): su caja es la del texto sin
+// girar, girada alrededor de su punto. Antes no se medían y la revisión no veía sus encimados (en un
+// módulo chico, 111 de 685 textos). Los inclinados siguen sin medirse: su caja alineada a los ejes
+// ocuparía mucho más que el texto y daría encimados falsos.
 function cajaSinMargen(e, factor) {
+  const giro = e.rotation ?? 0;
+  if (Math.abs(giro) <= 1e-3) return cajaDerecha(e, factor);
+  const cuartos = Math.round(giro / (Math.PI / 2));
+  if (Math.abs(giro - cuartos * (Math.PI / 2)) > 0.035) return null;
+  const derecha = cajaDerecha({dxfTypeName: e.dxfTypeName, textString: e.textString, contents: e.contents, height: e.height, width: e.width, widthFactor: e.widthFactor,
+    attachmentPoint: e.attachmentPoint, horizontalMode: e.horizontalMode, verticalMode: e.verticalMode, alignmentPoint: e.alignmentPoint, position: e.position, location: e.location}, factor);
+  if (!derecha) return null;
+  const tipo = String(e.dxfTypeName ?? "").toUpperCase();
+  const alineado = (e.horizontalMode ?? 0) !== 0 || (e.verticalMode ?? 0) !== 0;
+  const p = tipo === "MTEXT" ? (e.location ?? e.position) : alineado && e.alignmentPoint ? e.alignmentPoint : (e.position ?? e.location);
+  const c = Math.round(Math.cos(cuartos * Math.PI / 2)), sn = Math.round(Math.sin(cuartos * Math.PI / 2));
+  const pts = [[derecha.x0, derecha.y0], [derecha.x1, derecha.y1]].map(([x, y]) => [p.x + (x - p.x) * c - (y - p.y) * sn, p.y + (x - p.x) * sn + (y - p.y) * c]);
+  return {x0: Math.min(pts[0][0], pts[1][0]), y0: Math.min(pts[0][1], pts[1][1]), x1: Math.max(pts[0][0], pts[1][0]), y1: Math.max(pts[0][1], pts[1][1]), h: derecha.h, girado: cuartos % 2 !== 0};
+}
+
+function cajaDerecha(e, factor) {
   const tipo = String(e.dxfTypeName ?? "").toUpperCase();
   if (tipo !== "MTEXT" && tipo !== "TEXT") return null;
-  if (Math.abs(e.rotation ?? 0) > 1e-3) return null;
   const h = e.height > 0 ? e.height : 0;
   if (!h) return null;
   if (tipo === "MTEXT") {

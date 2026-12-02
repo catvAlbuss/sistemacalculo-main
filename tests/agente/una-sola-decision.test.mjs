@@ -67,12 +67,15 @@ test('VINCHOS 14: lo que el ingeniero ya dijo en el chat no vuelve en el formula
   };
   const libre = await generar([]);
   assert.ok(libre.claves.includes('mallaCimentacion'), `pregunta la malla: ${libre.claves}`);
-  const dicho = await generar([{clave: 'mallaCimentacion', valor: true, porque: null}]);
+  // Se recomienda la malla completa, como la dibuja el ingeniero en este módulo (antes el dato estaba vacío).
+  assert.equal(libre.ctx.memoria.consultas.elegido.mallaCimentacion, true);
+  const dicho = await generar([{clave: 'mallaCimentacion', valor: false, porque: null}]);
   assert.ok(!dicho.claves.includes('mallaCimentacion'), `ya no la pregunta: ${dicho.claves}`);
-  assert.equal(dicho.ctx.memoria.consultas.elegido.mallaCimentacion, true);
+  assert.equal(dicho.ctx.memoria.consultas.elegido.mallaCimentacion, false);
   assert.equal(dicho.r.paraElIngeniero, undefined); // nada de «Confírmame…» después de confirmar
-  const texto = (x) => x.ctx.entidadesDelAgente().map((e) => String(e.contents ?? e.textString ?? '')).join('|');
-  assert.notEqual(texto(dicho), texto(libre), 'la malla completa se dibuja distinta de los bastones');
+  // La malla son barras dibujadas: con ella hay muchas más líneas que con solo las llamadas.
+  const lineas = (x) => x.ctx.entidadesDelAgente().filter((e) => /^LINE$/i.test(String(e.dxfTypeName))).length;
+  assert.ok(lineas(libre) > lineas(dicho) + 20, `${lineas(libre)} líneas con malla, ${lineas(dicho)} sin ella`);
 });
 
 test('lo que solo afecta al modelo de análisis no bloquea las láminas si el análisis no está vinculado', () => {
@@ -81,4 +84,15 @@ test('lo que solo afecta al modelo de análisis no bloquea las láminas si el an
   assert.equal(dudasDeLectura(e).length, 2);
   const sin = dudasDeLectura(e, {conAnalisis: false});
   assert.equal(sin.length, 1); assert.match(sin[0], /eje 17/); // un eje sin leer sí cambia el dibujo
+});
+
+test('el estilo de la malla se aprende de las plateas del ingeniero, no de las plantas de zapatas', async () => {
+  const {CASOS} = await import('../../resources/js/ingenieria/aprendizaje/casosAprendidos.js');
+  const de = (n) => CASOS.find((c) => c.nombre === n).decisiones;
+  // Medido en sus planos: malla completa en estas plateas y solo las llamadas del acero en estas otras.
+  for (const n of ['vinchos:modulo-04', 'vinchos:modulo-06', 'vinchos:modulo-08', 'vinchos:modulo-14']) assert.equal(de(n).mallaCimentacion, true, n);
+  for (const n of ['vinchos:modulo-01', 'vinchos:modulo-03', 'vinchos:modulo-10', 'vinchos:modulo-15']) assert.equal(de(n).mallaCimentacion, false, n);
+  for (const c of CASOS) if (c.decisiones.cimentacion !== 'platea') assert.equal(c.decisiones.mallaCimentacion, null, c.nombre);
+  // Los planos de prueba (los que el agente nunca vio) no están entre lo aprendido.
+  assert.ok(!CASOS.some((c) => /edificio9|inicial/.test(c.nombre)));
 });

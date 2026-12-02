@@ -2,7 +2,7 @@
  "nombre": "vinchos:modulo-01",
  "grupo": "vinchos",
  "id": "modulo-01",
- "aprendido": "2026-11-24",
+ "aprendido": "2026-12-02",
  "etiqueta": null,
  "rasgos": {
   "vista": "vista-01",
@@ -55,7 +55,7 @@
    {
     "nombre": "C2",
     "forma": "L",
-    "b": 1.07,
+    "b": 1.05,
     "h": 0.6,
     "n": 1
    },

@@ -2,7 +2,7 @@
  "nombre": "vinchos:modulo-14",
  "grupo": "vinchos",
  "id": "modulo-14",
- "aprendido": "2026-11-24",
+ "aprendido": "2026-12-02",
  "etiqueta": null,
  "rasgos": {
   "vista": "vista-01",
@@ -37,14 +37,14 @@
    {
     "nombre": "C2",
     "forma": "L",
-    "b": 0.51,
-    "h": 0.43,
+    "b": 0.5,
+    "h": 0.45,
     "n": 1
    },
    {
     "nombre": "C3",
     "forma": "trapecio",
-    "b": 0.38,
+    "b": 0.4,
     "h": 0.25,
     "n": 1
    }
@@ -71,7 +71,7 @@
   "fcColumnetas": 175,
   "estribos": "3/8\": 1@.05, 9@.10",
   "porticos": 4,
-  "mallaCimentacion": null,
+  "mallaCimentacion": true,
   "columnasComoArquitectura": true,
   "losaDeTecho": true
  },
@@ -448,9 +448,9 @@
         "x": 11.96,
         "y": 8.26
        },
-       "b": 0.8,
-       "h": 0.8,
-       "forma": "L"
+       "b": 1.2,
+       "h": 0.6,
+       "forma": "rectangular"
       }
      ],
      "murosVanos": null,

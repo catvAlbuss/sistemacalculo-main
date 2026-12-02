@@ -27,7 +27,8 @@ function nivel(x, y, etiqueta, h) {
 }
 
 export function corteCimientoCorrido({numero, ancho = CRITERIOS.cimientoCorrido.ancho, alto = CRITERIOS.cimientoCorrido.alto, espesorMuro = null, exterior = true, conPuerta = false, npt = CRITERIOS.terreno.npt}) {
-  const h = 0.045;
+  // A 1/25 en una lámina 1/50 queda en 2.4 mm de papel (cotas) y 2 mm (leyendas): con 0.045 salían de 1.5 mm, ilegibles impresas.
+  const h = 0.06;
   const e = espesorMuro > 0.05 ? Math.min(espesorMuro, ancho) : Math.min(0.15, ancho);
   const hs = CRITERIOS.cimientoCorrido.sobrecimientoAlto;
   const yFondo = -alto, ySc = 0, yTop = Math.max(npt, 0) + (conPuerta ? 0 : 0.0);
