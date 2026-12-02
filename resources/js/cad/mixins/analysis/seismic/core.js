@@ -377,6 +377,7 @@ export const seismicCoreMixin = {
           urlLote: `${BACKEND_URL}/seismic/analyze-batch`,
           urlSola: `${BACKEND_URL}/seismic/analyze`,
           cabeceras: () => ({ ...csrfHeaders(),
+            "Accept": "application/json", // sesión vencida o límite: respuesta JSON, no una página
             "Content-Type": "application/json",
             "Cache-Control": "no-cache, no-store, must-revalidate",
             "Pragma": "no-cache",
@@ -492,12 +493,13 @@ export const seismicCoreMixin = {
       const isOffline = err.message?.includes("Failed to fetch") || err.message?.includes("ERR_CONNECTION_REFUSED");
       await Swal.fire({
         icon: "error",
-        title: isOffline ? "Backend no disponible" : "Error de conexión",
+        title: isOffline ? "Backend no disponible" : err.sesion ? "Sesión vencida" : err.tiempo ? "El cálculo tardó demasiado" : err.limite ? "Espera un momento" : "Error de conexión",
         html: isOffline
           ? `No se pudo conectar con el motor de cálculo.<br><br>
               En local (Windows): abre <b>EJECUTAR_BACKEND_WINDOWS.bat</b> y vuelve a intentar.<br>
               En el servidor: contacta al administrador si el problema persiste.`
-          : `No se pudo conectar al backend Python.<br><small style="color:#94a3b8">${err.message}</small>`,
+          : err.sesion || err.tiempo || err.limite ? err.message
+          : `No se pudo completar el análisis.<br><small style="color:#94a3b8">${err.message}</small>`,
         background: "#1a2035", color: "#e2e8f0",
       });
     }

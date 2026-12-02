@@ -116,13 +116,67 @@ class PythonEngineController extends Controller
             return [500, json_encode(['success' => false, 'error' => 'No se pudo iniciar el motor Python.'])];
         }
 
+        // El cálculo no cuenta para max_execution_time, pero el pedido sí debe poder esperarlo.
+        @set_time_limit(0);
+        $inicio = microtime(true);
+        $limite = max(10, (int) config('services.python_backend.timeout', 240));
+
         fwrite($pipes[0], json_encode($payload));
         fclose($pipes[0]);
 
-        $stdout = stream_get_contents($pipes[1]);
+        // Lectura con plazo: sin él, un cálculo largo lo cortaba el hosting con una página de error
+        // (el ingeniero veía «Unexpected token '<'») y el proceso seguía gastando CPU.
+        // En Windows las tuberías de proc_open no admiten espera con plazo: allí se lee hasta el final.
+        $conPlazo = PHP_OS_FAMILY !== 'Windows';
+        $stdout = '';
+        $vencido = false;
+        $salida = null; // consultar el estado de un proceso ya terminado hace que proc_close devuelva -1
+        if (!$conPlazo) {
+            $stdout = (string) stream_get_contents($pipes[1]);
+        } else {
+            stream_set_blocking($pipes[1], false);
+        }
+        while ($conPlazo && !feof($pipes[1])) {
+            $leer = [$pipes[1]];
+            $nada = null;
+            $falta = $limite - (microtime(true) - $inicio);
+            if ($falta <= 0) {
+                $vencido = true;
+                break;
+            }
+            if (@stream_select($leer, $nada, $nada, (int) min(5, ceil($falta))) > 0) {
+                $stdout .= (string) fread($pipes[1], 1 << 16);
+            } else {
+                $estado = proc_get_status($process);
+                if (!($estado['running'] ?? false)) {
+                    $salida = $estado['exitcode'] ?? null;
+                    $stdout .= (string) stream_get_contents($pipes[1]);
+                    break;
+                }
+            }
+        }
         fclose($pipes[1]);
 
+        if ($vencido) {
+            proc_terminate($process, 9);
+            proc_close($process);
+            if ($errores) {
+                fclose($errores);
+            }
+            Log::warning("PythonEngine [{$mode}] cortado a los {$limite} s");
+
+            return [504, json_encode(['success' => false, 'tiempo' => true,
+                'error' => "El cálculo pasó de {$limite} s y se detuvo. El modelo es pesado para el servidor: reduce el número de modos o analiza un caso a la vez."], JSON_UNESCAPED_UNICODE)];
+        }
+
         $exitCode = proc_close($process);
+        if ($exitCode === -1 && $salida !== null && $salida >= 0) {
+            $exitCode = $salida;
+        }
+        $segundos = round(microtime(true) - $inicio, 1);
+        if ($segundos >= 20) {
+            Log::info("PythonEngine [{$mode}] tardó {$segundos} s");
+        }
         $stderr = '';
         if ($errores) {
             rewind($errores);

@@ -27,6 +27,23 @@ export async function fetchMotor(url, opciones = {}, {alEsperar = avisoPorDefect
   }
 }
 
+// La respuesta del motor como JSON. Cuando el servidor contesta con una página (sesión vencida que
+// redirige al login, o el hosting que corta un cálculo largo) el ingeniero veía «Unexpected token '<'»:
+// aquí se dice qué pasó y qué hacer. error.sesion / error.tiempo distinguen el caso.
+export async function leerRespuestaMotor(res) {
+  const texto = await res.text();
+  try { return JSON.parse(texto); } catch { /* no es JSON: abajo se explica */ }
+  const falla = (mensaje, marca) => Object.assign(new Error(mensaje), {[marca]: true, estado: res.status});
+  if (res.status === 401 || res.status === 419 || (res.redirected && /\/login/.test(res.url || "")) || /name="password"|\/login/.test(texto.slice(0, 4000))) {
+    throw falla("Tu sesión venció. Guarda el modelo (Archivo ▸ Guardar), recarga la página, inicia sesión y vuelve a analizar.", "sesion");
+  }
+  if (res.status === 429) throw falla("Demasiados cálculos seguidos. Espera un minuto y vuelve a analizar.", "limite");
+  if ([408, 500, 502, 503, 504, 508, 524].includes(res.status) || !texto.trim()) {
+    throw falla(`El servidor cortó el cálculo por tiempo (HTTP ${res.status}). El modelo es pesado para el servidor: reduce los modos o analiza un caso a la vez.`, "tiempo");
+  }
+  throw falla(`El servidor respondió algo inesperado (HTTP ${res.status}). Recarga la página y vuelve a intentar.`, "inesperado");
+}
+
 // Agrupa en UNA petición las llamadas al motor que llegan casi a la vez (el diseño pide la
 // interacción y el cortante de todas las columnas en paralelo). En el servidor eran N procesos
 // de Python compitiendo por la CPU compartida y recalculando la misma superficie; en lote es
@@ -97,12 +114,16 @@ export async function analizarCasosSismicos(payloads, {urlLote, urlSola, cabecer
   if (payloads.length > 1) {
     try {
       const res = await enviar(urlLote, separarComun(payloads));
-      const body = await res.json().catch(() => null);
+      const body = await leerRespuestaMotor(res);
       if (res.ok && body?.success && Array.isArray(body.results) && body.results.length === payloads.length) return body.results;
       if (res.status === 503) return payloads.map(() => ({success: false, error: body?.error || "Motor de cálculo no disponible."}));
-    } catch { /* de uno en uno */ }
+    } catch (error) {
+      // Sesión vencida o límite de pedidos: repetir caso por caso daría lo mismo.
+      if (error?.sesion || error?.limite) throw error;
+      /* lo demás (también un corte por tiempo del lote): de uno en uno, que cada llamada es más corta */
+    }
   }
   const out = [];
-  for (const p of payloads) out.push(await (await enviar(urlSola, p)).json());
+  for (const p of payloads) out.push(await leerRespuestaMotor(await enviar(urlSola, p)));
   return out;
 }
