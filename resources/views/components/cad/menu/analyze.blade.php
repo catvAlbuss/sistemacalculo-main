@@ -74,6 +74,19 @@
                         <span class="text-xs text-emerald-400 italic">Revisar</span>
                     </button>
 
+                    {{-- ================= RESULTADOS ================= --}}
+                    <div class="px-3 py-1 text-xs font-semibold text-blue-400 uppercase bg-gray-800">
+                        Resultados
+                    </div>
+
+                    {{-- El mismo reporte de Archivo ▸ Salida: aquí es donde se busca después de analizar. --}}
+                    <button class="dropdown-item w-full text-left px-3 py-1.5 text-sm hover:bg-gray-700 flex items-center gap-2"
+                        @click.stop="cadSystem.generarReporteSismico()">
+                        <span>📑</span>
+                        <span class="flex-1 truncate">Reporte de resultados (PDF)...</span>
+                        <span class="text-xs text-cyan-400 italic">Reporte</span>
+                    </button>
+
                 </div>
             </x-slot>
         </x-cad.ui.menu-dropdown-item>

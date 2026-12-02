@@ -757,6 +757,7 @@ export const e2kImportMixin = {
     const yGrids = [];
     const materialMap = new Map();
     const frameSecMap = new Map();
+    const tramosVariables = new Map(); // sección no prismática → [{inicio, fin, largo}]
     // AGREGADO (ver conversación): el .e2k define f'c y fy en DOS bloques
     // MATERIAL separados (concreto y su acero de refuerzo) — solo se cruzan
     // a través de la sección que los usa (CONCRETESECTION → LONGBARMATERIAL).
@@ -935,6 +936,10 @@ export const e2kImportMixin = {
           // Sección de Section Designer (muros/columnas de forma compuesta):
           // se resuelve después de leer todas las SDSECTION del archivo.
           frameSecMap.set(name, { name, type: "sd-pending", material });
+        } else if (/nonprismatic/i.test(shape)) {
+          // Viga de sección variable: sus tramos vienen aparte (NONPRISMATICSECTION). Antes quedaba sin
+          // propiedades (A = 0) y el motor la analizaba con una sección por defecto, mucho más blanda.
+          frameSecMap.set(name, { name, type: "variable-pendiente", material });
         } else {
           // Perfiles no modelados a detalle (Steel Tube, Concrete Tee, etc.):
           // mejor una sección rectangular MACIZA equivalente D×B (sobreestima
@@ -948,6 +953,9 @@ export const e2kImportMixin = {
             frameSecMap.set(name, { name, type: "general", material, A, area: A });
           }
         }
+      } else if (/^NONPRISMATICSECTION\s/i.test(line)) {
+        const name = quotedAll(line)[0], inicio = q(line, "STARTSEC"), fin = q(line, "ENDSEC");
+        if (name && inicio && fin) tramosVariables.set(name, [...(tramosVariables.get(name) ?? []), { inicio, fin, largo: kvNum(line, "VLENGTH", 1) || 1 }]);
       } else if (/^REBARDEFINITION\s/i.test(line)) {
         // Catálogo de diámetros de varilla: "#4" → {area m², dia m}. Sirve para
         // resolver el diámetro real de LONGBARAREA/CONFINEBARAREA de
@@ -1168,6 +1176,29 @@ export const e2kImportMixin = {
         if (hasKey(line, "ECCENRATIOTYPICAL")) c.eccRatio = kvNum(line, "ECCENRATIOTYPICAL", 0);
         const combo = q(line, "MODALCOMBO");
         if (combo) c.modalCombination = combo;
+      }
+    });
+
+    // ── Secciones variables (Nonprismatic) ──
+    // El motor usa barras prismáticas: la variable se reemplaza por una rectangular con el ancho y el
+    // peralte PROMEDIO de sus tramos (pesados por su largo). Para una viga de 25x40 a 25x60 es 25x50:
+    // algo más flexible que la real, del lado seguro para las derivas. Se avisa en la consola.
+    frameSecMap.forEach((sec, name) => {
+      if (sec.type !== "variable-pendiente") return;
+      let L = 0, b = 0, h = 0, material = sec.material;
+      for (const t of tramosVariables.get(name) ?? []) {
+        const a = frameSecMap.get(t.inicio), z = frameSecMap.get(t.fin);
+        if (!(a?.b > 0 && a?.h > 0 && z?.b > 0 && z?.h > 0)) { L = 0; break; }
+        L += t.largo; b += t.largo * (a.b + z.b) / 2; h += t.largo * (a.h + z.h) / 2;
+        material ||= a.material || z.material;
+      }
+      if (L > 0) {
+        const B = b / L / 100, D = h / L / 100;
+        frameSecMap.set(name, { name, type: "rect", material, b: B * 100, h: D * 100, ...this._rectSectionProps(B, D), description: `${name} (variable, promedio de sus tramos)`, variable: true });
+        console.info(`ℹ️ Sección variable "${name}" analizada como rectangular promedio ${Math.round(B * 100)}x${Math.round(D * 100)} cm.`);
+      } else {
+        frameSecMap.set(name, { name, type: "general", material, A: 0, area: 0 });
+        console.warn(`⚠️ Sección variable "${name}": no pude leer sus tramos; asígnale una sección equivalente.`);
       }
     });
 

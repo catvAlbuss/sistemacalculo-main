@@ -8,6 +8,7 @@ import { TABLE_CONFIG } from "../../../vigas/config/constants.js";
 import { BAR_SIZES } from "../../../vigas/utils/steelEditor.js";
 import { loadRealFrameForceResults } from "../../engine/frameForceBackend.js";
 import { getFrameForceRecord } from "../../diagrams/frameForceDiagramUtils.js";
+import { exportarTablasDelDialogo } from "../../engine/tablasExcel.js";
 
 // Mismos combos de varilla que resources/js/vigas/renderers/flexionResultRenderer.js
 // (STEEL_OPTIONS, no exportado ahí) — es solo data de referencia, no lógica,
@@ -181,6 +182,22 @@ export const rcBeamDesignMixin = {
    * openRcBeamDesignDialog para que la tabla de entrada se pueda revisar
    * ANTES de calcular, no junto con el resultado.
    */
+  // Exporta a Excel las tablas del diálogo de diseño de vigas tal como están en pantalla (datos de
+  // entrada, flexión con el acero elegido, cortante, capacidad y deflexiones): una hoja por tabla.
+  async rcBeamDesignExportar(raiz) {
+    try {
+      const modelo = String(this.currentFileName || this.modelName || "modelo").replace(/\.[a-z0-9]+$/i, "").replace(/[^A-Za-z0-9ÁÉÍÓÚÑáéíóúñ_-]+/g, "_").slice(0, 40);
+      const n = await exportarTablasDelDialogo(raiz, `DISENO_VIGA_${modelo}.xlsx`);
+      if (n) this.showMessage?.(`Diseño de viga exportado a Excel (${n} tablas).`, "success");
+      else this.showMessage?.("No hay resultados que exportar: pulsa DISEÑAR primero.", "warning");
+      return n;
+    } catch (error) {
+      console.error("Exportar diseño de viga:", error);
+      this.showMessage?.("No se pudo exportar el diseño de la viga a Excel.", "error");
+      return 0;
+    }
+  },
+
   rcBeamDesignRun() {
     if (!this._rcBeamDesignInput) return;
 

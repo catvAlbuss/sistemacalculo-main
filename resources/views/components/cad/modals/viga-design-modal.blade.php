@@ -215,6 +215,12 @@
         </div>
 
         <div class="flex justify-center gap-2 px-4 py-3 border-t border-gray-700">
+            {{-- Las tablas del diálogo, tal como están en pantalla, a un .xlsx (una hoja por tabla). --}}
+            <button @click="exportar()" :disabled="exportando || !tieneResultados()"
+                    class="px-4 py-1.5 bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white rounded text-sm"
+                    title="Descarga los datos de entrada y los resultados del diseño en Excel">
+                <span x-text="exportando ? 'Exportando…' : 'Exportar a Excel'"></span>
+            </button>
             <button @click="close()" class="px-4 py-1.5 bg-gray-600 hover:bg-gray-500 text-white rounded text-sm">Cerrar</button>
         </div>
     </div>
@@ -297,6 +303,15 @@
 
             close() {
                 this.open = false;
+            },
+
+            exportando: false,
+            tieneResultados() {
+                return Boolean(this.results?.flexion || this.results?.shear || this.results?.requirements);
+            },
+            async exportar() {
+                this.exportando = true;
+                try { await window.cadSystem?.rcBeamDesignExportar?.(this.$root); } finally { this.exportando = false; }
             },
 
             diseñar() {

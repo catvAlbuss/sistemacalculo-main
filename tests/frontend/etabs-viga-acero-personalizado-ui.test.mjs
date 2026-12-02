@@ -31,7 +31,8 @@ test('diseño de viga: combinación de acero personalizada aplicada a una celda'
     };
     writeFileSync(join(dir, 'index.html'), `<!doctype html><html><meta charset="utf-8"><body>${markup}<pre id="result"></pre><script>
       window.llamadas = [];
-      window.cadSystem = {rcBeamDesignSetRebar: (...a) => window.llamadas.push(a)};
+      window.exportado = null;
+      window.cadSystem = {rcBeamDesignSetRebar: (...a) => window.llamadas.push(a), rcBeamDesignExportar: async (raiz) => { window.exportado = raiz.querySelectorAll('table').length; return window.exportado; }};
       const fin = (t) => { document.querySelector('#result').textContent = t; };
       const espera = (ms) => new Promise((r) => setTimeout(r, ms));
       document.addEventListener('alpine:initialized', async () => {
@@ -63,6 +64,12 @@ test('diseño de viga: combinación de acero personalizada aplicada a una celda'
           [...dialogo.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Aplicar').click();
           await espera(50);
           if (!dialogo.textContent.includes('Agregue al menos una barra.') || window.llamadas.length !== 1) return fin('FAIL vacío');
+          // Exportar a Excel: el botón entrega el diálogo con sus tablas al exportador.
+          const exportar = [...document.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Exportar a Excel');
+          if (!exportar || exportar.disabled) return fin('FAIL sin botón de exportar activo');
+          exportar.click();
+          await espera(100);
+          if (!(window.exportado >= 3)) return fin('FAIL exportar ' + window.exportado);
           fin('PASS');
         } catch (e) { fin('FAIL ' + e.message); }
       });
