@@ -2,6 +2,9 @@
 
 return [
     'queue_connection' => env('PAYMENTS_QUEUE_CONNECTION', 'payments'),
+    // Confirmar el pago y enviar sus correos al terminar la petición web, sin esperar al worker:
+    // 'auto' (fuera de la consola), true o false (solo la cola).
+    'run_after_response' => env('PAYMENTS_RUN_AFTER_RESPONSE', 'auto'),
     // Explicit reference: unrelated annual products keep their configured price.
     'annual_bases' => ['plan-anual' => 'plan-mensual'],
     // Planes por período: precio del plan mensual de referencia por N meses, sin descuento.

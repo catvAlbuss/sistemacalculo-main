@@ -7,6 +7,14 @@
     <div class="pr-panel wk-stat"><dt>Tareas fallidas</dt><dd>{{ $failedTasks }}</dd></div>
     <div class="pr-panel wk-stat"><dt>Confirmado este mes</dt><dd>S/ {{ number_format($collected,2) }}</dd></div>
 </dl>
+@if (session('success'))<p role="status" class="pr-panel">{{ session('success') }}</p>@endif
+@if ($errors->any())<p role="alert" class="pr-panel">{{ $errors->first() }}</p>@endif
+@if ($stuckTasks)
+<form method="POST" action="{{ route('payments.admin.send-stuck') }}" class="pr-panel">@csrf
+    <p><strong>{{ $stuckTasks }} correo(s) o confirmación(es) de pago sin procesar</strong> (últimos 30 días). No reenvía los ya enviados.</p>
+    <button class="pr-button">Enviar correos pendientes</button>
+</form>
+@endif
 <form class="pr-panel wk-filters" method="GET">
     <label>Buscar<input name="search" value="{{ request('search') }}" placeholder="Cliente, correo o cargo" class="pr-input"></label>
     <label>Estado<select name="status" class="pr-input"><option value="">Todos</option>@foreach(['pending'=>'Pendiente','approved'=>'Confirmado','rejected'=>'Cerrado'] as $value=>$label)<option value="{{ $value }}" @selected(request('status') === $value)>{{ $label }}</option>@endforeach</select></label>

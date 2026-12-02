@@ -8,6 +8,9 @@ Schedule::command('payments:dispatch-pending')->everyMinute()->withoutOverlappin
 Schedule::command('payments:reconcile')->everyFiveMinutes()->withoutOverlapping();
 // Sin daemons en hosting compartido: cada minuto se vacía la cola y el proceso termina.
 Schedule::command('queue:work', ['media', '--queue=media', '--stop-when-empty', '--tries=2', '--timeout=900'])->everyMinute()->withoutOverlapping(20)->runInBackground();
+// Pagos (confirmación por webhook y sus correos): basta la entrada de schedule:run; ya no hace falta
+// una segunda línea de cron en hPanel para esta cola.
+Schedule::command('queue:work', [config('payments.queue_connection'), '--queue=payments', '--stop-when-empty', '--max-time=50', '--tries=5', '--timeout=45'])->everyMinute()->withoutOverlapping(5)->runInBackground();
 // Latido: agente:verificar lo mira para saber si el cron del servidor está vivo.
 Schedule::call(fn () => \App\Support\DiagnosticoAgente::latido())->everyMinute()->name('agente-latido');
 // Motor de cálculo (OpenSeesPy): si un deploy lo dejó sin venv o cambió requirements.txt, se reinstala solo.
