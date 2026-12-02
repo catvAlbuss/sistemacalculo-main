@@ -84,6 +84,26 @@ class AgenteAprendizajeTest extends TestCase
 
     }
 
+    public function test_el_asistente_revisa_y_otro_rol_no(): void
+    {
+        foreach (['asistente', 'estudiante'] as $rol) {
+            \Spatie\Permission\Models\Role::findOrCreate($rol, 'web');
+        }
+        $asistente = User::factory()->create();
+        $asistente->assignRole('asistente');
+        $this->actingAs($asistente);
+        $this->getJson(route('software.etabs.agente.aprendizaje.pendientes'))->assertOk();
+
+        $otro = User::factory()->create();
+        $otro->assignRole('estudiante');
+        $this->actingAs($otro);
+        $this->getJson(route('software.etabs.agente.aprendizaje.pendientes'))->assertStatus(403);
+
+        // El servidor puede dejar la revisión solo a root.
+        config(['agente.roles_revisores' => ['root']]);
+        $this->assertFalse(\App\Http\Controllers\AgenteAprendizajeController::esRevisor($asistente));
+    }
+
     public function test_review_permission_is_required(): void
     {
         Permission::findOrCreate('agente.aprendizaje.aprobar', 'web');
