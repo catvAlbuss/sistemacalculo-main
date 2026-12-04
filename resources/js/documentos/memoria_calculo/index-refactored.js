@@ -3,6 +3,12 @@ import { buildContentStructure, DEFAULT_MC_STRUCTURE } from "./content-structure
 import { ContentProcessorMC } from "./content-processor-mc.js";
 import ubigeoData from "./ubigeo.json";
 import { calcularParametros } from "./utils/e030.js";
+import { crearAutoguardado, ambitoDe, borrarBorrador } from "./utils/autoguardado.js";
+import {
+    crearApi, crearSincronizador, restaurarTexto, restaurarImagenes,
+    casillas, ponerCasilla, leerClave, huella,
+} from "./utils/sincronizacion.js";
+import { optimizarImagen, UMBRAL_CARACTERES } from "./utils/optimizarImagen.js";
 
 // Importar store y componentes
 import { createMemoriaCalculoStore } from "./stores/memoriaCalculoStore.js";
@@ -65,81 +71,215 @@ function memoriaCalculo() {
                 this.$store.memoriaCalculo.ubigeoData = ubigeoData;
             }
 
-            this.loadFromCadModel();
+            this.iniciarAutoguardado();
 
             console.log('✅ Inicialización completa');
         },
 
+        // ============================================
+        // GUARDADO: navegador (utils/autoguardado.js) + servidor (utils/sincronizacion.js)
+        // ============================================
+
         /**
-         * AGREGADO (ver conversación): si se llega con ?cad_model_id=N en la
-         * URL (el CAD agrega ese link tras "Enviar a Memoria" en un módulo de
-         * diseño -- losa aligerada primero, ver rcAligeradoDesign.js), carga
-         * las imágenes YA guardadas en el servidor para ese proyecto y las
-         * vuelca directo al store -- así el usuario NO tiene que volver a
-         * subirlas a mano. Sin el parámetro, se comporta exactamente igual
-         * que antes (hoja en blanco).
+         * El texto ya se restauró al crear el store (registerWithAlpine). Aquí:
+         * imágenes (servidor + las del navegador que no alcanzaron a subir) y
+         * recién entonces se activa el guardado, para no escribir los valores
+         * vacíos del arranque encima del borrador.
          */
-        async loadFromCadModel() {
-            const params = new URLSearchParams(window.location.search);
-            const cadModelId = params.get('cad_model_id');
-            if (!cadModelId) return;
+        async iniciarAutoguardado() {
+            const store = this.$store.memoriaCalculo;
+            const P = persistencia;
+            if (!P) return;
+            const { autoguardado, inicial } = P;
 
-            try {
-                const resp = await fetch(`/software/memoria-calculo/by-cad-model/${cadModelId}`, {
-                    headers: { 'X-Requested-With': 'XMLHttpRequest', Accept: 'application/json' },
-                });
-                if (!resp.ok) return;
-                const out = await resp.json();
-                if (!out?.exists) return;
-
-                const store = this.$store.memoriaCalculo;
-
-                // losa/lista de la sección 4.2 (ver MemoriaSyncController::
-                // storeLosaAligeradaSection) -- solo se pisan si el servidor
-                // trae algo real, para no borrar lo que el usuario ya haya
-                // tipeado a mano en esta misma sesión antes de que esto cargue.
-                if (out.disenoElementos?.losa != null) {
-                    store.sections.disenoElementos.losa = out.disenoElementos.losa;
-                }
-                if (out.disenoElementos?.lista != null) {
-                    store.sections.disenoElementos.lista = out.disenoElementos.lista;
-                }
-                if (out.disenoElementos?.losaTablas != null) {
-                    store.sections.disenoElementos.losaTablas = out.disenoElementos.losaTablas;
-                }
-                if (out.disenoElementos?.datosGeneralesAligerado != null) {
-                    store.sections.disenoElementos.datosGeneralesAligerado = out.disenoElementos.datosGeneralesAligerado;
-                }
-
-                Object.entries(out.imagesByGroup || {}).forEach(([groupKey, byKey]) => {
-                    if (!Array.isArray(store.previews[groupKey])) store.previews[groupKey] = [];
-                    if (!Array.isArray(store.images[groupKey])) store.images[groupKey] = [];
-                    // AGREGADO (ver conversación: Word estiraba las imágenes a una
-                    // caja fija sin respetar su proporción real) -- ancho/alto real
-                    // en px, en una estructura PARALELA a previews (misma forma,
-                    // [index][subIndex] o [index]) -- documentTransformer.js la usa
-                    // para calcular el alto correcto dado un ancho fijo.
-                    const dimsKey = groupKey + "Dims";
-                    if (!store.previews[dimsKey]) store.previews[dimsKey] = [];
-                    Object.values(byKey).forEach((img) => {
-                        const dims = img.width && img.height ? { width: img.width, height: img.height } : null;
-                        if (img.subIndex !== null && img.subIndex !== undefined) {
-                            if (!Array.isArray(store.previews[groupKey][img.index])) store.previews[groupKey][img.index] = [];
-                            store.previews[groupKey][img.index][img.subIndex] = img.base64;
-                            if (dims) {
-                                if (!Array.isArray(store.previews[dimsKey][img.index])) store.previews[dimsKey][img.index] = [];
-                                store.previews[dimsKey][img.index][img.subIndex] = dims;
-                            }
-                        } else {
-                            store.previews[groupKey][img.index] = img.base64;
-                            if (dims) store.previews[dimsKey][img.index] = dims;
-                        }
-                    });
-                });
-                console.log(`📥 Memoria de Cálculo cargada desde el proyecto #${cadModelId} (${out.projectName || 'sin nombre'}).`);
-            } catch (err) {
-                console.warn('No se pudo cargar Memoria de Cálculo desde el proyecto CAD:', err);
+            if (P.textoEnIDB) {
+                const b = await autoguardado.leerTextoIDB();
+                if (b) P.sync = restaurarTexto(store, { inicial, borrador: b }).sync;
             }
+            const previewsLocales = await autoguardado.leerImagenes();
+            let imagenesLocales = 0;
+            try {
+                imagenesLocales = await restaurarImagenes(store, { id: inicial.id, api, previewsLocales, sync: P.sync });
+            } catch (err) {
+                console.warn('⚠️ No se pudieron traer las imágenes del servidor:', err);
+                if (previewsLocales) for (const [k, v] of Object.entries(previewsLocales)) if (v !== undefined) store.previews[k] = v;
+                store.ui.nube = { estado: 'sin-conexion', mensaje: 'No se pudieron traer las imágenes del servidor; se muestran las de este navegador.' };
+            }
+            if (imagenesLocales > 0 && !store.ui.borrador?.restaurado) {
+                store.ui.borrador = { ...store.ui.borrador, restaurado: new Date().toISOString() };
+            }
+
+            autoguardado.habilitar();
+            const sinc = crearSincronizador({
+                store, api, sync: P.sync, id: inicial.id, cadModelId: inicial.cadModelId,
+                alCrear: async (r) => {
+                    store.ui.memorias = { ...store.ui.memorias, actualId: r.id, lista: r.lista || store.ui.memorias.lista };
+                    const url = new URL(window.location.href);
+                    ['nueva', 'cad_model_id', 'memoria'].forEach((k) => url.searchParams.delete(k));
+                    url.searchParams.set('memoria', r.id);
+                    window.history.replaceState(null, '', url);
+                    await autoguardado.cambiarAmbito(`m${r.id}`, store);
+                },
+                alSubir: () => autoguardado.programarTexto(store, 300),
+            });
+            P.sincronizador = sinc;
+
+            const alCambiarTexto = () => { autoguardado.programarTexto(store); sinc.programar(); };
+            this.$watch('$store.memoriaCalculo.cover', alCambiarTexto);
+            this.$watch('$store.memoriaCalculo.sections', alCambiarTexto);
+            this.$watch('$store.memoriaCalculo.previews', () => {
+                autoguardado.programarImagenes(store);
+                this.optimizarImagenes();
+                sinc.programar();
+            });
+
+            // La memoria nueva se crea en el servidor cuando el usuario hace algo, no por abrir la página.
+            const alEditar = () => sinc.permitirCrear();
+            ['input', 'change', 'paste', 'drop'].forEach((ev) => this.$el.addEventListener(ev, alEditar, true));
+            if (P.restauradoLocal && !inicial.id) sinc.permitirCrear(); // ya había escrito antes, en este navegador
+
+            // Deja el borrador al día con lo restaurado y sube lo pendiente.
+            await autoguardado.guardarTexto(store);
+            await autoguardado.guardarImagenes(store);
+            this.optimizarImagenes();
+            if (inicial.id && sinc.hayPendientes()) sinc.programar(1000);
+
+            const pendiente = () => {
+                autoguardado.guardarPendiente(store);
+                if (sinc.hayPendientes()) sinc.subir();
+            };
+            window.addEventListener('pagehide', pendiente);
+            document.addEventListener('visibilitychange', () => {
+                if (document.visibilityState === 'hidden') pendiente();
+            });
+            window.addEventListener('beforeunload', (e) => {
+                autoguardado.guardarPendiente(store);
+                // Solo avisa si hay cambios que aún no llegaron ni al navegador.
+                if (store.ui.borrador?.estado === 'error') { e.preventDefault(); e.returnValue = ''; }
+            });
+            window.addEventListener('online', () => sinc.reintentar());
+        },
+
+        /** Achica las imágenes grandes (utils/optimizarImagen.js) en cuanto entran, por cualquier vía. */
+        optimizarImagenes() {
+            clearTimeout(this._timerOptimizar);
+            this._timerOptimizar = setTimeout(async () => {
+                const store = this.$store.memoriaCalculo;
+                for (const [clave, valor] of casillas(store.previews)) {
+                    if (valor.length <= UMBRAL_CARACTERES) continue;
+                    const h = huella(valor);
+                    if (imagenesRevisadas.has(h)) continue;
+                    imagenesRevisadas.add(h);
+                    const nuevo = await optimizarImagen(valor);
+                    if (nuevo === valor) continue;
+                    imagenesRevisadas.add(huella(nuevo));
+                    // Solo si la casilla no cambió mientras tanto.
+                    if (casillas(store.previews).get(clave) === valor) {
+                        const { grupo, indice, sub } = leerClave(clave);
+                        ponerCasilla(store.previews, grupo, indice, sub, nuevo);
+                        console.log(`🗜️ Imagen ${clave}: ${Math.round(valor.length / 1024)} → ${Math.round(nuevo.length / 1024)} KB`);
+                    }
+                }
+            }, 300);
+        },
+
+        get memorias() { return this.ui.memorias || { lista: [], maximo: 5 }; },
+        get memoriaActualId() { return this.memorias.actualId || null; },
+        get puedeCrearMemoria() { return (this.memorias.lista || []).length < (this.memorias.maximo || 5); },
+
+        formatoFecha(iso) {
+            return iso ? new Date(iso).toLocaleString('es-PE', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '';
+        },
+
+        get textoBorrador() {
+            const b = this.ui.borrador || {};
+            const hora = (iso) => iso ? new Date(iso).toLocaleTimeString('es-PE', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) : '';
+            if (b.estado === 'error') return 'No se pudo guardar en este navegador';
+            if (b.estado === 'pendiente') return 'Guardando en este navegador…';
+            if (b.estado === 'guardado') return `Guardado en este navegador (${hora(b.savedAt)})`;
+            return 'Se guarda solo mientras escribe';
+        },
+
+        get textoNube() {
+            const n = this.ui.nube || {};
+            const hora = n.hora ? new Date(n.hora).toLocaleTimeString('es-PE', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) : '';
+            switch (n.estado) {
+                case 'nueva': return 'Aún no está en el servidor: se guarda al empezar a escribir';
+                case 'pendiente': return 'Cambios por subir al servidor…';
+                case 'subiendo': return 'Subiendo al servidor…';
+                case 'ok': return hora ? `Guardada en el servidor (${hora})` : 'Guardada en el servidor';
+                default: return n.mensaje || '';
+            }
+        },
+
+        get textoRestaurado() {
+            const r = this.ui.borrador?.restaurado;
+            return r ? `Se recuperaron cambios de este navegador que no habían subido (${this.formatoFecha(r)})` : '';
+        },
+
+        async confirmar(titulo, texto, boton) {
+            if (window.Swal) {
+                const r = await window.Swal.fire({ title: titulo, text: texto, icon: 'warning', showCancelButton: true,
+                    confirmButtonText: boton, cancelButtonText: 'Cancelar', confirmButtonColor: '#DC2626' });
+                return r.isConfirmed;
+            }
+            return window.confirm(`${titulo}\n\n${texto}`);
+        },
+
+        /** Sube lo pendiente antes de salir de esta memoria (máx. ~5 s). */
+        async subirAntesDeSalir() {
+            const sinc = persistencia?.sincronizador;
+            persistencia?.autoguardado.guardarPendiente(this.$store.memoriaCalculo);
+            if (sinc?.hayPendientes()) await Promise.race([sinc.subir(), new Promise((r) => setTimeout(r, 5000))]);
+        },
+
+        async abrirMemoria(id) {
+            if (id === this.memoriaActualId) return;
+            await this.subirAntesDeSalir();
+            window.location.href = `${window.location.pathname}?memoria=${id}`;
+        },
+
+        async nuevaMemoria() {
+            if (!this.puedeCrearMemoria) {
+                const msg = `Ya tiene ${this.memorias.maximo} memorias guardadas, el máximo por usuario. Elimine una para crear otra.`;
+                if (window.Swal) window.Swal.fire({ title: 'Límite de memorias', text: msg, icon: 'info' }); else window.alert(msg);
+                return;
+            }
+            await this.subirAntesDeSalir();
+            window.location.href = `${window.location.pathname}?nueva=1`;
+        },
+
+        /** Elimina una memoria del servidor con todo su texto e imágenes, y su borrador en este navegador. */
+        async eliminarMemoria(item) {
+            const ok = await this.confirmar('¿Eliminar esta memoria?',
+                `Se eliminará «${item.nombre}» con todo su texto e imágenes, del servidor y de este navegador. No se puede deshacer. Exporte antes a Word si lo necesita.`,
+                'Sí, eliminar');
+            if (!ok) return;
+            try {
+                const r = await api.eliminar(item.id);
+                await borrarBorrador({ usuario: persistencia?.usuario, ambito: `m${item.id}` });
+                if (item.id === this.memoriaActualId) {
+                    persistencia?.sincronizador?.detener();
+                    await persistencia?.autoguardado.borrar();
+                    window.location.href = window.location.pathname;
+                    return;
+                }
+                this.$store.memoriaCalculo.ui.memorias = { ...this.memorias, lista: r.lista, maximo: r.maximo };
+                persistencia?.sincronizador?.reintentar(); // si esperaba un lugar libre
+            } catch (err) {
+                const msg = err?.message || 'No se pudo eliminar la memoria.';
+                if (window.Swal) window.Swal.fire({ title: 'No se eliminó', text: msg, icon: 'error' }); else window.alert(msg);
+            }
+        },
+
+        /** Memoria que aún no está en el servidor: descarta lo escrito en este navegador. */
+        async descartarBorrador() {
+            const ok = await this.confirmar('¿Descartar esta memoria?',
+                'Aún no está en el servidor: se borrará lo escrito en este navegador y empezará en blanco.', 'Sí, descartar');
+            if (!ok) return;
+            persistencia?.sincronizador?.detener();
+            await persistencia?.autoguardado.borrar();
+            window.location.reload();
         },
 
         // ============================================
@@ -415,9 +555,36 @@ function memoriaCalculo() {
 }
 
 // Registrar con Alpine (store + componente)
+// Guardado: borrador local por usuario y memoria + servidor (ver utils/sincronizacion.js).
+const api = crearApi();
+const imagenesRevisadas = new Set(); // huellas de imágenes ya pasadas por optimizarImagen
+let persistencia = null;
+
 const registerWithAlpine = () => {
     if (!Alpine.store('memoriaCalculo')) {
-        Alpine.store('memoriaCalculo', createMemoriaCalculoStore());
+        const store = createMemoriaCalculoStore();
+        const inicial = { id: null, cadModelId: null, partes: {}, lista: [], maximo: 5, ...(window.RZ_MEMORIA_CALCULO || {}) };
+        store.ui.memorias = { lista: inicial.lista || [], maximo: inicial.maximo || 5, actualId: inicial.id, aviso: inicial.aviso || null };
+        store.ui.nube = { estado: inicial.id ? 'ok' : 'nueva' };
+        try {
+            const usuario = window.RZ_AUTH_USER_ID;
+            persistencia = { inicial, usuario, sync: { partes: {}, imagenes: {} }, sincronizador: null, restauradoLocal: false, textoEnIDB: false };
+            persistencia.autoguardado = crearAutoguardado({ usuario, ambito: ambitoDe(inicial), obtenerSync: () => persistencia.sync });
+            let borrador = persistencia.autoguardado.leerTexto();
+            if (borrador?.enIDB) { persistencia.textoEnIDB = true; borrador = null; }
+            // Síncrono y antes de registrar: los componentes arrancan ya con el texto.
+            const r = restaurarTexto(store, { inicial, borrador });
+            persistencia.sync = r.sync;
+            persistencia.restauradoLocal = r.restauradoLocal;
+            if (r.restauradoLocal) {
+                store.ui.borrador = { ...store.ui.borrador, restaurado: borrador?.savedAt || null };
+                console.log('📂 Memoria de Cálculo: cambios recuperados del navegador');
+            }
+        } catch (err) {
+            console.warn('⚠️ Guardado no disponible:', err);
+            persistencia = null;
+        }
+        Alpine.store('memoriaCalculo', store);
     }
     Alpine.data('memoriaCalculo', memoriaCalculo);
 };

@@ -63,10 +63,14 @@ class MemoriaSyncController extends Controller
             ->where('user_id', Auth::id())
             ->firstOrFail();
 
-        $memoria = MemoriaCalculo::firstOrCreate(
-            ['user_id' => Auth::id(), 'cad_model_id' => $cadModel->id],
-            ['project_name' => $cadModel->name],
-        );
+        $memoria = MemoriaCalculo::where('user_id', Auth::id())->where('cad_model_id', $cadModel->id)->first();
+        if (! $memoria) {
+            // Límite de memorias por usuario (ver MemoriaCalculoController).
+            if (MemoriaCalculoController::alcanzoLimite(Auth::id())) {
+                return response()->json(['message' => MemoriaCalculoController::mensajeLimite(), 'code' => 'limite_memorias'], 422);
+            }
+            $memoria = MemoriaCalculo::create(['user_id' => Auth::id(), 'cad_model_id' => $cadModel->id, 'project_name' => $cadModel->name]);
+        }
 
         return response()->json(['id' => $memoria->id]);
     }

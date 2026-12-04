@@ -156,6 +156,68 @@
         </button>
     </div>
 
+    {{-- Guardado (utils/autoguardado.js + utils/sincronizacion.js) y "Mis memorias" (MemoriaCalculoController) --}}
+    <div class="mt-4 px-3 py-3 rounded-xl bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 text-sm space-y-2">
+        <div class="flex items-center gap-2"
+            :class="['error', 'limite', 'sesion'].includes(ui.nube?.estado) ? 'text-red-600 dark:text-red-400' : 'text-gray-700 dark:text-gray-200'">
+            <span class="inline-block h-2 w-2 rounded-full flex-shrink-0"
+                :class="{
+                    'bg-green-500': ui.nube?.estado === 'ok',
+                    'bg-amber-400 animate-pulse': ['pendiente', 'subiendo'].includes(ui.nube?.estado),
+                    'bg-red-500': ['error', 'limite', 'sesion'].includes(ui.nube?.estado),
+                    'bg-gray-400': !ui.nube || ['nueva', 'sin-conexion'].includes(ui.nube.estado)
+                }"></span>
+            <span class="font-medium" x-text="textoNube"></span>
+        </div>
+        <div class="flex items-center gap-2 text-xs"
+            :class="ui.borrador?.estado === 'error' ? 'text-red-600' : 'text-gray-500 dark:text-gray-400'">
+            <span class="inline-block h-1.5 w-1.5 rounded-full flex-shrink-0"
+                :class="ui.borrador?.estado === 'guardado' ? 'bg-green-500' : (ui.borrador?.estado === 'error' ? 'bg-red-500' : 'bg-gray-400')"></span>
+            <span x-text="textoBorrador"></span>
+        </div>
+        <p x-show="textoRestaurado" x-cloak class="text-xs text-blue-700 dark:text-blue-300" x-text="textoRestaurado"></p>
+        <p x-show="memorias.aviso" x-cloak class="text-xs text-amber-700 dark:text-amber-300" x-text="memorias.aviso"></p>
+        <button type="button" x-show="!memoriaActualId" x-cloak @click="descartarBorrador()"
+            class="w-full px-3 py-1.5 rounded-lg border border-gray-300 dark:border-gray-600 text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 text-xs">
+            Descartar esta memoria (empezar en blanco)
+        </button>
+    </div>
+
+    <div class="mt-4 px-3 py-3 rounded-xl bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 text-sm">
+        <div class="flex items-center justify-between mb-2">
+            <h3 class="font-semibold text-gray-800 dark:text-gray-100">Mis memorias</h3>
+            <span class="text-xs text-gray-500 dark:text-gray-400"
+                x-text="`${(memorias.lista || []).length} de ${memorias.maximo}`"></span>
+        </div>
+        <ul class="space-y-1.5">
+            <template x-for="m in (memorias.lista || [])" :key="m.id">
+                <li class="flex items-start gap-2 p-2 rounded-lg border"
+                    :class="m.id === memoriaActualId ? 'border-blue-400 bg-blue-50 dark:bg-blue-900/30' : 'border-gray-200 dark:border-gray-700'">
+                    <button type="button" class="flex-1 min-w-0 text-left" @click="abrirMemoria(m.id)" :title="m.nombre">
+                        <span class="block truncate text-xs font-medium text-gray-800 dark:text-gray-100" x-text="m.nombre"></span>
+                        <span class="block text-[11px] text-gray-500 dark:text-gray-400"
+                            x-text="`${formatoFecha(m.actualizado)} · ${m.imagenes} img · ${m.mb} MB`"></span>
+                        <span x-show="m.id === memoriaActualId" class="text-[11px] text-blue-700 dark:text-blue-300">Abierta</span>
+                    </button>
+                    <button type="button" @click="eliminarMemoria(m)" title="Eliminar con todo su texto e imágenes"
+                        class="flex-shrink-0 p-1 rounded text-red-600 hover:bg-red-50 dark:hover:bg-red-900/30">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                        </svg>
+                    </button>
+                </li>
+            </template>
+        </ul>
+        <p x-show="!(memorias.lista || []).length" class="text-xs text-gray-500 dark:text-gray-400">Todavía no tiene memorias guardadas en el servidor.</p>
+        <button type="button" @click="nuevaMemoria()"
+            :class="puedeCrearMemoria ? 'border-blue-300 text-blue-700 hover:bg-blue-50 dark:hover:bg-blue-900/30' : 'border-gray-300 text-gray-400 cursor-not-allowed'"
+            class="w-full mt-2 px-3 py-2 rounded-lg border text-xs font-semibold">
+            + Nueva memoria
+        </button>
+        <p x-show="!puedeCrearMemoria" x-cloak class="mt-1 text-[11px] text-gray-500 dark:text-gray-400"
+            x-text="`Máximo ${memorias.maximo} por usuario: elimine una para crear otra.`"></p>
+    </div>
+
     {{-- Resumen Card --}}
     <div
         class="mt-8 p-6 rounded-2xl bg-gradient-to-br from-blue-600 to-indigo-700 text-white shadow-xl shadow-blue-500/20">

@@ -299,6 +299,14 @@ export function createMemoriaCalculoStore() {
       activeSection: "section-info-general",
       isExporting: false,
       errors: [],
+      // Autoguardado en el navegador (utils/autoguardado.js):
+      // estado "nuevo" | "pendiente" | "guardado" | "error"
+      borrador: { estado: "nuevo", savedAt: null, restaurado: null },
+      // Servidor (utils/sincronizacion.js): "nueva" | "pendiente" | "subiendo" |
+      // "ok" | "sin-conexion" | "sesion" | "limite" | "error"
+      nube: { estado: "nueva", mensaje: null, hora: null },
+      // "Mis memorias" (MemoriaCalculoController::lista)
+      memorias: { lista: [], maximo: 5, actualId: null, aviso: null },
     },
 
     // ============================================

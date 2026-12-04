@@ -790,7 +790,11 @@ export const rcAligeradoDesignMixin = {
         headers: jsonHeaders,
         body: JSON.stringify({ cad_model_id: this._serverModelId }),
       });
-      if (!resolveResp.ok) throw new Error(`No se pudo preparar Memoria de Cálculo (${resolveResp.status}).`);
+      if (!resolveResp.ok) {
+        // 422 = límite de memorias por usuario: el servidor explica qué hacer.
+        const detalle = await resolveResp.json().catch(() => null);
+        throw new Error(detalle?.message || `No se pudo preparar Memoria de Cálculo (${resolveResp.status}).`);
+      }
       const { id: memoriaCalculoId } = await resolveResp.json();
 
       const SLOTS = ["viguetas", "cargaMuerta", "cargaViva", "asd", "vu", "fuerzasCortantes", "momentosFlectores"];
