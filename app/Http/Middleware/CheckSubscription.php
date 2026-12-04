@@ -21,6 +21,9 @@ class CheckSubscription
             return $json ? response()->json(['message' => 'Inicia sesión para continuar.'], 401)
                 : redirect()->guest(route('login'));
         }
+        if ($user->is_active && config('subscriptions.novacad_libre') && $request->routeIs(...(array) config('subscriptions.rutas_novacad', []))) {
+            return $next($request);
+        }
         if ($user->canManageUsers() || $user->hasActiveSubscription()) {
             return $next($request);
         }

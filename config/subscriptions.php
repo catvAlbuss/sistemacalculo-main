@@ -8,4 +8,8 @@ return [
     'dias_para_baja' => (int) env('SUBSCRIPTIONS_DIAS_PARA_BAJA', 7),
     // El personal interno nunca se da de baja automáticamente.
     'roles_protegidos' => ['root', 'gerencia', 'asistente'],
+    // NovaCad libre: cualquier cuenta activa usa el visor y el agente sin plan pagado (sigue
+    // pidiendo iniciar sesión: el agente gasta tokens de IA). NOVACAD_LIBRE=false lo vuelve a cerrar.
+    'novacad_libre' => (bool) env('NOVACAD_LIBRE', true),
+    'rutas_novacad' => ['software.etabs2', 'software.etabs.agente.*'],
 ];
