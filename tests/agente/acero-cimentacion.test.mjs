@@ -88,6 +88,22 @@ test('platea: la lámina, la verificación y el metrado llevan el acero pedido',
   assert.doesNotMatch(JSON.stringify(acero(despues)), /3\/4/);
 });
 
+test('una separación fuera de norma o de obra no se dibuja callada: E.060 9.7.3 y el mínimo del despacho', () => {
+  const ancha = planta('platea', {barra: '5/8"', sep: 0.45});
+  assert.ok(ancha.avisos.some((a) => /pasa 0\.40 m, el máximo de E\.060 9\.7\.3/.test(a)), ancha.avisos.filter((a) => /Ø5/.test(a)).join(' | '));
+  const apretada = planta('platea', {barra: '1"', sep: 0.05});
+  assert.ok(apretada.avisos.some((a) => /mínima constructiva del despacho \(0\.10 m\)/.test(a)));
+  assert.ok(!planta('platea', {barra: '5/8"'}).avisos.some((a) => /9\.7\.3|mínima constructiva/.test(a)), 'la separación que pone el agente ya cumple');
+  const zap = planta('zapatas', {barra: '3/4"', sep: 0.2});
+  assert.ok(zap.avisos.some((a) => /no usé la @0\.20 pedida/.test(a)));
+});
+
+test('el peralte efectivo usa el diámetro real si es mayor (del lado seguro)', () => {
+  const z = {B: 2, L: 2, x0: -1, y0: -1, x1: 1, y1: 1, pd: 30, pl: 12, ps: 0}, col = [{x0: -0.2, y0: -0.2, x1: 0.2, y1: 0.2}];
+  assert.ok(Math.abs(disenarZapata(z, col, {h: 0.6, barra: '1"'}).d - (0.6 - 0.075 - 0.0254)) < 1e-9);
+  assert.ok(Math.abs(disenarZapata(z, col, {h: 0.6, barra: '1/2"'}).d - (0.6 - 0.075 - 0.016)) < 1e-9, 'con una barra menor no se gana peralte');
+});
+
 test('zapatas: el cuadro de zapatas sale con la barra pedida; donde no alcanza, una mayor y se avisa', () => {
   const r = planta('zapatas', {barra: '3/4"'}).modelo.cimentacion;
   assert.ok(r.zapatas.every((z) => z.acero.x.barra === '3/4"' && z.acero.y.barra === '3/4"'), JSON.stringify(r.zapatas.map((z) => z.acero.x)));

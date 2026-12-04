@@ -42,7 +42,8 @@ export function disenarZapata(z, cajas, {h, fc = 210, fy = 4200, recubrimiento =
   const {B, L} = z, pd = z.pd ?? 0, pl = z.pl ?? 0, ps = z.ps ?? 0;
   const Pu = Math.max(1.4 * pd + 1.7 * pl, 1.25 * (pd + pl) + ps);
   const qu = Pu / (B * L);
-  const d = h - recubrimiento - 0.016; // al eje entre las dos capas de Ø5/8"
+  // Al eje entre las dos capas (Ø5/8"; con una barra pedida mayor, la suya: del lado seguro).
+  const d = h - recubrimiento - Math.max(0.016, VARILLAS.find((v) => v.d === barra)?.db ?? 0);
   const avisos = [];
   let otraBarra = false;
   if (d < 0.3 - 1e-9) avisos.push(`el peralte sobre el refuerzo es ${d.toFixed(2)} m (mínimo 0.30 m, E.060 15.7)`);

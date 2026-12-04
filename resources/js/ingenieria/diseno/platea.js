@@ -47,7 +47,8 @@ export function verificarPlatea({columnas, huella, h, qadm, malla, df = 1.5, fc 
   // Cargas últimas: la presión que flexiona la platea es la de las columnas (el peso propio se equilibra solo).
   const Pu = (c) => Math.max(1.4 * c.pd + 1.7 * c.pl, 1.25 * (c.pd + c.pl) + (c.ps ?? 0));
   const qu = (suma(Pu) / A) * (1 + (6 * Math.abs(s.ex)) / B + (6 * Math.abs(s.ey)) / L);
-  const d = h - recubrimiento - 0.019;
+  // Al cruce de las dos capas de la malla: recubrimiento + un diámetro (nunca menos que con Ø3/4", del lado seguro).
+  const d = h - recubrimiento - Math.max(0.019, VARILLAS.find((v) => v.d === malla?.barra)?.db ?? 0);
   let punzonamiento = 0;
   for (const c of columnas) {
     const z = {x0: huella.x0, y0: huella.y0, x1: huella.x1, y1: huella.y1, B: huella.x1 - huella.x0, L: huella.y1 - huella.y0, pd: Pu(c) / 1.4, pl: 0, ps: 0};

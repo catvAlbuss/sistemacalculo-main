@@ -473,6 +473,13 @@ export function planoCimentacion({lectura, items, caja, k = 1, titulo = ""}, opc
       }
     }
     if (!platea.cumple) avisos.push(`La platea NO cumple con Hz = ${o.espesorPlatea.toFixed(2)} m: ${platea.avisos.join("; ")}.`);
+    // Separación pedida por el ingeniero: máximo de E.060 9.7.3 (3h y 400 mm) y mínimo constructivo
+    // del despacho (0.10 m, el mismo de armadoPorMetro en el diseño de zapatas).
+    if (malla.pedido) {
+      const tope = Math.min(3 * o.espesorPlatea, 0.4);
+      if (malla.sep > tope + 1e-9) avisos.push(`Ø${malla.barra} @${malla.sep.toFixed(2)}: la separación pasa ${tope.toFixed(2)} m, el máximo de E.060 9.7.3 (tres veces el espesor y 400 mm). Corrígela.`);
+      if (malla.sep < 0.1 - 1e-9) avisos.push(`Ø${malla.barra} @${malla.sep.toFixed(2)}: separación menor que la mínima constructiva del despacho (0.10 m): difícil de vaciar y vibrar. Usa una barra mayor.`);
+    }
   }
 
   // Límites de cada tramo: la zapata (si hay) o la columna.
@@ -685,7 +692,7 @@ export function planoCimentacion({lectura, items, caja, k = 1, titulo = ""}, opc
     zapatas.forEach((z, i) => { z.diseno = disenos[i]; });
     if (o.acero?.barra) {
       const otras = disenos.filter((d) => d.otraBarra).length;
-      avisos.push(`Acero de las zapatas con Ø${o.acero.barra}${otras ? `, salvo ${otras} zapata(s) donde a 0.10 m no alcanza el área y fue una barra mayor` : ""} (separación por diseño).`);
+      avisos.push(`Acero de las zapatas con Ø${o.acero.barra}${otras ? `, salvo ${otras} zapata(s) donde a 0.10 m no alcanza el área y fue una barra mayor` : ""} (separación por diseño de cada zapata${o.acero.sep ? `; no usé la @${Number(o.acero.sep).toFixed(2)} pedida porque cada zapata necesita la suya` : ""}).`);
     }
   }
   const aceroDe = (a) => (a ? `Ø${a.barra} @${a.sep.toFixed(2)}` : "—");

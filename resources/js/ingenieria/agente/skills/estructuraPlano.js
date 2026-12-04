@@ -632,11 +632,19 @@ export const ESTRUCTURA_SKILLS = [
       // Qué acero quedó dibujado (la separación la pone el agente si el ingeniero solo dio el diámetro).
       const cim = rehechas?.ok ? ctx.memoria.modeloEstructural?.cimentacion : null;
       let acero = "";
+      // Cada número dice de dónde sale: la malla del despacho, E.060 9.7.3 y la verificación de la platea.
       if (clave === "aceroCimentacion" && cim?.platea?.acero) {
-        acero = `En la platea quedó Ø${cim.platea.acero.barra} @${cim.platea.acero.sep.toFixed(2)} superior e inferior${/@/.test(valor) ? "" : " (al menos la misma área por metro que el Ø3/4\" @0.15 del despacho)"}; el metrado ya lo usa.`;
+        const {barra, sep} = cim.platea.acero, hz = Number(cim.hz) || 0;
+        const tope = hz > 0 ? Math.min(3 * hz, 0.4) : 0.4;
+        acero = [`En la platea quedó Ø${barra} @${sep.toFixed(2)} superior e inferior${/@/.test(valor) ? "" : " (la separación la puse yo: al menos la misma área por metro que el Ø3/4\" @0.15 del despacho)"}.`,
+          sep > tope + 1e-9 ? `OJO: pasa la separación máxima de E.060 9.7.3 (${tope.toFixed(2)} m = menor de 3h y 400 mm).` : sep < 0.1 - 1e-9 ? "OJO: es menor que la separación mínima constructiva del despacho (0.10 m)." : `Separación dentro del máximo de E.060 9.7.3 (${tope.toFixed(2)} m).`,
+          cim.platea.cumple === true ? "Verifiqué la platea con este acero: cumple presión en el suelo, flexión, cortante y punzonamiento (E.060)."
+            : cim.platea.cumple === false ? `La platea NO cumple con este acero: ${(cim.platea.avisos ?? []).join("; ")}.` : "No pude verificar la platea: revísala en el plano.",
+          "El metrado ya lo usa."].join(" ");
       } else if (clave === "aceroCimentacion" && cim?.zapatas?.length) {
         const barras = [...new Set(cim.zapatas.flatMap((z) => [z.acero?.x?.barra, z.acero?.y?.barra]).filter(Boolean))];
-        acero = `Cuadro de zapatas con ${barras.map((b) => `Ø${b}`).join(" y ")} (separación por diseño); el metrado ya lo usa.`;
+        const noCumplen = cim.zapatas.filter((z) => z.avisos?.length).length;
+        acero = `Cuadro de zapatas con ${barras.map((b) => `Ø${b}`).join(" y ")}: la separación de cada una sale de su diseño por flexión con el mínimo 0.0018 b·h (E.060 9.7.2), entre 0.10 y 0.25 m (dentro del máximo de 3h y 400 mm de E.060 9.7.3).${noCumplen ? `${noCumplen} zapata(s) NO cumplen: revisa el aviso del plano.` : "Todas cumplen flexión, cortante y punzonamiento."} El metrado ya lo usa.`;
       }
       // Justo después de la primera línea: el panel muestra el resumen y el resto del texto es largo.
       const conAcero = (t) => (typeof t === "string" ? (t.includes("\n") ? t.replace("\n", ` ${acero}\n`) : `${t} ${acero}`) : t);
