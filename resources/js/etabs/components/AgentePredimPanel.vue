@@ -365,6 +365,7 @@ import {cargarEventosPendientes, registrarEvento, resolverEventoPendiente} from 
 import {crearRevisionDePlano} from "../agente/revisionesPlano.js";
 import {crearSesionDeDocumento, vincularDocumento} from "../agente/sesionDocumento.js";
 import {irAlModelo} from "../visor/espacioModelo.js";
+import {crearVistaEnLote} from "../visor/vistaEnLote.js";
 import {crearCargadorDetalles} from "../agente/detallesDespacho.js";
 import {referenciaDelDocumento} from "../../ingenieria/agente/referenciasProyecto.js";
 import {revisarIdentidad} from "../../ingenieria/agente/identidadPlano.js";
@@ -441,6 +442,10 @@ const motor = ref({cargando: true, listo: false, mensaje: ""});
 const motorListo = computed(() => motor.value.listo);
 const vistaAgente = ref('asistente');
 const revision = reactive({});
+// Memoria del visor: pasos de deshacer de más de estas entidades no se conservan (ver edit en el contexto).
+const ENTIDADES_SIN_DESHACER = 500;
+const contarEntidades = (db) => { try { return db?.tables?.blockTable?.modelSpace?.newIterator?.().toArray().length ?? 0; } catch { return 0; } };
+const limpiarDeshacer = (db) => { try { db?.transactionManager?.clearUndoStack?.(); } catch { /* sin historial */ } };
 // Solo quien puede aprobar correcciones pide la lista (el servidor lo dice en el estado del motor). A los
 // demás les respondía 403 en la consola cada vez que abrían un plano. Sin el dato (servidor anterior), se pide.
 let puedeRevisar = null, estadoMotor = null;
@@ -600,22 +605,35 @@ const getContext = () => {
   const manager = viewer.AcApDocManager.instance;
   const documento = manager?.curDocument;
   const databaseActual = vincularDocumento(documento, () => manager?.curDocument);
+  const vistaEnLote = crearVistaEnLote({getManager: () => viewer.AcApDocManager.instance});
   const ctx = createDrawingContext({
     getDatabase: databaseActual,
     dm,
-    edit: (...args) => { databaseActual(); return viewer.acapRunDatabaseEdit(...args); },
+    edit: (db, label, fn) => {
+      databaseActual();
+      const antes = contarEntidades(db);
+      // La vista se pone al día una sola vez al final (vistaEnLote.js): borrar las láminas
+      // entidad por entidad en el visor dejaba la pestaña sin memoria («Out of Memory»).
+      const r = vistaEnLote.editar(db, () => viewer.acapRunDatabaseEdit(db, label, fn));
+      // Cada paso de deshacer retiene las entidades borradas (y deshacerlo repetiría el
+      // problema): tras una operación grande se descarta el historial; se rehace con el agente.
+      if (Math.abs(contarEntidades(db) - antes) >= ENTIDADES_SIN_DESHACER) limpiarDeshacer(db);
+      return r;
+    },
     // Con caja (una lámina nueva) se encuadra esa zona; si no, zoom inteligente.
     afterDraw: (box) => {
       if (box && window.__novacadPrueba) window.__novacadPrueba.ultimaZona = box;
       // Las láminas están en el espacio modelo: si el plano abrió en una presentación, a Model.
       irAlModelo(dm, viewer.AcApDocManager.instance?.curDocument?.database);
-      const view = viewer.AcApDocManager.instance?.curView;
-      if (box && view?.zoomTo) {
-        // El segundo argumento multiplica el encuadre (1.05 = 5 % de aire): no es una distancia.
-        view.zoomTo(new dm.AcGeBox2d({x: box.x0, y: box.y0}, {x: box.x1, y: box.y1}), 1.05);
-        return;
-      }
-      (view?.zoomToSmartExtents ?? view?.zoomToFitDrawing)?.call(view);
+      vistaEnLote.alTerminar(() => {
+        const view = viewer.AcApDocManager.instance?.curView;
+        if (box && view?.zoomTo) {
+          // El segundo argumento multiplica el encuadre (1.05 = 5 % de aire): no es una distancia.
+          view.zoomTo(new dm.AcGeBox2d({x: box.x0, y: box.y0}, {x: box.x1, y: box.y1}), 1.05);
+          return;
+        }
+        (view?.zoomToSmartExtents ?? view?.zoomToFitDrawing)?.call(view);
+      });
     },
     onFoundation: (payload) => emit("foundation", payload),
     onErase: () => viewer.AcApDocManager.instance?.curView?.selectionSet?.clear?.(),
