@@ -16,8 +16,8 @@ use Illuminate\Support\Str;
 // (utils/sincronizacion.js) solo lo que cambió: por partes de texto (portada
 // y cada sección, una columna JSON cada una) y por imagen (una fila de
 // memoria_imagenes por casilla). Las imágenes van a la base de datos y no a
-// archivos: así entran en los respaldos (ProjectBackups) y el redeploy de
-// Hostinger, que limpia lo no versionado, no las toca.
+// archivos: así entran en los respaldos (ProjectBackups, que solo copian la
+// base) y se borran junto con la memoria en una sola transacción.
 //
 // Dueño: cada consulta filtra por user_id; una memoria ajena responde 404.
 // Límite: config('memorias.max_por_usuario') al crear (aquí y en
