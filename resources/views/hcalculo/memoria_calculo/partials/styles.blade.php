@@ -14,4 +14,11 @@
         background: rgba(255, 255, 255, 0.2);
         color: white;
     }
+    /* Campo o imagen pendiente al que lleva "Ir a lo que falta" (utils/progreso.js) */
+    .rz-pendiente {
+        outline: 3px solid #f59e0b;
+        outline-offset: 4px;
+        border-radius: 0.75rem;
+    }
+
 </style>

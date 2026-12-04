@@ -85,6 +85,7 @@ export default defineConfig({
                 "resources/css/columnaII.css",
                 "resources/js/columnav2/adm_columnav2.js",
                 "resources/js/documentos/memoria_calculo/index-refactored.js",
+                "resources/js/documentos/memoria_calculo/portada.js",
                 ...glob.sync("resources/js/muros-contencion/*.js"),
                 "resources/js/etabs/main.js",
                 "resources/js/documentos/memoria_descriptiva/index-refactored-md.js",

@@ -1,4 +1,4 @@
-<section id="section-diseno-estructura" x-data="createEstructuraMetalicaComponent()"
+<section id="section-diseno-estructura" data-progreso="opcional" x-data="createEstructuraMetalicaComponent()"
     class="scroll-mt-6 rounded-3xl bg-white p-8 shadow-xl dark:bg-gray-800 border border-gray-100 dark:border-gray-700">
 
     {{-- ENCABEZADO --}}

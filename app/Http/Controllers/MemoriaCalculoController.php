@@ -80,11 +80,12 @@ class MemoriaCalculoController extends Controller
 
         return MemoriaCalculo::where('user_id', $userId)
             ->orderByDesc('updated_at')->orderByDesc('id')
-            ->get(['id', 'project_name', 'cad_model_id', 'updated_at'])
+            ->get(['id', 'project_name', 'cad_model_id', 'completion_percentage', 'updated_at'])
             ->map(fn (MemoriaCalculo $m) => [
                 'id' => $m->id,
                 'nombre' => $m->project_name ?: 'Sin nombre',
                 'cadModelId' => $m->cad_model_id,
+                'progreso' => (int) $m->completion_percentage,
                 'actualizado' => $m->updated_at?->toIso8601String(),
                 'imagenes' => (int) ($pesos[$m->id]->imagenes ?? 0),
                 'mb' => round(((int) ($pesos[$m->id]->bytes ?? 0)) / 1048576, 1),
@@ -111,25 +112,45 @@ class MemoriaCalculoController extends Controller
     }
 
     /**
-     * Página del formulario. Decide qué memoria abrir y la entrega dentro de
-     * la página (texto, no imágenes) para que el formulario arranque ya con
-     * ella, sin esperar una petición:
-     *   ?memoria=ID      esa memoria (si es del usuario)
-     *   ?cad_model_id=N  la del proyecto CAD; si no hay, una nueva ligada a él
-     *   ?nueva=1         una nueva en blanco (se crea al escribir)
-     *   sin parámetros   la última que editó; si no tiene, una nueva
+     * Portada "Mis memorias": las memorias del usuario con su avance, para
+     * abrir, crear o eliminar. Los enlaces viejos que traían la memoria en la
+     * dirección (?memoria=, ?cad_model_id=, ?nueva=1; el CAD usa
+     * ?cad_model_id=) siguen funcionando: pasan al formulario.
      */
-    public function pagina(Request $request)
+    public function portada(Request $request)
+    {
+        $consulta = array_filter($request->only(['memoria', 'cad_model_id', 'nueva']), fn ($v) => $v !== null && $v !== '');
+        if ($consulta) {
+            return redirect()->route('calculadora.asistente.memoria-calculo.editar', $consulta);
+        }
+
+        return view('hcalculo.memoria_calculo.portada', ['portada' => [
+            'lista' => self::lista($request->user()->id),
+            'maximo' => self::maximo(),
+            'aviso' => session('aviso_memoria'),
+        ]]);
+    }
+
+    /**
+     * Formulario de una memoria. Decide qué memoria abrir y la entrega dentro
+     * de la página (texto, no imágenes) para que el formulario arranque ya con
+     * ella, sin esperar una petición:
+     *   ?memoria=ID      esa memoria (si es del usuario; si no, vuelve a la portada)
+     *   ?cad_model_id=N  la del proyecto CAD; si no hay, una nueva ligada a él
+     *   ?nueva=1         una nueva en blanco (se crea en el servidor al escribir)
+     *   sin parámetros   a la portada, a elegir
+     */
+    public function editar(Request $request)
     {
         $user = $request->user();
         $memoria = null;
         $cadModelId = null;
-        $aviso = null;
 
         if ($request->filled('memoria')) {
             $memoria = MemoriaCalculo::where('user_id', $user->id)->find((int) $request->query('memoria'));
             if (! $memoria) {
-                $aviso = 'La memoria que buscaba no existe o fue eliminada. Se abrió una nueva.';
+                return redirect()->route('calculadora.asistente.memoria-calculo')
+                    ->with('aviso_memoria', 'La memoria que buscaba no existe o fue eliminada.');
             }
         } elseif ($request->filled('cad_model_id')) {
             $cadModelId = CadModel::where('user_id', $user->id)->whereKey((int) $request->query('cad_model_id'))->value('id');
@@ -137,19 +158,18 @@ class MemoriaCalculoController extends Controller
                 $memoria = MemoriaCalculo::where('user_id', $user->id)->where('cad_model_id', $cadModelId)->first();
             }
         } elseif (! $request->boolean('nueva')) {
-            $memoria = MemoriaCalculo::where('user_id', $user->id)->orderByDesc('updated_at')->orderByDesc('id')->first();
+            return redirect()->route('calculadora.asistente.memoria-calculo');
         }
-
-        $lista = self::lista($user->id);
 
         return view('hcalculo.admMemoriaCalculo', ['memoriaInicial' => [
             'id' => $memoria?->id,
             'cadModelId' => $memoria?->cad_model_id ?? $cadModelId,
             'nombre' => $memoria?->project_name,
+            'progreso' => $memoria ? (int) $memoria->completion_percentage : null,
             'partes' => $memoria ? self::partes($memoria) : (object) [],
-            'lista' => $lista,
+            'lista' => self::lista($user->id),
             'maximo' => self::maximo(),
-            'aviso' => $aviso,
+            'portada' => route('calculadora.asistente.memoria-calculo'),
         ]]);
     }
 
@@ -160,13 +180,14 @@ class MemoriaCalculoController extends Controller
 
     private function validarPartes(Request $request): array
     {
-        $reglas = ['partes' => ['required', 'array']];
+        // Sin partes es válido: solo cambió el avance (progreso).
+        $reglas = ['partes' => ['sometimes', 'array'], 'progreso' => ['sometimes', 'nullable', 'integer', 'min:0', 'max:100']];
         foreach (array_keys(self::PARTES) as $parte) {
             $reglas["partes.$parte"] = ['sometimes', 'array'];
         }
         $request->validate($reglas);
         // validated() omite las claves sin regla: se revisa lo recibido tal cual.
-        $partes = (array) $request->input('partes');
+        $partes = (array) $request->input('partes', []);
         $desconocidas = array_diff(array_keys($partes), array_keys(self::PARTES));
         if ($desconocidas) {
             abort(422, 'Parte desconocida: '.implode(', ', $desconocidas));
@@ -178,6 +199,14 @@ class MemoriaCalculoController extends Controller
         }
 
         return $partes;
+    }
+
+    /** Avance del formulario (0–100), medido en el navegador (utils/progreso.js). */
+    private function aplicarProgreso(MemoriaCalculo $memoria, Request $request): void
+    {
+        if ($request->filled('progreso')) {
+            $memoria->completion_percentage = (int) $request->input('progreso');
+        }
     }
 
     private function aplicarPartes(MemoriaCalculo $memoria, array $partes): void
@@ -213,6 +242,7 @@ class MemoriaCalculoController extends Controller
             $existente = $cadModelId ? MemoriaCalculo::where('user_id', $user->id)->where('cad_model_id', $cadModelId)->first() : null;
             if ($existente) {
                 $this->aplicarPartes($existente, $partes);
+                $this->aplicarProgreso($existente, $request);
                 $existente->save();
 
                 return response()->json(['id' => $existente->id, 'existente' => true, 'lista' => self::lista($user->id)]);
@@ -225,6 +255,7 @@ class MemoriaCalculoController extends Controller
 
         $memoria = new MemoriaCalculo(['user_id' => $user->id, 'cad_model_id' => $cadModelId, 'status' => 'borrador']);
         $this->aplicarPartes($memoria, $partes);
+        $this->aplicarProgreso($memoria, $request);
         $memoria->save();
 
         return response()->json(['id' => $memoria->id, 'lista' => self::lista($user->id)], 201);
@@ -234,7 +265,14 @@ class MemoriaCalculoController extends Controller
     public function update(Request $request, int $id): JsonResponse
     {
         $memoria = $this->propia($request, $id);
-        $this->aplicarPartes($memoria, $this->validarPartes($request));
+        $partes = $this->validarPartes($request);
+        if ($partes) {
+            $this->aplicarPartes($memoria, $partes);
+        } else {
+            // Solo cambió el avance: no cuenta como edición (no la sube en "Mis memorias").
+            $memoria->timestamps = false;
+        }
+        $this->aplicarProgreso($memoria, $request);
         $memoria->save();
 
         return response()->json(['ok' => true, 'actualizado' => $memoria->updated_at?->toIso8601String()]);
@@ -274,6 +312,7 @@ class MemoriaCalculoController extends Controller
             'cambios.*.sub' => ['nullable', 'integer', 'min:0', 'max:999'],
             'cambios.*.base64' => ['nullable', 'string', 'max:'.self::maxCaracteresImagen(),
                 'regex:/\Adata:image\/(png|jpeg|webp);base64,[A-Za-z0-9+\/]+={0,2}\z/'],
+            'progreso' => ['sometimes', 'nullable', 'integer', 'min:0', 'max:100'],
         ], [
             'cambios.*.base64.max' => 'Una imagen pesa más de '.round(self::maxCaracteresImagen() / 1024).' KB incluso comprimida.',
         ]);
@@ -295,6 +334,8 @@ class MemoriaCalculoController extends Controller
             ], 422);
         }
 
+        $this->aplicarProgreso($memoria, $request);
+
         DB::transaction(function () use ($memoria, $data) {
             foreach ($data['cambios'] as $c) {
                 $sub = $c['sub'] ?? null;
@@ -311,7 +352,7 @@ class MemoriaCalculoController extends Controller
                 }
                 $memoria->saveImage($c['grupo'], $c['indice'], $c['base64'], $sub, null, ['dimensions' => $dims]);
             }
-            $memoria->touch();
+            $memoria->isDirty() ? $memoria->save() : $memoria->touch();
         });
 
         return response()->json(['ok' => true]);

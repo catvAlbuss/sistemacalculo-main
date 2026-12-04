@@ -170,7 +170,8 @@ export function restaurarTexto(store, { inicial, borrador }) {
     const lv = local(p);
     if (!inicial?.id) {
       // Memoria aún no creada en el servidor: todo es del borrador local.
-      if (lv !== undefined) { ponerParte(store, p, lv); restauradoLocal = true; }
+      // (Un borrador que nunca se editó es el formulario en blanco: no cuenta como cambios.)
+      if (lv !== undefined) { ponerParte(store, p, lv); if (borrador.editado !== false) restauradoLocal = true; }
       continue;
     }
     const sucia = lv !== undefined && huellaValor(lv) !== huellasLocales[p];
@@ -283,6 +284,17 @@ export function crearSincronizador({ store, api, sync, id = null, cadModelId = n
     return cambios;
   }
 
+  /** Avance medido (utils/progreso.js), solo cuando ya es confiable (tras restaurar las imágenes). */
+  function progresoActual() {
+    const p = store.ui?.progreso;
+    return p?.listo && Number.isFinite(p.porcentaje) ? p.porcentaje : undefined;
+  }
+
+  function progresoSucio() {
+    const p = progresoActual();
+    return p !== undefined && p !== sync.progreso;
+  }
+
   function hayPendientes() {
     return partesSucias().length > 0 || imagenesSucias().length > 0;
   }
@@ -337,9 +349,22 @@ export function crearSincronizador({ store, api, sync, id = null, cadModelId = n
     try {
       let sucias = partesSucias();
       const imgs = imagenesSucias();
-      if (!sucias.length && !imgs.length) {
+      const soloProgreso = !sucias.length && !imgs.length && !!memoriaId && progresoSucio();
+      if (!sucias.length && !imgs.length && !soloProgreso) {
         if (memoriaId) estado({ estado: "ok", mensaje: null });
         return;
+      }
+      // El avance viaja con cada envío; se anota como subido cuando el servidor responde.
+      let progreso;
+      const conProgreso = (cuerpo) => {
+        progreso = progresoActual();
+        return progreso === undefined ? cuerpo : { ...cuerpo, progreso };
+      };
+      const progresoSubido = () => { if (progreso !== undefined) sync.progreso = progreso; };
+      if (soloProgreso) {
+        await api.actualizar(memoriaId, conProgreso({ partes: {} }));
+        progresoSubido();
+        alSubir?.();
       }
       if (!memoriaId) {
         if (!puedeCrear) return;
@@ -355,13 +380,15 @@ export function crearSincronizador({ store, api, sync, id = null, cadModelId = n
         }
         estado({ estado: "subiendo" });
         if (!memoriaId) {
-          const r = await api.crear({ partes, cad_model_id: cadModelId || null });
+          const r = await api.crear(conProgreso({ partes, cad_model_id: cadModelId || null }));
           memoriaId = r.id;
           Object.assign(sync.partes, huellas);
+          progresoSubido();
           await alCrear?.(r);
         } else {
-          await api.actualizar(memoriaId, { partes });
+          await api.actualizar(memoriaId, conProgreso({ partes }));
           Object.assign(sync.partes, huellas);
+          progresoSubido();
         }
         alSubir?.();
       }
@@ -372,9 +399,10 @@ export function crearSincronizador({ store, api, sync, id = null, cadModelId = n
       const enviar = async () => {
         if (!lote.length) return;
         estado({ estado: "subiendo" });
-        await api.guardarImagenes(memoriaId, {
+        await api.guardarImagenes(memoriaId, conProgreso({
           cambios: lote.map(({ clave, base64 }) => ({ ...leerClave(clave), base64 })),
-        });
+        }));
+        progresoSubido();
         for (const c of lote) {
           if (c.h) sync.imagenes[c.clave] = c.h;
           else delete sync.imagenes[c.clave];
@@ -392,7 +420,7 @@ export function crearSincronizador({ store, api, sync, id = null, cadModelId = n
       await enviar();
 
       estado({ estado: "ok", mensaje: null, hora: new Date().toISOString() });
-      if (hayPendientes()) otraVez = true;
+      if (hayPendientes() || progresoSucio()) otraVez = true;
     } catch (e) {
       manejarError(e);
     } finally {

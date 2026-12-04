@@ -65,7 +65,7 @@
                 <!-- Grid de 16 secciones fijas -->
                 <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
                     <template x-for="seccionIndex in 16" :key="seccionIndex - 1">
-                        <div class="border border-gray-200 dark:border-gray-700 rounded-xl p-6 bg-gray-50 dark:bg-gray-800/30"
+                        <div :data-progreso="($store.memoriaCalculo.sections.disenoElementos.predimSecciones?.seleccionadas?.[seccionIndex - 1] ?? true) ? null : 'no'" class="border border-gray-200 dark:border-gray-700 rounded-xl p-6 bg-gray-50 dark:bg-gray-800/30"
                             :class="{
                          'border-green-500 dark:border-green-500 bg-green-50/50 dark:bg-green-900/20': $store.memoriaCalculo.sections.disenoElementos.predimSecciones?.seleccionadas?.[seccionIndex - 1],
                          'opacity-60': !$store.memoriaCalculo.sections.disenoElementos.predimSecciones?.seleccionadas?.[seccionIndex - 1]
@@ -374,7 +374,7 @@
             </div>
         </div>
         <!-- SECCION 4.3. DISEÑO DE LOSA MACIZA -->
-        <div class="border border-gray-200 dark:border-gray-700 rounded-xl overflow-hidden">
+        <div data-progreso="opcional" class="border border-gray-200 dark:border-gray-700 rounded-xl overflow-hidden">
             <button @click="showSection43 = !showSection43" type="button"
                 class="w-full px-6 py-4 bg-gradient-to-r from-red-50 to-orange-50 dark:from-red-900/20 dark:to-orange-900/20 border-b border-gray-200 dark:border-gray-700 flex items-center justify-between hover:from-red-100 hover:to-orange-100 dark:hover:from-red-900/30 dark:hover:to-orange-900/30 transition-all">
                 <div class="flex items-center gap-3">
@@ -460,7 +460,7 @@
             </button>
 
             <div x-show="showSection44" x-collapse class="bg-white dark:bg-gray-800/50">
-                <div class="border-t border-gray-200 dark:border-gray-700">
+                <div data-progreso="opcional" class="border-t border-gray-200 dark:border-gray-700">
                     <button @click="showSection441 = !showSection441" type="button"
                         class="w-full px-6 py-3 bg-gray-50 dark:bg-gray-900/30 flex items-center justify-between hover:bg-gray-100 dark:hover:bg-gray-900/50 transition-all">
                         <span class="text-sm font-semibold text-gray-700 dark:text-gray-300">Diseño de losa nervada 1 e=0.25
@@ -571,7 +571,7 @@
                         </div>
                     </div>
                 </div>
-                <div class="border-t border-gray-200 dark:border-gray-700">
+                <div data-progreso="opcional" class="border-t border-gray-200 dark:border-gray-700">
                     <button @click="showSection442 = !showSection442" type="button"
                         class="w-full px-6 py-3 bg-gray-50 dark:bg-gray-900/30 flex items-center justify-between hover:bg-gray-100 dark:hover:bg-gray-900/50 transition-all">
                         <span class="text-sm font-semibold text-gray-700 dark:text-gray-300">Diseño de losa nervada 2 e=0.25
@@ -1308,7 +1308,7 @@
             </div>
         </div>
         <!-- SECCION 4.8. DISEÑO DE MURO DE CONCRETO -->
-        <div class="border border-gray-200 dark:border-gray-700 rounded-xl overflow-hidden">
+        <div data-progreso="opcional" class="border border-gray-200 dark:border-gray-700 rounded-xl overflow-hidden">
             <button @click="showSection48 = !showSection48" type="button"
                 class="w-full px-6 py-4 bg-gradient-to-r from-red-50 to-orange-50 dark:from-red-900/20 dark:to-orange-900/20 border-b border-gray-200 dark:border-gray-700 flex items-center justify-between hover:from-red-100 hover:to-orange-100 dark:hover:from-red-900/30 dark:hover:to-orange-900/30 transition-all">
                 <div class="flex items-center gap-3">
@@ -1379,7 +1379,7 @@
             </div>
         </div>
         <!-- SECCION 4.9. DISEÑO DE ESCALERA -->
-        <div class="border border-gray-200 dark:border-gray-700 rounded-xl overflow-hidden">
+        <div data-progreso="opcional" class="border border-gray-200 dark:border-gray-700 rounded-xl overflow-hidden">
             <button @click="showSection49 = !showSection49" type="button"
                 class="w-full px-6 py-4 bg-gradient-to-r from-red-50 to-orange-50 dark:from-red-900/20 dark:to-orange-900/20 border-b border-gray-200 dark:border-gray-700 flex items-center justify-between hover:from-red-100 hover:to-orange-100 dark:hover:from-red-900/30 dark:hover:to-orange-900/30 transition-all">
                 <div class="flex items-center gap-3">
@@ -1450,7 +1450,7 @@
             </div>
         </div>
         <!-- SECCION 4.10. DISEÑO DE CISTERNA -->
-        <div class="border border-gray-200 dark:border-gray-700 rounded-xl overflow-hidden">
+        <div data-progreso="opcional" class="border border-gray-200 dark:border-gray-700 rounded-xl overflow-hidden">
             <button @click="showSection410 = !showSection410" type="button"
                 class="w-full px-6 py-4 bg-gradient-to-r from-red-50 to-orange-50 dark:from-red-900/20 dark:to-orange-900/20 border-b border-gray-200 dark:border-gray-700 flex items-center justify-between hover:from-red-100 hover:to-orange-100 dark:hover:from-red-900/30 dark:hover:to-orange-900/30 transition-all">
                 <div class="flex items-center gap-3">
@@ -1522,7 +1522,7 @@
             </div>
         </div>
         <!-- SECCION 4.11 DISEÑO DE CIMIENTO CORRIDO -->
-        <div class="border border-gray-200 dark:border-gray-700 rounded-xl overflow-hidden">
+        <div data-progreso="opcional" class="border border-gray-200 dark:border-gray-700 rounded-xl overflow-hidden">
             <button @click="showSection411 = !showSection411" type="button"
                 class="w-full px-6 py-4 bg-gradient-to-r from-red-50 to-orange-50 dark:from-red-900/20 dark:to-orange-900/20 border-b border-gray-200 dark:border-gray-700 flex items-center justify-between hover:from-red-100 hover:to-orange-100 dark:hover:from-red-900/30 dark:hover:to-orange-900/30 transition-all">
                 <div class="flex items-center gap-3">
@@ -1743,7 +1743,7 @@
             </div>
         </div>
         <!-- SECCION 4.13. DISEÑO DE ALBAÑILERIA -->
-        <div class="border border-gray-200 dark:border-gray-700 rounded-xl overflow-hidden">
+        <div data-progreso="opcional" class="border border-gray-200 dark:border-gray-700 rounded-xl overflow-hidden">
             <button @click="showSection413 = !showSection413" type="button"
                 class="w-full px-6 py-4 bg-gradient-to-r from-red-50 to-orange-50 dark:from-red-900/20 dark:to-orange-900/20 border-b border-gray-200 dark:border-gray-700 flex items-center justify-between hover:from-red-100 hover:to-orange-100 dark:hover:from-red-900/30 dark:hover:to-orange-900/30 transition-all">
                 <div class="flex items-center gap-3">

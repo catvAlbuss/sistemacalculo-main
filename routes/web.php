@@ -189,9 +189,9 @@ Route::middleware(["auth", "verified", "check.subscription", "throttle:calculati
         Route::group([], function () {
             Route::prefix('asistente')->name('asistente.')->group(function () {
 
-                // Agrega la ruta de admMemoriaCalculo memoria-calculo
-                // Abre la memoria pedida (o la última) del usuario; ver MemoriaCalculoController::pagina.
-                Route::get('/memoria-calculo', [\App\Http\Controllers\MemoriaCalculoController::class, 'pagina'])->middleware('role:root|gerencia|asistente')->name('memoria-calculo');
+                // Memoria de cálculo: portada "Mis memorias" y formulario (MemoriaCalculoController).
+                Route::get('/memoria-calculo', [\App\Http\Controllers\MemoriaCalculoController::class, 'portada'])->middleware('role:root|gerencia|asistente')->name('memoria-calculo');
+                Route::get('/memoria-calculo/editar', [\App\Http\Controllers\MemoriaCalculoController::class, 'editar'])->middleware('role:root|gerencia|asistente')->name('memoria-calculo.editar');
 
 
                 // Vigas

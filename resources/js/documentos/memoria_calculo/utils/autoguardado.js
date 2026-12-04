@@ -111,6 +111,10 @@ export function crearAutoguardado({ usuario, ambito = "nueva", obtenerSync, alma
 
   let listo = false; // no se guarda nada hasta terminar de restaurar
   let anulado = false; // tras borrar no se vuelve a guardar hasta recargar
+  // El usuario escribió algo en esta memoria (o ya lo había hecho antes). Un
+  // borrador sin editar es solo el formulario en blanco: no se restaura como
+  // "cambios" ni hace crear la memoria en el servidor (ver restaurarTexto).
+  let editado = false;
   const puedeGuardar = () => listo && !anulado;
   let timerTexto = null;
   let timerImagenes = null;
@@ -123,6 +127,7 @@ export function crearAutoguardado({ usuario, ambito = "nueva", obtenerSync, alma
     return {
       v: VERSION,
       savedAt: new Date().toISOString(),
+      editado,
       cover: copia(store.cover),
       sections: copia(store.sections),
       sync: obtenerSync ? copia(obtenerSync()) : null,
@@ -193,6 +198,10 @@ export function crearAutoguardado({ usuario, ambito = "nueva", obtenerSync, alma
 
     /** Desde aquí se guarda (llamar al terminar de restaurar). */
     habilitar() { listo = true; },
+
+    /** El usuario escribió, pegó o subió algo. */
+    marcarEditado() { editado = true; },
+    get editado() { return editado; },
 
     programarTexto(store, ms = 800) {
       if (!puedeGuardar()) return;
