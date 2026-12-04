@@ -82,7 +82,7 @@ export function createAnalisisSismicoComponent() {
   //   },
   // };
 
-  return {
+  const componente = {
     // Section 3.2 - Análisis Sísmico Estático (3 images)
     figura26: null, // Patrón de cargas sísmicas en "X"
     figura27: null, // Patrón de cargas sísmicas en "Y"
@@ -632,4 +632,22 @@ export function createAnalisisSismicoComponent() {
       };
     },
   };
+
+  // figura26…figura40 se leen del store (previews[key][index]), no de una copia
+  // local: así se ven al reabrir una memoria guardada (navegador o servidor).
+  // Los manejadores ya escriben en el store; asignar aquí no hace nada.
+  for (const [figura, m] of Object.entries(componente.imageMappings)) {
+    Object.defineProperty(componente, figura, {
+      enumerable: true,
+      configurable: true,
+      get() {
+        const valor = this.$store?.memoriaCalculo?.previews?.[m.key];
+        if (m.type === "array") return Array.isArray(valor) ? valor[m.index] ?? null : null;
+        return valor ?? null;
+      },
+      set() {},
+    });
+  }
+
+  return componente;
 }

@@ -124,9 +124,11 @@ class MemoriaCalculoGuardadoTest extends TestCase
         $this->getJson(self::BASE)->assertOk()->assertJsonCount(0, 'lista');
         $this->assertSame('EDIFICIO A', MemoriaCalculo::findOrFail($id)->project_name);
 
-        // ?memoria=ID ajena: no la abre
-        $this->get(route('calculadora.asistente.memoria-calculo', ['memoria' => $id]))->assertOk()
-            ->assertViewHas('memoriaInicial', fn ($d) => $d['id'] === null && $d['aviso'] !== null);
+        // ?memoria=ID ajena: no la abre, vuelve a la portada con un aviso
+        $this->get(route('calculadora.asistente.memoria-calculo.editar', ['memoria' => $id]))
+            ->assertRedirect(route('calculadora.asistente.memoria-calculo'))->assertSessionHas('aviso_memoria');
+        $this->get(route('calculadora.asistente.memoria-calculo'))->assertOk()
+            ->assertViewHas('portada', fn ($d) => $d['lista'] === [] && $d['aviso'] !== null);
     }
 
     public function test_imagenes_en_lote_guardar_reemplazar_y_quitar(): void
@@ -197,23 +199,77 @@ class MemoriaCalculoGuardadoTest extends TestCase
         $this->assertSame(1, MemoriaImagen::where('memoria_calculo_id', $otra)->count());
     }
 
-    public function test_la_pagina_abre_la_ultima_la_pedida_la_del_cad_o_una_nueva(): void
+    public function test_portada_lista_las_memorias_del_usuario_con_su_avance(): void
     {
         $user = $this->usuario();
-        $vieja = $this->crear($user, 'VIEJA');
+        $vieja = $this->crear($user, 'VIEJA', ['progreso' => 40]);
         $nueva = $this->crear($user, 'RECIENTE');
         MemoriaCalculo::whereKey($vieja)->update(['updated_at' => now()->subDay()]);
-        $ruta = fn ($q = []) => route('calculadora.asistente.memoria-calculo', $q);
+        $this->crear($this->usuario(), 'AJENA');
 
-        $this->get($ruta())->assertOk()->assertViewHas('memoriaInicial', fn ($d) => $d['id'] === $nueva
-            && $d['partes']['cover']['project'] === 'RECIENTE' && count($d['lista']) === 2 && $d['maximo'] === 5)
+        $this->actingAs($user)->get(route('calculadora.asistente.memoria-calculo'))->assertOk()
+            ->assertViewIs('hcalculo.memoria_calculo.portada')
+            ->assertViewHas('portada', fn ($d) => array_column($d['lista'], 'id') === [$nueva, $vieja]
+                && $d['lista'][1]['progreso'] === 40 && $d['lista'][0]['progreso'] === 0 && $d['maximo'] === 5)
+            ->assertSee('window.RZ_MEMORIAS_PORTADA', false)
+            ->assertSee(json_encode(route('calculadora.asistente.memoria-calculo.editar')), false)
+            ->assertDontSee('AJENA');
+    }
+
+    public function test_enlaces_viejos_con_la_memoria_en_la_direccion_pasan_al_formulario(): void
+    {
+        $user = $this->usuario();
+        $this->actingAs($user);
+        $portada = fn ($q = []) => route('calculadora.asistente.memoria-calculo', $q);
+        $editar = fn ($q = []) => route('calculadora.asistente.memoria-calculo.editar', $q);
+
+        // El CAD abre .../memoria-calculo?cad_model_id=N
+        $this->get($portada(['cad_model_id' => 7]))->assertRedirect($editar(['cad_model_id' => 7]));
+        $this->get($portada(['memoria' => 3]))->assertRedirect($editar(['memoria' => 3]));
+        $this->get($portada(['nueva' => 1]))->assertRedirect($editar(['nueva' => 1]));
+        // El formulario sin decir cuál: a la portada, a elegir
+        $this->get($editar())->assertRedirect($portada());
+    }
+
+    public function test_el_formulario_abre_la_pedida_la_del_cad_o_una_nueva(): void
+    {
+        $user = $this->usuario();
+        $vieja = $this->crear($user, 'VIEJA', ['progreso' => 55]);
+        $ruta = fn ($q = []) => route('calculadora.asistente.memoria-calculo.editar', $q);
+
+        $this->get($ruta(['memoria' => $vieja]))->assertOk()->assertViewHas('memoriaInicial', fn ($d) => $d['id'] === $vieja
+            && $d['partes']['cover']['project'] === 'VIEJA' && $d['progreso'] === 55 && count($d['lista']) === 1 && $d['maximo'] === 5
+            && $d['portada'] === route('calculadora.asistente.memoria-calculo'))
             ->assertSee('window.RZ_MEMORIA_CALCULO', false);
-        $this->get($ruta(['memoria' => $vieja]))->assertViewHas('memoriaInicial', fn ($d) => $d['id'] === $vieja);
-        $this->get($ruta(['nueva' => 1]))->assertViewHas('memoriaInicial', fn ($d) => $d['id'] === null && $d['aviso'] === null);
+        $this->get($ruta(['nueva' => 1]))->assertOk()->assertViewHas('memoriaInicial', fn ($d) => $d['id'] === null && $d['progreso'] === null);
 
         $cad = CadModel::create(['user_id' => $user->id, 'name' => 'Modelo', 'data' => '{}', 'is_compressed' => false, 'node_count' => 0, 'version' => 1, 'last_saved_at' => now()]);
         $this->get($ruta(['cad_model_id' => $cad->id]))->assertViewHas('memoriaInicial', fn ($d) => $d['id'] === null && $d['cadModelId'] === $cad->id);
         MemoriaCalculo::whereKey($vieja)->update(['cad_model_id' => $cad->id]);
         $this->get($ruta(['cad_model_id' => $cad->id]))->assertViewHas('memoriaInicial', fn ($d) => $d['id'] === $vieja);
+    }
+
+    public function test_el_avance_se_guarda_con_cada_envio_y_solo_el_avance_no_cuenta_como_edicion(): void
+    {
+        $user = $this->usuario();
+        $id = $this->crear($user, 'A', ['progreso' => 10]);
+        $this->assertSame(10, MemoriaCalculo::findOrFail($id)->completion_percentage);
+
+        $this->patchJson(self::BASE."/$id", ['partes' => ['cover' => ['project' => 'A']], 'progreso' => 35])->assertOk();
+        $this->assertSame(35, MemoriaCalculo::findOrFail($id)->completion_percentage);
+
+        $this->putJson(self::BASE."/$id/imagenes", ['cambios' => [['grupo' => 'coverImage', 'indice' => 0, 'base64' => $this->png()]], 'progreso' => 60])->assertOk();
+        $this->assertSame(60, MemoriaCalculo::findOrFail($id)->completion_percentage);
+
+        // Solo el avance (al abrir y medir): no cambia la fecha de edición
+        MemoriaCalculo::whereKey($id)->update(['updated_at' => now()->subDays(3)]);
+        $antes = MemoriaCalculo::findOrFail($id)->updated_at;
+        $this->patchJson(self::BASE."/$id", ['partes' => [], 'progreso' => 100])->assertOk();
+        $m = MemoriaCalculo::findOrFail($id);
+        $this->assertSame(100, $m->completion_percentage);
+        $this->assertTrue($antes->equalTo($m->updated_at));
+
+        $this->patchJson(self::BASE."/$id", ['progreso' => 101])->assertStatus(422);
+        $this->patchJson(self::BASE."/$id", ['progreso' => -1])->assertStatus(422);
     }
 }

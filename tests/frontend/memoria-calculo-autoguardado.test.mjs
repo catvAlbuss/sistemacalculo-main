@@ -42,13 +42,14 @@ function servidorFalso({ maximo = 5, memorias = {} } = {}) {
                 llamadas.push(['crear', c]);
                 if (Object.keys(db).length >= maximo) throw error(422, { code: 'limite_memorias', message: 'límite' });
                 const id = siguiente++;
-                db[id] = { partes: structuredClone(c.partes), imagenes: {} };
+                db[id] = { partes: structuredClone(c.partes), imagenes: {}, progreso: c.progreso };
                 return { id, lista: Object.keys(db).map((k) => ({ id: Number(k) })) };
             },
             async actualizar(id, c) {
                 llamadas.push(['actualizar', id, Object.keys(c.partes)]);
                 if (!db[id]) throw error(404, { message: 'no existe' });
                 Object.assign(db[id].partes, structuredClone(c.partes));
+                if (c.progreso !== undefined) db[id].progreso = c.progreso;
                 return { ok: true };
             },
             async imagenes(id) {
@@ -63,6 +64,7 @@ function servidorFalso({ maximo = 5, memorias = {} } = {}) {
                     const k = `${x.grupo}|${x.indice}|${x.sub ?? ''}`;
                     if (x.base64) db[id].imagenes[k] = x.base64; else delete db[id].imagenes[k];
                 }
+                if (c.progreso !== undefined) db[id].progreso = c.progreso;
                 return { ok: true };
             },
         },
@@ -289,4 +291,73 @@ test('sin conexión: queda pendiente y avisa (sin perder el cambio)', async () =
     assert.equal(s.ui.nube.estado, 'sin-conexion');
     assert.equal(sinc.hayPendientes(), true);
     sinc.detener();
+});
+
+// ── Avance y borrador sin editar ──────────────────────────────────────────────
+
+test('el avance viaja con lo que se sube; si solo cambió el avance se manda solo eso, una vez', async () => {
+    const srv = servidorFalso({ memorias: { 7: { partes: {}, imagenes: {} } } });
+    const s = createMemoriaCalculoStore();
+    const sync = { partes: Object.fromEntries(PARTES.map((p) => [p, huellaValor(p === 'cover' ? s.cover : s.sections[p])])), imagenes: {}, progreso: 20 };
+    const sinc = crearSincronizador({ store: s, api: srv.api, sync, id: 7 });
+
+    s.ui.progreso = { porcentaje: 20, listo: true }; // lo mismo que tiene el servidor
+    await esperarSubida(sinc);
+    assert.equal(srv.llamadas.length, 0);
+
+    s.ui.progreso = { porcentaje: 45, listo: true };
+    await esperarSubida(sinc);
+    assert.deepEqual(srv.llamadas, [['actualizar', 7, []]]);
+    assert.equal(srv.db[7].progreso, 45);
+    await esperarSubida(sinc);
+    assert.equal(srv.llamadas.length, 1);
+
+    s.cover.project = 'CON TEXTO';
+    ponerCasilla(s.previews, 'coverImage', 0, null, PNG('p'));
+    s.ui.progreso = { porcentaje: 52, listo: true };
+    await esperarSubida(sinc);
+    assert.deepEqual(srv.llamadas.slice(1), [['actualizar', 7, ['cover']], ['imagenes', 7, 1]]);
+    assert.equal(srv.db[7].progreso, 52);
+    assert.equal(sync.progreso, 52);
+
+    s.ui.progreso = { porcentaje: 0, listo: false }; // aún midiendo: no se manda
+    await esperarSubida(sinc);
+    assert.equal(srv.llamadas.length, 3);
+});
+
+test('memoria nueva: el avance va al crearla', async () => {
+    const srv = servidorFalso();
+    const s = createMemoriaCalculoStore();
+    const sinc = crearSincronizador({ store: s, api: srv.api, sync: { partes: {}, imagenes: {} } });
+    s.ui.progreso = { porcentaje: 3, listo: true };
+    await esperarSubida(sinc);
+    assert.equal(srv.llamadas.length, 0); // abrir y medir no crea la memoria
+    s.cover.project = 'NUEVA';
+    sinc.permitirCrear();
+    await esperarSubida(sinc);
+    assert.equal(srv.llamadas[0][1].progreso, 3);
+    assert.equal(srv.db[100].progreso, 3);
+});
+
+test('un borrador que nunca se editó no cuenta como cambios (no crea una memoria en blanco al reabrir)', async () => {
+    const almacen = new AlmacenFalso();
+    const a = createMemoriaCalculoStore();
+    const ag = crearAutoguardado({ usuario: 3, ambito: 'nueva', almacen });
+    ag.habilitar();
+    await ag.guardarTexto(a); // se guarda al abrir, sin escribir
+    const enBlanco = crearAutoguardado({ usuario: 3, ambito: 'nueva', almacen }).leerTexto();
+    assert.equal(enBlanco.editado, false);
+    assert.equal(restaurarTexto(createMemoriaCalculoStore(), { inicial: { id: null }, borrador: enBlanco }).restauradoLocal, false);
+
+    ag.marcarEditado();
+    a.cover.project = 'ESCRITO';
+    await ag.guardarTexto(a);
+    const escrito = crearAutoguardado({ usuario: 3, ambito: 'nueva', almacen }).leerTexto();
+    assert.equal(escrito.editado, true);
+    assert.equal(restaurarTexto(createMemoriaCalculoStore(), { inicial: { id: null }, borrador: escrito }).restauradoLocal, true);
+
+    // Borradores de antes de esta marca: se tratan como editados (no se pierde nada).
+    const viejo = { ...escrito };
+    delete viejo.editado;
+    assert.equal(restaurarTexto(createMemoriaCalculoStore(), { inicial: { id: null }, borrador: viejo }).restauradoLocal, true);
 });

@@ -33,7 +33,7 @@
                 </div>
                 <div class="space-y-2">
                     <label class="block text-xs font-semibold text-gray-600 dark:text-gray-300">Fc (kg/cm2)</label>
-                    <input x-model="structuralDetails.materialDesign.aceroEstructural.fc" type="text"
+                    <input x-model="structuralDetails.materialDesign.aceroEstructural.fc" data-progreso="no" type="text"
                         class="w-full bg-white dark:bg-gray-800 border-2 border-gray-200 dark:border-gray-600 text-gray-800 dark:text-gray-200 px-3 py-2 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-teal-500 outline-none">
                 </div>
             </div>
@@ -54,7 +54,7 @@
                 </div>
                 <div class="space-y-2">
                     <label class="block text-xs font-semibold text-gray-600 dark:text-gray-300">Fc (kg/cm2)</label>
-                    <input x-model="structuralDetails.materialDesign.aceroCorrugado.fc" type="text"
+                    <input x-model="structuralDetails.materialDesign.aceroCorrugado.fc" data-progreso="no" type="text"
                         class="w-full bg-white dark:bg-gray-800 border-2 border-gray-200 dark:border-gray-600 text-gray-800 dark:text-gray-200 px-3 py-2 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-teal-500 outline-none">
                 </div>
             </div>
@@ -65,7 +65,7 @@
                 <h3 class="text-sm font-bold text-gray-800 dark:text-gray-200">Concreto</h3>
                 <div class="space-y-2">
                     <label class="block text-xs font-semibold text-gray-600 dark:text-gray-300">Fy (kg/cm2)</label>
-                    <input x-model="structuralDetails.materialDesign.concreto.fy" type="text"
+                    <input x-model="structuralDetails.materialDesign.concreto.fy" data-progreso="no" type="text"
                         class="w-full bg-white dark:bg-gray-800 border-2 border-gray-200 dark:border-gray-600 text-gray-800 dark:text-gray-200 px-3 py-2 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-teal-500 outline-none">
                 </div>
                 <div class="space-y-2">

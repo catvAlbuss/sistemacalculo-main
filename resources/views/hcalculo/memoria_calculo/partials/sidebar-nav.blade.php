@@ -1,6 +1,38 @@
 {{-- partials/sidebar-nav.blade.php - Sidebar de navegación --}}
 <nav class="sticky top-6 flex flex-col gap-2" x-data="{ activeSection: 'section-info-general' }">
 
+    {{-- Volver a la portada "Mis memorias" (MemoriaCalculoController::portada) --}}
+    <button type="button" @click="volverAPortada()"
+        class="px-4 py-2 rounded-xl bg-white dark:bg-gray-800 shadow-sm border border-gray-200 dark:border-gray-700 hover:border-blue-500 text-sm font-semibold text-blue-700 dark:text-blue-300 flex items-center gap-2">
+        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+        </svg>
+        <span>Mis memorias</span>
+        <span class="ml-auto text-xs font-normal text-gray-500 dark:text-gray-400"
+            x-text="`${(memorias.lista || []).length} de ${memorias.maximo}`"></span>
+    </button>
+
+    {{-- Avance (utils/progreso.js): 100 % cuando todo lo aplicable está lleno --}}
+    <div class="px-4 py-3 rounded-xl bg-white dark:bg-gray-800 shadow-sm border border-gray-200 dark:border-gray-700" data-rz-progreso>
+        <div class="flex items-center justify-between text-sm">
+            <span class="font-semibold text-gray-800 dark:text-gray-100">Avance de la memoria</span>
+            <span class="font-bold tabular-nums" data-rz-progreso-porcentaje
+                :class="progreso.porcentaje >= 100 ? 'text-green-600 dark:text-green-400' : 'text-blue-700 dark:text-blue-300'"
+                x-text="`${progreso.porcentaje} %`"></span>
+        </div>
+        <div class="mt-2 h-2.5 w-full rounded-full bg-gray-200 dark:bg-gray-700 overflow-hidden" role="progressbar"
+            aria-label="Avance de la memoria" aria-valuemin="0" aria-valuemax="100" :aria-valuenow="progreso.porcentaje">
+            <div class="h-full rounded-full transition-all duration-500"
+                :class="progreso.porcentaje >= 100 ? 'bg-green-500' : 'bg-blue-600'"
+                :style="`width: ${progreso.porcentaje}%`"></div>
+        </div>
+        <p class="mt-1.5 text-xs text-gray-500 dark:text-gray-400" x-text="textoProgreso"></p>
+        <button type="button" x-show="progreso.listo && progreso.faltan > 0" x-cloak @click="irAPendiente()"
+            class="mt-2 w-full px-3 py-1.5 rounded-lg border border-blue-300 text-blue-700 dark:text-blue-300 hover:bg-blue-50 dark:hover:bg-blue-900/30 text-xs font-semibold">
+            Ir a lo que falta
+        </button>
+    </div>
+
     <a href="#section-info-general" @click="activeSection = 'section-info-general'"
         :class="activeSection === 'section-info-general' ? 'section-active' : ''"
         class="px-4 py-3 rounded-xl bg-white dark:bg-gray-800 shadow-sm border border-transparent hover:border-blue-500 transition-all font-medium text-gray-700 dark:text-gray-300 flex items-center gap-3">
@@ -12,6 +44,9 @@
             </svg>
         </span>
         <span>Información General</span>
+        <span class="ml-auto pl-2 text-xs font-semibold tabular-nums whitespace-nowrap" x-cloak
+            :class="claseSeccion('section-info-general')" x-text="textoSeccion('section-info-general')"
+            @click.stop.prevent="irAPendiente('section-info-general')" title="Ir a lo que falta en esta sección"></span>
     </a>
 
     <a href="#section-ubicacion" @click="activeSection = 'section-ubicacion'"
@@ -27,6 +62,9 @@
             </svg>
         </span>
         <span>Ubicación</span>
+        <span class="ml-auto pl-2 text-xs font-semibold tabular-nums whitespace-nowrap" x-cloak
+            :class="claseSeccion('section-ubicacion')" x-text="textoSeccion('section-ubicacion')"
+            @click.stop.prevent="irAPendiente('section-ubicacion')" title="Ir a lo que falta en esta sección"></span>
     </a>
 
     <a href="#section-parametros" @click="activeSection = 'section-parametros'"
@@ -40,6 +78,9 @@
             </svg>
         </span>
         <span>Parámetros Sísmicos</span>
+        <span class="ml-auto pl-2 text-xs font-semibold tabular-nums whitespace-nowrap" x-cloak
+            :class="claseSeccion('section-parametros')" x-text="textoSeccion('section-parametros')"
+            @click.stop.prevent="irAPendiente('section-parametros')" title="Ir a lo que falta en esta sección"></span>
     </a>
 
     <a href="#section-tabla-resumen" @click="activeSection = 'section-tabla-resumen'"
@@ -53,6 +94,9 @@
             </svg>
         </span>
         <span>Tabla Resumen (1.4)</span>
+        <span class="ml-auto pl-2 text-xs font-semibold tabular-nums whitespace-nowrap" x-cloak
+            :class="claseSeccion('section-tabla-resumen')" x-text="textoSeccion('section-tabla-resumen')"
+            @click.stop.prevent="irAPendiente('section-tabla-resumen')" title="Ir a lo que falta en esta sección"></span>
     </a>
 
     <a href="#section-material-diseno" @click="activeSection = 'section-material-diseno'"
@@ -66,6 +110,9 @@
             </svg>
         </span>
         <span>Material de Diseño</span>
+        <span class="ml-auto pl-2 text-xs font-semibold tabular-nums whitespace-nowrap" x-cloak
+            :class="claseSeccion('section-material-diseno')" x-text="textoSeccion('section-material-diseno')"
+            @click.stop.prevent="irAPendiente('section-material-diseno')" title="Ir a lo que falta en esta sección"></span>
     </a>
 
     <a href="#section-analisis-cargas" @click="activeSection = 'section-analisis-cargas'"
@@ -79,6 +126,9 @@
             </svg>
         </span>
         <span>Análisis de Cargas</span>
+        <span class="ml-auto pl-2 text-xs font-semibold tabular-nums whitespace-nowrap" x-cloak
+            :class="claseSeccion('section-analisis-cargas')" x-text="textoSeccion('section-analisis-cargas')"
+            @click.stop.prevent="irAPendiente('section-analisis-cargas')" title="Ir a lo que falta en esta sección"></span>
     </a>
 
     <a href="#section-analisis-sismico" @click="activeSection = 'section-analisis-sismico'"
@@ -91,6 +141,9 @@
             </svg>
         </span>
         <span>Análisis Sísmico</span>
+        <span class="ml-auto pl-2 text-xs font-semibold tabular-nums whitespace-nowrap" x-cloak
+            :class="claseSeccion('section-analisis-sismico')" x-text="textoSeccion('section-analisis-sismico')"
+            @click.stop.prevent="irAPendiente('section-analisis-sismico')" title="Ir a lo que falta en esta sección"></span>
     </a>
 
     <a href="#section-diseno-elementos" @click="activeSection = 'section-diseno-elementos'"
@@ -104,6 +157,9 @@
             </svg>
         </span>
         <span>Diseño de Elementos</span>
+        <span class="ml-auto pl-2 text-xs font-semibold tabular-nums whitespace-nowrap" x-cloak
+            :class="claseSeccion('section-diseno-elementos')" x-text="textoSeccion('section-diseno-elementos')"
+            @click.stop.prevent="irAPendiente('section-diseno-elementos')" title="Ir a lo que falta en esta sección"></span>
     </a>
     <!-- DISEÑO DE ESTRUCTURA METÁLICA -->
 
@@ -119,11 +175,14 @@
             </svg>
         </span>
         <span>Diseño de Estructura Metálica</span>
+        <span class="ml-auto pl-2 text-xs font-semibold tabular-nums whitespace-nowrap" x-cloak
+            :class="claseSeccion('section-diseno-estructura')" x-text="textoSeccion('section-diseno-estructura')"
+            @click.stop.prevent="irAPendiente('section-diseno-estructura')" title="Ir a lo que falta en esta sección"></span>
     </a>
 
     <!-- CONCLUSIONES Y RECOMENDACIONES -->
     <a href="#section-conclusiones-recomendaciones" @click="activeSection = 'section-conclusiones-recomendaciones'"
-        :class="activeSection === 'section--conclusiones-recomendaciones' ? 'section-active' : ''"
+        :class="activeSection === 'section-conclusiones-recomendaciones' ? 'section-active' : ''"
         class="px-4 py-3 rounded-xl bg-white dark:bg-gray-800 shadow-sm border border-transparent hover:border-blue-500 transition-all font-medium text-gray-700 dark:text-gray-300 flex items-center gap-3">
         <span class="icon-container p-1.5 bg-cyan-100 dark:bg-cyan-900/40 text-cyan-600 rounded-lg">
             <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24"
@@ -132,6 +191,9 @@
             </svg>
         </span>
         <span>Conclusiones y Recomendaciones</span>
+        <span class="ml-auto pl-2 text-xs font-semibold tabular-nums whitespace-nowrap" x-cloak
+            :class="claseSeccion('section-conclusiones-recomendaciones')" x-text="textoSeccion('section-conclusiones-recomendaciones')"
+            @click.stop.prevent="irAPendiente('section-conclusiones-recomendaciones')" title="Ir a lo que falta en esta sección"></span>
     </a>
 
     <div class="mt-8 flex justify-center">
@@ -156,7 +218,7 @@
         </button>
     </div>
 
-    {{-- Guardado (utils/autoguardado.js + utils/sincronizacion.js) y "Mis memorias" (MemoriaCalculoController) --}}
+    {{-- Guardado (utils/autoguardado.js + utils/sincronizacion.js); la lista de memorias está en la portada --}}
     <div class="mt-4 px-3 py-3 rounded-xl bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 text-sm space-y-2">
         <div class="flex items-center gap-2"
             :class="['error', 'limite', 'sesion'].includes(ui.nube?.estado) ? 'text-red-600 dark:text-red-400' : 'text-gray-700 dark:text-gray-200'">
@@ -181,41 +243,6 @@
             class="w-full px-3 py-1.5 rounded-lg border border-gray-300 dark:border-gray-600 text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 text-xs">
             Descartar esta memoria (empezar en blanco)
         </button>
-    </div>
-
-    <div class="mt-4 px-3 py-3 rounded-xl bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 text-sm">
-        <div class="flex items-center justify-between mb-2">
-            <h3 class="font-semibold text-gray-800 dark:text-gray-100">Mis memorias</h3>
-            <span class="text-xs text-gray-500 dark:text-gray-400"
-                x-text="`${(memorias.lista || []).length} de ${memorias.maximo}`"></span>
-        </div>
-        <ul class="space-y-1.5">
-            <template x-for="m in (memorias.lista || [])" :key="m.id">
-                <li class="flex items-start gap-2 p-2 rounded-lg border"
-                    :class="m.id === memoriaActualId ? 'border-blue-400 bg-blue-50 dark:bg-blue-900/30' : 'border-gray-200 dark:border-gray-700'">
-                    <button type="button" class="flex-1 min-w-0 text-left" @click="abrirMemoria(m.id)" :title="m.nombre">
-                        <span class="block truncate text-xs font-medium text-gray-800 dark:text-gray-100" x-text="m.nombre"></span>
-                        <span class="block text-[11px] text-gray-500 dark:text-gray-400"
-                            x-text="`${formatoFecha(m.actualizado)} · ${m.imagenes} img · ${m.mb} MB`"></span>
-                        <span x-show="m.id === memoriaActualId" class="text-[11px] text-blue-700 dark:text-blue-300">Abierta</span>
-                    </button>
-                    <button type="button" @click="eliminarMemoria(m)" title="Eliminar con todo su texto e imágenes"
-                        class="flex-shrink-0 p-1 rounded text-red-600 hover:bg-red-50 dark:hover:bg-red-900/30">
-                        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                        </svg>
-                    </button>
-                </li>
-            </template>
-        </ul>
-        <p x-show="!(memorias.lista || []).length" class="text-xs text-gray-500 dark:text-gray-400">Todavía no tiene memorias guardadas en el servidor.</p>
-        <button type="button" @click="nuevaMemoria()"
-            :class="puedeCrearMemoria ? 'border-blue-300 text-blue-700 hover:bg-blue-50 dark:hover:bg-blue-900/30' : 'border-gray-300 text-gray-400 cursor-not-allowed'"
-            class="w-full mt-2 px-3 py-2 rounded-lg border text-xs font-semibold">
-            + Nueva memoria
-        </button>
-        <p x-show="!puedeCrearMemoria" x-cloak class="mt-1 text-[11px] text-gray-500 dark:text-gray-400"
-            x-text="`Máximo ${memorias.maximo} por usuario: elimine una para crear otra.`"></p>
     </div>
 
     {{-- Resumen Card --}}

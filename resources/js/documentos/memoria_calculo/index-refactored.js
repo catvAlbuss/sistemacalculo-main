@@ -3,12 +3,13 @@ import { buildContentStructure, DEFAULT_MC_STRUCTURE } from "./content-structure
 import { ContentProcessorMC } from "./content-processor-mc.js";
 import ubigeoData from "./ubigeo.json";
 import { calcularParametros } from "./utils/e030.js";
-import { crearAutoguardado, ambitoDe, borrarBorrador } from "./utils/autoguardado.js";
+import { crearAutoguardado, ambitoDe } from "./utils/autoguardado.js";
 import {
     crearApi, crearSincronizador, restaurarTexto, restaurarImagenes,
     casillas, ponerCasilla, leerClave, huella,
 } from "./utils/sincronizacion.js";
 import { optimizarImagen, UMBRAL_CARACTERES } from "./utils/optimizarImagen.js";
+import { recogerItems, resumirProgreso, irAlPendiente } from "./utils/progreso.js";
 
 // Importar store y componentes
 import { createMemoriaCalculoStore } from "./stores/memoriaCalculoStore.js";
@@ -71,7 +72,10 @@ function memoriaCalculo() {
                 this.$store.memoriaCalculo.ubigeoData = ubigeoData;
             }
 
-            this.iniciarAutoguardado();
+            // El avance se mide cuando ya están las imágenes (si no, empezaría bajo y subiría solo).
+            this.iniciarAutoguardado()
+                .catch((err) => console.warn('⚠️ Guardado:', err))
+                .finally(() => this.iniciarProgreso());
 
             console.log('✅ Inicialización completa');
         },
@@ -134,8 +138,9 @@ function memoriaCalculo() {
             });
 
             // La memoria nueva se crea en el servidor cuando el usuario hace algo, no por abrir la página.
-            const alEditar = () => sinc.permitirCrear();
+            const alEditar = () => { autoguardado.marcarEditado(); sinc.permitirCrear(); };
             ['input', 'change', 'paste', 'drop'].forEach((ev) => this.$el.addEventListener(ev, alEditar, true));
+            if (P.restauradoLocal) autoguardado.marcarEditado();
             if (P.restauradoLocal && !inicial.id) sinc.permitirCrear(); // ya había escrito antes, en este navegador
 
             // Deja el borrador al día con lo restaurado y sube lo pendiente.
@@ -181,6 +186,70 @@ function memoriaCalculo() {
                     }
                 }
             }, 300);
+        },
+
+        // ============================================
+        // AVANCE (utils/progreso.js)
+        // ============================================
+
+        iniciarProgreso() {
+            const medir = () => this.programarProgreso();
+            this.$watch('$store.memoriaCalculo.cover', medir);
+            this.$watch('$store.memoriaCalculo.sections', medir);
+            this.$watch('$store.memoriaCalculo.previews', medir);
+            ['input', 'change'].forEach((ev) => this.$el.addEventListener(ev, medir, true));
+            this.medirProgreso();
+        },
+
+        /** Espera a que Alpine dibuje (x-if/x-for) lo que cambió antes de contar. */
+        programarProgreso(ms = 400) {
+            clearTimeout(this._timerProgreso);
+            this._timerProgreso = setTimeout(() => this.medirProgreso(), ms);
+        },
+
+        evaluarEn(el, expresion) {
+            return window.Alpine.evaluate(el, expresion);
+        },
+
+        medirProgreso() {
+            const store = this.$store.memoriaCalculo;
+            const items = recogerItems(this.$el, (el, e) => this.evaluarEn(el, e));
+            const r = resumirProgreso(items);
+            const antes = store.ui.progreso?.porcentaje;
+            store.ui.progreso = { ...r, listo: true };
+            if (antes !== r.porcentaje) persistencia?.sincronizador?.programar();
+            return items;
+        },
+
+        get progreso() { return this.ui.progreso || { porcentaje: 0, faltan: 0, total: 0, secciones: {} }; },
+
+        get textoProgreso() {
+            const p = this.progreso;
+            if (!p.listo) return 'Midiendo…';
+            if (p.faltan === 0) return 'Todo lo aplicable está lleno.';
+            return `Faltan ${p.faltan} de ${p.total} campos e imágenes.`;
+        },
+
+        textoSeccion(id) {
+            const s = this.progreso.secciones?.[id];
+            if (!s) return '';
+            return s.porcentaje === null ? 'Opcional' : `${s.porcentaje} %`;
+        },
+
+        claseSeccion(id) {
+            const s = this.progreso.secciones?.[id];
+            if (!s || s.porcentaje === null) return 'text-gray-400';
+            if (s.porcentaje >= 100) return 'text-green-600 dark:text-green-400';
+            return s.porcentaje >= 50 ? 'text-amber-600 dark:text-amber-400' : 'text-red-500 dark:text-red-400';
+        },
+
+        /** Abre y muestra el primer campo o imagen que falta (de una sección o de toda la memoria). */
+        irAPendiente(seccion) {
+            const items = this.medirProgreso();
+            if (!irAlPendiente(items, (el, e) => this.evaluarEn(el, e), { seccion })) {
+                const msg = seccion ? 'Esta sección está completa.' : 'Todo lo aplicable está lleno.';
+                if (window.Swal) window.Swal.fire({ title: '100 %', text: msg, icon: 'success', timer: 1800, showConfirmButton: false });
+            }
         },
 
         get memorias() { return this.ui.memorias || { lista: [], maximo: 5 }; },
@@ -233,43 +302,12 @@ function memoriaCalculo() {
             if (sinc?.hayPendientes()) await Promise.race([sinc.subir(), new Promise((r) => setTimeout(r, 5000))]);
         },
 
-        async abrirMemoria(id) {
-            if (id === this.memoriaActualId) return;
-            await this.subirAntesDeSalir();
-            window.location.href = `${window.location.pathname}?memoria=${id}`;
-        },
+        get urlPortada() { return persistencia?.inicial?.portada || window.RZ_MEMORIA_CALCULO?.portada || '/calculadora/asistente/memoria-calculo'; },
 
-        async nuevaMemoria() {
-            if (!this.puedeCrearMemoria) {
-                const msg = `Ya tiene ${this.memorias.maximo} memorias guardadas, el máximo por usuario. Elimine una para crear otra.`;
-                if (window.Swal) window.Swal.fire({ title: 'Límite de memorias', text: msg, icon: 'info' }); else window.alert(msg);
-                return;
-            }
+        /** Vuelve a "Mis memorias" después de subir lo pendiente. */
+        async volverAPortada() {
             await this.subirAntesDeSalir();
-            window.location.href = `${window.location.pathname}?nueva=1`;
-        },
-
-        /** Elimina una memoria del servidor con todo su texto e imágenes, y su borrador en este navegador. */
-        async eliminarMemoria(item) {
-            const ok = await this.confirmar('¿Eliminar esta memoria?',
-                `Se eliminará «${item.nombre}» con todo su texto e imágenes, del servidor y de este navegador. No se puede deshacer. Exporte antes a Word si lo necesita.`,
-                'Sí, eliminar');
-            if (!ok) return;
-            try {
-                const r = await api.eliminar(item.id);
-                await borrarBorrador({ usuario: persistencia?.usuario, ambito: `m${item.id}` });
-                if (item.id === this.memoriaActualId) {
-                    persistencia?.sincronizador?.detener();
-                    await persistencia?.autoguardado.borrar();
-                    window.location.href = window.location.pathname;
-                    return;
-                }
-                this.$store.memoriaCalculo.ui.memorias = { ...this.memorias, lista: r.lista, maximo: r.maximo };
-                persistencia?.sincronizador?.reintentar(); // si esperaba un lugar libre
-            } catch (err) {
-                const msg = err?.message || 'No se pudo eliminar la memoria.';
-                if (window.Swal) window.Swal.fire({ title: 'No se eliminó', text: msg, icon: 'error' }); else window.alert(msg);
-            }
+            window.location.href = this.urlPortada;
         },
 
         /** Memoria que aún no está en el servidor: descarta lo escrito en este navegador. */
@@ -575,6 +613,8 @@ const registerWithAlpine = () => {
             // Síncrono y antes de registrar: los componentes arrancan ya con el texto.
             const r = restaurarTexto(store, { inicial, borrador });
             persistencia.sync = r.sync;
+            // Avance que el servidor ya tiene: no se vuelve a mandar si no cambió.
+            if (inicial.id && Number.isFinite(inicial.progreso)) persistencia.sync.progreso = inicial.progreso;
             persistencia.restauradoLocal = r.restauradoLocal;
             if (r.restauradoLocal) {
                 store.ui.borrador = { ...store.ui.borrador, restaurado: borrador?.savedAt || null };

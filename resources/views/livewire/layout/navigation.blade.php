@@ -41,7 +41,7 @@ $logout = function (Logout $logout) {
                 @php
                     $user = auth()->user();
                     $memoryRoutes = [
-                        'calculadora.asistente.memoria-calculo',
+                        'calculadora.asistente.memoria-calculo*',
                         'calculadora.asistente.memoria-descriptiva*',
                     ];
                     $reviewerRoutes = [
@@ -94,7 +94,7 @@ $logout = function (Logout $logout) {
 
                 <div class="hidden app-nav-category xl:flex">
                     <x-dropdown-nav-item name="{{ __('Memoria') }}" :active="$isMemoryActive">
-                        <x-dropdown-link :href="route('calculadora.asistente.memoria-calculo')" :active="request()->routeIs('calculadora.asistente.memoria-calculo')">
+                        <x-dropdown-link :href="route('calculadora.asistente.memoria-calculo')" :active="request()->routeIs('calculadora.asistente.memoria-calculo*')">
                             {{ __('Memoria Calculo') }}
                         </x-dropdown-link>
                         <x-dropdown-link :href="route('calculadora.asistente.memoria-descriptiva')" :active="request()->routeIs('calculadora.asistente.memoria-descriptiva*')">
@@ -404,7 +404,7 @@ $logout = function (Logout $logout) {
         @endif
         <div class="space-y-1 pb-3 pt-2">
             <x-dropdown-nav-item name="{{ __('Memoria') }}" component="responsive-nav-item" :active="$isMemoryActive">
-                <x-dropdown-link :href="route('calculadora.asistente.memoria-calculo')" :active="request()->routeIs('calculadora.asistente.memoria-calculo')">
+                <x-dropdown-link :href="route('calculadora.asistente.memoria-calculo')" :active="request()->routeIs('calculadora.asistente.memoria-calculo*')">
                     {{ __('Memoria Calculo') }}
                 </x-dropdown-link>
                 <x-dropdown-link :href="route('calculadora.asistente.memoria-descriptiva')" :active="request()->routeIs('calculadora.asistente.memoria-descriptiva*')">

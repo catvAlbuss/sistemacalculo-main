@@ -2,7 +2,7 @@
     {{-- Estilos globales --}}
     @include('hcalculo.memoria_calculo.partials.styles')
 
-    {{-- Memoria que se abre y lista "Mis memorias" (MemoriaCalculoController::pagina).
+    {{-- Memoria que se abre y lista "Mis memorias" (MemoriaCalculoController::editar).
          Va antes de los módulos: el store arranca ya con este texto. --}}
     <script>window.RZ_MEMORIA_CALCULO = @json($memoriaInicial ?? null);</script>
 
