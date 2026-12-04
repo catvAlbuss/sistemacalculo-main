@@ -1,5 +1,18 @@
 // processors/documentTransformer.js - Transformaciones dinámicas para exportación Word
 
+import {
+  calcularParametros,
+  zonaSismica,
+  versionE030,
+  factorS,
+  periodos,
+  categoriaE030,
+  buscarSistema,
+  DESCRIPCION_SUELO,
+  DESCRIPCION_CATEGORIA,
+  fmt,
+} from "../utils/e030.js";
+
 /**
  * Clase para aplicar transformaciones dinámicas a la estructura del documento
  * antes de procesarlo para exportación Word
@@ -18,15 +31,19 @@ export class DocumentTransformer {
    * @param {object} structure - Estructura del documento
    */
   applyAll(structure) {
+    this.sincronizarSistemas();
     this.transformUbicacion(structure);
     this.transformImagenesPiso(structure);
     this.transformZonificacion(structure);
     this.transformParametrosSuelo(structure);
+    this.transformFactorC(structure);
     this.transformCategorias(structure);
     this.transformSistemasEstructurales(structure);
     this.transformMaterialDiseno(structure);
     this.transformAnalisisCargas(structure);
+    this.transformEspectros(structure);
     this.transformAnalisisSismico(structure);
+    this.transformCoeficienteR(structure);
     this.transformDisenoElementosEstructurales(structure);
     this.transformEstructural(structure);
     this.transformConclusiones(structure);
@@ -246,41 +263,8 @@ export class DocumentTransformer {
   }
 
   getSeismicData(departmentName, provinceName, districtName) {
-    const zoneFactorMap = {
-      1: "0.10",
-      2: "0.25",
-      3: "0.35",
-      4: "0.45",
-    };
-
-    const districtData = this.findDistrictData(departmentName, provinceName, districtName);
-
-    if (districtData && typeof districtData === "object") {
-      return {
-        zone: String(districtData.zone || "2"),
-        zFactor: String(districtData.zFactor || zoneFactorMap[districtData.zone] || "0.25"),
-        ambito: String(districtData.ambito || "TODOS LOS DISTRITOS"),
-        districtData,
-      };
-    }
-
-    // compatibilidad si algún JSON viejo sigue usando strings
-    const dept = this.findDepartment(departmentName);
-    if (dept) {
-      return {
-        zone: String(dept.seismicZone || "2"),
-        zFactor: String(dept.zFactor || zoneFactorMap[dept.seismicZone] || "0.25"),
-        ambito: "TODOS LOS DISTRITOS",
-        districtData: null,
-      };
-    }
-
-    return {
-      zone: "2",
-      zFactor: "0.25",
-      ambito: "TODOS LOS DISTRITOS",
-      districtData: null,
-    };
+    // Mismo cálculo que muestra el formulario (utils/e030.js)
+    return zonaSismica(this.ubigeoData, departmentName, provinceName, districtName);
   }
 
   normalizeText(value) {
@@ -326,41 +310,8 @@ export class DocumentTransformer {
   }
 
   getSeismicData(departmentName, provinceName, districtName) {
-    const zoneFactorMap = {
-      1: "0.10",
-      2: "0.25",
-      3: "0.35",
-      4: "0.45",
-    };
-
-    const districtData = this.findDistrictData(departmentName, provinceName, districtName);
-
-    if (districtData && typeof districtData === "object") {
-      return {
-        zone: String(districtData.zone || "2"),
-        zFactor: String(districtData.zFactor || zoneFactorMap[districtData.zone] || "0.25"),
-        ambito: String(districtData.ambito || "TODOS LOS DISTRITOS"),
-        districtData,
-      };
-    }
-
-    // compatibilidad si algún JSON viejo sigue usando strings
-    const dept = this.findDepartment(departmentName);
-    if (dept) {
-      return {
-        zone: String(dept.seismicZone || "2"),
-        zFactor: String(dept.zFactor || zoneFactorMap[dept.seismicZone] || "0.25"),
-        ambito: "TODOS LOS DISTRITOS",
-        districtData: null,
-      };
-    }
-
-    return {
-      zone: "2",
-      zFactor: "0.25",
-      ambito: "TODOS LOS DISTRITOS",
-      districtData: null,
-    };
+    // Mismo cálculo que muestra el formulario (utils/e030.js)
+    return zonaSismica(this.ubigeoData, departmentName, provinceName, districtName);
   }
 
   // ============================================
@@ -471,41 +422,8 @@ export class DocumentTransformer {
   }
 
   getSeismicData(departmentName, provinceName, districtName) {
-    const zoneFactorMap = {
-      1: "0.10",
-      2: "0.25",
-      3: "0.35",
-      4: "0.45",
-    };
-
-    const districtData = this.findDistrictData(departmentName, provinceName, districtName);
-
-    if (districtData && typeof districtData === "object") {
-      return {
-        zone: String(districtData.zone || "2"),
-        zFactor: String(districtData.zFactor || zoneFactorMap[districtData.zone] || "0.25"),
-        ambito: String(districtData.ambito || "TODOS LOS DISTRITOS"),
-        districtData,
-      };
-    }
-
-    // compatibilidad si algún JSON viejo sigue usando strings
-    const dept = this.findDepartment(departmentName);
-    if (dept) {
-      return {
-        zone: String(dept.seismicZone || "2"),
-        zFactor: String(dept.zFactor || zoneFactorMap[dept.seismicZone] || "0.25"),
-        ambito: "TODOS LOS DISTRITOS",
-        districtData: null,
-      };
-    }
-
-    return {
-      zone: "2",
-      zFactor: "0.25",
-      ambito: "TODOS LOS DISTRITOS",
-      districtData: null,
-    };
+    // Mismo cálculo que muestra el formulario (utils/e030.js)
+    return zonaSismica(this.ubigeoData, departmentName, provinceName, districtName);
   }
 
   // ============================================
@@ -609,7 +527,7 @@ export class DocumentTransformer {
           },
           {
             type: "table",
-            title: "Tabla N°6\nFACTORES DE ZONA 'Z'",
+            title: this.versionNorma() === "2026" ? "FACTORES DE ZONA 'Z' (E.030-2026)" : "Tabla N° 1\nFACTORES DE ZONA 'Z'",
             widthPercent: 95,
             columns: [{ width: 50 }, { width: 50 }],
             rows: [
@@ -687,16 +605,16 @@ export class DocumentTransformer {
     const selectedS = ["S0", "S1", "S2", "S3"].includes(selectedSoilFactor) ? selectedSoilFactor : "S2";
     const selectedT = selectedPeriod;
 
-    const soilFactorMatrix = {
-      Z4: { S0: "0.80", S1: "1.00", S2: "1.05", S3: "1.10" },
-      Z3: { S0: "0.80", S1: "1.00", S2: "1.15", S3: "1.20" },
-      Z2: { S0: "0.80", S1: "1.00", S2: "1.20", S3: "1.40" },
-      Z1: { S0: "0.80", S1: "1.00", S2: "1.60", S3: "2.00" },
-    };
-
+    // Valores según la versión de la E.030 elegida (utils/e030.js)
+    const version = this.versionNorma();
+    const suelos = ["S0", "S1", "S2", "S3"];
+    const soilFactorMatrix = {};
+    [4, 3, 2, 1].forEach((z) => {
+      soilFactorMatrix[`Z${z}`] = Object.fromEntries(suelos.map((sk) => [sk, fmt(factorS(version, z, sk))]));
+    });
     const periodMatrix = {
-      Tp: { S0: "0.3", S1: "0.4", S2: "0.6", S3: "1.0" },
-      Tl: { S0: "3.0", S1: "2.5", S2: "2.0", S3: "1.6" },
+      Tp: Object.fromEntries(suelos.map((sk) => [sk, fmt(periodos(sk).Tp, 1)])),
+      Tl: Object.fromEntries(suelos.map((sk) => [sk, fmt(periodos(sk).TL, 1)])),
     };
 
     const selectedSValue = soilFactorMatrix[currentZoneLabel][selectedS];
@@ -716,7 +634,13 @@ export class DocumentTransformer {
     if (idx132Paragraph !== -1) {
       generalidades.content[idx132Paragraph] = {
         type: "paragraph",
-        text: `Para efectos de la aplicación de la norma E-0.30 de diseño sismo-resistente, se adopta el perfil de suelo ${selectedS}. Para la zona ${projectZone}, el factor de suelo correspondiente es ${selectedSValue}. Asimismo, para el periodo seleccionado ${selectedT}, el valor correspondiente es ${selectedTValue}s según la Tabla N°4. Los valores de S, Tp y Tl se muestran en las Tablas N°3 y N°4 (NORMA E-030 - DISEÑO SISMORESISTENTE).`,
+        text:
+          `Para efectos de la aplicación de la norma E.030-${version} de diseño sismorresistente, se adopta el perfil de suelo ${selectedS}. Para la zona ${projectZone}, el factor de suelo correspondiente es ${selectedSValue}. Asimismo, para el perfil ${selectedS} los periodos son Tp = ${fmt(Number(periodMatrix.Tp[selectedS]))} s y TL = ${fmt(Number(periodMatrix.Tl[selectedS]))} s. ` +
+          (version === "2026"
+            ? (currentZoneLabel === "Z2" && selectedS === "S2"
+                ? "Al no contar con la velocidad de ondas de corte Vs30, para el perfil S2 en la zona 2 se adopta el mayor valor del intervalo de S. "
+                : "") + "Los valores de S, Tp y TL se muestran en las tablas siguientes (NORMA E.030-2026 - DISEÑO SISMORRESISTENTE)."
+            : "Los valores de S, Tp y Tl se muestran en las Tablas N°3 y N°4 (NORMA E.030-2018 - DISEÑO SISMORRESISTENTE)."),
         alignment: "JUSTIFIED",
       };
     }
@@ -766,7 +690,7 @@ export class DocumentTransformer {
 
     const factorTable = {
       type: "table",
-      title: 'Tabla N° 3\nFACTOR DE SUELO "S"',
+      title: version === "2026" ? 'FACTOR DE SUELO "S" (E.030-2026)' : 'Tabla N° 3\nFACTOR DE SUELO "S"',
       widthPercent: 90,
       indentSize: 500,
       columns: [
@@ -801,7 +725,7 @@ export class DocumentTransformer {
 
     const periodTable = {
       type: "table",
-      title: 'Tabla N° 4\nPERÍODOS "Tp" Y "TL"',
+      title: version === "2026" ? 'PERÍODOS "Tp" Y "TL" (E.030-2026)' : 'Tabla N° 4\nPERÍODOS "Tp" Y "TL"',
       widthPercent: 90,
       indentSize: 500,
       columns: [
@@ -864,13 +788,14 @@ export class DocumentTransformer {
     if (idx134 === -1) return;
 
     const factorByCategory = {
-      A: "1.50",
+      A1: "1.50",
+      A2: "1.50",
       B: "1.30",
       C: "1.00",
       D: "Ver Nota 2",
     };
 
-    const category = String(this.cover.buildingCategory || "").toUpperCase();
+    const category = categoriaE030(this.cover.buildingCategory);
     const validCategory = Object.prototype.hasOwnProperty.call(factorByCategory, category) ? category : "C";
     const factorU = factorByCategory[validCategory];
 
@@ -879,10 +804,15 @@ export class DocumentTransformer {
     this.cover.importanceFactorU = factorU;
 
     const categoryDetails = {
-      A: {
-        title: "A - Edificaciones Esenciales",
+      A1: {
+        title: "A1 - Edificaciones Esenciales",
         description:
-          "Establecimientos de salud del segundo y tercer nivel; puertos, aeropuertos, centrales de comunicaciones, estaciones de bomberos, cuarteles de fuerzas armadas y policía; instalaciones de generación y transformación eléctrica; reservorios y plantas de tratamiento de agua; locales con función de refugio, instituciones educativas e instalaciones cuyo colapso implique riesgo adicional.",
+          "Establecimientos de salud del segundo y tercer nivel, según lo normado por el Ministerio de Salud.",
+      },
+      A2: {
+        title: "A2 - Edificaciones Esenciales",
+        description:
+          "Puertos, aeropuertos, centrales de comunicaciones, estaciones de bomberos, cuarteles de fuerzas armadas y policía; instalaciones de generación y transformación eléctrica; reservorios y plantas de tratamiento de agua; locales con función de refugio, instituciones educativas e instalaciones cuyo colapso implique riesgo adicional.",
       },
       B: {
         title: "B - Edificaciones Importantes",
@@ -951,8 +881,168 @@ export class DocumentTransformer {
   // 6. SISTEMAS ESTRUCTURALES (Sección 1.3.5)
   // ============================================
   transformSistemasEstructurales(structure) {
-    // Implementación similar si es necesario
-    // Por ahora se mantiene la estructura original
+    const generalidades = structure.document.sections.find((s) => s.id === "generalidades");
+    if (!generalidades) return;
+
+    const p = this.parametrosSismicos();
+    // Texto de la Tabla N°6 (ya no se escribe a mano): lo usa {{cover.structuralSystemDescription}}
+    this.cover.structuralSystemDescription = p.permitidos.texto;
+
+    const idxPermitido = generalidades.content.findIndex(
+      (item) => item.type === "paragraph" && String(item.text || "").includes("está permitido proyectar los Sistemas Estructurales"),
+    );
+    if (idxPermitido === -1) return;
+
+    const dir = (d, nombre) => `en la dirección ${nombre} ${d.sistema.nombre} (${this.textoR0(d)})`;
+    generalidades.content.splice(idxPermitido + 1, 0, {
+      type: "paragraph",
+      text: `Para el presente proyecto se adopta ${dir(p.x, "X")} y ${dir(p.y, "Y")}.`,
+      alignment: "JUSTIFIED",
+    });
+  }
+
+  /** "Ro = 7.00" o, si el proyectista lo ajustó, "Ro adoptado = 6.00; Tabla N°7: 8.00". */
+  textoR0(d) {
+    return d.r0Ajustado
+      ? `Ro adoptado = ${fmt(d.R0)}; Tabla N°7: ${fmt(d.sistema.r0)}`
+      : `Ro = ${fmt(d.R0)}`;
+  }
+
+  /** Versión de la E.030 del proyecto ("2018" si los datos no la indican). */
+  versionNorma() {
+    return this.cover?.normaE030 ? versionE030(this.cover.normaE030) : "2018";
+  }
+
+  /** Parámetros E.030 del proyecto (mismo cálculo que el formulario). */
+  parametrosSismicos() {
+    return calcularParametros(this.cover, this.ubigeoData);
+  }
+
+  /**
+   * La Tabla Resumen (1.4) muestra el sistema elegido en Parámetros Sísmicos,
+   * aunque el usuario no haya tocado el selector en esta sesión.
+   */
+  sincronizarSistemas() {
+    const details = this.sections?.generalidades?.structuralDetails;
+    if (!details) return;
+    ["X", "Y"].forEach((d) => {
+      const sistema = buscarSistema(this.cover[`sistema${d}`]);
+      if (sistema) details[`structuralSystem${d}`] = sistema.nombre;
+    });
+  }
+
+  // ============================================
+  // FACTOR C (Sección 1.3.3): la imagen trae las expresiones de la 2018; con
+  // la 2026 se escriben las de esa versión (rampa bajo 0.2·Tp).
+  // ============================================
+  transformFactorC(structure) {
+    if (this.versionNorma() !== "2026") return;
+    const generalidades = structure.document.sections.find((s) => s.id === "generalidades");
+    if (!generalidades) return;
+    const idxImg = generalidades.content.findIndex(
+      (item) => item.type === "image" && item.src === "/assets/img/memoriacalculos/factorampliaciones.png",
+    );
+    if (idxImg === -1) return;
+    generalidades.content.splice(idxImg, 1, {
+      type: "list",
+      listType: "bullet",
+      items: [
+        "T < 0.2·Tp:  C = 1 + 7.5·(T/Tp)",
+        "0.2·Tp ≤ T ≤ Tp:  C = 2.5",
+        "Tp < T ≤ TL:  C = 2.5·(Tp/T)",
+        "T > TL:  C = 2.5·(Tp·TL/T²)",
+      ],
+    });
+  }
+
+  // ============================================
+  // ESPECTROS XX / YY (Sección 2.2)
+  // ============================================
+  transformEspectros(structure) {
+    const seccion = structure.document.sections.find((s) => s.id === "analisis_cargas");
+    if (!seccion) return;
+    const p = this.parametrosSismicos();
+    const content = seccion.content;
+
+    [
+      ["ESPECTRO XX", p.x, "X"],
+      ["ESPECTRO YY", p.y, "Y"],
+    ].forEach(([nombre, d, eje]) => {
+      const idxIntro = content.findIndex(
+        (item) => item.type === "paragraph" && String(item.text || "").includes(`“${nombre}”`),
+      );
+      if (idxIntro === -1) return;
+      const idxLista = content.findIndex((item, i) => i > idxIntro && item.type === "list");
+      const idxCierre = content.findIndex(
+        (item, i) => i > idxLista && item.type === "paragraph" && String(item.text || "").startsWith("El espectro definido"),
+      );
+      if (idxLista === -1 || idxCierre === -1) return;
+
+      const U = p.U == null ? "U a criterio del proyectista, Nota 2" : `U = ${fmt(p.U)}`;
+      content[idxLista] = {
+        ...content[idxLista],
+        items: [
+          `Zona sísmica: ${p.zona} (Z = ${fmt(p.Z)})`,
+          `Categoría de la edificación: ${p.categoria}, ${DESCRIPCION_CATEGORIA[p.categoria].toLowerCase()} (${U})`,
+          `Perfil de suelo: ${p.suelo}, ${DESCRIPCION_SUELO[p.suelo].toLowerCase()} (S = ${fmt(p.S)}, Tp = ${fmt(p.Tp)} s, TL = ${fmt(p.TL)} s)`,
+          `Sistema estructural en la dirección ${eje}: ${d.sistema.nombre}`,
+          `Coeficiente básico de reducción: ${this.textoR0(d)}`,
+          `Factor de irregularidad en altura (Ia): ${fmt(p.Ia)}`,
+          `Factor de irregularidad en planta (Ip): ${fmt(p.Ip)}`,
+          `Coeficiente de reducción R = Ro·Ia·Ip = ${fmt(d.R)}`,
+          "Amortiguamiento crítico considerado (ξ): 5%",
+        ],
+      };
+
+      const es2026 = p.version === "2026";
+      const norma = es2026 ? "E.030-2026" : "E.030-2018, numeral 4.6.2";
+      const rampa = es2026
+        ? `Para T < 0.2·Tp = ${fmt(0.2 * p.Tp)} s la ordenada crece con C = 1 + 7.5·(T/Tp). `
+        : "";
+      const desde = es2026 ? `desde T = 0.2·Tp = ${fmt(0.2 * p.Tp)} s ` : "";
+      const ramas =
+        `Para Tp < T < TL la ordenada disminuye con C = 2.5·(Tp/T), y para T > TL con C = 2.5·(Tp·TL/T²).`;
+      content[idxCierre] = {
+        ...content[idxCierre],
+        text:
+          d.SaMax == null
+            ? `El espectro inelástico de pseudo-aceleraciones se define como Sa = Z·U·C·S·g/R (${norma}), con C = 2.5 ${desde}hasta T = Tp = ${fmt(p.Tp)} s. ${rampa}${ramas} Para la categoría D el factor U queda a criterio del proyectista.`
+            : `El espectro inelástico de pseudo-aceleraciones (Sa = Z·U·C·S·g/R, ${norma}) presenta una ordenada máxima de Sa = ${fmt(d.SaMax, 4)} g, constante (C = 2.5) ${desde}hasta T = Tp = ${fmt(p.Tp)} s. ${rampa}${ramas}`,
+      };
+    });
+  }
+
+  // ============================================
+  // R POR DIRECCIÓN (Secciones 3.1.2 y 3.1.5)
+  // ============================================
+  transformCoeficienteR(structure) {
+    const seccion = structure.document.sections.find((s) => s.id === "analisis_sismico");
+    if (!seccion) return;
+    const p = this.parametrosSismicos();
+    const content = seccion.content;
+
+    // Tabla N°7: resaltar el sistema adoptado en cada dirección
+    const tabla7 = content.find((item) => item.type === "table" && String(item.title || "").startsWith("Tabla N° 7"));
+    if (tabla7) {
+      const elegidos = new Set([p.x.sistema.tabla7, p.y.sistema.tabla7]);
+      tabla7.rows.forEach((row) => {
+        const nombre = String(row?.[0]?.text || "").trim();
+        if (!elegidos.has(nombre)) return;
+        row.forEach((cell) => {
+          if (cell && typeof cell === "object") Object.assign(cell, { fill: "FDE2E2", color: "C00000", bold: true });
+        });
+      });
+    }
+
+    const idxR = content.findIndex((item) => item.type === "paragraph" && item.text === "Se determina R = Ro·Ia·Ip");
+    if (idxR === -1) return;
+    const linea = (d, eje) =>
+      `Dirección ${eje} (${d.sistema.nombre}): R = ${fmt(d.R0)} × ${fmt(p.Ia)} × ${fmt(p.Ip)} = ${fmt(d.R)}`;
+    content.splice(idxR + 1, 0, {
+      type: "list",
+      listType: "bullet",
+      items: [linea(p.x, "X"), linea(p.y, "Y")],
+    });
   }
 
   // ============================================
@@ -2108,7 +2198,7 @@ export class DocumentTransformer {
     }
 
     const paragraphCoeficienteReduccionIdx = analisisSismico.content.findIndex(
-      (item, i) => i > idx315 && item.type === "paragraph" && item.text === "Se determina R = Ro.la.lp",
+      (item, i) => i > idx315 && item.type === "paragraph" && item.text === "Se determina R = Ro·Ia·Ip",
     );
 
     if (paragraphCoeficienteReduccionIdx !== -1) {
