@@ -9,6 +9,22 @@ import {aceroFlexion, armadoPorMetro, disenarZapata, FI_CORTE, VARILLAS} from ".
 
 const raizMPa = (fc) => Math.sqrt(fc * 0.0980665), T_M2 = 101.97162;
 
+// Malla de la platea del despacho (llamadas «Ø3/4"@15cm SUPERIOR / INFERIOR» del expediente).
+export const MALLA_PLATEA = {barra: '3/4"', sep: 0.15};
+
+// Acero que pidió el ingeniero ({barra, sep?}). Sin separación, la que da al menos la misma área por
+// metro que la malla del despacho (múltiplos de 5 cm, entre 0.10 y 0.30 m): cambiar Ø3/4" @0.15 por
+// Ø5/8" da @0.10. Si la barra es tan chica que ni a 0.10 m alcanza, se usa 0.10 y se avisa (`falta`).
+export function mallaPedida(pedido, base = MALLA_PLATEA) {
+  const v = VARILLAS.find((x) => x.d === pedido?.barra);
+  if (!v) return {...base, pedido: false};
+  if (Number(pedido.sep) > 0) return {barra: v.d, sep: Number(pedido.sep), pedido: true, equivalente: false};
+  const asBase = VARILLAS.find((x) => x.d === base.barra).area / base.sep;
+  const sep = Math.min(0.3, Math.floor(v.area / asBase / 0.05 + 1e-9) * 0.05);
+  const malla = {barra: v.d, sep: Math.max(0.1, Math.round(sep * 100) / 100), pedido: true, equivalente: true};
+  return {...malla, falta: v.area / malla.sep < asBase - 0.05 ? {puesto: v.area / malla.sep, base: asBase} : null};
+}
+
 // columnas: [{x, y, x0, y0, x1, y1, pd, pl, ps}] (centro, caja y cargas de servicio); huella: {x0, y0, x1, y1, area};
 // malla: {barra, sep} de cada cara y dirección. qadm en t/m²; relleno: peso sobre la platea (t/m²).
 export function verificarPlatea({columnas, huella, h, qadm, malla, df = 1.5, fc = 210, fy = 4200, recubrimiento = 0.075}) {

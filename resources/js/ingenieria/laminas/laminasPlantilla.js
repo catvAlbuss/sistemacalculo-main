@@ -251,7 +251,7 @@ export function laminasConPlantilla({lectura, items, caja, k = 1, config, ciment
   const cim = planoCimentacion({lectura, items, caja, k, titulo: lectura.titulo}, {tipo: cimentacion, ...dp.cimentacion,
     // Pisos que cargan la cimentación: los del formulario y, si no, los que el agente leyó (con 1 por
     // defecto las zapatas de un edificio de 2 o más pisos salían a la mitad del área necesaria).
-    pisos: dp.cimentacion.pisos ?? Math.max(1, Number(estructura.niveles) || 1), pisosMuro: dp.cimentacion.pisos ?? 1, hzFijo: Number(datos?.hz) > 0, malla: estructura.mallaCimentacion, muros: estructura.murosEnCimentacion !== false,
+    pisos: dp.cimentacion.pisos ?? Math.max(1, Number(estructura.niveles) || 1), pisosMuro: dp.cimentacion.pisos ?? 1, hzFijo: Number(datos?.hz) > 0, malla: estructura.mallaCimentacion, acero: estructura.aceroCimentacion ?? undefined,muros: estructura.murosEnCimentacion !== false,
     cambios: estructura.cambios ?? [], reacciones: estructura.reaccionesColumnas ?? null, qadmDelEms: dp.qadmDelEms, decidirMuro: estructura.decidirMuro ?? decidirMuroAprendido,
     // Las caras de los muros en la cimentación solo con el criterio aprendido de un cliente (muro por muro).
     murosCaras: Boolean(estructura.decidirMuro) || estiloOp.murosCimentacion === true,

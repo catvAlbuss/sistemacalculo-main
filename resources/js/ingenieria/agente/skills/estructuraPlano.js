@@ -86,6 +86,7 @@ export function correccionesDeSesion(decisiones = []) {
   if (Number(ultimo.espesorLosa) > 0) o.espesorLosa = Number(ultimo.espesorLosa);
   for (const k of ["losaDeTecho", "techoDosAguas", "mallaCimentacion"]) if (typeof ultimo[k] === "boolean") o[k] = ultimo[k];
   if (typeof ultimo.losa === "string") o.losaMaciza = /maciz/.test(ultimo.losa);
+  if (aceroComoOpcion(ultimo.aceroCimentacion)) o.aceroCimentacion = aceroComoOpcion(ultimo.aceroCimentacion);
   return o;
 }
 
@@ -146,10 +147,35 @@ async function aprender(ctx, {clave, valor, motivo, tipo = "correccion"}) {
   return {propuesto};
 }
 
-// Valor dicho en el chat → el tipo de la decisión ("sí" → true, "0.20" → 0.2).
+// Acero dicho en el chat → '5/8"' o '5/8" @0.20' (null si no hay un diámetro comercial).
+// Acepta «5/8», «Ø5/8"», «de 5/8 pulg», «fierro de media», «cinco octavos @ 20 cm», «1/2 cada 0.15».
+const BARRAS_EN_PALABRAS = [[/tres\s+octavos/, '3/8'], [/cinco\s+octavos/, '5/8'], [/tres\s+cuartos/, '3/4'], [/media(\s+pulgada)?\b/, '1/2'], [/una\s+pulgada/, '1']];
+export function aceroDeTexto(texto) {
+  let t = String(texto ?? "").toLowerCase().replace(/[”″“]|''/g, '"').replace(/,/g, ".");
+  for (const [re, b] of BARRAS_EN_PALABRAS) t = t.replace(re, ` ${b}" `);
+  // Separación: «@0.20», «@ 20cm», «cada 15 cm», «a 0.20 m» (no «a 5/8»: un número seguido de / es barra).
+  const sepM = /(?:@|\bcada\b|\ba\b)\s*(\d+(?:\.\d+)?)(?![\d/])\s*(cm|m)?\b/.exec(t);
+  let sep = sepM ? Number(sepM[1]) : null;
+  if (sep !== null && (sepM[2] === "cm" || sep >= 1)) sep /= 100;
+  const sinSep = sepM ? t.replace(sepM[0], " ") : t;
+  // Las fracciones primero; 1" solo con su símbolo o «pulgada» («módulo 1» no es una barra).
+  const b = /(?:^|[^\d/.])(3\/8|1\/2|5\/8|3\/4)(?![\d/.])/.exec(sinSep) ?? /(?:^|[^\d/.])(1)\s*(?:"|pulg)/.exec(sinSep);
+  if (!b) return null;
+  const separacion = sep !== null && sep >= 0.05 && sep <= 0.45 ? ` @${sep.toFixed(2)}` : "";
+  return `${b[1]}"${separacion}`;
+}
+const aceroComoOpcion = (v) => { const m = /^(3\/8|1\/2|5\/8|3\/4|1)"(?:\s*@(\d*\.\d+))?$/.exec(String(v ?? "")); return m ? {barra: `${m[1]}"`, ...(m[2] ? {sep: Number(m[2])} : {})} : null; };
+
+// Valor dicho en el chat → el tipo de la decisión ("sí" → true, "0.20" → 0.2). null si no se entiende:
+// antes cualquier cosa que no fuera «sí» contaba como «no» («5/8» apagaba la malla sin avisar).
 function valorDeDecision(clave, valor) {
   const t = String(valor ?? "").trim().toLowerCase();
-  if (["cimientoCorrido", "losaDeTecho", "columnasComoArquitectura", "techoDosAguas", "mallaCimentacion"].includes(clave)) return /^(s[ií]|true|1|lleva|con)/.test(t);
+  if (["cimientoCorrido", "losaDeTecho", "columnasComoArquitectura", "techoDosAguas", "mallaCimentacion"].includes(clave)) {
+    if (/^(s[ií]\b|s[ií]$|true$|1$|lleva|con\b|malla|complet)/.test(t)) return true;
+    if (/^(no\b|no$|false$|0$|sin\b|solo|s[oó]lo|bast)/.test(t)) return false;
+    return null;
+  }
+  if (clave === "aceroCimentacion") return aceroDeTexto(t);
   if (["hz", "df", "espesorLosa", "fcColumnas", "fcColumnetas"].includes(clave)) {
     const n = Number(t.replace(",", ".").replace(/[^0-9.]/g, ""));
     if (!Number.isFinite(n) || n <= 0) return null;
@@ -570,17 +596,23 @@ export const ESTRUCTURA_SKILLS = [
   },
   {
     name: "corregir_estructura",
-    description: "Anota una corrección del ingeniero a una decisión de la estructura propuesta (cimentación, tipo o espesor de losa, losa en el último nivel, f'c, estribos, Hz, Df…). El agente la aprende para este plano y los parecidos. Úsalo cuando el ingeniero diga que algo de la propuesta o de las láminas es distinto (ej. 'la losa es maciza', 'usa zapatas', 'el aligerado es de 20').",
+    description: "Anota una corrección del ingeniero a una decisión de la estructura propuesta (cimentación, tipo o espesor de losa, losa en el último nivel, f'c, estribos, Hz, Df, acero de la cimentación…) y rehace las láminas. El agente la aprende para este plano y los parecidos. Úsalo cuando el ingeniero diga que algo de la propuesta o de las láminas es distinto (ej. 'la losa es maciza', 'usa zapatas', 'el aligerado es de 20'). Diámetro o separación del acero (fierro, varilla) de la platea o las zapatas ('cambia el acero a 5/8', 'Ø1/2 @0.20'): decision=aceroCimentacion con el valor tal cual (no para vigas de cimentación, columnas ni losas: su armado sale del diseño). mallaCimentacion es SOLO si se dibuja la malla completa o solo bastones (sí/no), nunca un diámetro.",
     parameters: {type: "object", properties: {
       decision: {type: "string", enum: Object.keys(DECISIONES), description: "Qué decisión corrige"},
       valor: {type: "string", description: "El valor correcto, como lo dijo el ingeniero (ej. 'maciza', '0.20', 'zapatas', 'no')"},
       motivo: {type: "string", description: "Opcional: el motivo, solo si el ingeniero lo dijo"},
     }, required: ["decision", "valor"]},
     async run(args, ctx) {
-      const clave = args.decision;
+      let clave = args.decision;
       if (!(clave in DECISIONES)) return {ok: false, error: `No conozco la decisión "${clave}".`};
-      const valor = valorDeDecision(clave, args.valor);
-      if (valor === null) return {ok: false, error: `No entendí el valor "${args.valor}" para ${DECISIONES[clave].nombre}.`};
+      let valor = valorDeDecision(clave, args.valor);
+      // Un diámetro mandado a otra decisión (el modelo confundía «acero» con la malla) es el acero.
+      if (valor === null && clave !== "aceroCimentacion" && aceroDeTexto(args.valor)) { clave = "aceroCimentacion"; valor = aceroDeTexto(args.valor); }
+      if (valor === null) {
+        return {ok: false, error: clave === "aceroCimentacion"
+          ? `No entendí el acero "${args.valor}": dime el diámetro (3/8", 1/2", 5/8", 3/4" o 1") y, si quieres, la separación (ej. 5/8" @0.20).`
+          : `No entendí el valor "${args.valor}" para ${DECISIONES[clave].nombre}.`};
+      }
       // Hz y Df son datos del estudio de suelos: van a Datos del proyecto (no se "corrigen").
       if (clave === "hz" || clave === "df") {
         guardarDatos({[clave]: String(valor)}, ctx);
@@ -595,7 +627,20 @@ export const ESTRUCTURA_SKILLS = [
       delete ctx.memoria.preguntaAbierta; // si respondía a una pregunta del agente, ya está
       (ctx.memoria.decisionesSesion ??= []).push({clave, valor, porque: motivo});
       const v = typeof valor === "boolean" ? (valor ? "sí" : "no") : valor;
-      return conLaminasRehechas(`Cambié ${DECISIONES[clave].nombre} a ${v}${propuesto !== null && propuesto !== valor ? ` (yo había propuesto ${typeof propuesto === "boolean" ? (propuesto ? "sí" : "no") : propuesto})` : ""}; lo tendré en cuenta en los planos parecidos.`, await rehacerLaminas(ctx));
+      const rehechas = await rehacerLaminas(ctx);
+      const r = conLaminasRehechas(`Cambié ${DECISIONES[clave].nombre} a ${v}${propuesto !== null && propuesto !== valor ? ` (yo había propuesto ${typeof propuesto === "boolean" ? (propuesto ? "sí" : "no") : propuesto})` : ""}; lo tendré en cuenta en los planos parecidos.`, rehechas);
+      // Qué acero quedó dibujado (la separación la pone el agente si el ingeniero solo dio el diámetro).
+      const cim = rehechas?.ok ? ctx.memoria.modeloEstructural?.cimentacion : null;
+      let acero = "";
+      if (clave === "aceroCimentacion" && cim?.platea?.acero) {
+        acero = `En la platea quedó Ø${cim.platea.acero.barra} @${cim.platea.acero.sep.toFixed(2)} superior e inferior${/@/.test(valor) ? "" : " (al menos la misma área por metro que el Ø3/4\" @0.15 del despacho)"}; el metrado ya lo usa.`;
+      } else if (clave === "aceroCimentacion" && cim?.zapatas?.length) {
+        const barras = [...new Set(cim.zapatas.flatMap((z) => [z.acero?.x?.barra, z.acero?.y?.barra]).filter(Boolean))];
+        acero = `Cuadro de zapatas con ${barras.map((b) => `Ø${b}`).join(" y ")} (separación por diseño); el metrado ya lo usa.`;
+      }
+      // Justo después de la primera línea: el panel muestra el resumen y el resto del texto es largo.
+      const conAcero = (t) => (typeof t === "string" ? (t.includes("\n") ? t.replace("\n", ` ${acero}\n`) : `${t} ${acero}`) : t);
+      return acero ? {...r, mensaje: conAcero(r.mensaje), ...(r.resumen ? {resumen: conAcero(r.resumen)} : {})} : r;
     },
   },
   {
@@ -866,7 +911,7 @@ const ETAPAS_CONSTRUCCION = [
   {id: "dibujo", titulo: "Dibujo de las láminas"},
 ];
 const CLAVES_ETAPA = {suelo: ["cimentacion", "mallaCimentacion"], losas: ["losaMaciza", "espesorLosa", "losaDeTecho", "techoDosAguas"]};
-const CORTAS = {techoDosAguas: "Techo a dos aguas", niveles: "Niveles", categoria: "Categoría", suelo: "Perfil de suelo", cimentacion: "Cimentación", mallaCimentacion: "Acero de cimentación", losaMaciza: "Losa maciza en baños", espesorLosa: "Espesor de aligerado", losaDeTecho: "Losa en el techo"};
+const CORTAS = {techoDosAguas: "Techo a dos aguas", niveles: "Niveles", categoria: "Categoría", suelo: "Perfil de suelo", cimentacion: "Cimentación", mallaCimentacion: "Malla completa o bastones en la cimentación", aceroCimentacion: "Acero de cimentación",losaMaciza: "Losa maciza en baños", espesorLosa: "Espesor de aligerado", losaDeTecho: "Losa en el techo"};
 
 function registrarRespuesta(ctx, p, valor) {
   const k = ctx.memoria.construccion;
@@ -1099,6 +1144,10 @@ async function generarLaminas(args, ctx, {e, guardados, invalidos, quitadas}) {
           panosMacizos: elegido.losaMaciza === true ? consultas?.consultas?.find((c) => c.clave === "losaMaciza")?.ejes ?? null : null,
           mallaCimentacion: "mallaCimentacion" in elegido ? elegido.mallaCimentacion
             : typeof propuesta.decisiones.mallaCimentacion?.valor === "boolean" ? propuesta.decisiones.mallaCimentacion.valor : false,
+          // Acero de la cimentación: el corregido en el chat; si no, el aprendido de este mismo plano o
+          // de una regla (sin confirmación pendiente); si no, el del despacho.
+          aceroCimentacion: elegido.aceroCimentacion
+            ?? (propuesta.decisiones.aceroCimentacion?.ingeniero ? null : aceroComoOpcion(propuesta.decisiones.aceroCimentacion?.valor)) ?? undefined,
           casoSeleccionado: geometriaAprendida.casoSeleccionado ?? null,
           casoAprendido: geometriaAprendida.casoAprendido ?? null,
           geometriaAdaptada: false,

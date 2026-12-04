@@ -335,6 +335,9 @@ export const DECISIONES = {
   losaDeTecho: {nombre: "Losa en el último nivel (bajo la cobertura)"},
   techoDosAguas: {nombre: "Techo a dos aguas (cobertura inclinada)"},
   mallaCimentacion: {nombre: "Malla completa en el plano de cimentación (o solo bastones)"},
+  // Diámetro (y separación) del acero de platea o zapatas: '5/8"', '1/2" @0.20'. Opcional: sin casos
+  // que lo resuelvan se usa el del despacho y no se le pregunta al ingeniero en cada plano.
+  aceroCimentacion: {nombre: "Acero de la cimentación (diámetro y separación)", opcional: true},
   fcColumnas: {nombre: "f'c columnas y vigas (kg/cm²)"},
   fcColumnetas: {nombre: "f'c columnetas (kg/cm²)"},
   estribos: {nombre: "Estribos de columnas"},
@@ -411,7 +414,7 @@ export function proponer(rasgos, casos, {k = 3, umbral = 0.6} = {}) {
       const igual = [...votos.keys()].find((x) => (def.tolerancia ? Math.abs(x - v) <= def.tolerancia : x === v));
       votos.set(igual ?? v, (votos.get(igual ?? v) ?? 0) + peso);
     }
-    if (!total) { decisiones[clave] = {nombre: def.nombre, valor: null, confianza: 0, ingeniero: "Ningún caso parecido lo resuelve."}; continue; }
+    if (!total) { if (!def.opcional) decisiones[clave] = {nombre: def.nombre, valor: null, confianza: 0, ingeniero: "Ningún caso parecido lo resuelve."}; continue; }
     const [valor, peso] = [...votos].sort((a, b) => b[1] - a[1])[0];
     const fuentes = vecinos.filter(({c}) => {
       const v = c.decisiones?.[clave];
