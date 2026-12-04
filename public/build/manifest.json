@@ -1407,6 +1407,10 @@
     "file": "assets/rizabalasociados-BgyDGUXy.js",
     "name": "rizabalasociados"
   },
+  "_sincronizacion-DvhVvSYj.js": {
+    "file": "assets/sincronizacion-DvhVvSYj.js",
+    "name": "sincronizacion"
+  },
   "_state-Dtb9TNCH.js": {
     "file": "assets/state-Dtb9TNCH.js",
     "name": "state"
@@ -1453,7 +1457,7 @@
     ]
   },
   "resources/css/app.css": {
-    "file": "assets/app-DIJbkOft.css",
+    "file": "assets/app-BbpyWK3E.css",
     "src": "resources/css/app.css",
     "isEntry": true
   },
@@ -2458,12 +2462,23 @@
     ]
   },
   "resources/js/documentos/memoria_calculo/index-refactored.js": {
-    "file": "assets/index-refactored-cNqdwzNM.js",
+    "file": "assets/index-refactored-C11tLgwS.js",
     "name": "index-refactored",
     "src": "resources/js/documentos/memoria_calculo/index-refactored.js",
     "isEntry": true,
     "imports": [
-      "_core-CpKAi7Uo.js"
+      "_core-CpKAi7Uo.js",
+      "_sincronizacion-DvhVvSYj.js"
+    ]
+  },
+  "resources/js/documentos/memoria_calculo/portada.js": {
+    "file": "assets/portada-C8qFAd6N.js",
+    "name": "portada",
+    "src": "resources/js/documentos/memoria_calculo/portada.js",
+    "isEntry": true,
+    "imports": [
+      "_livewire.esm-BwfLLVY7.js",
+      "_sincronizacion-DvhVvSYj.js"
     ]
   },
   "resources/js/documentos/memoria_descriptiva/index-refactored-md.js": {
