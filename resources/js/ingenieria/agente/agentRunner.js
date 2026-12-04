@@ -13,6 +13,7 @@ import {datosDelTexto} from "../criterios/ubicacion.js";
 import {reconocerPedido} from "./preferenciasCliente.js";
 import {limitacionDelPedido} from './contratoDibujo.js';
 import {cambioDelTexto} from './cambiosElementos.js';
+import {aceroDeTexto} from './skills/estructuraPlano.js';
 import {REVISION_TRAS_ACCION, controlDeEscrituras} from './cicloEjecucion.js';
 
 // memoria: "auto" | "completa" | "corta". En "auto", los modelos grandes o en la nube
@@ -172,6 +173,14 @@ export function rutaDirecta(texto) {
   const datos = datosDelTexto(texto);
   if (Object.keys(datos).length && !/\b(genera|dibuja|haz|rehaz|estructura)\b/.test(t)) return {tool: "datos_proyecto", args: datos};
   if (!t || t.length > 160) return null;
+  // Acero de la platea o las zapatas («del plano de cimentación cambia el acero a 5/8», «avero»,
+  // «fierro de 1/2 @0.20»): directo, sin IA. El modelo lo mandaba a la malla y la apagaba.
+  // (Vigas, columnas y losas tienen su propio armado: no entran aquí.)
+  if (/\b(ac?ero|avero|fierros?|varillas?|barras?)\b|ø/.test(t) && /\b(cimenta\w*|plateas?|zapatas?)\b/.test(t)
+    && !/\b(vigas?|columnas?|placas?|aligerad\w*|escaleras?|estribos?)\b|\blosas?\b(?! de cimenta)/.test(t)) {
+    const valor = aceroDeTexto(texto);
+    if (valor) return {tool: "corregir_estructura", args: {decision: "aceroCimentacion", valor}};
+  }
   // Editar lo ya dibujado (sin rehacer ni volver a pedir datos): cotas y orden de la lámina van
   // antes que "encimados" genérico, para que "las cotas se ven encimadas" sea un arreglo de cotas.
   if (/\b(mejora|mejorar|acomoda|acomodar|ordena|ordenar|arregla|arreglar)\b.*\bcotas?\b|\bcotas?\b.*\b(encimad|desordenad|tapad|no se leen|ilegibles?)/.test(t)) return {tool: "mejorar_cotas", args: {}};
@@ -424,7 +433,7 @@ Análisis: ${analisis}` : hechos, steps: [step], usage: {prompt: 0, completion: 
         && !steps.some((s) => s.result?.cancelado || s.result?.opciones?.length)) {
       insistido = true; obligar = true;
       messages.push({role: "assistant", content: message.content ?? ""},
-        {role: "system", content: "El ingeniero pidió un CAMBIO en su lámina y el dibujo sigue igual. No respondas con texto: ejecuta AHORA la herramienta que lo cambia. cambiar_elemento (medida de una viga, columna, placa, zapata o viga de cimentación: rediseña y redibuja), corregir_estructura (cimentación, losa, espesores: rehace las láminas sola), datos_proyecto (Hz, Df, zona, suelo, categoría, niveles: rehace las láminas), editar_laminas (borrar, mover, reescribir o cambiar el tamaño de lo ya dibujado, por texto o por lo seleccionado), preferencia_laminas (quitar u ocultar partes) u ordenar_lamina. Si de verdad ninguna herramienta puede hacerlo, usa preguntar_ingeniero con opciones concretas de lo que SÍ puedes cambiar."});
+        {role: "system", content: "El ingeniero pidió un CAMBIO en su lámina y el dibujo sigue igual. No respondas con texto: ejecuta AHORA la herramienta que lo cambia. cambiar_elemento (medida de una viga, columna, placa, zapata o viga de cimentación: rediseña y redibuja), corregir_estructura (cimentación, acero de la platea o zapatas, losa, espesores: rehace las láminas sola), datos_proyecto (Hz, Df, zona, suelo, categoría, niveles: rehace las láminas), editar_laminas (borrar, mover, reescribir o cambiar el tamaño de lo ya dibujado, por texto o por lo seleccionado), preferencia_laminas (quitar u ocultar partes) u ordenar_lamina. Si de verdad ninguna herramienta puede hacerlo, usa preguntar_ingeniero con opciones concretas de lo que SÍ puedes cambiar."});
       continue;
     }
     if (!calls.length) return {reply: limitacion ? `${steps.length ? `${respuestaHonesta('', steps)}\n\n` : ''}${limitacion}` : respuestaConAnalisis(message.content, steps, analizar), steps, usage};

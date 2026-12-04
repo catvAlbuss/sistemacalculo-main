@@ -10,7 +10,7 @@ import {L, line, pline, circle, text, cota, hatch, escalonarCadena} from "../cad
 import {predimensionarZapatas, CARGAS_POR_DEFECTO} from "../diseno/estructura.js";
 import {CRITERIOS} from "../criterios/criteriosEstructurales.js";
 import {combinarTraslapadas, cajaColumna, disenarZapata} from "../diseno/zapata.js";
-import {verificarPlatea} from "../diseno/platea.js";
+import {mallaPedida, verificarPlatea} from "../diseno/platea.js";
 import {disenarVigaCimentacion} from "../diseno/viga.js";
 import {recortar, direccionPrincipal, desplazarPoligono} from "./aligeradoPlano.js";
 import {cajasDeTextos} from "../laminas/colocarTextos.js";
@@ -442,6 +442,12 @@ export function planoCimentacion({lectura, items, caja, k = 1, titulo = ""}, opc
     if (ocupa > 0.5) avisos.push(`Las zapatas ocupan el ${Math.round(100 * ocupa)} % de la planta: evalúa una platea.`);
   }
 
+  // Acero de la cimentación que pidió el ingeniero (corregir_estructura → aceroCimentacion): {barra, sep?}.
+  const malla = mallaPedida(o.acero);
+  if (tipo === "platea" && malla.pedido) {
+    avisos.push(`Acero de la platea: Ø${malla.barra} @${malla.sep.toFixed(2)}${malla.equivalente ? ' (al menos la misma área por metro que el Ø3/4" @0.15 del despacho)' : ""}.`);
+    if (malla.falta) avisos.push(`Con Ø${malla.barra} ni a 0.10 m se llega al área de la malla del despacho: ${malla.falta.puesto.toFixed(1)} de ${malla.falta.base.toFixed(1)} cm²/m por cara. Revisa la verificación de la platea.`);
+  }
   // Platea: verificación con las cargas de sus columnas. Si el ingeniero no fijó Hz, se sube hasta cumplir.
   let platea = null;
   if (tipo === "platea") {
@@ -449,7 +455,7 @@ export function planoCimentacion({lectura, items, caja, k = 1, titulo = ""}, opc
       const xs = huellas[n].map((q) => q.x), ys = huellas[n].map((q) => q.y);
       const caja = {x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys), area: areaPoligono(huellas[n])};
       const cols = aisladas.map((z, i) => ({...cajaColumna(columnas[i]), bloque: columnas[i].bloque ?? 0, x: columnas[i].x, y: columnas[i].y, pd: z.pd, pl: z.pl, ps: z.ps ?? 0})).filter((c) => huellas.length < 2 || c.bloque === n);
-      return verificarPlatea({columnas: cols, huella: caja, h: hz, qadm: cargas.qadm, malla: {barra: '3/4"', sep: 0.15}, df: o.dfPlatea, fc: CRITERIOS.concreto.vigas});
+      return verificarPlatea({columnas: cols, huella: caja, h: hz, qadm: cargas.qadm, malla: {barra: malla.barra, sep: malla.sep}, df: o.dfPlatea, fc: CRITERIOS.concreto.vigas});
     };
     // Cada bloque tiene que cumplir con el mismo peralte; se informa el más exigido.
     const verificar = (hz) => {
@@ -467,6 +473,13 @@ export function planoCimentacion({lectura, items, caja, k = 1, titulo = ""}, opc
       }
     }
     if (!platea.cumple) avisos.push(`La platea NO cumple con Hz = ${o.espesorPlatea.toFixed(2)} m: ${platea.avisos.join("; ")}.`);
+    // Separación pedida por el ingeniero: máximo de E.060 9.7.3 (3h y 400 mm) y mínimo constructivo
+    // del despacho (0.10 m, el mismo de armadoPorMetro en el diseño de zapatas).
+    if (malla.pedido) {
+      const tope = Math.min(3 * o.espesorPlatea, 0.4);
+      if (malla.sep > tope + 1e-9) avisos.push(`Ø${malla.barra} @${malla.sep.toFixed(2)}: la separación pasa ${tope.toFixed(2)} m, el máximo de E.060 9.7.3 (tres veces el espesor y 400 mm). Corrígela.`);
+      if (malla.sep < 0.1 - 1e-9) avisos.push(`Ø${malla.barra} @${malla.sep.toFixed(2)}: separación menor que la mínima constructiva del despacho (0.10 m): difícil de vaciar y vibrar. Usa una barra mayor.`);
+    }
   }
 
   // Límites de cada tramo: la zapata (si hay) o la columna.
@@ -648,7 +661,7 @@ export function planoCimentacion({lectura, items, caja, k = 1, titulo = ""}, opc
       // Flecha rellena en la punta.
       const d = sub(codo, punta), ld = len(d) || 1, a = {x: d.x / ld, y: d.y / ld}, nn = {x: -a.y, y: a.x};
       prim.push(hatch(L.ESTRIBOS, [pt(punta), pt({x: punta.x + a.x * 0.08 + nn.x * 0.02, y: punta.y + a.y * 0.08 + nn.y * 0.02}), pt({x: punta.x + a.x * 0.08 - nn.x * 0.02, y: punta.y + a.y * 0.08 - nn.y * 0.02})], {solido: true}));
-      prim.push(text(L.PLATEA, pt({x: fin.x + u.x * 0.04 + v.x * hl * 0.6, y: fin.y + u.y * 0.04 + v.y * hl * 0.6}), CRITERIOS.platea.acero.replace(/\s*@\s*0?\.15/, "@15cm"), hl, giro, "izq"));
+      prim.push(text(L.PLATEA, pt({x: fin.x + u.x * 0.04 + v.x * hl * 0.6, y: fin.y + u.y * 0.04 + v.y * hl * 0.6}), `Ø${malla.barra}@${Math.round(malla.sep * 100)}cm`, hl, giro, "izq"));
       prim.push(text(L.PLATEA, pt({x: fin.x + u.x * 0.04 - v.x * hl * 0.8, y: fin.y + u.y * 0.04 - v.y * hl * 0.8}), nombre, hl * 0.8, giro, "izq"));
     }
     // La malla se interrumpe en las columnas y detrás de los rótulos (tipo de columna, «PLATEA DE
@@ -662,7 +675,7 @@ export function planoCimentacion({lectura, items, caja, k = 1, titulo = ""}, opc
     zapatas.forEach((z) => { z.medida = `${z.B.toFixed(2)}x${z.L.toFixed(2)}`; });
   }
   // Diseño de cada zapata; las de la misma medida comparten tipo si llevan el mismo acero.
-  const disenarTodas = (hz) => zapatas.map((z) => disenarZapata(z, z.columnas.map(cajaColumna), {h: hz, fc: CRITERIOS.concreto.vigas}));
+  const disenarTodas = (hz) => zapatas.map((z) => disenarZapata(z, z.columnas.map(cajaColumna), {h: hz, fc: CRITERIOS.concreto.vigas, barra: o.acero?.barra ?? null}));
   if (tipo === "zapatas") {
     let disenos = disenarTodas(o.peralteZapata);
     // Si el ingeniero no fijó Hz, el agente propone el peralte que hace cumplir a todas (hasta 1.20 m).
@@ -677,6 +690,10 @@ export function planoCimentacion({lectura, items, caja, k = 1, titulo = ""}, opc
       }
     }
     zapatas.forEach((z, i) => { z.diseno = disenos[i]; });
+    if (o.acero?.barra) {
+      const otras = disenos.filter((d) => d.otraBarra).length;
+      avisos.push(`Acero de las zapatas con Ø${o.acero.barra}${otras ? `, salvo ${otras} zapata(s) donde a 0.10 m no alcanza el área y fue una barra mayor` : ""} (separación por diseño de cada zapata${o.acero.sep ? `; no usé la @${Number(o.acero.sep).toFixed(2)} pedida porque cada zapata necesita la suya` : ""}).`);
+    }
   }
   const aceroDe = (a) => (a ? `Ø${a.barra} @${a.sep.toFixed(2)}` : "—");
   const armado = (z) => ({x: aceroDe(z.diseno.x.inferior), y: aceroDe(z.diseno.y.inferior), superior: z.diseno.x.superior || z.diseno.y.superior ? [z.diseno.x.superior && `${aceroDe(z.diseno.x.superior)} en x`, z.diseno.y.superior && `${aceroDe(z.diseno.y.superior)} en y`].filter(Boolean).join(" · ") : null});
@@ -738,7 +755,7 @@ export function planoCimentacion({lectura, items, caja, k = 1, titulo = ""}, opc
   return {
     tipo, avisos, zapatas, tiposZapata, vigaCimentacion: VCmax && tipo === "zapatas" ? {b: o.vigaB, h: o.vigaH, sup: VCmax.sup, inf: VCmax.inf, estribo: VCmax.estribo, distribucion: vigas.find((t) => t.armado?.cumple)?.armado.distribucion ?? VCmax.distribucion} : null, huella, anchoCimiento, candidatosMuro: candidatosDibujo,
     // Para el metrado: la platea (huella de las columnas) o las zapatas, y las vigas de cimentación.
-    modelo: {huella, area: areaHuella, ...(platea ? {platea: {cumple: platea.cumple, avisos: platea.avisos, qneta: platea.qneta, punzonamiento: platea.punzonamiento}} : {}), zapatas: tipo === "zapatas" ? zapatas.map((z) => ({tipo: z.tipo, B: z.B, L: z.L, ejes: z.columnas.map((c) => c.eje), avisos: z.diseno.avisos, acero: {x: z.diseno.x.inferior, y: z.diseno.y.inferior, supX: z.diseno.x.superior, supY: z.diseno.y.superior}, cumple: z.diseno.cumple, ...(z.fuente ? {fuente: z.fuente, pd: z.pd, pl: z.pl, ps: z.ps} : {})})) : [], vigas: vigas.map((t) => ({eje: t.eje, largo: t.largo, b: o.vigaB, h: o.vigaH, ...(t.armado ? {armado: t.armado} : {})})), pisos: cargas.pisos,
+    modelo: {huella, area: areaHuella, ...(platea ? {platea: {cumple: platea.cumple, avisos: platea.avisos, qneta: platea.qneta, punzonamiento: platea.punzonamiento, acero: {barra: malla.barra, sep: malla.sep}}} : {}), zapatas: tipo === "zapatas" ? zapatas.map((z) => ({tipo: z.tipo, B: z.B, L: z.L, ejes: z.columnas.map((c) => c.eje), avisos: z.diseno.avisos, acero: {x: z.diseno.x.inferior, y: z.diseno.y.inferior, supX: z.diseno.x.superior, supY: z.diseno.y.superior}, cumple: z.diseno.cumple, ...(z.fuente ? {fuente: z.fuente, pd: z.pd, pl: z.pl, ps: z.ps} : {})})) : [], vigas: vigas.map((t) => ({eje: t.eje, largo: t.largo, b: o.vigaB, h: o.vigaH, ...(t.armado ? {armado: t.armado} : {})})), pisos: cargas.pisos,
       ...(conReacciones ? {reacciones: {emparejadas: conReacciones.emparejadas, total: lectura.columnas.length, qadm: cargas.qadm, qadmDelEms: Boolean(o.qadmDelEms)}} : {})},
     df: tipo === "platea" ? o.dfPlatea : o.df, peralte: tipo === "platea" ? o.espesorPlatea : o.peralteZapata,
     cimientos: cimientos.length, vigas: vigas.length, muros: muros.length,

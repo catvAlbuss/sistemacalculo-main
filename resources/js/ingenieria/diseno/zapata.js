@@ -37,12 +37,15 @@ export function armadoPorMetro(asPorMetro, h, {minima = '1/2"', preferidas = ['1
 
 // z: {B, L, x0, y0, x1, y1, pd, pl, ps}; cajas: las de las columnas que apoya ({x0, y0, x1, y1}); dos o
 // más en una combinada. B es la dimensión en x; L, en y.
-export function disenarZapata(z, cajas, {h, fc = 210, fy = 4200, recubrimiento = 0.075} = {}) {
+// barra: la que pidió el ingeniero (ej. '5/8"'); si a 0.10 m no da el área, se usa la siguiente y se avisa.
+export function disenarZapata(z, cajas, {h, fc = 210, fy = 4200, recubrimiento = 0.075, barra = null} = {}) {
   const {B, L} = z, pd = z.pd ?? 0, pl = z.pl ?? 0, ps = z.ps ?? 0;
   const Pu = Math.max(1.4 * pd + 1.7 * pl, 1.25 * (pd + pl) + ps);
   const qu = Pu / (B * L);
-  const d = h - recubrimiento - 0.016; // al eje entre las dos capas de Ø5/8"
+  // Al eje entre las dos capas (Ø5/8"; con una barra pedida mayor, la suya: del lado seguro).
+  const d = h - recubrimiento - Math.max(0.016, VARILLAS.find((v) => v.d === barra)?.db ?? 0);
   const avisos = [];
+  let otraBarra = false;
   if (d < 0.3 - 1e-9) avisos.push(`el peralte sobre el refuerzo es ${d.toFixed(2)} m (mínimo 0.30 m, E.060 15.7)`);
   // Voladizo mayor a los lados y tramo entre columnas (combinada), por dirección.
   const direccion = (eje) => {
@@ -56,8 +59,13 @@ export function disenarZapata(z, cajas, {h, fc = 210, fy = 4200, recubrimiento =
     const {volado, libre} = direccion(eje), combinada = libre > 0.2;
     const mu = (qu * volado ** 2) / 2, muSup = combinada ? (qu * libre ** 2) / 10 : 0;
     const req = aceroFlexion(mu, 1, d, {fc, fy}), reqSup = aceroFlexion(muSup, 1, d, {fc, fy});
-    const inferior = req === null ? null : armadoPorMetro(Math.max(req, asMin), h, {minima: '5/8"'});
-    const superior = !combinada || reqSup === null ? null : armadoPorMetro(Math.max(reqSup, asMin), h, {minima: '5/8"'});
+    const armar = (as) => {
+      const pedida = barra && VARILLAS.some((v) => v.d === barra) ? armadoPorMetro(as, h, {minima: barra, preferidas: [barra]}) : null;
+      if (barra && !pedida) otraBarra = true;
+      return pedida ?? armadoPorMetro(as, h, {minima: '5/8"'});
+    };
+    const inferior = req === null ? null : armar(Math.max(req, asMin));
+    const superior = !combinada || reqSup === null ? null : armar(Math.max(reqSup, asMin));
     if (!inferior || (combinada && !superior)) avisos.push(`el acero en ${eje} no entra con separación de 0.10 m: aumenta el peralte`);
     const vu = qu * Math.max(0, Math.max(volado, libre / 2) - d);
     return {volado, libre, mu, req, inferior, superior, corte: vu / (FI_CORTE * 0.17 * raizMPa(fc) * T_M2 * Math.max(d, 0.01))};
@@ -80,7 +88,7 @@ export function disenarZapata(z, cajas, {h, fc = 210, fy = 4200, recubrimiento =
   const corte = Math.max(x.corte, y.corte);
   if (corte > 1) avisos.push(`el cortante llega al ${Math.round(100 * corte)} % de la resistencia (E.060 11.3.1.1)`);
   if (punzonamiento > 1) avisos.push(`el punzonamiento llega al ${Math.round(100 * punzonamiento)} % de la resistencia (E.060 11.12.2.1)`);
-  return {Pu, qu, h, d, asMin, x, y, corte, punzonamiento, avisos, cumple: !avisos.length};
+  return {Pu, qu, h, d, asMin, x, y, corte, punzonamiento, avisos, cumple: !avisos.length, otraBarra};
 }
 
 const r3 = (v) => Math.round(v * 1000) / 1000;

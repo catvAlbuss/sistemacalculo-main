@@ -243,7 +243,8 @@ export function metradoEstructuras(modelo, {terminos = {}} = {}) {
   // ---- 02.03 Concreto armado ----
   partidas.push(titulo("02.03", "OBRAS DE CONCRETO ARMADO"));
   if (platea) {
-    const P = M.platea;
+    // El acero dibujado en la platea (el que pidió el ingeniero, si cambió el del despacho).
+    const P = cim.platea?.acero?.barra ? {...M.platea, barra: cim.platea.acero.barra, separacion: cim.platea.acero.sep} : M.platea;
     const barras = (luzLado, otroLado) => Math.floor((otroLado - 2 * P.recubrimiento) / P.separacion) + 1;
     partidas.push(titulo("02.03.01", "LOSA DE CIMENTACION"),
       partida("02.03.01.01", "CONCRETO EN LOSA DE CIMENTACION F'C=210 KG/CM2", "m3", [fila(nombreCim, {largo: lp, ancho: ap, alto: hz, ...cimF()})], `${planta[0].toUpperCase()}${planta.slice(1)}; Hz ${m2(hz)} (${F.hz}).`),
@@ -532,7 +533,7 @@ export function metradoEstructuras(modelo, {terminos = {}} = {}) {
   if (propuestas) notas.push(`${propuestas} partidas con filas propuestas por el agente con criterios del despacho (marcadas): revísalas y corrige en la vista previa lo que no corresponda.`);
   const sinPortico = ctas.filter((g) => g.fuente === "muro").reduce((t, g) => t + g.n, 0);
   if (sinPortico) notas.push(`${sinPortico} columneta(s) fuera de los pórticos dibujados: llevan el alto del muro (${altoMuros.toFixed(2)} m).`);
-  if (platea) notas.push(`Acero de platea: Ø${M.platea.barra} @${M.platea.separacion.toFixed(2)} en ${M.platea.capas} capas (superior e inferior), en cada dirección; cada capa contada una sola vez.`);
+  if (platea) notas.push(`Acero de platea: Ø${cim.platea?.acero?.barra ?? M.platea.barra} @${(cim.platea?.acero?.sep ?? M.platea.separacion).toFixed(2)} en ${M.platea.capas} capas (superior e inferior), en cada dirección; cada capa contada una sola vez.`);
 
   const met = {proyecto: modelo.proyecto, partidas, resumen: resumenDe(partidas), notas};
   contrasteDespacho(met);

@@ -147,6 +147,12 @@ try {
         if (process.env.AGENTE_DATOS) console.log('datos_proyecto:', (await correr('datos_proyecto', JSON.parse(process.env.AGENTE_DATOS))).mensaje);
         const r = await correr('plano_estructuras', process.env.AGENTE_VISTA ? {vista: process.env.AGENTE_VISTA} : {});
         console.log('plano_estructuras:', r.ok === false ? r.error : r.mensaje);
+        // AGENTE_CORREGIR='{"decision":"aceroCimentacion","valor":"5/8"}': una corrección del ingeniero
+        // (corregir_estructura rehace las láminas); las capturas y el metrado salen ya corregidos.
+        if (process.env.AGENTE_CORREGIR) {
+          const c = await correr('corregir_estructura', JSON.parse(process.env.AGENTE_CORREGIR));
+          console.log('corregir_estructura:', c.ok === false ? c.error : c.mensaje);
+        }
         // AGENTE_METRAR=1: después de las láminas, el metrado y la planilla Excel (en el navegador).
         if (process.env.AGENTE_METRAR) {
           const m = await correr('metrar_estructura', {excel: true});
