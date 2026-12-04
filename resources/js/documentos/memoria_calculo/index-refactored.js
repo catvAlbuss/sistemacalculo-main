@@ -2,6 +2,7 @@
 import { buildContentStructure, DEFAULT_MC_STRUCTURE } from "./content-structure-mc.js";
 import { ContentProcessorMC } from "./content-processor-mc.js";
 import ubigeoData from "./ubigeo.json";
+import { calcularParametros } from "./utils/e030.js";
 
 // Importar store y componentes
 import { createMemoriaCalculoStore } from "./stores/memoriaCalculoStore.js";
@@ -155,22 +156,35 @@ function memoriaCalculo() {
             const store = this.$store.memoriaCalculo;
             
             // 1. Validar Uso por Pisos (Sección 1.4)
+            // Solo obligatorio: el texto va entero a la celda "USO" de la tabla
+            // resumen (los saltos de línea se respetan en el Word), así que una
+            // descripción de piso puede ocupar varias líneas.
             const usageText = sections.generalidades.structuralDetails.usage || "";
-            const floors = sections.generalidades.floors || 1;
-            const usageLines = usageText.split('\n').filter(line => line.trim() !== '').length;
-            
-             if (!usageText || usageText.trim() === "") {
+            if (usageText.trim() === "") {
                 errors.push({
                     field: "Descripción de Pisos",
                     message: "El campo de descripcion de Pisos es obligatorio"
                 });
-            }else if (usageLines !== floors) {
-                errors.push({
-                    field: "Descripcion de Pisos",
-                    message: `El campo de Uso (Detalle por pisos) debe tener ${floors} líneas (una por cada piso). Actualmente tiene ${usageLines}.`
-                });
             }
             
+            // 1b. Parámetros sísmicos: sin distrito la zona sería un supuesto, y un
+            // sistema fuera de la Tabla N°6 haría que la 1.3.5 se contradiga.
+            const sismo = calcularParametros(store.cover, ubigeoData);
+            if (!sismo.zonaEncontrada) {
+                errors.push({
+                    field: "Ubicación",
+                    message: "Seleccione provincia y distrito: la zona sísmica (Z) se toma del distrito."
+                });
+            }
+            [["X", sismo.x], ["Y", sismo.y]].forEach(([eje, d]) => {
+                if (!d.permitido) {
+                    errors.push({
+                        field: `Sistema estructural en ${eje}`,
+                        message: `${d.sistema.nombre} no figura en la Tabla N°6 para la categoría ${sismo.categoria} en zona ${sismo.zona}. Permitidos: ${sismo.permitidos.texto}.`
+                    });
+                }
+            });
+
             // 2. Validar Descripción de Losas Aligeradas (Sección 4.2)
             const losaDescripcion = sections.disenoElementos?.lista;
             const losas = sections.disenoElementos.losa || 1;

@@ -156,7 +156,7 @@ export const DEFAULT_MC_STRUCTURE = {
           },
           {
             type: "paragraph",
-            text: "Para la Categoría {{cover.buildingCategory}} y la zona {{cover.seismicZone}}, en la que se ubica el proyecto, está permitido proyectar los Sistemas Estructurales: {{cover.structuralSystemDescription}}",
+            text: "Para la Categoría {{cover.buildingCategory}} y la zona {{cover.seismicZone}}, en la que se ubica el proyecto, está permitido proyectar los Sistemas Estructurales: {{cover.structuralSystemDescription}}.",
             alignment: "JUSTIFIED",
           },
           {
@@ -443,7 +443,7 @@ export const DEFAULT_MC_STRUCTURE = {
           },
           {
             type: "paragraph",
-            text: "Se determina R = Ro.la.lp",
+            text: "Se determina R = Ro·Ia·Ip",
             alignment: "JUSTIFIED",
           },
           {

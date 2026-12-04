@@ -25,13 +25,27 @@ export function createMemoriaCalculoStore() {
       date: new Date().toISOString().split("T")[0],
       preparedBy: "",
       extraLines: [],
+      // Versión de la E.030 ("2026" proyectos nuevos; "2018" licencia o
+      // expediente aprobado antes de la RM 183-2026). Ver utils/e030.js.
+      normaE030: "2026",
       soilFactor: "S2",
       soilPeriod: "Tp",
       seismicZone: "2",
       seismicZoneFactor: "0.25",
       buildingCategory: "C",
       importanceFactorU: "1.00",
-      structuralSystemDescription: "Dual, Muros de Concreto Armado",
+      // Texto de la Tabla N°6 (sistemas permitidos): lo calcula utils/e030.js
+      // según categoría y zona, ya no se escribe a mano.
+      structuralSystemDescription: "cualquier sistema estructural",
+      // Sistema estructural adoptado por dirección (id de utils/e030.js SISTEMAS)
+      // con su R0 (editable) e irregularidades; fuente única para la Tabla
+      // Resumen, la sección 1.3.5, los espectros de la sección 2 y la 3.1.5.
+      sistemaX: "CA_DUAL",
+      sistemaY: "CA_DUAL",
+      r0X: 7,
+      r0Y: 7,
+      irregularidadAltura: 1,
+      irregularidadPlanta: 1,
       soilValue: "1.20",
       soilPeriodValue: "0.6",
       reportType: "CASA", // 'CASA' o 'MODULOS'
@@ -46,8 +60,9 @@ export function createMemoriaCalculoStore() {
         floors: 1,
         structuralDetails: {
           usage: "Piso 1",
-          structuralSystemX: "Sistema Dual",
-          structuralSystemY: "Sistema Dual",
+          // Se rellenan desde cover.sistemaX/Y (Parámetros Sísmicos)
+          structuralSystemX: "Sistema Dual de Concreto Armado",
+          structuralSystemY: "Sistema Dual de Concreto Armado",
           verticalElements: "Columnas y Placas de Concreto Armado",
           horizontalElements: "Vigas de Concreto Armado",
           roof: "Losa aligerada e=20cm",

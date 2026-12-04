@@ -31,23 +31,28 @@
 
         <div class="col-span-full space-y-2">
             <label class="block text-sm font-bold text-gray-700 dark:text-gray-300 mb-1">Uso (Detalle por pisos)</label>
-            <textarea x-model="structuralDetails.usage" rows="4"
+            <textarea x-model="structuralDetails.usage" rows="6"
                 placeholder="Ej: 1° PISO: Local comercial&#10;2° PISO: Consultorio médico..."
-                class="w-full bg-gray-50 dark:bg-gray-700/50 border-2 border-gray-200 dark:border-gray-600 text-gray-800 dark:text-gray-200 p-3 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-all outline-none resize-none font-mono text-sm"></textarea>
+                class="w-full bg-gray-50 dark:bg-gray-700/50 border-2 border-gray-200 dark:border-gray-600 text-gray-800 dark:text-gray-200 p-3 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-all outline-none resize-y font-mono text-sm"></textarea>
+            <p class="text-xs text-gray-500 dark:text-gray-400">Puede usar varias líneas por piso; el texto pasa tal cual a la tabla resumen.</p>
         </div>
 
         <div class="space-y-2">
             <label class="block text-sm font-bold text-gray-700 dark:text-gray-300 mb-1">Sistema Estructural en
                 X</label>
-            <input type="text" x-model="structuralDetails.structuralSystemX" placeholder="Ej: Pórticos"
-                class="w-full bg-gray-50 dark:bg-gray-700/50 border-2 border-gray-200 dark:border-gray-600 text-gray-800 dark:text-gray-200 p-3 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-all outline-none">
+            <input type="text" x-model="structuralDetails.structuralSystemX" readonly
+                title="Se elige en Parámetros Sísmicos"
+                class="w-full bg-gray-100 dark:bg-gray-700/60 border-2 border-gray-200 dark:border-gray-600 text-gray-700 dark:text-gray-200 p-3 rounded-xl outline-none cursor-not-allowed">
+            <p class="text-xs text-gray-500 dark:text-gray-400">Se elige en Parámetros Sísmicos.</p>
         </div>
 
         <div class="space-y-2">
             <label class="block text-sm font-bold text-gray-700 dark:text-gray-300 mb-1">Sistema Estructural en
                 Y</label>
-            <input type="text" x-model="structuralDetails.structuralSystemY" placeholder="Ej: Placas"
-                class="w-full bg-gray-50 dark:bg-gray-700/50 border-2 border-gray-200 dark:border-gray-600 text-gray-800 dark:text-gray-200 p-3 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-all outline-none">
+            <input type="text" x-model="structuralDetails.structuralSystemY" readonly
+                title="Se elige en Parámetros Sísmicos"
+                class="w-full bg-gray-100 dark:bg-gray-700/60 border-2 border-gray-200 dark:border-gray-600 text-gray-700 dark:text-gray-200 p-3 rounded-xl outline-none cursor-not-allowed">
+            <p class="text-xs text-gray-500 dark:text-gray-400">Se elige en Parámetros Sísmicos.</p>
         </div>
 
         <div class="space-y-2">

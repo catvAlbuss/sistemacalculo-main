@@ -2,6 +2,7 @@
 
 import { readFileAsDataURL, handleImageChange } from "../utils/imageHandler.js";
 import { toNumber, roundNumber, validateCover, validateGeneralidades } from "../utils/dataValidator.js";
+import { calcularParametros, SISTEMAS, buscarSistema, categoriaE030, fmt } from "../utils/e030.js";
 
 /**
  * Componente Alpine.js para la sección Generalidades (Sección 1)
@@ -24,6 +25,7 @@ export function createGeneralidadesComponent() {
       // Inicializar ubicación y categorías basadas en valores por defecto
       this.updateLocation();
       this.updateBuildingCategory();
+      this.syncSistemasResumen();
 
       // Inicializar slots de imágenes
       this.initImageSlots();
@@ -191,17 +193,63 @@ export function createGeneralidadesComponent() {
      */
     updateBuildingCategory() {
       const factorByCategory = {
-        A: "1.50",
+        A1: "1.50",
+        A2: "1.50",
         B: "1.30",
         C: "1.00",
         D: "Ver Nota 2",
       };
 
-      const category = String(this.$store.memoriaCalculo.cover.buildingCategory || "").toUpperCase();
+      const category = categoriaE030(this.$store.memoriaCalculo.cover.buildingCategory);
       const validCategory = Object.prototype.hasOwnProperty.call(factorByCategory, category) ? category : "C";
 
       this.$store.memoriaCalculo.cover.buildingCategory = validCategory;
       this.$store.memoriaCalculo.cover.importanceFactorU = factorByCategory[validCategory];
+    },
+
+    /**
+     * Parámetros E.030 calculados en vivo (zona, S, Tp, TL, U, R y Sa por
+     * dirección). Es el mismo cálculo que escribe el Word (utils/e030.js).
+     */
+    get sismo() {
+      const store = this.$store.memoriaCalculo;
+      return calcularParametros(store.cover, store.ubigeoData);
+    },
+
+    /** Sistemas de la Tabla N°7 agrupados por material, para los <select>. */
+    get gruposSistemas() {
+      const grupos = [];
+      SISTEMAS.forEach((s) => {
+        let g = grupos.find((x) => x.grupo === s.grupo);
+        if (!g) grupos.push((g = { grupo: s.grupo, sistemas: [] }));
+        g.sistemas.push(s);
+      });
+      return grupos;
+    },
+
+    fmt,
+
+    /**
+     * Al cambiar el sistema de una dirección: propone su R0 de la Tabla N°7
+     * (el usuario puede corregirlo) y actualiza la Tabla Resumen.
+     * @param {"X"|"Y"} dir
+     */
+    onSistemaChange(dir) {
+      const cover = this.$store.memoriaCalculo.cover;
+      const sistema = buscarSistema(cover[`sistema${dir}`]);
+      if (sistema) cover[`r0${dir}`] = sistema.r0;
+      this.syncSistemasResumen();
+    },
+
+    /** La Tabla Resumen (1.4) muestra el sistema elegido en Parámetros Sísmicos. */
+    syncSistemasResumen() {
+      const store = this.$store.memoriaCalculo;
+      const details = store.sections?.generalidades?.structuralDetails;
+      if (!details) return;
+      ["X", "Y"].forEach((dir) => {
+        const sistema = buscarSistema(store.cover[`sistema${dir}`]);
+        if (sistema) details[`structuralSystem${dir}`] = sistema.nombre;
+      });
     },
 
     // ============================================
