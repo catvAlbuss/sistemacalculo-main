@@ -190,7 +190,8 @@ Route::middleware(["auth", "verified", "check.subscription", "throttle:calculati
             Route::prefix('asistente')->name('asistente.')->group(function () {
 
                 // Agrega la ruta de admMemoriaCalculo memoria-calculo
-                Route::view('/memoria-calculo', 'hcalculo.admMemoriaCalculo')->middleware('role:root|gerencia|asistente')->name('memoria-calculo');
+                // Abre la memoria pedida (o la última) del usuario; ver MemoriaCalculoController::pagina.
+                Route::get('/memoria-calculo', [\App\Http\Controllers\MemoriaCalculoController::class, 'pagina'])->middleware('role:root|gerencia|asistente')->name('memoria-calculo');
 
 
                 // Vigas
@@ -311,6 +312,16 @@ Route::middleware(["auth", "verified", "check.subscription", "throttle:calculati
         Route::post('/memoria-calculo/{memoriaCalculo}/images', [\App\Http\Controllers\MemoriaSyncController::class, 'storeCalculoImage'])->whereNumber('memoriaCalculo')->name('memoria-calculo.images.store');
         Route::post('/memoria-calculo/{memoriaCalculo}/losa-aligerada', [\App\Http\Controllers\MemoriaSyncController::class, 'replaceLosaAligerada'])->whereNumber('memoriaCalculo')->name('memoria-calculo.losa-aligerada.replace');
         Route::get('/memoria-calculo/by-cad-model/{cadModelId}', [\App\Http\Controllers\MemoriaSyncController::class, 'showCalculoByCadModel'])->whereNumber('cadModelId')->name('memoria-calculo.by-cad-model');
+        // Memoria de Cálculo guardada por usuario (máx. config memorias.max_por_usuario):
+        // el formulario sube solo lo que cambia, por partes de texto y por imagen.
+        Route::middleware('role:root|gerencia|asistente')->controller(\App\Http\Controllers\MemoriaCalculoController::class)->group(function () {
+            Route::get('/memorias-calculo', 'index')->name('memoria-calculo.lista');
+            Route::post('/memorias-calculo', 'store')->name('memoria-calculo.crear');
+            Route::patch('/memorias-calculo/{id}', 'update')->whereNumber('id')->name('memoria-calculo.actualizar');
+            Route::delete('/memorias-calculo/{id}', 'destroy')->whereNumber('id')->name('memoria-calculo.eliminar');
+            Route::get('/memorias-calculo/{id}/imagenes', 'imagenes')->whereNumber('id')->name('memoria-calculo.imagenes');
+            Route::put('/memorias-calculo/{id}/imagenes', 'guardarImagenes')->whereNumber('id')->name('memoria-calculo.imagenes.guardar');
+        });
         Route::post('/memoria-descriptiva/resolve', [\App\Http\Controllers\MemoriaSyncController::class, 'resolveDescriptiva'])->name('memoria-descriptiva.resolve');
         Route::post('/memoria-descriptiva/{memoriaDescriptiva}/attachments', [\App\Http\Controllers\MemoriaSyncController::class, 'storeDescriptivaAttachment'])->whereNumber('memoriaDescriptiva')->name('memoria-descriptiva.attachments.store');
         Route::view('/aligerados-v2', 'matlab.admAligeradosGrafico')->name("aligerados-v2");

@@ -2,6 +2,10 @@
     {{-- Estilos globales --}}
     @include('hcalculo.memoria_calculo.partials.styles')
 
+    {{-- Memoria que se abre y lista "Mis memorias" (MemoriaCalculoController::pagina).
+         Va antes de los módulos: el store arranca ya con este texto. --}}
+    <script>window.RZ_MEMORIA_CALCULO = @json($memoriaInicial ?? null);</script>
+
     <div class="py-2" x-data="memoriaCalculo">
         <div class="container mx-auto px-2 max-w-full">
 
