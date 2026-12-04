@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="540" viewBox="0 0 960 540" fill="none">
+  <title>NovaCad — ilustración original de Rizabal</title>
+  <rect width="960" height="540" fill="#EDF3FB"/>
+  <rect x="45" y="40" width="870" height="440" rx="15" fill="#fff" stroke="#D4E1F2"/>
+  <text x="90" y="105" fill="#2E5D97" font-family="Arial,sans-serif" font-size="22">NovaCad</text>
+  <text x="90" y="132" fill="#607A9B" font-family="Arial,sans-serif" font-size="14">Modelado estructural</text>
+  <path d="m245 340 300 95 225-150-300-95Z" fill="#EDF3FB"/>
+  <g stroke="#D4E1F2" stroke-width="1.5"><path d="m245 340 300 95m-225-145 300 95m-225-145 300 95m-150 115 225-150m-325 118 225-150m-325 118 225-150"/></g>
+  <g stroke="#3479D5" stroke-width="3" stroke-linejoin="round">
+    <path d="M285 330V210l210-120v120Zm210-120 240 85V175L495 90M285 210l240 85 210-120M285 270l240 85 210-120M285 330l240 85 210-120M525 295v120M390 150v120m0 0 240 85m0-120v120M405 252v120m225-137-240-85"/>
+  </g>
+  <g fill="#fff" stroke="#2E5D97" stroke-width="2"><circle cx="285" cy="210" r="5"/><circle cx="495" cy="90" r="5"/><circle cx="525" cy="295" r="5"/><circle cx="735" cy="175" r="5"/><circle cx="525" cy="415" r="5"/></g>
+  <path d="M120 350v-70m0 70h70m-70 0-30 25" stroke="#719BCF" stroke-width="2"/>
+  <text x="90" y="451" fill="#607A9B" font-family="Arial,sans-serif" font-size="15">Geometría · Elementos · Edición</text>
+  <text x="735" y="451" fill="#2E5D97" font-family="Arial,sans-serif" font-size="13">Rizabal &amp; Asociados</text>
+</svg>

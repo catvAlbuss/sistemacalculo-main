@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="540" viewBox="0 0 960 540" fill="none">
+  <title>Arco Techo — ilustración original de Rizabal</title>
+  <rect width="960" height="540" fill="#EDF3FB"/>
+  <rect x="45" y="40" width="870" height="440" rx="15" fill="#fff" stroke="#D4E1F2"/>
+  <text x="90" y="105" fill="#2E5D97" font-family="Arial,sans-serif" font-size="22">Arco Techo</text>
+  <text x="90" y="132" fill="#607A9B" font-family="Arial,sans-serif" font-size="14">Geometría de una cubierta curva</text>
+  <path d="M145 350Q480 5 815 350L815 370Q480 45 145 370Z" fill="#E5EDF7" stroke="#3479D5" stroke-width="3"/>
+  <path d="M145 350h670M480 155v215" stroke="#9CB5D3" stroke-width="1.5" stroke-dasharray="7 7"/>
+  <g stroke="#719BCF" stroke-width="2"><path d="m200 300 10 10m55-61 10 10m55-47 8 15m68-43 4 17m70-27v20m76-10-4 17m80 11-8 15m73 32-10 10m75 41-10 10"/></g>
+  <path d="m145 370-19 27h38Zm670 0-19 27h38Z" fill="#EDF3FB" stroke="#4678B6" stroke-width="2"/>
+  <path d="M145 415h670M145 407v16m670-16v16M850 178v172m-8-172h16m-16 172h16" stroke="#9CB5D3" stroke-width="2"/>
+  <text x="459" y="406" fill="#607A9B" font-family="Arial,sans-serif" font-size="14">Luz</text>
+  <text x="865" y="274" fill="#607A9B" font-family="Arial,sans-serif" font-size="14" transform="rotate(-90 865 274)">Flecha</text>
+  <text x="90" y="451" fill="#607A9B" font-family="Arial,sans-serif" font-size="15">Geometría · Parámetros · Resultados</text>
+  <text x="735" y="451" fill="#2E5D97" font-family="Arial,sans-serif" font-size="13">Rizabal &amp; Asociados</text>
+</svg>

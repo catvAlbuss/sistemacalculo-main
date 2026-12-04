@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="540" viewBox="0 0 960 540" fill="none">
+  <title>Vigas de concreto — ilustración original de Rizabal</title>
+  <rect width="960" height="540" fill="#EDF3FB"/>
+  <rect x="45" y="40" width="870" height="440" rx="15" fill="#fff" stroke="#D4E1F2"/>
+  <text x="90" y="105" fill="#2E5D97" font-family="Arial,sans-serif" font-size="22">Vigas de concreto</text>
+  <text x="90" y="132" fill="#607A9B" font-family="Arial,sans-serif" font-size="14">Diseño a flexión y disposición de acero</text>
+  <path d="M105 210h470v100H105Z" fill="#E5EDF7" stroke="#4678B6" stroke-width="3"/>
+  <g stroke="#719BCF" stroke-width="2"><path d="M140 220v80m40-80v80m40-80v80m40-80v80m40-80v80m40-80v80m40-80v80m40-80v80m40-80v80m40-80v80m40-80v80"/></g>
+  <path d="M120 290h440M120 230h440" stroke="#3479D5" stroke-width="5" stroke-linecap="round"/>
+  <path d="m125 310-18 28h36Zm430 0-18 28h36Z" fill="#EDF3FB" stroke="#4678B6" stroke-width="2"/>
+  <path d="M125 365h430M125 357v16m430-16v16" stroke="#9CB5D3" stroke-width="2"/>
+  <path d="M665 185h160v210H665Z" fill="#E5EDF7" stroke="#4678B6" stroke-width="3"/>
+  <rect x="683" y="203" width="124" height="174" rx="10" stroke="#719BCF" stroke-width="3"/>
+  <g fill="#3479D5"><circle cx="697" cy="217" r="7"/><circle cx="793" cy="217" r="7"/><circle cx="697" cy="363" r="9"/><circle cx="745" cy="363" r="9"/><circle cx="793" cy="363" r="9"/></g>
+  <path d="M605 210v100m-10-100h20m-20 100h20" stroke="#9CB5D3" stroke-width="2"/>
+  <text x="90" y="451" fill="#607A9B" font-family="Arial,sans-serif" font-size="15">Sección · Flexión · Refuerzo</text>
+  <text x="735" y="451" fill="#2E5D97" font-family="Arial,sans-serif" font-size="13">Rizabal &amp; Asociados</text>
+</svg>

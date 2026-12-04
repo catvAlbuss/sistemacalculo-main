@@ -1,28 +1,33 @@
 {
-  "_AgentePredimPanel-Cud-nu94.js": {
-    "file": "assets/AgentePredimPanel-Cud-nu94.js",
+  "_AgentePredimPanel-C4Gid-W3.css": {
+    "file": "assets/AgentePredimPanel-C4Gid-W3.css",
+    "src": "_AgentePredimPanel-C4Gid-W3.css"
+  },
+  "_AgentePredimPanel-Dg8EyF92.js": {
+    "file": "assets/AgentePredimPanel-Dg8EyF92.js",
     "name": "AgentePredimPanel",
     "isDynamicEntry": true,
     "imports": [
       "_preload-helper-BfFHrpNk.js",
-      "resources/js/etabs/main.js"
+      "resources/js/etabs/main.js",
+      "_modeloE2k-DQO4Q5QO.js",
+      "resources/js/etabs/visor/espacioModelo.js"
     ],
     "dynamicImports": [
-      "resources/js/etabs/main.js",
+      "_exceljs.min-Dy0qnvQb.js",
       "resources/data/ubigeo.js",
+      "_modeloE2k-DQO4Q5QO.js",
+      "_modeloE2k-DQO4Q5QO.js",
+      "resources/js/ingenieria/agente/informeArquitectura.js",
       "resources/data/ubigeo.js",
       "resources/js/etabs/main.js",
-      "node_modules/@mlightcad/data-model/lib/index.js",
+      "resources/js/etabs/main.js",
       "resources/js/ingenieria/cad/drawingContext.js",
       "resources/js/ingenieria/lectura/diagnostico.js"
     ],
     "css": [
-      "assets/AgentePredimPanel-FoK1uffH.css"
+      "assets/AgentePredimPanel-C4Gid-W3.css"
     ]
-  },
-  "_AgentePredimPanel-FoK1uffH.css": {
-    "file": "assets/AgentePredimPanel-FoK1uffH.css",
-    "src": "_AgentePredimPanel-FoK1uffH.css"
   },
   "__commonjsHelpers-D6-XlEtG.js": {
     "file": "assets/_commonjsHelpers-D6-XlEtG.js",
@@ -48,8 +53,8 @@
     "file": "assets/arco-techo-Dd1A_g-k.css",
     "src": "_arco-techo-Dd1A_g-k.css"
   },
-  "_cad-agent-plugin-DpDt_959.js": {
-    "file": "assets/cad-agent-plugin-DpDt_959.js",
+  "_cad-agent-plugin-CnrRlCkw.js": {
+    "file": "assets/cad-agent-plugin-CnrRlCkw.js",
     "name": "cad-agent-plugin",
     "isDynamicEntry": true,
     "imports": [
@@ -71,8 +76,8 @@
     "file": "assets/color_scale-BGSv3LvJ.js",
     "name": "color_scale"
   },
-  "_core-Drlw_TP9.js": {
-    "file": "assets/core-Drlw_TP9.js",
+  "_core-CpKAi7Uo.js": {
+    "file": "assets/core-CpKAi7Uo.js",
     "name": "core"
   },
   "_deflectionCalculator-BFw1L2Wc.js": {
@@ -82,6 +87,14 @@
   "_engineError-CU3s0yX4.js": {
     "file": "assets/engineError-CU3s0yX4.js",
     "name": "engineError"
+  },
+  "_exceljs.min-Dy0qnvQb.js": {
+    "file": "assets/exceljs.min-Dy0qnvQb.js",
+    "name": "exceljs.min",
+    "isDynamicEntry": true,
+    "imports": [
+      "__commonjsHelpers-D6-XlEtG.js"
+    ]
   },
   "_export-BDpKkf8W.css": {
     "file": "assets/export-BDpKkf8W.css",
@@ -138,6 +151,11 @@
     "imports": [
       "__commonjsHelpers-D6-XlEtG.js"
     ]
+  },
+  "_modeloE2k-DQO4Q5QO.js": {
+    "file": "assets/modeloE2k-DQO4Q5QO.js",
+    "name": "modeloE2k",
+    "isDynamicEntry": true
   },
   "_pdfmake-B_GtB5oL.js": {
     "file": "assets/pdfmake-B_GtB5oL.js",
@@ -222,7 +240,7 @@
     ]
   },
   "node_modules/@babylonjs/core/Shaders/gaussianSplatting.fragment.js": {
-    "file": "assets/gaussianSplatting.fragment-Ct4VSkqO.js",
+    "file": "assets/gaussianSplatting.fragment-DCX-TYTj.js",
     "name": "gaussianSplatting.fragment",
     "src": "node_modules/@babylonjs/core/Shaders/gaussianSplatting.fragment.js",
     "isDynamicEntry": true,
@@ -242,12 +260,13 @@
       "_engineError-CU3s0yX4.js",
       "_html2canvas.esm-5Cw11iw4.js",
       "_rizabalasociados-BgyDGUXy.js",
-      "_core-Drlw_TP9.js",
+      "_modeloE2k-DQO4Q5QO.js",
+      "_core-CpKAi7Uo.js",
       "resources/data/ubigeo.js"
     ]
   },
   "node_modules/@babylonjs/core/Shaders/gaussianSplatting.vertex.js": {
-    "file": "assets/gaussianSplatting.vertex-DUrg5o6N.js",
+    "file": "assets/gaussianSplatting.vertex-BhtN7OsI.js",
     "name": "gaussianSplatting.vertex",
     "src": "node_modules/@babylonjs/core/Shaders/gaussianSplatting.vertex.js",
     "isDynamicEntry": true,
@@ -267,12 +286,13 @@
       "_engineError-CU3s0yX4.js",
       "_html2canvas.esm-5Cw11iw4.js",
       "_rizabalasociados-BgyDGUXy.js",
-      "_core-Drlw_TP9.js",
+      "_modeloE2k-DQO4Q5QO.js",
+      "_core-CpKAi7Uo.js",
       "resources/data/ubigeo.js"
     ]
   },
   "node_modules/@babylonjs/core/Shaders/gaussianSplattingVoxel.fragment.js": {
-    "file": "assets/gaussianSplattingVoxel.fragment-D4lbJ1nj.js",
+    "file": "assets/gaussianSplattingVoxel.fragment-Dd2LwEwk.js",
     "name": "gaussianSplattingVoxel.fragment",
     "src": "node_modules/@babylonjs/core/Shaders/gaussianSplattingVoxel.fragment.js",
     "isDynamicEntry": true,
@@ -292,12 +312,13 @@
       "_engineError-CU3s0yX4.js",
       "_html2canvas.esm-5Cw11iw4.js",
       "_rizabalasociados-BgyDGUXy.js",
-      "_core-Drlw_TP9.js",
+      "_modeloE2k-DQO4Q5QO.js",
+      "_core-CpKAi7Uo.js",
       "resources/data/ubigeo.js"
     ]
   },
   "node_modules/@babylonjs/core/Shaders/gaussianSplattingVoxel.vertex.js": {
-    "file": "assets/gaussianSplattingVoxel.vertex-vfImsehc.js",
+    "file": "assets/gaussianSplattingVoxel.vertex-M_miG3Hg.js",
     "name": "gaussianSplattingVoxel.vertex",
     "src": "node_modules/@babylonjs/core/Shaders/gaussianSplattingVoxel.vertex.js",
     "isDynamicEntry": true,
@@ -317,12 +338,13 @@
       "_engineError-CU3s0yX4.js",
       "_html2canvas.esm-5Cw11iw4.js",
       "_rizabalasociados-BgyDGUXy.js",
-      "_core-Drlw_TP9.js",
+      "_modeloE2k-DQO4Q5QO.js",
+      "_core-CpKAi7Uo.js",
       "resources/data/ubigeo.js"
     ]
   },
   "node_modules/@babylonjs/core/Shaders/lod3D.fragment.js": {
-    "file": "assets/lod3D.fragment-Dls50qFX.js",
+    "file": "assets/lod3D.fragment-Cf0rDCzU.js",
     "name": "lod3D.fragment",
     "src": "node_modules/@babylonjs/core/Shaders/lod3D.fragment.js",
     "isDynamicEntry": true,
@@ -342,12 +364,13 @@
       "_engineError-CU3s0yX4.js",
       "_html2canvas.esm-5Cw11iw4.js",
       "_rizabalasociados-BgyDGUXy.js",
-      "_core-Drlw_TP9.js",
+      "_modeloE2k-DQO4Q5QO.js",
+      "_core-CpKAi7Uo.js",
       "resources/data/ubigeo.js"
     ]
   },
   "node_modules/@babylonjs/core/Shaders/meshBlending.fragment.js": {
-    "file": "assets/meshBlending.fragment-CKlQNcfJ.js",
+    "file": "assets/meshBlending.fragment-CQhuLa1v.js",
     "name": "meshBlending.fragment",
     "src": "node_modules/@babylonjs/core/Shaders/meshBlending.fragment.js",
     "isDynamicEntry": true,
@@ -367,12 +390,13 @@
       "_engineError-CU3s0yX4.js",
       "_html2canvas.esm-5Cw11iw4.js",
       "_rizabalasociados-BgyDGUXy.js",
-      "_core-Drlw_TP9.js",
+      "_modeloE2k-DQO4Q5QO.js",
+      "_core-CpKAi7Uo.js",
       "resources/data/ubigeo.js"
     ]
   },
   "node_modules/@babylonjs/core/Shaders/noise.fragment.js": {
-    "file": "assets/noise.fragment-D1FLu39C.js",
+    "file": "assets/noise.fragment-34K5nCqI.js",
     "name": "noise.fragment",
     "src": "node_modules/@babylonjs/core/Shaders/noise.fragment.js",
     "isDynamicEntry": true,
@@ -392,12 +416,13 @@
       "_engineError-CU3s0yX4.js",
       "_html2canvas.esm-5Cw11iw4.js",
       "_rizabalasociados-BgyDGUXy.js",
-      "_core-Drlw_TP9.js",
+      "_modeloE2k-DQO4Q5QO.js",
+      "_core-CpKAi7Uo.js",
       "resources/data/ubigeo.js"
     ]
   },
   "node_modules/@babylonjs/core/Shaders/oitFinalSimpleBlend.fragment.js": {
-    "file": "assets/oitFinalSimpleBlend.fragment-BZMOEmgN.js",
+    "file": "assets/oitFinalSimpleBlend.fragment-Cgb-4TF2.js",
     "name": "oitFinalSimpleBlend.fragment",
     "src": "node_modules/@babylonjs/core/Shaders/oitFinalSimpleBlend.fragment.js",
     "isDynamicEntry": true,
@@ -417,12 +442,13 @@
       "_engineError-CU3s0yX4.js",
       "_html2canvas.esm-5Cw11iw4.js",
       "_rizabalasociados-BgyDGUXy.js",
-      "_core-Drlw_TP9.js",
+      "_modeloE2k-DQO4Q5QO.js",
+      "_core-CpKAi7Uo.js",
       "resources/data/ubigeo.js"
     ]
   },
   "node_modules/@babylonjs/core/Shaders/selection.fragment.js": {
-    "file": "assets/selection.fragment-BFnuCRUr.js",
+    "file": "assets/selection.fragment-Dgn93RbJ.js",
     "name": "selection.fragment",
     "src": "node_modules/@babylonjs/core/Shaders/selection.fragment.js",
     "isDynamicEntry": true,
@@ -442,12 +468,13 @@
       "_engineError-CU3s0yX4.js",
       "_html2canvas.esm-5Cw11iw4.js",
       "_rizabalasociados-BgyDGUXy.js",
-      "_core-Drlw_TP9.js",
+      "_modeloE2k-DQO4Q5QO.js",
+      "_core-CpKAi7Uo.js",
       "resources/data/ubigeo.js"
     ]
   },
   "node_modules/@babylonjs/core/Shaders/selection.vertex.js": {
-    "file": "assets/selection.vertex-Dkvhyyal.js",
+    "file": "assets/selection.vertex-Cd94m-78.js",
     "name": "selection.vertex",
     "src": "node_modules/@babylonjs/core/Shaders/selection.vertex.js",
     "isDynamicEntry": true,
@@ -467,12 +494,13 @@
       "_engineError-CU3s0yX4.js",
       "_html2canvas.esm-5Cw11iw4.js",
       "_rizabalasociados-BgyDGUXy.js",
-      "_core-Drlw_TP9.js",
+      "_modeloE2k-DQO4Q5QO.js",
+      "_core-CpKAi7Uo.js",
       "resources/data/ubigeo.js"
     ]
   },
   "node_modules/@babylonjs/core/Shaders/selectionOutline.fragment.js": {
-    "file": "assets/selectionOutline.fragment-DyQnALi_.js",
+    "file": "assets/selectionOutline.fragment-Dkxwwy8N.js",
     "name": "selectionOutline.fragment",
     "src": "node_modules/@babylonjs/core/Shaders/selectionOutline.fragment.js",
     "isDynamicEntry": true,
@@ -492,12 +520,13 @@
       "_engineError-CU3s0yX4.js",
       "_html2canvas.esm-5Cw11iw4.js",
       "_rizabalasociados-BgyDGUXy.js",
-      "_core-Drlw_TP9.js",
+      "_modeloE2k-DQO4Q5QO.js",
+      "_core-CpKAi7Uo.js",
       "resources/data/ubigeo.js"
     ]
   },
   "node_modules/@babylonjs/core/Shaders/subSurfaceScattering.fragment.js": {
-    "file": "assets/subSurfaceScattering.fragment-DUqUffsA.js",
+    "file": "assets/subSurfaceScattering.fragment-BFw3_sH3.js",
     "name": "subSurfaceScattering.fragment",
     "src": "node_modules/@babylonjs/core/Shaders/subSurfaceScattering.fragment.js",
     "isDynamicEntry": true,
@@ -517,12 +546,13 @@
       "_engineError-CU3s0yX4.js",
       "_html2canvas.esm-5Cw11iw4.js",
       "_rizabalasociados-BgyDGUXy.js",
-      "_core-Drlw_TP9.js",
+      "_modeloE2k-DQO4Q5QO.js",
+      "_core-CpKAi7Uo.js",
       "resources/data/ubigeo.js"
     ]
   },
   "node_modules/@babylonjs/core/Shaders/volumetricLightingBlendVolume.fragment.js": {
-    "file": "assets/volumetricLightingBlendVolume.fragment-04OzW-8U.js",
+    "file": "assets/volumetricLightingBlendVolume.fragment-BVjF5a5H.js",
     "name": "volumetricLightingBlendVolume.fragment",
     "src": "node_modules/@babylonjs/core/Shaders/volumetricLightingBlendVolume.fragment.js",
     "isDynamicEntry": true,
@@ -542,12 +572,13 @@
       "_engineError-CU3s0yX4.js",
       "_html2canvas.esm-5Cw11iw4.js",
       "_rizabalasociados-BgyDGUXy.js",
-      "_core-Drlw_TP9.js",
+      "_modeloE2k-DQO4Q5QO.js",
+      "_core-CpKAi7Uo.js",
       "resources/data/ubigeo.js"
     ]
   },
   "node_modules/@babylonjs/core/Shaders/volumetricLightingRenderVolume.fragment.js": {
-    "file": "assets/volumetricLightingRenderVolume.fragment-EXdyMKlP.js",
+    "file": "assets/volumetricLightingRenderVolume.fragment-Z3AyVFi6.js",
     "name": "volumetricLightingRenderVolume.fragment",
     "src": "node_modules/@babylonjs/core/Shaders/volumetricLightingRenderVolume.fragment.js",
     "isDynamicEntry": true,
@@ -567,12 +598,13 @@
       "_engineError-CU3s0yX4.js",
       "_html2canvas.esm-5Cw11iw4.js",
       "_rizabalasociados-BgyDGUXy.js",
-      "_core-Drlw_TP9.js",
+      "_modeloE2k-DQO4Q5QO.js",
+      "_core-CpKAi7Uo.js",
       "resources/data/ubigeo.js"
     ]
   },
   "node_modules/@babylonjs/core/Shaders/volumetricLightingRenderVolume.vertex.js": {
-    "file": "assets/volumetricLightingRenderVolume.vertex-IuNuhwgv.js",
+    "file": "assets/volumetricLightingRenderVolume.vertex--xoUvu4F.js",
     "name": "volumetricLightingRenderVolume.vertex",
     "src": "node_modules/@babylonjs/core/Shaders/volumetricLightingRenderVolume.vertex.js",
     "isDynamicEntry": true,
@@ -592,12 +624,13 @@
       "_engineError-CU3s0yX4.js",
       "_html2canvas.esm-5Cw11iw4.js",
       "_rizabalasociados-BgyDGUXy.js",
-      "_core-Drlw_TP9.js",
+      "_modeloE2k-DQO4Q5QO.js",
+      "_core-CpKAi7Uo.js",
       "resources/data/ubigeo.js"
     ]
   },
   "node_modules/@babylonjs/core/ShadersWGSL/gaussianSplatting.fragment.js": {
-    "file": "assets/gaussianSplatting.fragment-DH6QuFWx.js",
+    "file": "assets/gaussianSplatting.fragment-NCaQAdVt.js",
     "name": "gaussianSplatting.fragment",
     "src": "node_modules/@babylonjs/core/ShadersWGSL/gaussianSplatting.fragment.js",
     "isDynamicEntry": true,
@@ -617,12 +650,13 @@
       "_engineError-CU3s0yX4.js",
       "_html2canvas.esm-5Cw11iw4.js",
       "_rizabalasociados-BgyDGUXy.js",
-      "_core-Drlw_TP9.js",
+      "_modeloE2k-DQO4Q5QO.js",
+      "_core-CpKAi7Uo.js",
       "resources/data/ubigeo.js"
     ]
   },
   "node_modules/@babylonjs/core/ShadersWGSL/gaussianSplatting.vertex.js": {
-    "file": "assets/gaussianSplatting.vertex-xjFxhzcf.js",
+    "file": "assets/gaussianSplatting.vertex-DNpK926V.js",
     "name": "gaussianSplatting.vertex",
     "src": "node_modules/@babylonjs/core/ShadersWGSL/gaussianSplatting.vertex.js",
     "isDynamicEntry": true,
@@ -642,12 +676,13 @@
       "_engineError-CU3s0yX4.js",
       "_html2canvas.esm-5Cw11iw4.js",
       "_rizabalasociados-BgyDGUXy.js",
-      "_core-Drlw_TP9.js",
+      "_modeloE2k-DQO4Q5QO.js",
+      "_core-CpKAi7Uo.js",
       "resources/data/ubigeo.js"
     ]
   },
   "node_modules/@babylonjs/core/ShadersWGSL/gaussianSplattingVoxel.fragment.js": {
-    "file": "assets/gaussianSplattingVoxel.fragment-DWt77M1D.js",
+    "file": "assets/gaussianSplattingVoxel.fragment-D9yMzgZR.js",
     "name": "gaussianSplattingVoxel.fragment",
     "src": "node_modules/@babylonjs/core/ShadersWGSL/gaussianSplattingVoxel.fragment.js",
     "isDynamicEntry": true,
@@ -667,12 +702,13 @@
       "_engineError-CU3s0yX4.js",
       "_html2canvas.esm-5Cw11iw4.js",
       "_rizabalasociados-BgyDGUXy.js",
-      "_core-Drlw_TP9.js",
+      "_modeloE2k-DQO4Q5QO.js",
+      "_core-CpKAi7Uo.js",
       "resources/data/ubigeo.js"
     ]
   },
   "node_modules/@babylonjs/core/ShadersWGSL/gaussianSplattingVoxel.vertex.js": {
-    "file": "assets/gaussianSplattingVoxel.vertex-BGXHQzSe.js",
+    "file": "assets/gaussianSplattingVoxel.vertex-X0QsBBSo.js",
     "name": "gaussianSplattingVoxel.vertex",
     "src": "node_modules/@babylonjs/core/ShadersWGSL/gaussianSplattingVoxel.vertex.js",
     "isDynamicEntry": true,
@@ -692,12 +728,13 @@
       "_engineError-CU3s0yX4.js",
       "_html2canvas.esm-5Cw11iw4.js",
       "_rizabalasociados-BgyDGUXy.js",
-      "_core-Drlw_TP9.js",
+      "_modeloE2k-DQO4Q5QO.js",
+      "_core-CpKAi7Uo.js",
       "resources/data/ubigeo.js"
     ]
   },
   "node_modules/@babylonjs/core/ShadersWGSL/gpuRenderParticles.fragment.js": {
-    "file": "assets/gpuRenderParticles.fragment-tAnLjeoa.js",
+    "file": "assets/gpuRenderParticles.fragment-DQPfuzAt.js",
     "name": "gpuRenderParticles.fragment",
     "src": "node_modules/@babylonjs/core/ShadersWGSL/gpuRenderParticles.fragment.js",
     "isDynamicEntry": true,
@@ -717,12 +754,13 @@
       "_engineError-CU3s0yX4.js",
       "_html2canvas.esm-5Cw11iw4.js",
       "_rizabalasociados-BgyDGUXy.js",
-      "_core-Drlw_TP9.js",
+      "_modeloE2k-DQO4Q5QO.js",
+      "_core-CpKAi7Uo.js",
       "resources/data/ubigeo.js"
     ]
   },
   "node_modules/@babylonjs/core/ShadersWGSL/gpuRenderParticles.vertex.js": {
-    "file": "assets/gpuRenderParticles.vertex-C3rfyhYx.js",
+    "file": "assets/gpuRenderParticles.vertex-BthD2Y7j.js",
     "name": "gpuRenderParticles.vertex",
     "src": "node_modules/@babylonjs/core/ShadersWGSL/gpuRenderParticles.vertex.js",
     "isDynamicEntry": true,
@@ -742,12 +780,13 @@
       "_engineError-CU3s0yX4.js",
       "_html2canvas.esm-5Cw11iw4.js",
       "_rizabalasociados-BgyDGUXy.js",
-      "_core-Drlw_TP9.js",
+      "_modeloE2k-DQO4Q5QO.js",
+      "_core-CpKAi7Uo.js",
       "resources/data/ubigeo.js"
     ]
   },
   "node_modules/@babylonjs/core/ShadersWGSL/gsSortCount.compute.js": {
-    "file": "assets/gsSortCount.compute-B_ZYug2R.js",
+    "file": "assets/gsSortCount.compute-DYnN2s0I.js",
     "name": "gsSortCount.compute",
     "src": "node_modules/@babylonjs/core/ShadersWGSL/gsSortCount.compute.js",
     "isDynamicEntry": true,
@@ -767,12 +806,13 @@
       "_engineError-CU3s0yX4.js",
       "_html2canvas.esm-5Cw11iw4.js",
       "_rizabalasociados-BgyDGUXy.js",
-      "_core-Drlw_TP9.js",
+      "_modeloE2k-DQO4Q5QO.js",
+      "_core-CpKAi7Uo.js",
       "resources/data/ubigeo.js"
     ]
   },
   "node_modules/@babylonjs/core/ShadersWGSL/gsSortKeys.compute.js": {
-    "file": "assets/gsSortKeys.compute-BA-PEpsE.js",
+    "file": "assets/gsSortKeys.compute-BZBxPw_3.js",
     "name": "gsSortKeys.compute",
     "src": "node_modules/@babylonjs/core/ShadersWGSL/gsSortKeys.compute.js",
     "isDynamicEntry": true,
@@ -792,12 +832,13 @@
       "_engineError-CU3s0yX4.js",
       "_html2canvas.esm-5Cw11iw4.js",
       "_rizabalasociados-BgyDGUXy.js",
-      "_core-Drlw_TP9.js",
+      "_modeloE2k-DQO4Q5QO.js",
+      "_core-CpKAi7Uo.js",
       "resources/data/ubigeo.js"
     ]
   },
   "node_modules/@babylonjs/core/ShadersWGSL/gsSortOutput.compute.js": {
-    "file": "assets/gsSortOutput.compute-hEqn_a7b.js",
+    "file": "assets/gsSortOutput.compute-DR1LEQmS.js",
     "name": "gsSortOutput.compute",
     "src": "node_modules/@babylonjs/core/ShadersWGSL/gsSortOutput.compute.js",
     "isDynamicEntry": true,
@@ -817,12 +858,13 @@
       "_engineError-CU3s0yX4.js",
       "_html2canvas.esm-5Cw11iw4.js",
       "_rizabalasociados-BgyDGUXy.js",
-      "_core-Drlw_TP9.js",
+      "_modeloE2k-DQO4Q5QO.js",
+      "_core-CpKAi7Uo.js",
       "resources/data/ubigeo.js"
     ]
   },
   "node_modules/@babylonjs/core/ShadersWGSL/gsSortScanLocal.compute.js": {
-    "file": "assets/gsSortScanLocal.compute-DJz1HU6X.js",
+    "file": "assets/gsSortScanLocal.compute-CRKK3B7T.js",
     "name": "gsSortScanLocal.compute",
     "src": "node_modules/@babylonjs/core/ShadersWGSL/gsSortScanLocal.compute.js",
     "isDynamicEntry": true,
@@ -842,12 +884,13 @@
       "_engineError-CU3s0yX4.js",
       "_html2canvas.esm-5Cw11iw4.js",
       "_rizabalasociados-BgyDGUXy.js",
-      "_core-Drlw_TP9.js",
+      "_modeloE2k-DQO4Q5QO.js",
+      "_core-CpKAi7Uo.js",
       "resources/data/ubigeo.js"
     ]
   },
   "node_modules/@babylonjs/core/ShadersWGSL/gsSortScanSums.compute.js": {
-    "file": "assets/gsSortScanSums.compute-BktLhM5z.js",
+    "file": "assets/gsSortScanSums.compute-G80ZSfx0.js",
     "name": "gsSortScanSums.compute",
     "src": "node_modules/@babylonjs/core/ShadersWGSL/gsSortScanSums.compute.js",
     "isDynamicEntry": true,
@@ -867,12 +910,13 @@
       "_engineError-CU3s0yX4.js",
       "_html2canvas.esm-5Cw11iw4.js",
       "_rizabalasociados-BgyDGUXy.js",
-      "_core-Drlw_TP9.js",
+      "_modeloE2k-DQO4Q5QO.js",
+      "_core-CpKAi7Uo.js",
       "resources/data/ubigeo.js"
     ]
   },
   "node_modules/@babylonjs/core/ShadersWGSL/gsSortScatter.compute.js": {
-    "file": "assets/gsSortScatter.compute-C0o6blC6.js",
+    "file": "assets/gsSortScatter.compute-B5Tr1SBW.js",
     "name": "gsSortScatter.compute",
     "src": "node_modules/@babylonjs/core/ShadersWGSL/gsSortScatter.compute.js",
     "isDynamicEntry": true,
@@ -892,12 +936,13 @@
       "_engineError-CU3s0yX4.js",
       "_html2canvas.esm-5Cw11iw4.js",
       "_rizabalasociados-BgyDGUXy.js",
-      "_core-Drlw_TP9.js",
+      "_modeloE2k-DQO4Q5QO.js",
+      "_core-CpKAi7Uo.js",
       "resources/data/ubigeo.js"
     ]
   },
   "node_modules/@babylonjs/core/ShadersWGSL/iblCopyVoxelBufferToGrid.compute.js": {
-    "file": "assets/iblCopyVoxelBufferToGrid.compute-1t3MMg19.js",
+    "file": "assets/iblCopyVoxelBufferToGrid.compute-MBMTD9Zg.js",
     "name": "iblCopyVoxelBufferToGrid.compute",
     "src": "node_modules/@babylonjs/core/ShadersWGSL/iblCopyVoxelBufferToGrid.compute.js",
     "isDynamicEntry": true,
@@ -917,12 +962,13 @@
       "_engineError-CU3s0yX4.js",
       "_html2canvas.esm-5Cw11iw4.js",
       "_rizabalasociados-BgyDGUXy.js",
-      "_core-Drlw_TP9.js",
+      "_modeloE2k-DQO4Q5QO.js",
+      "_core-CpKAi7Uo.js",
       "resources/data/ubigeo.js"
     ]
   },
   "node_modules/@babylonjs/core/ShadersWGSL/lod3D.fragment.js": {
-    "file": "assets/lod3D.fragment-CarnzFIV.js",
+    "file": "assets/lod3D.fragment-V_-kwlng.js",
     "name": "lod3D.fragment",
     "src": "node_modules/@babylonjs/core/ShadersWGSL/lod3D.fragment.js",
     "isDynamicEntry": true,
@@ -942,12 +988,13 @@
       "_engineError-CU3s0yX4.js",
       "_html2canvas.esm-5Cw11iw4.js",
       "_rizabalasociados-BgyDGUXy.js",
-      "_core-Drlw_TP9.js",
+      "_modeloE2k-DQO4Q5QO.js",
+      "_core-CpKAi7Uo.js",
       "resources/data/ubigeo.js"
     ]
   },
   "node_modules/@babylonjs/core/ShadersWGSL/meshBlending.fragment.js": {
-    "file": "assets/meshBlending.fragment-CVshtLKx.js",
+    "file": "assets/meshBlending.fragment-DesiFC77.js",
     "name": "meshBlending.fragment",
     "src": "node_modules/@babylonjs/core/ShadersWGSL/meshBlending.fragment.js",
     "isDynamicEntry": true,
@@ -967,12 +1014,13 @@
       "_engineError-CU3s0yX4.js",
       "_html2canvas.esm-5Cw11iw4.js",
       "_rizabalasociados-BgyDGUXy.js",
-      "_core-Drlw_TP9.js",
+      "_modeloE2k-DQO4Q5QO.js",
+      "_core-CpKAi7Uo.js",
       "resources/data/ubigeo.js"
     ]
   },
   "node_modules/@babylonjs/core/ShadersWGSL/noise.fragment.js": {
-    "file": "assets/noise.fragment-BSmiHk7V.js",
+    "file": "assets/noise.fragment-Shil_nno.js",
     "name": "noise.fragment",
     "src": "node_modules/@babylonjs/core/ShadersWGSL/noise.fragment.js",
     "isDynamicEntry": true,
@@ -992,12 +1040,13 @@
       "_engineError-CU3s0yX4.js",
       "_html2canvas.esm-5Cw11iw4.js",
       "_rizabalasociados-BgyDGUXy.js",
-      "_core-Drlw_TP9.js",
+      "_modeloE2k-DQO4Q5QO.js",
+      "_core-CpKAi7Uo.js",
       "resources/data/ubigeo.js"
     ]
   },
   "node_modules/@babylonjs/core/ShadersWGSL/oitFinalSimpleBlend.fragment.js": {
-    "file": "assets/oitFinalSimpleBlend.fragment-CFl8tqd7.js",
+    "file": "assets/oitFinalSimpleBlend.fragment-UFVw3gYu.js",
     "name": "oitFinalSimpleBlend.fragment",
     "src": "node_modules/@babylonjs/core/ShadersWGSL/oitFinalSimpleBlend.fragment.js",
     "isDynamicEntry": true,
@@ -1017,12 +1066,13 @@
       "_engineError-CU3s0yX4.js",
       "_html2canvas.esm-5Cw11iw4.js",
       "_rizabalasociados-BgyDGUXy.js",
-      "_core-Drlw_TP9.js",
+      "_modeloE2k-DQO4Q5QO.js",
+      "_core-CpKAi7Uo.js",
       "resources/data/ubigeo.js"
     ]
   },
   "node_modules/@babylonjs/core/ShadersWGSL/screenSpaceCurvature.fragment.js": {
-    "file": "assets/screenSpaceCurvature.fragment-Dc6ZOdJ8.js",
+    "file": "assets/screenSpaceCurvature.fragment-BTu2DqoP.js",
     "name": "screenSpaceCurvature.fragment",
     "src": "node_modules/@babylonjs/core/ShadersWGSL/screenSpaceCurvature.fragment.js",
     "isDynamicEntry": true,
@@ -1042,12 +1092,13 @@
       "_engineError-CU3s0yX4.js",
       "_html2canvas.esm-5Cw11iw4.js",
       "_rizabalasociados-BgyDGUXy.js",
-      "_core-Drlw_TP9.js",
+      "_modeloE2k-DQO4Q5QO.js",
+      "_core-CpKAi7Uo.js",
       "resources/data/ubigeo.js"
     ]
   },
   "node_modules/@babylonjs/core/ShadersWGSL/selection.fragment.js": {
-    "file": "assets/selection.fragment-QMRwvMeA.js",
+    "file": "assets/selection.fragment-OBSrwsU9.js",
     "name": "selection.fragment",
     "src": "node_modules/@babylonjs/core/ShadersWGSL/selection.fragment.js",
     "isDynamicEntry": true,
@@ -1067,12 +1118,13 @@
       "_engineError-CU3s0yX4.js",
       "_html2canvas.esm-5Cw11iw4.js",
       "_rizabalasociados-BgyDGUXy.js",
-      "_core-Drlw_TP9.js",
+      "_modeloE2k-DQO4Q5QO.js",
+      "_core-CpKAi7Uo.js",
       "resources/data/ubigeo.js"
     ]
   },
   "node_modules/@babylonjs/core/ShadersWGSL/selection.vertex.js": {
-    "file": "assets/selection.vertex-Cf2yDHaK.js",
+    "file": "assets/selection.vertex-lZmG67OE.js",
     "name": "selection.vertex",
     "src": "node_modules/@babylonjs/core/ShadersWGSL/selection.vertex.js",
     "isDynamicEntry": true,
@@ -1092,12 +1144,13 @@
       "_engineError-CU3s0yX4.js",
       "_html2canvas.esm-5Cw11iw4.js",
       "_rizabalasociados-BgyDGUXy.js",
-      "_core-Drlw_TP9.js",
+      "_modeloE2k-DQO4Q5QO.js",
+      "_core-CpKAi7Uo.js",
       "resources/data/ubigeo.js"
     ]
   },
   "node_modules/@babylonjs/core/ShadersWGSL/selectionOutline.fragment.js": {
-    "file": "assets/selectionOutline.fragment-DdpJ4AtQ.js",
+    "file": "assets/selectionOutline.fragment-2_eyQz9p.js",
     "name": "selectionOutline.fragment",
     "src": "node_modules/@babylonjs/core/ShadersWGSL/selectionOutline.fragment.js",
     "isDynamicEntry": true,
@@ -1117,12 +1170,13 @@
       "_engineError-CU3s0yX4.js",
       "_html2canvas.esm-5Cw11iw4.js",
       "_rizabalasociados-BgyDGUXy.js",
-      "_core-Drlw_TP9.js",
+      "_modeloE2k-DQO4Q5QO.js",
+      "_core-CpKAi7Uo.js",
       "resources/data/ubigeo.js"
     ]
   },
   "node_modules/@babylonjs/core/ShadersWGSL/subSurfaceScattering.fragment.js": {
-    "file": "assets/subSurfaceScattering.fragment-B1Mhys4x.js",
+    "file": "assets/subSurfaceScattering.fragment-CmhG-w96.js",
     "name": "subSurfaceScattering.fragment",
     "src": "node_modules/@babylonjs/core/ShadersWGSL/subSurfaceScattering.fragment.js",
     "isDynamicEntry": true,
@@ -1142,12 +1196,13 @@
       "_engineError-CU3s0yX4.js",
       "_html2canvas.esm-5Cw11iw4.js",
       "_rizabalasociados-BgyDGUXy.js",
-      "_core-Drlw_TP9.js",
+      "_modeloE2k-DQO4Q5QO.js",
+      "_core-CpKAi7Uo.js",
       "resources/data/ubigeo.js"
     ]
   },
   "node_modules/@babylonjs/core/ShadersWGSL/volumetricLightingBlendVolume.fragment.js": {
-    "file": "assets/volumetricLightingBlendVolume.fragment-DnsdR9v3.js",
+    "file": "assets/volumetricLightingBlendVolume.fragment-DsRi5DOZ.js",
     "name": "volumetricLightingBlendVolume.fragment",
     "src": "node_modules/@babylonjs/core/ShadersWGSL/volumetricLightingBlendVolume.fragment.js",
     "isDynamicEntry": true,
@@ -1167,12 +1222,13 @@
       "_engineError-CU3s0yX4.js",
       "_html2canvas.esm-5Cw11iw4.js",
       "_rizabalasociados-BgyDGUXy.js",
-      "_core-Drlw_TP9.js",
+      "_modeloE2k-DQO4Q5QO.js",
+      "_core-CpKAi7Uo.js",
       "resources/data/ubigeo.js"
     ]
   },
   "node_modules/@babylonjs/core/ShadersWGSL/volumetricLightingRenderVolume.fragment.js": {
-    "file": "assets/volumetricLightingRenderVolume.fragment-DXtfNdzw.js",
+    "file": "assets/volumetricLightingRenderVolume.fragment-B0i2orWw.js",
     "name": "volumetricLightingRenderVolume.fragment",
     "src": "node_modules/@babylonjs/core/ShadersWGSL/volumetricLightingRenderVolume.fragment.js",
     "isDynamicEntry": true,
@@ -1192,12 +1248,13 @@
       "_engineError-CU3s0yX4.js",
       "_html2canvas.esm-5Cw11iw4.js",
       "_rizabalasociados-BgyDGUXy.js",
-      "_core-Drlw_TP9.js",
+      "_modeloE2k-DQO4Q5QO.js",
+      "_core-CpKAi7Uo.js",
       "resources/data/ubigeo.js"
     ]
   },
   "node_modules/@babylonjs/core/ShadersWGSL/volumetricLightingRenderVolume.vertex.js": {
-    "file": "assets/volumetricLightingRenderVolume.vertex-D4Agd5L0.js",
+    "file": "assets/volumetricLightingRenderVolume.vertex-BFOgt4A6.js",
     "name": "volumetricLightingRenderVolume.vertex",
     "src": "node_modules/@babylonjs/core/ShadersWGSL/volumetricLightingRenderVolume.vertex.js",
     "isDynamicEntry": true,
@@ -1217,22 +1274,24 @@
       "_engineError-CU3s0yX4.js",
       "_html2canvas.esm-5Cw11iw4.js",
       "_rizabalasociados-BgyDGUXy.js",
-      "_core-Drlw_TP9.js",
+      "_modeloE2k-DQO4Q5QO.js",
+      "_core-CpKAi7Uo.js",
       "resources/data/ubigeo.js"
     ]
   },
   "node_modules/@mlightcad/cad-agent-plugin/dist/cad-agent-plugin-register.js": {
-    "file": "assets/cad-agent-plugin-register-b1MKOscl.js",
+    "file": "assets/cad-agent-plugin-register-COkp0qEW.js",
     "name": "cad-agent-plugin-register",
     "src": "node_modules/@mlightcad/cad-agent-plugin/dist/cad-agent-plugin-register.js",
     "isDynamicEntry": true,
     "imports": [
       "_preload-helper-BfFHrpNk.js",
-      "_cad-agent-plugin-DpDt_959.js",
+      "_cad-agent-plugin-CnrRlCkw.js",
       "resources/js/etabs/main.js",
       "_three.module-De0dRVGu.js",
       "__commonjsHelpers-D6-XlEtG.js",
       "_index-C5az9QE8.js",
+      "_exceljs.min-Dy0qnvQb.js",
       "_zapatas2Core-XufHv6tW.js",
       "_mat4js.read-Dg9kvXpe.js",
       "_pressureMap-B8RtmfVq.js",
@@ -1240,7 +1299,7 @@
       "_color_scale-BGSv3LvJ.js"
     ],
     "dynamicImports": [
-      "_cad-agent-plugin-DpDt_959.js"
+      "_cad-agent-plugin-CnrRlCkw.js"
     ]
   },
   "node_modules/@mlightcad/cad-agent-plugin/dist/style.css": {
@@ -1248,7 +1307,7 @@
     "src": "node_modules/@mlightcad/cad-agent-plugin/dist/style.css"
   },
   "node_modules/@mlightcad/cad-google-drive-plugin/dist/cad-google-drive-plugin-register.js": {
-    "file": "assets/cad-google-drive-plugin-register-Ct0wD1uv.js",
+    "file": "assets/cad-google-drive-plugin-register-CleUwoDC.js",
     "name": "cad-google-drive-plugin-register",
     "src": "node_modules/@mlightcad/cad-google-drive-plugin/dist/cad-google-drive-plugin-register.js",
     "isDynamicEntry": true,
@@ -1260,7 +1319,7 @@
     ]
   },
   "node_modules/@mlightcad/cad-google-drive-plugin/dist/cad-google-drive-plugin.js": {
-    "file": "assets/cad-google-drive-plugin-CyFhV2kB.js",
+    "file": "assets/cad-google-drive-plugin-D8faJsBP.js",
     "name": "cad-google-drive-plugin",
     "src": "node_modules/@mlightcad/cad-google-drive-plugin/dist/cad-google-drive-plugin.js",
     "isDynamicEntry": true,
@@ -1270,6 +1329,7 @@
       "_three.module-De0dRVGu.js",
       "__commonjsHelpers-D6-XlEtG.js",
       "_index-C5az9QE8.js",
+      "_exceljs.min-Dy0qnvQb.js",
       "_zapatas2Core-XufHv6tW.js",
       "_mat4js.read-Dg9kvXpe.js",
       "_pressureMap-B8RtmfVq.js",
@@ -1278,7 +1338,7 @@
     ]
   },
   "node_modules/@mlightcad/cad-onedrive-plugin/dist/cad-onedrive-plugin-register.js": {
-    "file": "assets/cad-onedrive-plugin-register-CkSoeLNy.js",
+    "file": "assets/cad-onedrive-plugin-register-XUMTzrtz.js",
     "name": "cad-onedrive-plugin-register",
     "src": "node_modules/@mlightcad/cad-onedrive-plugin/dist/cad-onedrive-plugin-register.js",
     "isDynamicEntry": true,
@@ -1290,7 +1350,7 @@
     ]
   },
   "node_modules/@mlightcad/cad-onedrive-plugin/dist/cad-onedrive-plugin.js": {
-    "file": "assets/cad-onedrive-plugin-DcvaQj5r.js",
+    "file": "assets/cad-onedrive-plugin-jrEzw4eW.js",
     "name": "cad-onedrive-plugin",
     "src": "node_modules/@mlightcad/cad-onedrive-plugin/dist/cad-onedrive-plugin.js",
     "isDynamicEntry": true,
@@ -1300,6 +1360,7 @@
       "_three.module-De0dRVGu.js",
       "__commonjsHelpers-D6-XlEtG.js",
       "_index-C5az9QE8.js",
+      "_exceljs.min-Dy0qnvQb.js",
       "_zapatas2Core-XufHv6tW.js",
       "_mat4js.read-Dg9kvXpe.js",
       "_pressureMap-B8RtmfVq.js",
@@ -1311,7 +1372,7 @@
     ]
   },
   "node_modules/@mlightcad/cad-pdf-plugin/dist/cad-pdf-plugin.js": {
-    "file": "assets/cad-pdf-plugin-DCJh3-1W.js",
+    "file": "assets/cad-pdf-plugin-CIAcalVD.js",
     "name": "cad-pdf-plugin",
     "src": "node_modules/@mlightcad/cad-pdf-plugin/dist/cad-pdf-plugin.js",
     "isDynamicEntry": true,
@@ -1321,6 +1382,7 @@
       "_three.module-De0dRVGu.js",
       "__commonjsHelpers-D6-XlEtG.js",
       "_index-C5az9QE8.js",
+      "_exceljs.min-Dy0qnvQb.js",
       "_zapatas2Core-XufHv6tW.js",
       "_mat4js.read-Dg9kvXpe.js",
       "_pressureMap-B8RtmfVq.js",
@@ -1329,7 +1391,7 @@
     ]
   },
   "node_modules/@mlightcad/cad-svg-plugin/dist/cad-svg-plugin.js": {
-    "file": "assets/cad-svg-plugin-BWgbaufv.js",
+    "file": "assets/cad-svg-plugin-DSy3zZEu.js",
     "name": "cad-svg-plugin",
     "src": "node_modules/@mlightcad/cad-svg-plugin/dist/cad-svg-plugin.js",
     "isDynamicEntry": true,
@@ -1339,24 +1401,7 @@
       "_three.module-De0dRVGu.js",
       "__commonjsHelpers-D6-XlEtG.js",
       "_index-C5az9QE8.js",
-      "_zapatas2Core-XufHv6tW.js",
-      "_mat4js.read-Dg9kvXpe.js",
-      "_pressureMap-B8RtmfVq.js",
-      "_plotTheme-zW9Nz4dg.js",
-      "_color_scale-BGSv3LvJ.js"
-    ]
-  },
-  "node_modules/@mlightcad/data-model/lib/index.js": {
-    "file": "assets/index-S8ewS6W1.js",
-    "name": "index",
-    "src": "node_modules/@mlightcad/data-model/lib/index.js",
-    "isDynamicEntry": true,
-    "imports": [
-      "resources/js/etabs/main.js",
-      "_preload-helper-BfFHrpNk.js",
-      "_three.module-De0dRVGu.js",
-      "__commonjsHelpers-D6-XlEtG.js",
-      "_index-C5az9QE8.js",
+      "_exceljs.min-Dy0qnvQb.js",
       "_zapatas2Core-XufHv6tW.js",
       "_mat4js.read-Dg9kvXpe.js",
       "_pressureMap-B8RtmfVq.js",
@@ -1365,7 +1410,7 @@
     ]
   },
   "node_modules/@mlightcad/libredwg-web/dist/libredwg-web.js": {
-    "file": "assets/libredwg-web-CM9RzLFn.js",
+    "file": "assets/libredwg-web-B7T6M0XM.js",
     "name": "libredwg-web",
     "src": "node_modules/@mlightcad/libredwg-web/dist/libredwg-web.js",
     "isDynamicEntry": true,
@@ -1408,7 +1453,7 @@
     "src": "node_modules/jquery-ui/themes/base/images/ui-icons_ffffff_256x240.png"
   },
   "resources/css/app.css": {
-    "file": "assets/app-CV3k_uOE.css",
+    "file": "assets/app-Bf_pAi9y.css",
     "src": "resources/css/app.css",
     "isEntry": true
   },
@@ -1463,6 +1508,26 @@
   "resources/img/blog/1738432091.jpg": {
     "file": "assets/1738432091-yFTzb5Qw.jpg",
     "src": "resources/img/blog/1738432091.jpg"
+  },
+  "resources/img/brand/diseno-estructural.webp": {
+    "file": "assets/diseno-estructural-Bq1qd6N6.webp",
+    "src": "resources/img/brand/diseno-estructural.webp"
+  },
+  "resources/img/brand/equipo-rizabal.webp": {
+    "file": "assets/equipo-rizabal-B5RsnBHu.webp",
+    "src": "resources/img/brand/equipo-rizabal.webp"
+  },
+  "resources/img/brand/metrados-estructurales.webp": {
+    "file": "assets/metrados-estructurales-Cxnb9oyQ.webp",
+    "src": "resources/img/brand/metrados-estructurales.webp"
+  },
+  "resources/img/brand/planos-estructurales.webp": {
+    "file": "assets/planos-estructurales-BvywQHFT.webp",
+    "src": "resources/img/brand/planos-estructurales.webp"
+  },
+  "resources/img/brand/software-estructural.webp": {
+    "file": "assets/software-estructural-CdMnuQpQ.webp",
+    "src": "resources/img/brand/software-estructural.webp"
   },
   "resources/img/calc/columna.png": {
     "file": "assets/columna-qO-7rQcg.png",
@@ -1588,9 +1653,25 @@
     "file": "assets/aligerados-B1Cw6Zzj.svg",
     "src": "resources/img/marketing/aligerados.svg"
   },
+  "resources/img/marketing/arco-techo.svg": {
+    "file": "assets/arco-techo-BTPrIm1N.svg",
+    "src": "resources/img/marketing/arco-techo.svg"
+  },
   "resources/img/marketing/cimentacion.svg": {
     "file": "assets/cimentacion-TaH94EaX.svg",
     "src": "resources/img/marketing/cimentacion.svg"
+  },
+  "resources/img/marketing/novacad.svg": {
+    "file": "assets/novacad-BDU7AyMO.svg",
+    "src": "resources/img/marketing/novacad.svg"
+  },
+  "resources/img/marketing/predim.svg": {
+    "file": "assets/predim-C1XwF6g_.svg",
+    "src": "resources/img/marketing/predim.svg"
+  },
+  "resources/img/marketing/vigas.svg": {
+    "file": "assets/vigas-cufeyicm.svg",
+    "src": "resources/img/marketing/vigas.svg"
   },
   "resources/img/predim-preview.png": {
     "file": "assets/predim-preview-qqF0KcPG.png",
@@ -1599,6 +1680,202 @@
   "resources/img/predim.jpg": {
     "file": "assets/predim-DiIG8Qpx.jpg",
     "src": "resources/img/predim.jpg"
+  },
+  "resources/img/programs/acero-compresion.webp": {
+    "file": "assets/acero-compresion-BJwymeoo.webp",
+    "src": "resources/img/programs/acero-compresion.webp"
+  },
+  "resources/img/programs/acero-traccion.webp": {
+    "file": "assets/acero-traccion-BEPcoXV7.webp",
+    "src": "resources/img/programs/acero-traccion.webp"
+  },
+  "resources/img/programs/acero.webp": {
+    "file": "assets/acero-DORjp4Q9.webp",
+    "src": "resources/img/programs/acero.webp"
+  },
+  "resources/img/programs/albanileria.webp": {
+    "file": "assets/albanileria-C3Ufhn-D.webp",
+    "src": "resources/img/programs/albanileria.webp"
+  },
+  "resources/img/programs/aligerados-cav2.webp": {
+    "file": "assets/aligerados-cav2-BB8cZZ1I.webp",
+    "src": "resources/img/programs/aligerados-cav2.webp"
+  },
+  "resources/img/programs/aligerados-v2.webp": {
+    "file": "assets/aligerados-v2-D5ClfPCQ.webp",
+    "src": "resources/img/programs/aligerados-v2.webp"
+  },
+  "resources/img/programs/anclaje.webp": {
+    "file": "assets/anclaje-cGyDEZd4.webp",
+    "src": "resources/img/programs/anclaje.webp"
+  },
+  "resources/img/programs/arco-techo.webp": {
+    "file": "assets/arco-techo-BfbihMun.webp",
+    "src": "resources/img/programs/arco-techo.webp"
+  },
+  "resources/img/programs/armaduras.webp": {
+    "file": "assets/armaduras-BfZIkKfq.webp",
+    "src": "resources/img/programs/armaduras.webp"
+  },
+  "resources/img/programs/bases-dinamicas.webp": {
+    "file": "assets/bases-dinamicas-5ApqLyLl.webp",
+    "src": "resources/img/programs/bases-dinamicas.webp"
+  },
+  "resources/img/programs/cerco-perimetrico.webp": {
+    "file": "assets/cerco-perimetrico-D8EdEIk9.webp",
+    "src": "resources/img/programs/cerco-perimetrico.webp"
+  },
+  "resources/img/programs/cimentacion-v2.webp": {
+    "file": "assets/cimentacion-v2-DJrs4b2M.webp",
+    "src": "resources/img/programs/cimentacion-v2.webp"
+  },
+  "resources/img/programs/cimiento-corrido.webp": {
+    "file": "assets/cimiento-corrido-Eh2uqpmA.webp",
+    "src": "resources/img/programs/cimiento-corrido.webp"
+  },
+  "resources/img/programs/columnas.webp": {
+    "file": "assets/columnas-D8Er749M.webp",
+    "src": "resources/img/programs/columnas.webp"
+  },
+  "resources/img/programs/combinacion-cargas.webp": {
+    "file": "assets/combinacion-cargas-Vi3RbcnR.webp",
+    "src": "resources/img/programs/combinacion-cargas.webp"
+  },
+  "resources/img/programs/correas-madera.webp": {
+    "file": "assets/correas-madera-BnNY4Hwj.webp",
+    "src": "resources/img/programs/correas-madera.webp"
+  },
+  "resources/img/programs/deflexiones.webp": {
+    "file": "assets/deflexiones-CsVz7M2C.webp",
+    "src": "resources/img/programs/deflexiones.webp"
+  },
+  "resources/img/programs/distribucion-acero.webp": {
+    "file": "assets/distribucion-acero-vOoiqpFy.webp",
+    "src": "resources/img/programs/distribucion-acero.webp"
+  },
+  "resources/img/programs/escaleras-cav2.webp": {
+    "file": "assets/escaleras-cav2-C-d8H4Ac.webp",
+    "src": "resources/img/programs/escaleras-cav2.webp"
+  },
+  "resources/img/programs/escaleras.webp": {
+    "file": "assets/escaleras-OEIvLX1H.webp",
+    "src": "resources/img/programs/escaleras.webp"
+  },
+  "resources/img/programs/esfuerzos-suelos.webp": {
+    "file": "assets/esfuerzos-suelos-B2-i3KpR.webp",
+    "src": "resources/img/programs/esfuerzos-suelos.webp"
+  },
+  "resources/img/programs/espectro-sismico.webp": {
+    "file": "assets/espectro-sismico-CyH0Sz6U.webp",
+    "src": "resources/img/programs/espectro-sismico.webp"
+  },
+  "resources/img/programs/estribos-columna-placa.webp": {
+    "file": "assets/estribos-columna-placa-_p2PWyUp.webp",
+    "src": "resources/img/programs/estribos-columna-placa.webp"
+  },
+  "resources/img/programs/estribos-placa.webp": {
+    "file": "assets/estribos-placa-DZx8q7Go.webp",
+    "src": "resources/img/programs/estribos-placa.webp"
+  },
+  "resources/img/programs/irregularidades.webp": {
+    "file": "assets/irregularidades-Dxysj6GL.webp",
+    "src": "resources/img/programs/irregularidades.webp"
+  },
+  "resources/img/programs/losas-aligeradas.webp": {
+    "file": "assets/losas-aligeradas-Bn_8dIMv.webp",
+    "src": "resources/img/programs/losas-aligeradas.webp"
+  },
+  "resources/img/programs/losas-macizas.webp": {
+    "file": "assets/losas-macizas-BDD0zw0V.webp",
+    "src": "resources/img/programs/losas-macizas.webp"
+  },
+  "resources/img/programs/madera-compresion.webp": {
+    "file": "assets/madera-compresion-BnHnwxpa.webp",
+    "src": "resources/img/programs/madera-compresion.webp"
+  },
+  "resources/img/programs/madera-flexocompresion.webp": {
+    "file": "assets/madera-flexocompresion-CBIrJB7z.webp",
+    "src": "resources/img/programs/madera-flexocompresion.webp"
+  },
+  "resources/img/programs/madera-flexotraccion.webp": {
+    "file": "assets/madera-flexotraccion-CeoJ3Ayc.webp",
+    "src": "resources/img/programs/madera-flexotraccion.webp"
+  },
+  "resources/img/programs/madera-traccion.webp": {
+    "file": "assets/madera-traccion-DczuHi6c.webp",
+    "src": "resources/img/programs/madera-traccion.webp"
+  },
+  "resources/img/programs/madera.webp": {
+    "file": "assets/madera-F3ZT1JHO.webp",
+    "src": "resources/img/programs/madera.webp"
+  },
+  "resources/img/programs/metrados.webp": {
+    "file": "assets/metrados-vWJqvryb.webp",
+    "src": "resources/img/programs/metrados.webp"
+  },
+  "resources/img/programs/modelador-estructural.webp": {
+    "file": "assets/modelador-estructural-C5x9R-fD.webp",
+    "src": "resources/img/programs/modelador-estructural.webp"
+  },
+  "resources/img/programs/muros-contencion.webp": {
+    "file": "assets/muros-contencion-DPoPvY2S.webp",
+    "src": "resources/img/programs/muros-contencion.webp"
+  },
+  "resources/img/programs/placas-l.webp": {
+    "file": "assets/placas-l-GMAPcW5z.webp",
+    "src": "resources/img/programs/placas-l.webp"
+  },
+  "resources/img/programs/predim.webp": {
+    "file": "assets/predim-Bd2FE7Iw.webp",
+    "src": "resources/img/programs/predim.webp"
+  },
+  "resources/img/programs/predimensionamiento-viga.webp": {
+    "file": "assets/predimensionamiento-viga-DTdSM7Xm.webp",
+    "src": "resources/img/programs/predimensionamiento-viga.webp"
+  },
+  "resources/img/programs/verificacion-viga.webp": {
+    "file": "assets/verificacion-viga-LooETqTs.webp",
+    "src": "resources/img/programs/verificacion-viga.webp"
+  },
+  "resources/img/programs/viga-t.webp": {
+    "file": "assets/viga-t-BPmxEDkK.webp",
+    "src": "resources/img/programs/viga-t.webp"
+  },
+  "resources/img/programs/vigas-continuas.webp": {
+    "file": "assets/vigas-continuas-DVWGkRTW.webp",
+    "src": "resources/img/programs/vigas-continuas.webp"
+  },
+  "resources/img/programs/vigas-simple.webp": {
+    "file": "assets/vigas-simple-BAzwIfL2.webp",
+    "src": "resources/img/programs/vigas-simple.webp"
+  },
+  "resources/img/programs/vigas.webp": {
+    "file": "assets/vigas-CBkDr1oZ.webp",
+    "src": "resources/img/programs/vigas.webp"
+  },
+  "resources/img/programs/viguetas.webp": {
+    "file": "assets/viguetas-bVZHC49g.webp",
+    "src": "resources/img/programs/viguetas.webp"
+  },
+  "resources/img/programs/voladitos.webp": {
+    "file": "assets/voladitos-xI44JzM7.webp",
+    "src": "resources/img/programs/voladitos.webp"
+  },
+  "resources/img/programs/zapata-combinada.webp": {
+    "file": "assets/zapata-combinada-B-iolrVF.webp",
+    "src": "resources/img/programs/zapata-combinada.webp"
+  },
+  "resources/img/programs/zapata-conectada.webp": {
+    "file": "assets/zapata-conectada-DNQDmrHL.webp",
+    "src": "resources/img/programs/zapata-conectada.webp"
+  },
+  "resources/img/programs/zapatas-cav2.webp": {
+    "file": "assets/zapatas-cav2-B2jtT2XR.webp",
+    "src": "resources/img/programs/zapatas-cav2.webp"
+  },
+  "resources/img/programs/zapatas.webp": {
+    "file": "assets/zapatas-CL0GBclx.webp",
+    "src": "resources/img/programs/zapatas.webp"
   },
   "resources/img/qrcodeyape.png": {
     "file": "assets/qrcodeyape-bds9GxFQ.png",
@@ -1908,7 +2185,7 @@
     "isEntry": true
   },
   "resources/js/analisis_estructural_de_armaduras.js": {
-    "file": "assets/analisis_estructural_de_armaduras-D8djLyHd.js",
+    "file": "assets/analisis_estructural_de_armaduras-rIsq3C71.js",
     "name": "analisis_estructural_de_armaduras",
     "src": "resources/js/analisis_estructural_de_armaduras.js",
     "isEntry": true,
@@ -1926,7 +2203,8 @@
       "_engineError-CU3s0yX4.js",
       "_html2canvas.esm-5Cw11iw4.js",
       "_rizabalasociados-BgyDGUXy.js",
-      "_core-Drlw_TP9.js",
+      "_modeloE2k-DQO4Q5QO.js",
+      "_core-CpKAi7Uo.js",
       "resources/data/ubigeo.js",
       "_pressureMap-B8RtmfVq.js",
       "_plotTheme-zW9Nz4dg.js"
@@ -1972,6 +2250,7 @@
       "node_modules/@babylonjs/core/ShadersWGSL/gpuRenderParticles.fragment.js",
       "node_modules/@babylonjs/core/ShadersWGSL/subSurfaceScattering.fragment.js",
       "node_modules/@babylonjs/core/Shaders/subSurfaceScattering.fragment.js",
+      "_exceljs.min-Dy0qnvQb.js",
       "node_modules/@mlightcad/libredwg-web/dist/libredwg-web.js"
     ],
     "css": [
@@ -2179,10 +2458,13 @@
     ]
   },
   "resources/js/documentos/memoria_calculo/index-refactored.js": {
-    "file": "assets/index-refactored-CTTqQrkk.js",
+    "file": "assets/index-refactored-B1A4IEg_.js",
     "name": "index-refactored",
     "src": "resources/js/documentos/memoria_calculo/index-refactored.js",
-    "isEntry": true
+    "isEntry": true,
+    "imports": [
+      "_core-CpKAi7Uo.js"
+    ]
   },
   "resources/js/documentos/memoria_descriptiva/index-refactored-md.js": {
     "file": "assets/index-refactored-md-tjwHEiLi.js",
@@ -2194,17 +2476,17 @@
     ]
   },
   "resources/js/espectro-sismico/index.js": {
-    "file": "assets/index-B7YUbsjM.js",
+    "file": "assets/index-DYP_ODGN.js",
     "name": "index",
     "src": "resources/js/espectro-sismico/index.js",
     "isEntry": true,
     "imports": [
       "resources/data/ubigeo.js",
-      "_core-Drlw_TP9.js"
+      "_core-CpKAi7Uo.js"
     ]
   },
   "resources/js/etabs/main.js": {
-    "file": "assets/main-ZbAhC30s.js",
+    "file": "assets/main-CToAYtBr.js",
     "name": "main",
     "src": "resources/js/etabs/main.js",
     "isEntry": true,
@@ -2214,6 +2496,7 @@
       "_three.module-De0dRVGu.js",
       "__commonjsHelpers-D6-XlEtG.js",
       "_index-C5az9QE8.js",
+      "_exceljs.min-Dy0qnvQb.js",
       "_zapatas2Core-XufHv6tW.js",
       "_mat4js.read-Dg9kvXpe.js",
       "_pressureMap-B8RtmfVq.js",
@@ -2221,19 +2504,18 @@
       "_color_scale-BGSv3LvJ.js"
     ],
     "dynamicImports": [
-      "node_modules/@mlightcad/data-model/lib/index.js",
       "node_modules/@mlightcad/cad-pdf-plugin/dist/cad-pdf-plugin.js",
       "node_modules/@mlightcad/cad-svg-plugin/dist/cad-svg-plugin.js",
       "node_modules/@mlightcad/cad-pdf-plugin/dist/cad-pdf-plugin.js",
-      "_cad-agent-plugin-DpDt_959.js",
+      "_cad-agent-plugin-CnrRlCkw.js",
       "node_modules/@mlightcad/cad-agent-plugin/dist/cad-agent-plugin-register.js",
       "node_modules/@mlightcad/cad-onedrive-plugin/dist/cad-onedrive-plugin-register.js",
       "node_modules/@mlightcad/cad-google-drive-plugin/dist/cad-google-drive-plugin-register.js",
-      "_AgentePredimPanel-Cud-nu94.js",
-      "node_modules/@mlightcad/data-model/lib/index.js"
+      "_AgentePredimPanel-Dg8EyF92.js",
+      "resources/js/etabs/visor/espacioModelo.js"
     ],
     "css": [
-      "assets/main-CjD8CjVx.css"
+      "assets/main-DGxfQBgZ.css"
     ],
     "assets": [
       "assets/line-DF4GoT3i.svg",
@@ -2293,18 +2575,49 @@
     "file": "assets/rotate-Dcd4MEmH.svg",
     "src": "resources/js/etabs/product/icons/rotate.svg"
   },
+  "resources/js/etabs/visor/espacioModelo.js": {
+    "file": "assets/espacioModelo-BnZIaiYb.js",
+    "name": "espacioModelo",
+    "src": "resources/js/etabs/visor/espacioModelo.js",
+    "isDynamicEntry": true
+  },
+  "resources/js/ingenieria/agente/informeArquitectura.js": {
+    "file": "assets/informeArquitectura-BbFEderJ.js",
+    "name": "informeArquitectura",
+    "src": "resources/js/ingenieria/agente/informeArquitectura.js",
+    "isDynamicEntry": true,
+    "imports": [
+      "_AgentePredimPanel-Dg8EyF92.js",
+      "_modeloE2k-DQO4Q5QO.js",
+      "_preload-helper-BfFHrpNk.js",
+      "resources/js/etabs/main.js",
+      "_three.module-De0dRVGu.js",
+      "__commonjsHelpers-D6-XlEtG.js",
+      "_index-C5az9QE8.js",
+      "_exceljs.min-Dy0qnvQb.js",
+      "_zapatas2Core-XufHv6tW.js",
+      "_mat4js.read-Dg9kvXpe.js",
+      "_pressureMap-B8RtmfVq.js",
+      "_plotTheme-zW9Nz4dg.js",
+      "_color_scale-BGSv3LvJ.js",
+      "resources/js/etabs/visor/espacioModelo.js"
+    ]
+  },
   "resources/js/ingenieria/cad/drawingContext.js": {
-    "file": "assets/drawingContext-DHHNl_e7.js",
+    "file": "assets/drawingContext-D5i2BKzR.js",
     "name": "drawingContext",
     "src": "resources/js/ingenieria/cad/drawingContext.js",
     "isDynamicEntry": true,
     "imports": [
-      "_AgentePredimPanel-Cud-nu94.js",
+      "_AgentePredimPanel-Dg8EyF92.js",
+      "_modeloE2k-DQO4Q5QO.js",
       "resources/js/etabs/main.js",
       "_preload-helper-BfFHrpNk.js",
+      "resources/js/etabs/visor/espacioModelo.js",
       "_three.module-De0dRVGu.js",
       "__commonjsHelpers-D6-XlEtG.js",
       "_index-C5az9QE8.js",
+      "_exceljs.min-Dy0qnvQb.js",
       "_zapatas2Core-XufHv6tW.js",
       "_mat4js.read-Dg9kvXpe.js",
       "_pressureMap-B8RtmfVq.js",
@@ -2313,22 +2626,25 @@
     ]
   },
   "resources/js/ingenieria/lectura/diagnostico.js": {
-    "file": "assets/diagnostico-D6_FqjbA.js",
+    "file": "assets/diagnostico-BevG_O9e.js",
     "name": "diagnostico",
     "src": "resources/js/ingenieria/lectura/diagnostico.js",
     "isDynamicEntry": true,
     "imports": [
-      "_AgentePredimPanel-Cud-nu94.js",
+      "_AgentePredimPanel-Dg8EyF92.js",
+      "_modeloE2k-DQO4Q5QO.js",
       "_preload-helper-BfFHrpNk.js",
       "resources/js/etabs/main.js",
       "_three.module-De0dRVGu.js",
       "__commonjsHelpers-D6-XlEtG.js",
       "_index-C5az9QE8.js",
+      "_exceljs.min-Dy0qnvQb.js",
       "_zapatas2Core-XufHv6tW.js",
       "_mat4js.read-Dg9kvXpe.js",
       "_pressureMap-B8RtmfVq.js",
       "_plotTheme-zW9Nz4dg.js",
-      "_color_scale-BGSv3LvJ.js"
+      "_color_scale-BGSv3LvJ.js",
+      "resources/js/etabs/visor/espacioModelo.js"
     ]
   },
   "resources/js/irregularidades.js": {
@@ -2593,7 +2909,7 @@
     ]
   },
   "resources/js/showcase.js": {
-    "file": "assets/showcase-UG5TpwOJ.js",
+    "file": "assets/showcase-CR4ZcRl4.js",
     "name": "showcase",
     "src": "resources/js/showcase.js",
     "isEntry": true,
@@ -2623,221 +2939,5 @@
       "_pdfmake-B_GtB5oL.js",
       "_vfs_fonts-Be6jv1MV.js"
     ]
-  },
-  "resources/img/programs/arco-techo.webp": {
-    "file": "assets/arco-techo-BfbihMun.webp",
-    "src": "resources/img/programs/arco-techo.webp"
-  },
-  "resources/img/programs/predim.webp": {
-    "file": "assets/predim-Bd2FE7Iw.webp",
-    "src": "resources/img/programs/predim.webp"
-  },
-  "resources/img/programs/modelador-estructural.webp": {
-    "file": "assets/modelador-estructural-C5x9R-fD.webp",
-    "src": "resources/img/programs/modelador-estructural.webp"
-  },
-  "resources/img/programs/aligerados-v2.webp": {
-    "file": "assets/aligerados-v2-D5ClfPCQ.webp",
-    "src": "resources/img/programs/aligerados-v2.webp"
-  },
-  "resources/img/programs/vigas.webp": {
-    "file": "assets/vigas-CBkDr1oZ.webp",
-    "src": "resources/img/programs/vigas.webp"
-  },
-  "resources/img/programs/columnas.webp": {
-    "file": "assets/columnas-D8Er749M.webp",
-    "src": "resources/img/programs/columnas.webp"
-  },
-  "resources/img/programs/losas-macizas.webp": {
-    "file": "assets/losas-macizas-BDD0zw0V.webp",
-    "src": "resources/img/programs/losas-macizas.webp"
-  },
-  "resources/img/programs/escaleras.webp": {
-    "file": "assets/escaleras-OEIvLX1H.webp",
-    "src": "resources/img/programs/escaleras.webp"
-  },
-  "resources/img/programs/cimentacion-v2.webp": {
-    "file": "assets/cimentacion-v2-DJrs4b2M.webp",
-    "src": "resources/img/programs/cimentacion-v2.webp"
-  },
-  "resources/img/programs/zapatas.webp": {
-    "file": "assets/zapatas-CL0GBclx.webp",
-    "src": "resources/img/programs/zapatas.webp"
-  },
-  "resources/img/programs/zapata-combinada.webp": {
-    "file": "assets/zapata-combinada-B-iolrVF.webp",
-    "src": "resources/img/programs/zapata-combinada.webp"
-  },
-  "resources/img/programs/muros-contencion.webp": {
-    "file": "assets/muros-contencion-DPoPvY2S.webp",
-    "src": "resources/img/programs/muros-contencion.webp"
-  },
-  "resources/img/programs/albanileria.webp": {
-    "file": "assets/albanileria-C3Ufhn-D.webp",
-    "src": "resources/img/programs/albanileria.webp"
-  },
-  "resources/img/programs/armaduras.webp": {
-    "file": "assets/armaduras-BfZIkKfq.webp",
-    "src": "resources/img/programs/armaduras.webp"
-  },
-  "resources/img/programs/espectro-sismico.webp": {
-    "file": "assets/espectro-sismico-CyH0Sz6U.webp",
-    "src": "resources/img/programs/espectro-sismico.webp"
-  },
-  "resources/img/programs/acero.webp": {
-    "file": "assets/acero-DORjp4Q9.webp",
-    "src": "resources/img/programs/acero.webp"
-  },
-  "resources/img/programs/madera.webp": {
-    "file": "assets/madera-F3ZT1JHO.webp",
-    "src": "resources/img/programs/madera.webp"
-  },
-  "resources/img/programs/vigas-simple.webp": {
-    "file": "assets/vigas-simple-BAzwIfL2.webp",
-    "src": "resources/img/programs/vigas-simple.webp"
-  },
-  "resources/img/programs/losas-aligeradas.webp": {
-    "file": "assets/losas-aligeradas-Bn_8dIMv.webp",
-    "src": "resources/img/programs/losas-aligeradas.webp"
-  },
-  "resources/img/programs/cimiento-corrido.webp": {
-    "file": "assets/cimiento-corrido-Eh2uqpmA.webp",
-    "src": "resources/img/programs/cimiento-corrido.webp"
-  },
-  "resources/img/programs/zapata-conectada.webp": {
-    "file": "assets/zapata-conectada-DNQDmrHL.webp",
-    "src": "resources/img/programs/zapata-conectada.webp"
-  },
-  "resources/img/programs/placas-l.webp": {
-    "file": "assets/placas-l-GMAPcW5z.webp",
-    "src": "resources/img/programs/placas-l.webp"
-  },
-  "resources/img/programs/cerco-perimetrico.webp": {
-    "file": "assets/cerco-perimetrico-D8EdEIk9.webp",
-    "src": "resources/img/programs/cerco-perimetrico.webp"
-  },
-  "resources/img/programs/irregularidades.webp": {
-    "file": "assets/irregularidades-Dxysj6GL.webp",
-    "src": "resources/img/programs/irregularidades.webp"
-  },
-  "resources/img/programs/viga-t.webp": {
-    "file": "assets/viga-t-BPmxEDkK.webp",
-    "src": "resources/img/programs/viga-t.webp"
-  },
-  "resources/img/programs/metrados.webp": {
-    "file": "assets/metrados-vWJqvryb.webp",
-    "src": "resources/img/programs/metrados.webp"
-  },
-  "resources/img/programs/escaleras-cav2.webp": {
-    "file": "assets/escaleras-cav2-C-d8H4Ac.webp",
-    "src": "resources/img/programs/escaleras-cav2.webp"
-  },
-  "resources/img/programs/zapatas-cav2.webp": {
-    "file": "assets/zapatas-cav2-B2jtT2XR.webp",
-    "src": "resources/img/programs/zapatas-cav2.webp"
-  },
-  "resources/img/programs/combinacion-cargas.webp": {
-    "file": "assets/combinacion-cargas-Vi3RbcnR.webp",
-    "src": "resources/img/programs/combinacion-cargas.webp"
-  },
-  "resources/img/programs/viguetas.webp": {
-    "file": "assets/viguetas-bVZHC49g.webp",
-    "src": "resources/img/programs/viguetas.webp"
-  },
-  "resources/img/programs/voladitos.webp": {
-    "file": "assets/voladitos-xI44JzM7.webp",
-    "src": "resources/img/programs/voladitos.webp"
-  },
-  "resources/img/programs/deflexiones.webp": {
-    "file": "assets/deflexiones-CsVz7M2C.webp",
-    "src": "resources/img/programs/deflexiones.webp"
-  },
-  "resources/img/programs/aligerados-cav2.webp": {
-    "file": "assets/aligerados-cav2-BB8cZZ1I.webp",
-    "src": "resources/img/programs/aligerados-cav2.webp"
-  },
-  "resources/img/programs/distribucion-acero.webp": {
-    "file": "assets/distribucion-acero-vOoiqpFy.webp",
-    "src": "resources/img/programs/distribucion-acero.webp"
-  },
-  "resources/img/programs/vigas-continuas.webp": {
-    "file": "assets/vigas-continuas-DVWGkRTW.webp",
-    "src": "resources/img/programs/vigas-continuas.webp"
-  },
-  "resources/img/programs/esfuerzos-suelos.webp": {
-    "file": "assets/esfuerzos-suelos-B2-i3KpR.webp",
-    "src": "resources/img/programs/esfuerzos-suelos.webp"
-  },
-  "resources/img/programs/anclaje.webp": {
-    "file": "assets/anclaje-cGyDEZd4.webp",
-    "src": "resources/img/programs/anclaje.webp"
-  },
-  "resources/img/programs/bases-dinamicas.webp": {
-    "file": "assets/bases-dinamicas-5ApqLyLl.webp",
-    "src": "resources/img/programs/bases-dinamicas.webp"
-  },
-  "resources/img/programs/estribos-columna-placa.webp": {
-    "file": "assets/estribos-columna-placa-_p2PWyUp.webp",
-    "src": "resources/img/programs/estribos-columna-placa.webp"
-  },
-  "resources/img/programs/estribos-placa.webp": {
-    "file": "assets/estribos-placa-DZx8q7Go.webp",
-    "src": "resources/img/programs/estribos-placa.webp"
-  },
-  "resources/img/programs/predimensionamiento-viga.webp": {
-    "file": "assets/predimensionamiento-viga-DTdSM7Xm.webp",
-    "src": "resources/img/programs/predimensionamiento-viga.webp"
-  },
-  "resources/img/programs/verificacion-viga.webp": {
-    "file": "assets/verificacion-viga-LooETqTs.webp",
-    "src": "resources/img/programs/verificacion-viga.webp"
-  },
-  "resources/img/programs/correas-madera.webp": {
-    "file": "assets/correas-madera-BnNY4Hwj.webp",
-    "src": "resources/img/programs/correas-madera.webp"
-  },
-  "resources/img/programs/madera-flexocompresion.webp": {
-    "file": "assets/madera-flexocompresion-CBIrJB7z.webp",
-    "src": "resources/img/programs/madera-flexocompresion.webp"
-  },
-  "resources/img/programs/madera-compresion.webp": {
-    "file": "assets/madera-compresion-BnHnwxpa.webp",
-    "src": "resources/img/programs/madera-compresion.webp"
-  },
-  "resources/img/programs/madera-traccion.webp": {
-    "file": "assets/madera-traccion-DczuHi6c.webp",
-    "src": "resources/img/programs/madera-traccion.webp"
-  },
-  "resources/img/programs/madera-flexotraccion.webp": {
-    "file": "assets/madera-flexotraccion-CeoJ3Ayc.webp",
-    "src": "resources/img/programs/madera-flexotraccion.webp"
-  },
-  "resources/img/programs/acero-compresion.webp": {
-    "file": "assets/acero-compresion-BJwymeoo.webp",
-    "src": "resources/img/programs/acero-compresion.webp"
-  },
-  "resources/img/programs/acero-traccion.webp": {
-    "file": "assets/acero-traccion-BEPcoXV7.webp",
-    "src": "resources/img/programs/acero-traccion.webp"
-  },
-  "resources/img/brand/diseno-estructural.webp": {
-    "file": "assets/diseno-estructural-Bq1qd6N6.webp",
-    "src": "resources/img/brand/diseno-estructural.webp"
-  },
-  "resources/img/brand/software-estructural.webp": {
-    "file": "assets/software-estructural-CdMnuQpQ.webp",
-    "src": "resources/img/brand/software-estructural.webp"
-  },
-  "resources/img/brand/planos-estructurales.webp": {
-    "file": "assets/planos-estructurales-BvywQHFT.webp",
-    "src": "resources/img/brand/planos-estructurales.webp"
-  },
-  "resources/img/brand/metrados-estructurales.webp": {
-    "file": "assets/metrados-estructurales-Cxnb9oyQ.webp",
-    "src": "resources/img/brand/metrados-estructurales.webp"
-  },
-  "resources/img/brand/equipo-rizabal.webp": {
-    "file": "assets/equipo-rizabal-B5RsnBHu.webp",
-    "src": "resources/img/brand/equipo-rizabal.webp"
   }
 }
