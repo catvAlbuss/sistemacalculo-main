@@ -832,6 +832,10 @@
         "niveles": {
           "type": "integer",
           "description": "Número de pisos, si el ingeniero lo dijo"
+        },
+        "aplicar": {
+          "type": "boolean",
+          "description": "true: llevar el diseño de columnetas y soleras al cuadro de columnetas y al metrado y rehacer las láminas ('aplica el diseño de muros'); false: volver al criterio del despacho"
         }
       }
     }

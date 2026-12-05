@@ -126,7 +126,7 @@ export async function rehacerLaminas(ctx) {
     const r = await plano.run(args, ctx);
     // Se redibujó, pero quedó idéntico: el generador no dibuja ese cambio. Se dice, no se da por hecho.
     return r.ok && !r.sinCambios && huellaDelDibujo(ctx) === antes ? {...r, igual: true} : r;
-  } catch (error) { return {ok: false, error: error?.message ?? String(error)}; } finally { ctx.pedirDatos = pedir; }
+  } catch (error) { console.error("rehacerLaminas:", error); return {ok: false, error: error?.message ?? String(error)}; } finally { ctx.pedirDatos = pedir; }
 }
 // El mensaje dice lo que pasó con el dibujo: rehecho, igual o sin poder rehacerse.
 function conLaminasRehechas(hecho, r) {
@@ -889,6 +889,7 @@ export const ESTRUCTURA_SKILLS = [
         preferencias: preferenciasDe(ctx).map((p) => `${p.pedido}:${p.opcion}`),
         columnasEnCruces: ctx.memoria.columnasEnCruces ?? null,
         cambiosElementos: cambiosDe(ctx),
+        disenoE070: ctx.memoria.aplicarDisenoAlbanileria ? (ctx.memoria.disenoAlbanileria ?? []).map((d) => [d.id, d.piso1.extrema.As, d.piso1.extrema.d, d.piso1.solera.As]) : null,
         modeloCliente: ctx.memoria.modeloCliente?.activo ? {muestras: ctx.memoria.modeloCliente.muestrasCliente, fecha: ctx.memoria.modeloCliente.fecha} : null,
         // El estilo aprendido de los planos del despacho también cambia el dibujo.
         estiloDespacho: ctx.memoria.estiloDespacho ? {ocultar: ctx.memoria.estiloDespacho.ocultar, renombrar: ctx.memoria.estiloDespacho.renombrar, opciones: ctx.memoria.estiloDespacho.opciones} : null});
@@ -1217,6 +1218,8 @@ async function generarLaminas(args, ctx, {e, guardados, invalidos, quitadas}) {
             : !propuesta.decisiones.espesorMuro?.ingeniero && Number(propuesta.decisiones.espesorMuro?.valor) > 0 ? Number(propuesta.decisiones.espesorMuro.valor) : undefined,
           // Columnetas que agregó el ingeniero (skills/columnetas.js).
           columnetasAgregadas: columnetasAgregadasDe(ctx),
+          // Diseño E.070 de columnetas y soleras, si el ingeniero pidió aplicarlo (verificar_albanileria).
+          ...(ctx.memoria.aplicarDisenoAlbanileria && ctx.memoria.disenoAlbanileria?.length ? {disenoConfinamientos: ctx.memoria.disenoAlbanileria} : {}),
           casoSeleccionado: geometriaAprendida.casoSeleccionado ?? null,
           casoAprendido: geometriaAprendida.casoAprendido ?? null,
           geometriaAdaptada: false,

@@ -14,5 +14,6 @@ Verifica la planta como ALBAÑILERÍA CONFINADA según la E.070 (densidad mínim
 |---|---|---|
 | `unidad` | string (artesanal, industrial, rejilla) | Ladrillo de arcilla (E.070 Tabla 9); por defecto King Kong industrial |
 | `niveles` | integer | Número de pisos, si el ingeniero lo dijo |
+| `aplicar` | boolean | true: llevar el diseño de columnetas y soleras al cuadro de columnetas y al metrado y rehacer las láminas ('aplica el diseño de muros'); false: volver al criterio del despacho |
 
 

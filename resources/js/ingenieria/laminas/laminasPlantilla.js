@@ -25,6 +25,7 @@ import {planoPortico, baseDeNiveles, cumbreraDesdeArquitectura, nivelesDesdeArqu
 import {porticoDesdeBiblioteca} from "../planos/porticoBiblioteca.js";
 import {aplicarPreferencias} from "../agente/preferenciasCliente.js";
 import {conAgregadas} from "../agente/columnetasAgregadas.js";
+import {envolvente, refuerzoDeColumnetas} from "../diseno/albanileria.js";
 import {preferenciaDeEstilo} from "../aprendizaje/estiloDespacho.js";
 import {techoDesdeArquitectura, nivelCumbreraEscrito, cotaDelTecho} from "../lectura/techoArquitectura.js";
 import {detalleDesdeBiblioteca} from "./detalleBiblioteca.js";
@@ -487,7 +488,17 @@ function* pasosLaminas({lectura, items, caja, k = 1, config, cimentacion, datos 
       escalera = {...dim, tramosPorNivel: dim.nTramos, niveles: nNiveles - 1, porTramo: d.modelo};
     }
   }
-  const cuadroCtas = cuadroColumnetas([...(lectura.columnetas ?? []), ...columnetasExtra], {niveles: nNiveles}); // ya traen su código (pa, pb…) del cimiento corrido
+  // Diseño E.070 de los confinamientos (verificar_albanileria con «aplica el diseño de muros»): cada
+  // columneta toma el de su muro y cada tipo del cuadro, la envolvente de sus columnetas. Si la dibujada es
+  // más chica que la requerida no se agranda sola: se avisa.
+  const requeridos = estructura.disenoConfinamientos?.length ? refuerzoDeColumnetas(estructura.disenoConfinamientos, lectura.columnetas ?? []) : new Map();
+  const disenosCuadro = new Map(), chicas = new Set();
+  for (const [c, req] of requeridos) {
+    if (!c.codigo) continue;
+    disenosCuadro.set(c.codigo, envolvente(disenosCuadro.get(c.codigo), req));
+    if (req.d > Math.max(c.b, c.h) * 100 + 0.5) chicas.add(`${c.codigo} (dibujada ${Math.round(Math.min(c.b, c.h) * 100)}×${Math.round(Math.max(c.b, c.h) * 100)} cm; pide ${Math.round(Math.min(c.b, c.h) * 100)}×${req.d} cm por ${req.muros.join(", ")})`);
+  }
+  const cuadroCtas = cuadroColumnetas([...(lectura.columnetas ?? []), ...columnetasExtra], {niveles: nNiveles, disenos: disenosCuadro.size ? disenosCuadro : null}); // ya traen su código (pa, pb…) del cimiento corrido
   const pendiente = pendienteDesdeArquitectura(items);
   const vanos = vanosDesdeArquitectura(items, k);
   // Sección de las vigas: la del aligerado (la misma que se metra). En cada pórtico, la de las
@@ -782,6 +793,7 @@ function* pasosLaminas({lectura, items, caja, k = 1, config, cimentacion, datos 
   // Cortes adaptados en el lugar de los de la plantilla (que ya no se copian).
   if (!adaptativa) for (const c of cortesColocados) { prim.push(...mover(c.primitivas)); excluirPlantilla.push(c.lugar.zona); }
   const avisos = [...dp.avisos, ...cim.avisos, ...(paquete?.avisos ?? [])];
+  if (disenosCuadro.size) avisos.push(`Cuadro de columnetas con el diseño E.070 (Art. 27) de ${disenosCuadro.size} tipo(s).${chicas.size ? ` Columnetas más chicas que las que pide la E.070: ${[...chicas].slice(0, 6).join("; ")}. Agrándalas o corrige la planta (densidad y resistencia) y vuelve a verificar.` : ""}`);
   if (adaptativa && (cc.cortes?.length ?? 0) > cortesAdaptados.length) avisos.push('Los cortes sin una referencia adaptable quedan pendientes; no copié detalles fijos de otro módulo.');
   // Al ingeniero solo lo que pide una acción suya (área abierta, baja confianza, criterio sin
   // confirmar). El estado interno del aprendizaje geométrico queda en revisionInterna.
@@ -843,9 +855,14 @@ function* pasosLaminas({lectura, items, caja, k = 1, config, cimentacion, datos 
       // inclinado); las que no caen en un pórtico quedan sin alto (el metrado usa el del muro).
       columnetas: (lectura.columnetas ?? []).map((c) => {
         const enPortico = porticos.flatMap((p) => p.modelo?.columnetas ?? []).find((x) => x.columneta === c);
-        return {codigo: c.codigo, b: c.b, h: c.h, eje: enPortico ? porticos.find((p) => p.modelo?.columnetas.includes(enPortico)).modelo.eje : null, alto: enPortico?.alto ?? null, juntoVentana: Boolean(enPortico?.juntoVentana)};
+        // Refuerzo del tipo en el cuadro (diseño E.070 si se aplicó): el metrado lo usa.
+        const fila = cuadroCtas?.filas?.find((f) => f.codigo === c.codigo && f.diseno);
+        return {codigo: c.codigo, b: c.b, h: c.h, eje: enPortico ? porticos.find((p) => p.modelo?.columnetas.includes(enPortico)).modelo.eje : null, alto: enPortico?.alto ?? null, juntoVentana: Boolean(enPortico?.juntoVentana),
+          ...(fila ? {diseno: {barras: fila.barras, barra: fila.barra, estribo: fila.estribo, distribucion: fila.distribucion}} : {})};
       }),
       vsa: porticos.flatMap((p) => (p.modelo?.vsa ?? []).map((v) => ({...v, eje: p.modelo.eje}))),
+      // Solera del diseño E.070 (la mayor de los muros diseñados): el metrado de viguetas de amarre la usa.
+      ...(estructura.disenoConfinamientos?.length ? {soleraE070: estructura.disenoConfinamientos.map((d) => d.piso1.solera).reduce((m, x) => (!m || x.As > m.As ? x : m), null)} : {}),
       dinteles: porticos.flatMap((p) => (p.modelo?.dinteles ?? []).map((v) => ({...v, eje: p.modelo.eje}))),
       cubierta: cumbrera ? {pendiente, cumbrera: Math.max(...porticos.map((p) => p.cumbrera ?? 0)), alero: CRITERIOS.aligerado.alero,
         // Techo de la arquitectura (para el modelo de análisis): recta de la cumbrera en planta (metros),

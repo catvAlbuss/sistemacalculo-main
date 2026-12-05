@@ -141,3 +141,34 @@ test('con cargas de gravedad: Pg real en 26.3, esfuerzo axial 19.1b y diseño de
   assert.ok(d.piso1.extrema.barras.n >= 4 && d.piso1.solera.barras.n >= 4);
   assert.equal(d.superiores.length, 1, 'el 2° piso: agrietado (27.2) o no (27.4)');
 });
+
+test('el diseño E.070 aplicado llega al cuadro de columnetas y al metrado (y avisa la columneta chica)', async () => {
+  const {laminasConPlantilla} = await import('../../resources/js/ingenieria/laminas/laminasPlantilla.js');
+  const {metradoEstructuras} = await import('../../resources/js/ingenieria/metrado/metrado.js');
+  const {columnetaEn} = await import('../../resources/js/ingenieria/agente/columnetasAgregadas.js');
+  // Planta 10 x 10 con columnas en las esquinas y un muro de 0.15 por el eje y = 0 (de 0.2 a 9.8).
+  const columnas = [[0, 0], [10, 0], [0, 10], [10, 10]].map(([x, y], i) => ({tipo: 'C1', eje: `E${i}`, x, y, b: 0.4, h: 0.4, area: 0.16, at: 25, forma: 'rectangular', clase: 'columna', nodo: {x, y},
+    contorno: [[-0.2, -0.2], [0.2, -0.2], [0.2, 0.2], [-0.2, 0.2]].map(([a, b]) => ({x: x + a, y: y + b}))}));
+  const ejes = [{nombre: 'A', p: {x: 0, y: -2}, q: {x: 0, y: 12}}, {nombre: 'B', p: {x: 10, y: -2}, q: {x: 10, y: 12}}, {nombre: '1', p: {x: -2, y: 0}, q: {x: 12, y: 0}}, {nombre: '2', p: {x: -2, y: 10}, q: {x: 12, y: 10}}];
+  const linea = (y) => [{tipo: 'linea', capa: 'A-MUROS', puntos: [{x: 0.2, y: y - 0.075}, {x: 9.8, y: y - 0.075}]}, {tipo: 'linea', capa: 'A-MUROS', puntos: [{x: 0.2, y: y + 0.075}, {x: 9.8, y: y + 0.075}]}];
+  const items = [...linea(0)];
+  const cta = columnetaEn({x: 5, y: 0}, [0.15, 0.25], {x: 1, y: 0}); // columneta al medio del muro
+  const extrema = disenarColumna({Vc: 3, T: 6, C: 10, t: 0.13, fc: 175}), interior = disenarColumna({Vc: 2, T: 0, C: 5, t: 0.13, fc: 175});
+  const diseno = [{id: 'M-1', a: {x: 0.2, y: 0}, b: {x: 9.8, y: 0}, eje: {x: 1, y: 0}, L: 9.6, t: 0.13, piso1: {extrema, interior, solera: disenarSolera({Ts: 12, t: 0.13, fc: 175})}, superiores: []}];
+  const generar = (estructura) => laminasConPlantilla({lectura: {columnas, ejes, columnetas: [], titulo: 'P'}, items, caja: {x0: -3, y0: -3, x1: 13, y1: 13}, k: 1, config: {modo: 'adaptativa', laminas: []}, cimentacion: 'platea', datos: {}, estructura: {niveles: 1, columnetasAgregadas: [cta], ...estructura}});
+  const sin = generar({}), con = generar({disenoConfinamientos: diseno});
+  // La columneta está en medio del muro: toma el diseño de columna interior (Tabla 11).
+  const fila = con.modelo.columnetas[0];
+  assert.deepEqual([fila.diseno.barras, fila.diseno.barra], [interior.barras.n, interior.barras.barra]);
+  assert.ok(!sin.modelo.columnetas[0].diseno, 'sin aplicar, el criterio del despacho');
+  assert.ok(con.avisos.some((a) => /Cuadro de columnetas con el diseño E\.070/.test(a)));
+  // Metrado: acero de columnetas con la barra y estribos de 6 mm del diseño; viguetas de amarre con la solera.
+  const acero = (r, re) => JSON.stringify(metradoEstructuras(r.modelo).partidas.find((p) => re.test(p.descripcion ?? '')));
+  assert.match(acero(con, /ACERO EN COLUMNETA/), /estribos Ø6mm/);
+  assert.doesNotMatch(acero(sin, /ACERO EN COLUMNETA/), /6mm/);
+  assert.match(acero(con, /ACERO EN VIGUETAS/), /4Ø1\/2\\"/, 'Ts 12 t → 4 φ 1/2"');
+  // Una columneta dibujada más chica que la requerida se avisa (no se agranda sola).
+  const grande = disenarColumna({Vc: 3, T: 0, C: 40, t: 0.13, fc: 175});
+  const avisoChica = generar({disenoConfinamientos: [{...diseno[0], piso1: {...diseno[0].piso1, interior: grande}}]}).avisos.find((a) => /más chicas que las que pide/.test(a));
+  assert.ok(grande.d > 25 && avisoChica, `${grande.d} cm`);
+});

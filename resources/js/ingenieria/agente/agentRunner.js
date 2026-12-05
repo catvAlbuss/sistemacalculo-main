@@ -203,6 +203,9 @@ export function rutaDirecta(texto, memoria = null) {
       return {tool: "columnetas", args: {accion: "confirmar", ...(numeros.length ? {numeros} : {})}};
     }
   }
+  // Llevar (o quitar) el diseño E.070 de columnetas y soleras a las láminas y al metrado.
+  if (/\b(aplica\w*|usa|lleva\w*|pon\w*)\b.*\bdiseno\b.*\b(muros?|albanileria|columnetas?|confinamientos?|e\.? ?070)\b/.test(t)) return {tool: "verificar_albanileria", args: {aplicar: true}};
+  if (/\b(quita\w*|saca\w*|retira\w*)\b.*\bdiseno\b.*\b(muros?|albanileria|columnetas?|confinamientos?|e\.? ?070)\b/.test(t)) return {tool: "verificar_albanileria", args: {aplicar: false}};
   // Verificación de albañilería confinada (E.070): «verifica los muros», «densidad de muros», «cumple la E.070».
   if (/\be\.? ?070\b|\balbanileria confinada\b|\bdensidad de muros\b|\b(verifica|revisa|chequea)\w* (la |los )?(muros|albanileria)\b/.test(t)) {
     const unidad = /\bartesanal/.test(t) ? "artesanal" : /\brejilla/.test(t) ? "rejilla" : /\bindustrial/.test(t) ? "industrial" : null;

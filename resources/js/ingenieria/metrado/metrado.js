@@ -30,7 +30,8 @@ export const CRITERIOS_METRADO = {
   sobrecimiento: {alto: 0.45, largoSobreCimiento: null},
   ladrillo: (muro) => anchoLadrillo(muro), // soga (muro de 0.15) o cabeza (muro de 0.25)
   anchoPuerta: 0.9,             // m — el sobrecimiento no va bajo la puerta
-  kgm: {'1/4"': 0.25, '3/8"': 0.56, '1/2"': 0.99, '5/8"': 1.55, '3/4"': 2.235, '1"': 3.97},
+  // 6 y 8 mm: área nominal × 7850 kg/m³ (diseño E.070 de confinamientos).
+  kgm: {'6mm': 0.222, '8mm': 0.395, '1/4"': 0.25, '3/8"': 0.56, '1/2"': 0.99, '5/8"': 1.55, '3/4"': 2.235, '1"': 3.97},
   columnas: {anclaje: 0.55, gancho: 0.6, ganchoEstribo: 0.3, recubrimiento: 0.04},
   // Vigas: varillas corridas Ø5/8" con gancho 0.60; bastones: metros de varilla corta por metro
   // de varilla corrida (0 = sin bastones).
@@ -374,15 +375,17 @@ export function metradoEstructuras(modelo, {terminos = {}} = {}) {
       const conObs = {...f, obs: OBS_CTA[g.fuente](g)};
       return g.fuente === "muro" ? propuesta(conObs, "alto del muro: la columneta no cae en un pórtico dibujado") : conObs;
     };
-    const barras = (g) => 2 * CRITERIOS.columnetas.varillasPorCara(Math.max(g.b, g.h));
+    // Con el diseño E.070 aplicado, el refuerzo y los estribos del cuadro; si no, el criterio del despacho.
+    const barras = (g) => g.diseno?.barras ?? 2 * CRITERIOS.columnetas.varillasPorCara(Math.max(g.b, g.h));
+    const barra = (g) => g.diseno?.barra ?? CC.barra, estribo = (g) => g.diseno?.estribo ?? CC.estribo;
     partidas.push(titulo("02.03.08", "COLUMNETAS DE AMARRE"),
       partida("02.03.08.01", `CONCRETO PARA COLUMNETAS DE AMARRE F'C=${CRITERIOS.concreto.columnetas} KG/CM2`, "m3", ctas.map((g) => marcar(g, fila(nombre(g), {simil: g.n, largo: g.b, ancho: g.h, alto: g.alto})))),
       partida("02.03.08.02", "ENCOFRADO Y DESENCOFRADO NORMAL EN COLUMNETAS", "m2", ctas.map((g) => marcar(g, fila(nombre(g), {simil: g.n, largo: r4(2 * (g.b + g.h) - Math.min(g.b, g.h)), alto: g.alto})))),
       partida("02.03.08.03", "ACERO EN COLUMNETA FY=4200 KG/CM2", "kg", ctas.flatMap((g) => [
-        marcar(g, filaAcero(`${nombre(g)}: ${barras(g)}Ø${CC.barra}`, {simil: g.n, longitud: r4(g.alto + CC.extraVarilla), gancho: CC.anclaje, varillas: barras(g), diametro: CC.barra})),
+        marcar(g, filaAcero(`${nombre(g)}: ${barras(g)}Ø${barra(g)}`, {simil: g.n, longitud: r4(g.alto + CC.extraVarilla), gancho: CC.anclaje, varillas: barras(g), diametro: barra(g)})),
         // Estribos: los que el despacho metra por metro de varilla (si se aprendió); si no, la distribución del cuadro.
-        marcar(g, filaAcero(`${nombre(g)}: estribos Ø${CC.estribo}`, {simil: g.n, longitud: 2 * (g.b + g.h) - 8 * CRITERIOS.columnetas.recubrimiento, gancho: CC.ganchoEstribo,
-          varillas: CC.estribosPorMetro ? Math.round((g.alto + CC.extraVarilla) * CC.estribosPorMetro) : posicionesEstribos(CRITERIOS.columnetas.distribucion, g.alto).length, diametro: CC.estribo})),
+        marcar(g, filaAcero(`${nombre(g)}: estribos Ø${estribo(g)}`, {simil: g.n, longitud: 2 * (g.b + g.h) - 8 * CRITERIOS.columnetas.recubrimiento, gancho: CC.ganchoEstribo,
+          varillas: g.diseno ? posicionesEstribos(g.diseno.distribucion, g.alto).length : CC.estribosPorMetro ? Math.round((g.alto + CC.extraVarilla) * CC.estribosPorMetro) : posicionesEstribos(CRITERIOS.columnetas.distribucion, g.alto).length, diametro: estribo(g)})),
       ])),
       partida("02.03.08.04", "CURADO EN COLUMNETAS", "m2", ctas.map((g) => marcar(g, fila(nombre(g), {simil: g.n, largo: r4(2 * (g.b + g.h) - Math.min(g.b, g.h)), alto: g.alto})))));
   }
@@ -394,7 +397,8 @@ export function metradoEstructuras(modelo, {terminos = {}} = {}) {
   const vsaVanos = [...(modelo.vsa ?? []), ...(modelo.dinteles ?? []).map((d) => ({eje: d.eje, nombre: d.nombre, largo: d.pano ?? d.largo}))];
   const vsa = tramos.length ? tramos.map((t) => ({eje: t.eje, largo: t.largo, n: niveles, b: M.ladrillo(t.espesor ?? 0.15)})) : vsaVanos;
   if (vsa.length) {
-    const S = M.vsa;
+    // Solera del diseño E.070 (la mayor de los muros), si se aplicó; si no, la del despacho.
+    const S = modelo.soleraE070 ? {...M.vsa, barras: modelo.soleraE070.barras.n, barra: modelo.soleraE070.barras.barra} : M.vsa;
     const nombre = (v) => `${v.eje ? `Eje ${v.eje} ` : ""}VSa-(${(v.b ?? S.b).toFixed(2)}x${S.h.toFixed(2)})${v.nombre ? ` sobre ${v.nombre}` : ""}`;
     const pv = (f) => propuesta(f, tramos.length ? "vigueta corrida sobre los tabiques de cada nivel: confirma los muros de los pisos de arriba" : "largo del paño de muro sobre el vano: confírmalo con el pórtico");
     partidas.push(titulo("02.03.09", "VIGUETAS DE AMARRE"),
@@ -726,8 +730,8 @@ function gruposColumnetas(columnetas, {muro = 3, parapeto = 1.3} = {}) {
     const [b, h] = [c.b, c.h].sort((x, y) => y - x);
     const fuente = c.juntoVentana ? "parapeto" : c.alto ? "portico" : "muro";
     const alto = r4(fuente === "parapeto" ? parapeto : fuente === "portico" ? c.alto : muro);
-    const k = `${c.eje ?? ""}|${c.codigo ?? ""}|${b.toFixed(2)}x${h.toFixed(2)}|${alto.toFixed(2)}`;
-    const g = m.get(k) ?? {codigo: c.codigo, eje: c.eje ?? null, n: 0, b, h, alto, fuente};
+    const k = `${c.eje ?? ""}|${c.codigo ?? ""}|${b.toFixed(2)}x${h.toFixed(2)}|${alto.toFixed(2)}|${c.diseno ? `${c.diseno.barras}${c.diseno.barra}${c.diseno.distribucion}` : ""}`;
+    const g = m.get(k) ?? {codigo: c.codigo, eje: c.eje ?? null, n: 0, b, h, alto, fuente, ...(c.diseno ? {diseno: c.diseno} : {})};
     g.n++;
     m.set(k, g);
   }

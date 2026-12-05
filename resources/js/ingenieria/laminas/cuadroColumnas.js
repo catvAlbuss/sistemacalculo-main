@@ -314,7 +314,9 @@ export function cuadroColumnas(columnas, {escala = 2, niveles = 1, diseno = null
 const HOLGURA_VISOR = 1.15;
 const cotaCorta = (v) => v.toFixed(2).replace(/^0(?=\.)/, "");
 
-export function cuadroColumnetas(columnetas, {alto = 2.9, niveles = 1} = {}) {
+// disenos: Map(código → diseño E.070 de ese tipo: {barras: {n, barra}, estribo, distribucion}); sin él, el
+// criterio del despacho (CRITERIOS.columnetas) como siempre.
+export function cuadroColumnetas(columnetas, {alto = 2.9, niveles = 1, disenos = null} = {}) {
   const tipos = [];
   for (const c of columnetas) {
     if (!c.codigo) continue;
@@ -338,11 +340,15 @@ export function cuadroColumnetas(columnetas, {alto = 2.9, niveles = 1} = {}) {
   // La letra de cotas y llamadas baja solo si las llamadas apiladas (una por par de varillas)
   // no entran en el alto de la fila.
   const filaSeccion = y[2] - y[3];
-  const maxPares = Math.max(...medidas.map((m) => CT0.varillasPorCara(m.b)));
-  const fijoDe = (h) => h * 0.8 + anchoTexto(`2Ø${CT0.barra}`, h) * HOLGURA_VISOR + h * 1.2 + h * 2.6;
+  // Refuerzo de cada tipo: el del diseño (E.070 Art. 27) o el del despacho.
+  const armadoDe = (t, b) => { const d = disenos?.get?.(t.codigo); return d ? {porCara: Math.max(2, d.barras.n / 2), barra: d.barras.barra, estribo: d.estribo ?? "6mm", distribucion: d.distribucion, diseno: true} : {porCara: CT0.varillasPorCara(b), barra: CT0.barra, estribo: CT0.estribo, distribucion: CT0.distribucion, diseno: false}; };
+  const armados = tipos.map((t, i) => armadoDe(t, medidas[i].b));
+  const maxPares = Math.max(...armados.map((a) => a.porCara));
+  const llamadaMax = armados.map((a) => `2Ø${a.barra}`).sort((x, y) => y.length - x.length)[0];
+  const fijoDe = (h) => h * 0.8 + anchoTexto(llamadaMax, h) * HOLGURA_VISOR + h * 1.2 + h * 2.6;
   const hc = Math.min(hT * 0.4, (filaSeccion * 0.86) / (maxPares * 1.7));
   const margen = hc * 0.4;
-  const anchoLlamada = anchoTexto(`2Ø${CT0.barra}`, hc) * HOLGURA_VISOR;
+  const anchoLlamada = anchoTexto(llamadaMax, hc) * HOLGURA_VISOR;
   const anchoCota = hc * 2.6;
   const fijo = fijoDe(hc);
   const den = 25, fs = 50 / den;
@@ -373,12 +379,13 @@ export function cuadroColumnetas(columnetas, {alto = 2.9, niveles = 1} = {}) {
     const X = (u) => r4(cx + u * fs), Y = (v) => r4(cy + v * fs);
     out.push(pline(L.COLUMNAS, [[X(-b / 2), Y(-hh / 2)], [X(b / 2), Y(-hh / 2)], [X(b / 2), Y(hh / 2)], [X(-b / 2), Y(hh / 2)]], true));
     // Estribo de 1/4" a doble línea con ganchos y varillas de 3/8" al diámetro real, tangentes.
-    const r = CT.recubrimiento, de = diametro(CT.estribo), db = diametro(CT.barra);
+    const A = armados[i];
+    const r = CT.recubrimiento, de = diametro(A.estribo), db = diametro(A.barra);
     const e = r + de / 2; // eje del estribo
     const est = [{x: -b / 2 + e, y: -hh / 2 + e}, {x: b / 2 - e, y: -hh / 2 + e}, {x: b / 2 - e, y: hh / 2 - e}, {x: -b / 2 + e, y: hh / 2 - e}];
     const SX = (p) => [X(p.x), Y(p.y)];
     out.push(...estriboDetallado([est[2], est[3], est[0], est[1]], SX, {de, db})); // cierra arriba a la derecha
-    const n = CT.varillasPorCara(b);
+    const n = A.porCara;
     const v = r + de + db / 2; // centro de las varillas a la cara
     const xb = (j) => -b / 2 + v + (j * (b - 2 * v)) / Math.max(1, n - 1);
     const caras = [hh / 2 - v, -hh / 2 + v];
@@ -389,7 +396,7 @@ export function cuadroColumnetas(columnetas, {alto = 2.9, niveles = 1} = {}) {
     // Llamadas como el ingeniero: una "2Ø3/8\"" por cada par de varillas (las dos caras),
     // apiladas a la izquierda con 1.7 alturas de letra entre renglones (no se tocan),
     // centradas en la sección y sin salir de la fila; cada una con su línea hasta su par.
-    const llamada = `2Ø${CT.barra}`;
+    const llamada = `2Ø${A.barra}`;
     const paso = hc * 1.7;
     const techo = y[2] - hc * 1.6, piso = y[3] + hc * 0.5;
     const arriba = Math.min(techo, Math.max(piso + (n - 1) * paso, cy + ((n - 1) * paso) / 2));
@@ -401,13 +408,13 @@ export function cuadroColumnetas(columnetas, {alto = 2.9, niveles = 1} = {}) {
       out.push(text(L.COTAS_E, [xFin, r4(yTxt + hc * 0.3)], llamada, hc, 0, "izq"));
     }
     const total = 2 * n;
-    const refuerzo = `${total}Ø${CT.barra}`;
-    const estribaje = textoEstribos(CT.estribo, CT.distribucion);
+    const refuerzo = `${total}Ø${A.barra}`;
+    const estribaje = textoEstribos(A.estribo, A.distribucion);
     // Refuerzo y estribaje: tres renglones que caben en el ancho de la celda.
-    const renglon2 = `□ ${CT.estribo}Ø: ${CT.distribucion.split(", Rto")[0]},`;
-    const renglon3 = `Rto.@${CT.distribucion.split("Rto.@")[1] ?? "0.20 C/E"}`;
+    const renglon2 = `□ ${A.estribo}Ø: ${A.distribucion.split(", Rto")[0]},`;
+    const renglon3 = `Rto.@${A.distribucion.split("Rto.@")[1] ?? "0.20 C/E"}`;
     out.push(...renglones([refuerzo, renglon2, renglon3], xm, (y[3] + y[4]) / 2, (wTipo * 0.9) / HOLGURA_VISOR, hT * 0.36));
-    return {codigo: t.codigo, cantidad: t.cantidad, medida: `${hh.toFixed(2)}x${b.toFixed(2)}`, refuerzo, estribos: estribaje, escala: `1/${den}`};
+    return {codigo: t.codigo, cantidad: t.cantidad, medida: `${hh.toFixed(2)}x${b.toFixed(2)}`, refuerzo, estribos: estribaje, escala: `1/${den}`, ...(A.diseno ? {diseno: "E.070", barras: total, barra: A.barra, estribo: A.estribo, distribucion: A.distribucion} : {})};
   });
   return {filas: resumen, contenido: {primitivas: out, marco: {x0: 0, y0: 0, x1: r4(W), y1: r4(H)}, h: hT, notas: []}};
 }
