@@ -7,9 +7,10 @@ import {detectarColumnas, areasTributarias, deducirEjes, predimensionarZapatas, 
 import {ejesDesdeColumnas} from "../../lectura/ejesDeducidos.js";
 import {ejesSinLeer, leerVista, textoPlano, columnasDesdePostes} from "../../lectura/lectorPlano.js";
 import {laminaEstructuras} from "../../laminas/laminaEstructuras.js";
-import {laminasConPlantilla} from "../../laminas/laminasPlantilla.js";
+import {laminasConPlantillaPorTramos} from "../../laminas/laminasPlantilla.js";
 import {CAMPOS_TECNICOS, datosTecnicos, parametrosSismicos} from "../../criterios/datosProyecto.js";
 import {cajaTexto, seEncima, desencimarTextos, planearSeparacion} from "../../laminas/cajasTexto.js";
+import {paresCercanos} from "../../laminas/indiceEspacial.js";
 import {rasgosDeArquitectura, geometriaDeLecturas, integrarGeometriaAprendida, proponer, textoPropuesta, casosDeUso, DECISIONES, nivelDeTitulo, rangoDeNivelesDeTitulo, nombreVisible} from "../../aprendizaje/casos.js";
 import {CASOS, EVENTOS_USO} from "../../aprendizaje/casosAprendidos.js";
 import {registrarEvento, eventosDeUso, rasgosParaGuardar} from "../../aprendizaje/registro.js";
@@ -420,11 +421,10 @@ const AUN_NO_DIBUJA = [
 const RÓTULO_CLAVE = [["proyecto", "proyecto"], ["entidad", "entidad"], ["especialista", "especialista"], ["cip", "CIP"]];
 
 // Pares de textos encimados entre los textos dados (medidos como los dibuja el visor).
+// Con índice espacial: comparar todos contra todos tardaba ~60 s en un plano grande (página colgada).
 function textosEncimados(textos) {
   const cajas = textos.map((e) => cajaTexto(e)).filter(Boolean);
-  let pares = 0;
-  for (let i = 0; i < cajas.length; i++) for (let j = i + 1; j < cajas.length; j++) if (seEncima(cajas[i], cajas[j])) pares++;
-  return pares;
+  return paresCercanos(cajas, (c) => 0.3 * (c.h ?? 0)).filter(([i, j]) => seEncima(cajas[i], cajas[j])).length;
 }
 
 export const ESTRUCTURA_SKILLS = [
@@ -1094,7 +1094,12 @@ function textoMacizas(losas = []) {
   return partes.length ? `, ${partes.join(", ")}` : "";
 }
 
+// Cede el control al navegador entre etapas largas: la pestaña responde, el aviso «Creando…» se pinta y
+// Chrome no la da por colgada. (No entre las ediciones del dibujo: la vista se regeneraría dos veces.)
+const respirar = () => new Promise((r) => (typeof requestAnimationFrame === "function" ? requestAnimationFrame(() => setTimeout(r, 0)) : setTimeout(r, 0)));
+
 async function generarLaminas(args, ctx, {e, guardados, invalidos, quitadas}) {
+  await respirar();
   const previo = [
     guardados.length ? `Guardé ${guardados.map((k) => ETIQUETA[k]).join(", ")} en Datos del proyecto.` : "",
     quitadas ? "Reemplacé las láminas anteriores." : "",
@@ -1172,7 +1177,8 @@ async function generarLaminas(args, ctx, {e, guardados, invalidos, quitadas}) {
         // Pasillo en volado: las barandas del 2° nivel pasan más allá de las columnas.
         const planta2 = plantasNiveles.find((x) => x.nivel === 2);
         const volados = planta2 ? voladosDesdePlanta({lectura: planta2.lectura, items, k: planta2.k, caja: planta2.caja}) : [];
-        const r = laminasConPlantilla({lectura, items, todo: planoArq(ctx).todo, caja: e.caja, k, config: plantilla.config, cimentacion: args.cimentacion ?? cimentacionElegida ?? cimentacionAprendida, datos, estructura: {
+        await respirar();
+        const r = await laminasConPlantillaPorTramos({lectura, items, todo: planoArq(ctx).todo, caja: e.caja, k, config: plantilla.config, cimentacion: args.cimentacion ?? cimentacionElegida ?? cimentacionAprendida, datos, estructura: {
           formatoReferencia: formatoDeReferencia(ctx.referenciaActual?.()?.referencia),
           // Pedidos del cliente aceptados ("sin columnas en el aligerado"…): se aplican y se anotan.
           preferencias: preferenciasDe(ctx),
@@ -1222,7 +1228,7 @@ async function generarLaminas(args, ctx, {e, guardados, invalidos, quitadas}) {
           gruposNoVerificados: geometriaAprendida.gruposNoVerificados ?? ["ejes", "columnas", "murosVanos", "losas"],
           avisosRevision: [...(geometriaAprendida.avisosRevision ?? []), ...(decisionTecho.aviso ? [decisionTecho.aviso] : [])],
           sugeridos: {hz: propuesta.decisiones.hz?.valor, df: propuesta.decisiones.df?.valor, fuentes: [...new Set([...(propuesta.decisiones.hz?.fuentes ?? []), ...(propuesta.decisiones.df?.fuentes ?? [])].map(nombreVisible))]}
-        }});
+        }}, respirar);
         // El modelo de lo dibujado queda para el metrado (metrar_estructura).
         ctx.memoria.modeloEstructural = r.modelo;
         ctx.memoria.paqueteLaminas = {cantidad: r.laminas.length, codigos: r.laminas.map((l) => l.codigo), formato: r.formato, pendientes: r.avisos.filter((a) => /pendiente|provisional/.test(a)), origen: r.usarPlantilla === false ? 'composición desde el plano actual' : 'plantilla de referencia explícita'};
@@ -1233,6 +1239,7 @@ async function generarLaminas(args, ctx, {e, guardados, invalidos, quitadas}) {
         ctx.memoria.candidatosMuro = r.candidatosMuro ?? [];
         // Ubicación de cada planta dibujada, en unidades del dibujo (metros × k).
         ctx.memoria.ubicacionesPlanos = (r.ubicaciones ?? []).map((u) => ({...u, caja: u.caja && {x0: u.caja.x0 * k, y0: u.caja.y0 * k, x1: u.caja.x1 * k, y1: u.caja.y1 * k}}));
+        await respirar();
         if (r.usarPlantilla !== false) ctx.insertTemplate(plantilla.db, {x: r.desplazamiento.x * k, y: r.desplazamiento.y * k}, k, null, r.textosPlantilla, r.excluirPlantilla);
         // Hojas extra de pórticos: copia de la lámina de pórticos de la plantilla.
         if (r.usarPlantilla !== false) for (const c of r.copias ?? []) ctx.insertTemplate(plantilla.db, {x: c.desplazamiento.x * k, y: c.desplazamiento.y * k}, k, c.marco, r.textosPlantilla, c.excluir);

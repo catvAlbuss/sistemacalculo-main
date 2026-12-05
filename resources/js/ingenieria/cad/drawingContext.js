@@ -152,7 +152,7 @@ export function createDrawingContext({getDatabase, dm, edit, afterDraw, onFounda
       const database = getDatabase();
       const nuevas = entities().filter((e) => !antes.ids.has(e.objectId));
       const marcar = () => marcarEntidades(database, nuevas, clave, dm);
-      if (edit) edit(database, "Agente: marcar láminas", marcar); else marcar();
+      if (edit) edit(database, "Agente: marcar láminas", marcar, {entidades: nuevas.length, sinDeshacerSiGrande: true}); else marcar();
       delete this.memoria.antes;
       return nuevas.length;
     },
@@ -167,7 +167,7 @@ export function createDrawingContext({getDatabase, dm, edit, afterDraw, onFounda
       if (!ids.length) return 0;
       this.revisionDibujo++;
       const borrar = () => { modelSpace.removeEntity(ids); };
-      if (edit) edit(database, "Agente: quitar láminas anteriores", borrar); else borrar();
+      if (edit) edit(database, "Agente: quitar láminas anteriores", borrar, {entidades: ids.length, sinDeshacerSiGrande: true}); else borrar();
       try { onErase?.(); } catch { /* sin visor */ }
       delete this.memoria.lectura;
       return ids.length;
@@ -227,7 +227,7 @@ export function createDrawingContext({getDatabase, dm, edit, afterDraw, onFounda
       const presentes = new Set(entities().map((e) => e.objectId)), lista = (ids ?? []).filter((id) => presentes.has(id));
       if (!lista.length) return 0;
       const borrar = () => { database.tables.blockTable.modelSpace.removeEntity(lista); };
-      if (edit) edit(database, label, borrar); else borrar();
+      if (edit) edit(database, label, borrar, {entidades: lista.length, sinDeshacerSiGrande: true}); else borrar();
       try { onErase?.(); } catch { /* sin visor */ }
       this.revisionDibujo++;
       delete this.memoria.lectura;
@@ -261,7 +261,7 @@ export function createDrawingContext({getDatabase, dm, edit, afterDraw, onFounda
         return !p || !excluir.some((z) => p.x >= z.x && p.x <= z.x1 && p.y >= z.y && p.y <= z.y1);
       });
       const copiar = () => copiarDesdePlantilla({origen, destino: database, entidades, desplazamiento, escala, dm, textos});
-      const resultado = edit ? edit(database, "Agente: plantilla de láminas de estructuras", copiar) ?? null : copiar();
+      const resultado = edit ? edit(database, "Agente: plantilla de láminas de estructuras", copiar, {entidades: entidades.length, sinDeshacerSiGrande: true}) ?? null : copiar();
       delete this.memoria.lectura;
       return resultado;
     },

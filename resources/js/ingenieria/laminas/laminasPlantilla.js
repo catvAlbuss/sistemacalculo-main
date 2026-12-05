@@ -226,7 +226,19 @@ export function completarBloques(planta, base) {
   return {...planta, columnas: [...planta.columnas, ...faltan], ejes: [...planta.ejes, ...ejes]};
 }
 
-export function laminasConPlantilla({lectura, items, caja, k = 1, config, cimentacion, datos = {}, fecha = new Date(), estructura = {}, todo = items}) {
+// El cálculo de las láminas, como generador: cede (yield) entre etapas largas. laminasConPlantilla lo corre
+// de un tirón (pruebas, scripts); laminasConPlantillaPorTramos devuelve el control al navegador en cada
+// pausa, así la pestaña no queda trabada ni Chrome la da por colgada en un plano grande.
+export function laminasConPlantilla(argumentos) {
+  const g = pasosLaminas(argumentos);
+  for (let r = g.next(); ; r = g.next()) if (r.done) return r.value;
+}
+export async function laminasConPlantillaPorTramos(argumentos, ceder = () => new Promise((r) => setTimeout(r, 0))) {
+  const g = pasosLaminas(argumentos);
+  for (let r = g.next(); ; r = g.next()) { if (r.done) return r.value; await ceder(r.value); }
+}
+
+function* pasosLaminas({lectura, items, caja, k = 1, config, cimentacion, datos = {}, fecha = new Date(), estructura = {}, todo = items}) {
   // Columnetas que agregó el ingeniero (skills/columnetas.js), en el marco de esta planta: entran a la
   // lectura y de ahí al cimiento corrido, al cuadro de columnetas, a los pórticos y al metrado.
   const agregadas = Array.isArray(estructura.columnetasAgregadas) ? estructura.columnetasAgregadas : [];
@@ -262,6 +274,7 @@ export function laminasConPlantilla({lectura, items, caja, k = 1, config, ciment
     murosCaras: Boolean(estructura.decidirMuro) || estiloOp.murosCimentacion === true,
     // Estilo aprendido de los planos del despacho: columnetas en la cimentación si siempre las dibuja.
     ...(estiloOp.columnetasCimentacion ? {columnetasEnCimentacion: true} : {})});
+  yield "cimiento corrido";
   const cc = planoCimientoCorrido({lectura, items, caja, k}, {columnetas: lectura.columnetas ?? [], espesorMuro: estructura.espesorMuro ?? undefined,...(dp.cimentacion.pisos ? {pisos: dp.cimentacion.pisos} : {}), zapatas: cim.tipo === "zapatas" ? cim.zapatas : []});
   const volados = estructura.volados ?? [];
   // Baños en losa maciza solo en losas de entrepiso (con baños encima); en un nivel la losa es techo.
@@ -345,6 +358,7 @@ export function laminasConPlantilla({lectura, items, caja, k = 1, config, ciment
     }
     return r;
   };
+  yield "aligerado";
   let ali = conPeralte(() => planoAligerado({...cambiosDePlanta(nivelesLosa > 1 ? "entrepiso" : "techo"), corridasVigas, barrasAnalisis: barrasDe(plantaEntrepiso?.lectura ?? lectura, nivelesLosa <= 1), cargas: cargasLosa(nivelesLosa <= 1), lectura: plantaEntrepiso?.lectura ?? lectura, items, k: plantaEntrepiso?.k ?? k, espesorFijo: estructura.espesorLosa ?? null, losaMaciza: estructura.losaMaciza ?? Number(estructura.niveles) >= 2, panosMacizos: estructura.panosMacizos ?? null, volados, alero: nivelesLosa > 1 ? 0 : alero, tipoCimentacion: cim.tipo, ...vigasProyecto, aleroParaleloA, columnetas: estiloOp.columnetasLosa === true, peralteExtra}));
   const planoAligeradoTieneCumbrera = Boolean(ali.cumbrera);
   const cuadro = cuadroColumnas(lectura.columnas, {niveles: Math.max(1, Number(estructura.niveles) || 1), diseno: estructura.disenoColumnas ?? null}); // en NIVEL, los pisos que cubre
@@ -395,6 +409,7 @@ export function laminasConPlantilla({lectura, items, caja, k = 1, config, ciment
     if (aliT.sinSolucion?.length) sinArmado.push(`${aliT.contenido.titulo}: paño(s) ${aliT.sinSolucion.join(", ")}`);
     losasDibujadas.push({titulo: aliT.contenido.titulo, espesor: aliT.espesor, viguetas: aliT.viguetas, macizas: aliT.modelo?.losa?.macizas ?? {}});
   }
+  yield "tabiquería";
   const columnetasExtra = [];
   const plantas = (estructura.plantasNiveles ?? []).filter((p) => p.nivel >= 2 && p.nivel <= nNiveles && p.lectura?.columnas?.length >= 2);
   if (plantas.length) {
@@ -455,6 +470,7 @@ export function laminasConPlantilla({lectura, items, caja, k = 1, config, ciment
   const bibliotecaDetalles = estructura.bibliotecaDetalles ?? null;
   const detallesLocales = [];
   // Escalera entre niveles: su detalle (corte de un tramo) va con las plantas de arriba.
+  yield "escalera";
   let escalera = null;
   if (nNiveles > 1) {
     const [esc] = escalerasEnPlanta({columnas: lectura.columnas, items, k}, direccionPrincipal(lectura.ejes));
@@ -507,6 +523,7 @@ export function laminasConPlantilla({lectura, items, caja, k = 1, config, ciment
   const armadoTramo = (eje, nivel, A, B) => plantaDelNivel(nivel)?.modelo?.vigas?.find((q) => q.armado && q.eje === eje && q.entre.includes(A.eje) && q.entre.includes(B.eje))?.armado ?? null;
   // Sección que el ingeniero fijó en un tramo: el pórtico la dibuja en ese vano.
   const seccionFija = (eje, nivel, A, B) => plantaDelNivel(nivel)?.modelo?.vigas?.find((q) => q.fija && q.eje === eje && q.entre.includes(A.eje) && q.entre.includes(B.eje)) ?? null;
+  yield "pórticos";
   const porticos = ejesPortico.map(({eje, columnas, bloque}) => {
     const p = planoPortico({armados: (nivel, A, B) => armadoTramo(eje.nombre, nivel, A, B), seccionDe: (nivel, A, B) => seccionFija(eje.nombre, nivel, A, B), eje, columnas, altura, espesorLosa: ali.espesor, viga: vigaDelEje(eje.nombre), cimentacion: {tipo: cim.tipo, peralte: cim.peralte, df: cim.df}, columnetas: lectura.columnetas ?? [], cumbrera, pendiente, vanos, entrepisos, losaTecho, nivelCumbrera: dosAguas ? cumbreraDesdeArquitectura(items, altura) : null, techo: dosAguas ? techoPortico : null});
     if (bloque > 0 && ejesPortico.some((x) => x.eje === eje && x.bloque !== bloque)) p.contenido.titulo += ` (BLOQUE ${bloque + 1})`;
@@ -515,6 +532,7 @@ export function laminasConPlantilla({lectura, items, caja, k = 1, config, ciment
   });
   // Pórticos repetidos: como el ingeniero, uno solo por dibujo idéntico (módulo 12: dibuja E´ y 8,
   // no H ni 13). Todos siguen en el modelo (metrado); solo se agrupan en las láminas.
+  yield "composición";
   const redondo = ([x, y]) => [Math.round(x * 50) / 50, Math.round(y * 50) / 50];
   const firmaPortico = (p) => JSON.stringify(p.contenido.primitivas.filter((q) => q.type !== "text").map((q) => [
     q.type, q.layer, ...(q.a ? [redondo(q.a), redondo(q.b)] : []), ...(q.points ? q.points.map(redondo) : []), ...(q.c ? [redondo(q.c), Math.round(q.r * 50) / 50] : []),

@@ -133,6 +133,7 @@ function toEntity(p, k, origin, dm) {
 export function drawPrimitives(database, primitivas, {dm, edit = (db, label, fn) => fn(), label = "Agente NovaCad", origin = {x: 0, y: 0}, unitsPerMeter: k = unitsPerMeter(database)} = {}) {
   let count = 0;
   let layers = [];
+  // Con muchas entidades el registro de deshacer de la librería es cuadrático: el panel lo salta (ver edit).
   edit(database, label, () => {
     // Los achurados se crean contra la base de datos de trabajo.
     if (primitivas.some((p) => p.type === "hatch")) {
@@ -160,7 +161,7 @@ export function drawPrimitives(database, primitivas, {dm, edit = (db, label, fn)
       if (p.pieza) marcarPieza(database, entity, p.pieza, dm);
       count++;
     }
-  });
+  }, {entidades: primitivas.length, sinDeshacerSiGrande: true});
   return {entidades: count, capasCreadas: layers, escala: k};
 }
 
