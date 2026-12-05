@@ -9,7 +9,7 @@
     ]
   },
   "../rizabalAsociadosActualizadoServer/node_modules/@babylonjs/core/Shaders/gaussianSplatting.fragment.js": {
-    "file": "assets/gaussianSplatting.fragment-ByKSlQ4_.js",
+    "file": "assets/gaussianSplatting.fragment-CuE9uhkc.js",
     "name": "gaussianSplatting.fragment",
     "src": "../rizabalAsociadosActualizadoServer/node_modules/@babylonjs/core/Shaders/gaussianSplatting.fragment.js",
     "isDynamicEntry": true,
@@ -29,13 +29,13 @@
       "_engineError-CU3s0yX4.js",
       "_html2canvas.esm-5Cw11iw4.js",
       "_rizabalasociados-BgyDGUXy.js",
-      "_modeloE2k-JWe7LjSn.js",
+      "_modeloE2k-DRhpabJs.js",
       "_core-CpKAi7Uo.js",
       "resources/data/ubigeo.js"
     ]
   },
   "../rizabalAsociadosActualizadoServer/node_modules/@babylonjs/core/Shaders/gaussianSplatting.vertex.js": {
-    "file": "assets/gaussianSplatting.vertex-Cf60kAAi.js",
+    "file": "assets/gaussianSplatting.vertex-DccQ876V.js",
     "name": "gaussianSplatting.vertex",
     "src": "../rizabalAsociadosActualizadoServer/node_modules/@babylonjs/core/Shaders/gaussianSplatting.vertex.js",
     "isDynamicEntry": true,
@@ -55,13 +55,13 @@
       "_engineError-CU3s0yX4.js",
       "_html2canvas.esm-5Cw11iw4.js",
       "_rizabalasociados-BgyDGUXy.js",
-      "_modeloE2k-JWe7LjSn.js",
+      "_modeloE2k-DRhpabJs.js",
       "_core-CpKAi7Uo.js",
       "resources/data/ubigeo.js"
     ]
   },
   "../rizabalAsociadosActualizadoServer/node_modules/@babylonjs/core/Shaders/gaussianSplattingVoxel.fragment.js": {
-    "file": "assets/gaussianSplattingVoxel.fragment-CHLSZS-d.js",
+    "file": "assets/gaussianSplattingVoxel.fragment-RHVYtJ4s.js",
     "name": "gaussianSplattingVoxel.fragment",
     "src": "../rizabalAsociadosActualizadoServer/node_modules/@babylonjs/core/Shaders/gaussianSplattingVoxel.fragment.js",
     "isDynamicEntry": true,
@@ -81,13 +81,13 @@
       "_engineError-CU3s0yX4.js",
       "_html2canvas.esm-5Cw11iw4.js",
       "_rizabalasociados-BgyDGUXy.js",
-      "_modeloE2k-JWe7LjSn.js",
+      "_modeloE2k-DRhpabJs.js",
       "_core-CpKAi7Uo.js",
       "resources/data/ubigeo.js"
     ]
   },
   "../rizabalAsociadosActualizadoServer/node_modules/@babylonjs/core/Shaders/gaussianSplattingVoxel.vertex.js": {
-    "file": "assets/gaussianSplattingVoxel.vertex-CwWXnkc_.js",
+    "file": "assets/gaussianSplattingVoxel.vertex-YkxRkXnP.js",
     "name": "gaussianSplattingVoxel.vertex",
     "src": "../rizabalAsociadosActualizadoServer/node_modules/@babylonjs/core/Shaders/gaussianSplattingVoxel.vertex.js",
     "isDynamicEntry": true,
@@ -107,13 +107,13 @@
       "_engineError-CU3s0yX4.js",
       "_html2canvas.esm-5Cw11iw4.js",
       "_rizabalasociados-BgyDGUXy.js",
-      "_modeloE2k-JWe7LjSn.js",
+      "_modeloE2k-DRhpabJs.js",
       "_core-CpKAi7Uo.js",
       "resources/data/ubigeo.js"
     ]
   },
   "../rizabalAsociadosActualizadoServer/node_modules/@babylonjs/core/Shaders/lod3D.fragment.js": {
-    "file": "assets/lod3D.fragment-Bf8BBMKW.js",
+    "file": "assets/lod3D.fragment-C9d472cJ.js",
     "name": "lod3D.fragment",
     "src": "../rizabalAsociadosActualizadoServer/node_modules/@babylonjs/core/Shaders/lod3D.fragment.js",
     "isDynamicEntry": true,
@@ -133,13 +133,13 @@
       "_engineError-CU3s0yX4.js",
       "_html2canvas.esm-5Cw11iw4.js",
       "_rizabalasociados-BgyDGUXy.js",
-      "_modeloE2k-JWe7LjSn.js",
+      "_modeloE2k-DRhpabJs.js",
       "_core-CpKAi7Uo.js",
       "resources/data/ubigeo.js"
     ]
   },
   "../rizabalAsociadosActualizadoServer/node_modules/@babylonjs/core/Shaders/meshBlending.fragment.js": {
-    "file": "assets/meshBlending.fragment-DwKA-qJ0.js",
+    "file": "assets/meshBlending.fragment-y1QmBrif.js",
     "name": "meshBlending.fragment",
     "src": "../rizabalAsociadosActualizadoServer/node_modules/@babylonjs/core/Shaders/meshBlending.fragment.js",
     "isDynamicEntry": true,
@@ -159,13 +159,13 @@
       "_engineError-CU3s0yX4.js",
       "_html2canvas.esm-5Cw11iw4.js",
       "_rizabalasociados-BgyDGUXy.js",
-      "_modeloE2k-JWe7LjSn.js",
+      "_modeloE2k-DRhpabJs.js",
       "_core-CpKAi7Uo.js",
       "resources/data/ubigeo.js"
     ]
   },
   "../rizabalAsociadosActualizadoServer/node_modules/@babylonjs/core/Shaders/noise.fragment.js": {
-    "file": "assets/noise.fragment-n-AMDT7R.js",
+    "file": "assets/noise.fragment-BqBMtRp7.js",
     "name": "noise.fragment",
     "src": "../rizabalAsociadosActualizadoServer/node_modules/@babylonjs/core/Shaders/noise.fragment.js",
     "isDynamicEntry": true,
@@ -185,13 +185,13 @@
       "_engineError-CU3s0yX4.js",
       "_html2canvas.esm-5Cw11iw4.js",
       "_rizabalasociados-BgyDGUXy.js",
-      "_modeloE2k-JWe7LjSn.js",
+      "_modeloE2k-DRhpabJs.js",
       "_core-CpKAi7Uo.js",
       "resources/data/ubigeo.js"
     ]
   },
   "../rizabalAsociadosActualizadoServer/node_modules/@babylonjs/core/Shaders/oitFinalSimpleBlend.fragment.js": {
-    "file": "assets/oitFinalSimpleBlend.fragment-DnoX5n_F.js",
+    "file": "assets/oitFinalSimpleBlend.fragment-Ke2ufpyK.js",
     "name": "oitFinalSimpleBlend.fragment",
     "src": "../rizabalAsociadosActualizadoServer/node_modules/@babylonjs/core/Shaders/oitFinalSimpleBlend.fragment.js",
     "isDynamicEntry": true,
@@ -211,13 +211,13 @@
       "_engineError-CU3s0yX4.js",
       "_html2canvas.esm-5Cw11iw4.js",
       "_rizabalasociados-BgyDGUXy.js",
-      "_modeloE2k-JWe7LjSn.js",
+      "_modeloE2k-DRhpabJs.js",
       "_core-CpKAi7Uo.js",
       "resources/data/ubigeo.js"
     ]
   },
   "../rizabalAsociadosActualizadoServer/node_modules/@babylonjs/core/Shaders/selection.fragment.js": {
-    "file": "assets/selection.fragment-CYLSheYo.js",
+    "file": "assets/selection.fragment-BmhjEiQD.js",
     "name": "selection.fragment",
     "src": "../rizabalAsociadosActualizadoServer/node_modules/@babylonjs/core/Shaders/selection.fragment.js",
     "isDynamicEntry": true,
@@ -237,13 +237,13 @@
       "_engineError-CU3s0yX4.js",
       "_html2canvas.esm-5Cw11iw4.js",
       "_rizabalasociados-BgyDGUXy.js",
-      "_modeloE2k-JWe7LjSn.js",
+      "_modeloE2k-DRhpabJs.js",
       "_core-CpKAi7Uo.js",
       "resources/data/ubigeo.js"
     ]
   },
   "../rizabalAsociadosActualizadoServer/node_modules/@babylonjs/core/Shaders/selection.vertex.js": {
-    "file": "assets/selection.vertex-BU-Vu-K0.js",
+    "file": "assets/selection.vertex-DDaiYdTd.js",
     "name": "selection.vertex",
     "src": "../rizabalAsociadosActualizadoServer/node_modules/@babylonjs/core/Shaders/selection.vertex.js",
     "isDynamicEntry": true,
@@ -263,13 +263,13 @@
       "_engineError-CU3s0yX4.js",
       "_html2canvas.esm-5Cw11iw4.js",
       "_rizabalasociados-BgyDGUXy.js",
-      "_modeloE2k-JWe7LjSn.js",
+      "_modeloE2k-DRhpabJs.js",
       "_core-CpKAi7Uo.js",
       "resources/data/ubigeo.js"
     ]
   },
   "../rizabalAsociadosActualizadoServer/node_modules/@babylonjs/core/Shaders/selectionOutline.fragment.js": {
-    "file": "assets/selectionOutline.fragment--_DRRZWf.js",
+    "file": "assets/selectionOutline.fragment-Dc9vbfyF.js",
     "name": "selectionOutline.fragment",
     "src": "../rizabalAsociadosActualizadoServer/node_modules/@babylonjs/core/Shaders/selectionOutline.fragment.js",
     "isDynamicEntry": true,
@@ -289,13 +289,13 @@
       "_engineError-CU3s0yX4.js",
       "_html2canvas.esm-5Cw11iw4.js",
       "_rizabalasociados-BgyDGUXy.js",
-      "_modeloE2k-JWe7LjSn.js",
+      "_modeloE2k-DRhpabJs.js",
       "_core-CpKAi7Uo.js",
       "resources/data/ubigeo.js"
     ]
   },
   "../rizabalAsociadosActualizadoServer/node_modules/@babylonjs/core/Shaders/subSurfaceScattering.fragment.js": {
-    "file": "assets/subSurfaceScattering.fragment-Cu3vBnmZ.js",
+    "file": "assets/subSurfaceScattering.fragment-BqO_XtT6.js",
     "name": "subSurfaceScattering.fragment",
     "src": "../rizabalAsociadosActualizadoServer/node_modules/@babylonjs/core/Shaders/subSurfaceScattering.fragment.js",
     "isDynamicEntry": true,
@@ -315,13 +315,13 @@
       "_engineError-CU3s0yX4.js",
       "_html2canvas.esm-5Cw11iw4.js",
       "_rizabalasociados-BgyDGUXy.js",
-      "_modeloE2k-JWe7LjSn.js",
+      "_modeloE2k-DRhpabJs.js",
       "_core-CpKAi7Uo.js",
       "resources/data/ubigeo.js"
     ]
   },
   "../rizabalAsociadosActualizadoServer/node_modules/@babylonjs/core/Shaders/volumetricLightingBlendVolume.fragment.js": {
-    "file": "assets/volumetricLightingBlendVolume.fragment-CN3PAlNu.js",
+    "file": "assets/volumetricLightingBlendVolume.fragment-DuGLa0a5.js",
     "name": "volumetricLightingBlendVolume.fragment",
     "src": "../rizabalAsociadosActualizadoServer/node_modules/@babylonjs/core/Shaders/volumetricLightingBlendVolume.fragment.js",
     "isDynamicEntry": true,
@@ -341,13 +341,13 @@
       "_engineError-CU3s0yX4.js",
       "_html2canvas.esm-5Cw11iw4.js",
       "_rizabalasociados-BgyDGUXy.js",
-      "_modeloE2k-JWe7LjSn.js",
+      "_modeloE2k-DRhpabJs.js",
       "_core-CpKAi7Uo.js",
       "resources/data/ubigeo.js"
     ]
   },
   "../rizabalAsociadosActualizadoServer/node_modules/@babylonjs/core/Shaders/volumetricLightingRenderVolume.fragment.js": {
-    "file": "assets/volumetricLightingRenderVolume.fragment-BDY3Ajdn.js",
+    "file": "assets/volumetricLightingRenderVolume.fragment-tt8iIFsX.js",
     "name": "volumetricLightingRenderVolume.fragment",
     "src": "../rizabalAsociadosActualizadoServer/node_modules/@babylonjs/core/Shaders/volumetricLightingRenderVolume.fragment.js",
     "isDynamicEntry": true,
@@ -367,13 +367,13 @@
       "_engineError-CU3s0yX4.js",
       "_html2canvas.esm-5Cw11iw4.js",
       "_rizabalasociados-BgyDGUXy.js",
-      "_modeloE2k-JWe7LjSn.js",
+      "_modeloE2k-DRhpabJs.js",
       "_core-CpKAi7Uo.js",
       "resources/data/ubigeo.js"
     ]
   },
   "../rizabalAsociadosActualizadoServer/node_modules/@babylonjs/core/Shaders/volumetricLightingRenderVolume.vertex.js": {
-    "file": "assets/volumetricLightingRenderVolume.vertex-CpKSkK2L.js",
+    "file": "assets/volumetricLightingRenderVolume.vertex-CVX42orX.js",
     "name": "volumetricLightingRenderVolume.vertex",
     "src": "../rizabalAsociadosActualizadoServer/node_modules/@babylonjs/core/Shaders/volumetricLightingRenderVolume.vertex.js",
     "isDynamicEntry": true,
@@ -393,13 +393,13 @@
       "_engineError-CU3s0yX4.js",
       "_html2canvas.esm-5Cw11iw4.js",
       "_rizabalasociados-BgyDGUXy.js",
-      "_modeloE2k-JWe7LjSn.js",
+      "_modeloE2k-DRhpabJs.js",
       "_core-CpKAi7Uo.js",
       "resources/data/ubigeo.js"
     ]
   },
   "../rizabalAsociadosActualizadoServer/node_modules/@babylonjs/core/ShadersWGSL/gaussianSplatting.fragment.js": {
-    "file": "assets/gaussianSplatting.fragment-Dk6TcAQv.js",
+    "file": "assets/gaussianSplatting.fragment-CrDQIu1j.js",
     "name": "gaussianSplatting.fragment",
     "src": "../rizabalAsociadosActualizadoServer/node_modules/@babylonjs/core/ShadersWGSL/gaussianSplatting.fragment.js",
     "isDynamicEntry": true,
@@ -419,13 +419,13 @@
       "_engineError-CU3s0yX4.js",
       "_html2canvas.esm-5Cw11iw4.js",
       "_rizabalasociados-BgyDGUXy.js",
-      "_modeloE2k-JWe7LjSn.js",
+      "_modeloE2k-DRhpabJs.js",
       "_core-CpKAi7Uo.js",
       "resources/data/ubigeo.js"
     ]
   },
   "../rizabalAsociadosActualizadoServer/node_modules/@babylonjs/core/ShadersWGSL/gaussianSplatting.vertex.js": {
-    "file": "assets/gaussianSplatting.vertex-BFVhbtoT.js",
+    "file": "assets/gaussianSplatting.vertex-DVXrHq9S.js",
     "name": "gaussianSplatting.vertex",
     "src": "../rizabalAsociadosActualizadoServer/node_modules/@babylonjs/core/ShadersWGSL/gaussianSplatting.vertex.js",
     "isDynamicEntry": true,
@@ -445,13 +445,13 @@
       "_engineError-CU3s0yX4.js",
       "_html2canvas.esm-5Cw11iw4.js",
       "_rizabalasociados-BgyDGUXy.js",
-      "_modeloE2k-JWe7LjSn.js",
+      "_modeloE2k-DRhpabJs.js",
       "_core-CpKAi7Uo.js",
       "resources/data/ubigeo.js"
     ]
   },
   "../rizabalAsociadosActualizadoServer/node_modules/@babylonjs/core/ShadersWGSL/gaussianSplattingVoxel.fragment.js": {
-    "file": "assets/gaussianSplattingVoxel.fragment-CoBd-3Cu.js",
+    "file": "assets/gaussianSplattingVoxel.fragment-Db6j8Yg2.js",
     "name": "gaussianSplattingVoxel.fragment",
     "src": "../rizabalAsociadosActualizadoServer/node_modules/@babylonjs/core/ShadersWGSL/gaussianSplattingVoxel.fragment.js",
     "isDynamicEntry": true,
@@ -471,13 +471,13 @@
       "_engineError-CU3s0yX4.js",
       "_html2canvas.esm-5Cw11iw4.js",
       "_rizabalasociados-BgyDGUXy.js",
-      "_modeloE2k-JWe7LjSn.js",
+      "_modeloE2k-DRhpabJs.js",
       "_core-CpKAi7Uo.js",
       "resources/data/ubigeo.js"
     ]
   },
   "../rizabalAsociadosActualizadoServer/node_modules/@babylonjs/core/ShadersWGSL/gaussianSplattingVoxel.vertex.js": {
-    "file": "assets/gaussianSplattingVoxel.vertex-_ZWA-o7i.js",
+    "file": "assets/gaussianSplattingVoxel.vertex-JEjO_j03.js",
     "name": "gaussianSplattingVoxel.vertex",
     "src": "../rizabalAsociadosActualizadoServer/node_modules/@babylonjs/core/ShadersWGSL/gaussianSplattingVoxel.vertex.js",
     "isDynamicEntry": true,
@@ -497,13 +497,13 @@
       "_engineError-CU3s0yX4.js",
       "_html2canvas.esm-5Cw11iw4.js",
       "_rizabalasociados-BgyDGUXy.js",
-      "_modeloE2k-JWe7LjSn.js",
+      "_modeloE2k-DRhpabJs.js",
       "_core-CpKAi7Uo.js",
       "resources/data/ubigeo.js"
     ]
   },
   "../rizabalAsociadosActualizadoServer/node_modules/@babylonjs/core/ShadersWGSL/gpuRenderParticles.fragment.js": {
-    "file": "assets/gpuRenderParticles.fragment-CSAMGmwm.js",
+    "file": "assets/gpuRenderParticles.fragment-CFmIatfT.js",
     "name": "gpuRenderParticles.fragment",
     "src": "../rizabalAsociadosActualizadoServer/node_modules/@babylonjs/core/ShadersWGSL/gpuRenderParticles.fragment.js",
     "isDynamicEntry": true,
@@ -523,13 +523,13 @@
       "_engineError-CU3s0yX4.js",
       "_html2canvas.esm-5Cw11iw4.js",
       "_rizabalasociados-BgyDGUXy.js",
-      "_modeloE2k-JWe7LjSn.js",
+      "_modeloE2k-DRhpabJs.js",
       "_core-CpKAi7Uo.js",
       "resources/data/ubigeo.js"
     ]
   },
   "../rizabalAsociadosActualizadoServer/node_modules/@babylonjs/core/ShadersWGSL/gpuRenderParticles.vertex.js": {
-    "file": "assets/gpuRenderParticles.vertex-OBi9qmm_.js",
+    "file": "assets/gpuRenderParticles.vertex-CadNzKBy.js",
     "name": "gpuRenderParticles.vertex",
     "src": "../rizabalAsociadosActualizadoServer/node_modules/@babylonjs/core/ShadersWGSL/gpuRenderParticles.vertex.js",
     "isDynamicEntry": true,
@@ -549,13 +549,13 @@
       "_engineError-CU3s0yX4.js",
       "_html2canvas.esm-5Cw11iw4.js",
       "_rizabalasociados-BgyDGUXy.js",
-      "_modeloE2k-JWe7LjSn.js",
+      "_modeloE2k-DRhpabJs.js",
       "_core-CpKAi7Uo.js",
       "resources/data/ubigeo.js"
     ]
   },
   "../rizabalAsociadosActualizadoServer/node_modules/@babylonjs/core/ShadersWGSL/gsSortCount.compute.js": {
-    "file": "assets/gsSortCount.compute-B1P3wlVu.js",
+    "file": "assets/gsSortCount.compute-Cu2eNevK.js",
     "name": "gsSortCount.compute",
     "src": "../rizabalAsociadosActualizadoServer/node_modules/@babylonjs/core/ShadersWGSL/gsSortCount.compute.js",
     "isDynamicEntry": true,
@@ -575,13 +575,13 @@
       "_engineError-CU3s0yX4.js",
       "_html2canvas.esm-5Cw11iw4.js",
       "_rizabalasociados-BgyDGUXy.js",
-      "_modeloE2k-JWe7LjSn.js",
+      "_modeloE2k-DRhpabJs.js",
       "_core-CpKAi7Uo.js",
       "resources/data/ubigeo.js"
     ]
   },
   "../rizabalAsociadosActualizadoServer/node_modules/@babylonjs/core/ShadersWGSL/gsSortKeys.compute.js": {
-    "file": "assets/gsSortKeys.compute-CBFrUcba.js",
+    "file": "assets/gsSortKeys.compute-BodDeQ-6.js",
     "name": "gsSortKeys.compute",
     "src": "../rizabalAsociadosActualizadoServer/node_modules/@babylonjs/core/ShadersWGSL/gsSortKeys.compute.js",
     "isDynamicEntry": true,
@@ -601,13 +601,13 @@
       "_engineError-CU3s0yX4.js",
       "_html2canvas.esm-5Cw11iw4.js",
       "_rizabalasociados-BgyDGUXy.js",
-      "_modeloE2k-JWe7LjSn.js",
+      "_modeloE2k-DRhpabJs.js",
       "_core-CpKAi7Uo.js",
       "resources/data/ubigeo.js"
     ]
   },
   "../rizabalAsociadosActualizadoServer/node_modules/@babylonjs/core/ShadersWGSL/gsSortOutput.compute.js": {
-    "file": "assets/gsSortOutput.compute-DyfOJ-L1.js",
+    "file": "assets/gsSortOutput.compute-D-acUjgv.js",
     "name": "gsSortOutput.compute",
     "src": "../rizabalAsociadosActualizadoServer/node_modules/@babylonjs/core/ShadersWGSL/gsSortOutput.compute.js",
     "isDynamicEntry": true,
@@ -627,13 +627,13 @@
       "_engineError-CU3s0yX4.js",
       "_html2canvas.esm-5Cw11iw4.js",
       "_rizabalasociados-BgyDGUXy.js",
-      "_modeloE2k-JWe7LjSn.js",
+      "_modeloE2k-DRhpabJs.js",
       "_core-CpKAi7Uo.js",
       "resources/data/ubigeo.js"
     ]
   },
   "../rizabalAsociadosActualizadoServer/node_modules/@babylonjs/core/ShadersWGSL/gsSortScanLocal.compute.js": {
-    "file": "assets/gsSortScanLocal.compute-CSeKAwDZ.js",
+    "file": "assets/gsSortScanLocal.compute-BPO4io22.js",
     "name": "gsSortScanLocal.compute",
     "src": "../rizabalAsociadosActualizadoServer/node_modules/@babylonjs/core/ShadersWGSL/gsSortScanLocal.compute.js",
     "isDynamicEntry": true,
@@ -653,13 +653,13 @@
       "_engineError-CU3s0yX4.js",
       "_html2canvas.esm-5Cw11iw4.js",
       "_rizabalasociados-BgyDGUXy.js",
-      "_modeloE2k-JWe7LjSn.js",
+      "_modeloE2k-DRhpabJs.js",
       "_core-CpKAi7Uo.js",
       "resources/data/ubigeo.js"
     ]
   },
   "../rizabalAsociadosActualizadoServer/node_modules/@babylonjs/core/ShadersWGSL/gsSortScanSums.compute.js": {
-    "file": "assets/gsSortScanSums.compute-B64O5i1H.js",
+    "file": "assets/gsSortScanSums.compute-DV2wNrsh.js",
     "name": "gsSortScanSums.compute",
     "src": "../rizabalAsociadosActualizadoServer/node_modules/@babylonjs/core/ShadersWGSL/gsSortScanSums.compute.js",
     "isDynamicEntry": true,
@@ -679,13 +679,13 @@
       "_engineError-CU3s0yX4.js",
       "_html2canvas.esm-5Cw11iw4.js",
       "_rizabalasociados-BgyDGUXy.js",
-      "_modeloE2k-JWe7LjSn.js",
+      "_modeloE2k-DRhpabJs.js",
       "_core-CpKAi7Uo.js",
       "resources/data/ubigeo.js"
     ]
   },
   "../rizabalAsociadosActualizadoServer/node_modules/@babylonjs/core/ShadersWGSL/gsSortScatter.compute.js": {
-    "file": "assets/gsSortScatter.compute-BwQwFU2v.js",
+    "file": "assets/gsSortScatter.compute-DX9-qP94.js",
     "name": "gsSortScatter.compute",
     "src": "../rizabalAsociadosActualizadoServer/node_modules/@babylonjs/core/ShadersWGSL/gsSortScatter.compute.js",
     "isDynamicEntry": true,
@@ -705,13 +705,13 @@
       "_engineError-CU3s0yX4.js",
       "_html2canvas.esm-5Cw11iw4.js",
       "_rizabalasociados-BgyDGUXy.js",
-      "_modeloE2k-JWe7LjSn.js",
+      "_modeloE2k-DRhpabJs.js",
       "_core-CpKAi7Uo.js",
       "resources/data/ubigeo.js"
     ]
   },
   "../rizabalAsociadosActualizadoServer/node_modules/@babylonjs/core/ShadersWGSL/iblCopyVoxelBufferToGrid.compute.js": {
-    "file": "assets/iblCopyVoxelBufferToGrid.compute-DdXK37zO.js",
+    "file": "assets/iblCopyVoxelBufferToGrid.compute-DdTBeDnH.js",
     "name": "iblCopyVoxelBufferToGrid.compute",
     "src": "../rizabalAsociadosActualizadoServer/node_modules/@babylonjs/core/ShadersWGSL/iblCopyVoxelBufferToGrid.compute.js",
     "isDynamicEntry": true,
@@ -731,13 +731,13 @@
       "_engineError-CU3s0yX4.js",
       "_html2canvas.esm-5Cw11iw4.js",
       "_rizabalasociados-BgyDGUXy.js",
-      "_modeloE2k-JWe7LjSn.js",
+      "_modeloE2k-DRhpabJs.js",
       "_core-CpKAi7Uo.js",
       "resources/data/ubigeo.js"
     ]
   },
   "../rizabalAsociadosActualizadoServer/node_modules/@babylonjs/core/ShadersWGSL/lod3D.fragment.js": {
-    "file": "assets/lod3D.fragment-CTi8llZS.js",
+    "file": "assets/lod3D.fragment-BHWuYQol.js",
     "name": "lod3D.fragment",
     "src": "../rizabalAsociadosActualizadoServer/node_modules/@babylonjs/core/ShadersWGSL/lod3D.fragment.js",
     "isDynamicEntry": true,
@@ -757,13 +757,13 @@
       "_engineError-CU3s0yX4.js",
       "_html2canvas.esm-5Cw11iw4.js",
       "_rizabalasociados-BgyDGUXy.js",
-      "_modeloE2k-JWe7LjSn.js",
+      "_modeloE2k-DRhpabJs.js",
       "_core-CpKAi7Uo.js",
       "resources/data/ubigeo.js"
     ]
   },
   "../rizabalAsociadosActualizadoServer/node_modules/@babylonjs/core/ShadersWGSL/meshBlending.fragment.js": {
-    "file": "assets/meshBlending.fragment-BII3xYcI.js",
+    "file": "assets/meshBlending.fragment-BFt8iIu0.js",
     "name": "meshBlending.fragment",
     "src": "../rizabalAsociadosActualizadoServer/node_modules/@babylonjs/core/ShadersWGSL/meshBlending.fragment.js",
     "isDynamicEntry": true,
@@ -783,13 +783,13 @@
       "_engineError-CU3s0yX4.js",
       "_html2canvas.esm-5Cw11iw4.js",
       "_rizabalasociados-BgyDGUXy.js",
-      "_modeloE2k-JWe7LjSn.js",
+      "_modeloE2k-DRhpabJs.js",
       "_core-CpKAi7Uo.js",
       "resources/data/ubigeo.js"
     ]
   },
   "../rizabalAsociadosActualizadoServer/node_modules/@babylonjs/core/ShadersWGSL/noise.fragment.js": {
-    "file": "assets/noise.fragment-Cwi6upbF.js",
+    "file": "assets/noise.fragment-BYBZ1v0h.js",
     "name": "noise.fragment",
     "src": "../rizabalAsociadosActualizadoServer/node_modules/@babylonjs/core/ShadersWGSL/noise.fragment.js",
     "isDynamicEntry": true,
@@ -809,13 +809,13 @@
       "_engineError-CU3s0yX4.js",
       "_html2canvas.esm-5Cw11iw4.js",
       "_rizabalasociados-BgyDGUXy.js",
-      "_modeloE2k-JWe7LjSn.js",
+      "_modeloE2k-DRhpabJs.js",
       "_core-CpKAi7Uo.js",
       "resources/data/ubigeo.js"
     ]
   },
   "../rizabalAsociadosActualizadoServer/node_modules/@babylonjs/core/ShadersWGSL/oitFinalSimpleBlend.fragment.js": {
-    "file": "assets/oitFinalSimpleBlend.fragment-Dnwq0Eqp.js",
+    "file": "assets/oitFinalSimpleBlend.fragment-C0874K-5.js",
     "name": "oitFinalSimpleBlend.fragment",
     "src": "../rizabalAsociadosActualizadoServer/node_modules/@babylonjs/core/ShadersWGSL/oitFinalSimpleBlend.fragment.js",
     "isDynamicEntry": true,
@@ -835,13 +835,13 @@
       "_engineError-CU3s0yX4.js",
       "_html2canvas.esm-5Cw11iw4.js",
       "_rizabalasociados-BgyDGUXy.js",
-      "_modeloE2k-JWe7LjSn.js",
+      "_modeloE2k-DRhpabJs.js",
       "_core-CpKAi7Uo.js",
       "resources/data/ubigeo.js"
     ]
   },
   "../rizabalAsociadosActualizadoServer/node_modules/@babylonjs/core/ShadersWGSL/screenSpaceCurvature.fragment.js": {
-    "file": "assets/screenSpaceCurvature.fragment-B35bVwYW.js",
+    "file": "assets/screenSpaceCurvature.fragment-CdnVl09K.js",
     "name": "screenSpaceCurvature.fragment",
     "src": "../rizabalAsociadosActualizadoServer/node_modules/@babylonjs/core/ShadersWGSL/screenSpaceCurvature.fragment.js",
     "isDynamicEntry": true,
@@ -861,13 +861,13 @@
       "_engineError-CU3s0yX4.js",
       "_html2canvas.esm-5Cw11iw4.js",
       "_rizabalasociados-BgyDGUXy.js",
-      "_modeloE2k-JWe7LjSn.js",
+      "_modeloE2k-DRhpabJs.js",
       "_core-CpKAi7Uo.js",
       "resources/data/ubigeo.js"
     ]
   },
   "../rizabalAsociadosActualizadoServer/node_modules/@babylonjs/core/ShadersWGSL/selection.fragment.js": {
-    "file": "assets/selection.fragment-BkS29uro.js",
+    "file": "assets/selection.fragment-Ct8HGLk3.js",
     "name": "selection.fragment",
     "src": "../rizabalAsociadosActualizadoServer/node_modules/@babylonjs/core/ShadersWGSL/selection.fragment.js",
     "isDynamicEntry": true,
@@ -887,13 +887,13 @@
       "_engineError-CU3s0yX4.js",
       "_html2canvas.esm-5Cw11iw4.js",
       "_rizabalasociados-BgyDGUXy.js",
-      "_modeloE2k-JWe7LjSn.js",
+      "_modeloE2k-DRhpabJs.js",
       "_core-CpKAi7Uo.js",
       "resources/data/ubigeo.js"
     ]
   },
   "../rizabalAsociadosActualizadoServer/node_modules/@babylonjs/core/ShadersWGSL/selection.vertex.js": {
-    "file": "assets/selection.vertex-CqPrxqLv.js",
+    "file": "assets/selection.vertex-qoLbAGOh.js",
     "name": "selection.vertex",
     "src": "../rizabalAsociadosActualizadoServer/node_modules/@babylonjs/core/ShadersWGSL/selection.vertex.js",
     "isDynamicEntry": true,
@@ -913,13 +913,13 @@
       "_engineError-CU3s0yX4.js",
       "_html2canvas.esm-5Cw11iw4.js",
       "_rizabalasociados-BgyDGUXy.js",
-      "_modeloE2k-JWe7LjSn.js",
+      "_modeloE2k-DRhpabJs.js",
       "_core-CpKAi7Uo.js",
       "resources/data/ubigeo.js"
     ]
   },
   "../rizabalAsociadosActualizadoServer/node_modules/@babylonjs/core/ShadersWGSL/selectionOutline.fragment.js": {
-    "file": "assets/selectionOutline.fragment--K1k_He0.js",
+    "file": "assets/selectionOutline.fragment-BZ2pP_-B.js",
     "name": "selectionOutline.fragment",
     "src": "../rizabalAsociadosActualizadoServer/node_modules/@babylonjs/core/ShadersWGSL/selectionOutline.fragment.js",
     "isDynamicEntry": true,
@@ -939,13 +939,13 @@
       "_engineError-CU3s0yX4.js",
       "_html2canvas.esm-5Cw11iw4.js",
       "_rizabalasociados-BgyDGUXy.js",
-      "_modeloE2k-JWe7LjSn.js",
+      "_modeloE2k-DRhpabJs.js",
       "_core-CpKAi7Uo.js",
       "resources/data/ubigeo.js"
     ]
   },
   "../rizabalAsociadosActualizadoServer/node_modules/@babylonjs/core/ShadersWGSL/subSurfaceScattering.fragment.js": {
-    "file": "assets/subSurfaceScattering.fragment-CA10s00j.js",
+    "file": "assets/subSurfaceScattering.fragment-tV1Zy250.js",
     "name": "subSurfaceScattering.fragment",
     "src": "../rizabalAsociadosActualizadoServer/node_modules/@babylonjs/core/ShadersWGSL/subSurfaceScattering.fragment.js",
     "isDynamicEntry": true,
@@ -965,13 +965,13 @@
       "_engineError-CU3s0yX4.js",
       "_html2canvas.esm-5Cw11iw4.js",
       "_rizabalasociados-BgyDGUXy.js",
-      "_modeloE2k-JWe7LjSn.js",
+      "_modeloE2k-DRhpabJs.js",
       "_core-CpKAi7Uo.js",
       "resources/data/ubigeo.js"
     ]
   },
   "../rizabalAsociadosActualizadoServer/node_modules/@babylonjs/core/ShadersWGSL/volumetricLightingBlendVolume.fragment.js": {
-    "file": "assets/volumetricLightingBlendVolume.fragment-CS1Mm-PB.js",
+    "file": "assets/volumetricLightingBlendVolume.fragment-DZPQKqqh.js",
     "name": "volumetricLightingBlendVolume.fragment",
     "src": "../rizabalAsociadosActualizadoServer/node_modules/@babylonjs/core/ShadersWGSL/volumetricLightingBlendVolume.fragment.js",
     "isDynamicEntry": true,
@@ -991,13 +991,13 @@
       "_engineError-CU3s0yX4.js",
       "_html2canvas.esm-5Cw11iw4.js",
       "_rizabalasociados-BgyDGUXy.js",
-      "_modeloE2k-JWe7LjSn.js",
+      "_modeloE2k-DRhpabJs.js",
       "_core-CpKAi7Uo.js",
       "resources/data/ubigeo.js"
     ]
   },
   "../rizabalAsociadosActualizadoServer/node_modules/@babylonjs/core/ShadersWGSL/volumetricLightingRenderVolume.fragment.js": {
-    "file": "assets/volumetricLightingRenderVolume.fragment-51xoA4zm.js",
+    "file": "assets/volumetricLightingRenderVolume.fragment-Dix1uQbZ.js",
     "name": "volumetricLightingRenderVolume.fragment",
     "src": "../rizabalAsociadosActualizadoServer/node_modules/@babylonjs/core/ShadersWGSL/volumetricLightingRenderVolume.fragment.js",
     "isDynamicEntry": true,
@@ -1017,13 +1017,13 @@
       "_engineError-CU3s0yX4.js",
       "_html2canvas.esm-5Cw11iw4.js",
       "_rizabalasociados-BgyDGUXy.js",
-      "_modeloE2k-JWe7LjSn.js",
+      "_modeloE2k-DRhpabJs.js",
       "_core-CpKAi7Uo.js",
       "resources/data/ubigeo.js"
     ]
   },
   "../rizabalAsociadosActualizadoServer/node_modules/@babylonjs/core/ShadersWGSL/volumetricLightingRenderVolume.vertex.js": {
-    "file": "assets/volumetricLightingRenderVolume.vertex-DjQEoFtD.js",
+    "file": "assets/volumetricLightingRenderVolume.vertex-sdakB40g.js",
     "name": "volumetricLightingRenderVolume.vertex",
     "src": "../rizabalAsociadosActualizadoServer/node_modules/@babylonjs/core/ShadersWGSL/volumetricLightingRenderVolume.vertex.js",
     "isDynamicEntry": true,
@@ -1043,19 +1043,19 @@
       "_engineError-CU3s0yX4.js",
       "_html2canvas.esm-5Cw11iw4.js",
       "_rizabalasociados-BgyDGUXy.js",
-      "_modeloE2k-JWe7LjSn.js",
+      "_modeloE2k-DRhpabJs.js",
       "_core-CpKAi7Uo.js",
       "resources/data/ubigeo.js"
     ]
   },
   "../rizabalAsociadosActualizadoServer/node_modules/@mlightcad/cad-agent-plugin/dist/cad-agent-plugin-register.js": {
-    "file": "assets/cad-agent-plugin-register-C_wlH63z.js",
+    "file": "assets/cad-agent-plugin-register-Cxlhemw9.js",
     "name": "cad-agent-plugin-register",
     "src": "../rizabalAsociadosActualizadoServer/node_modules/@mlightcad/cad-agent-plugin/dist/cad-agent-plugin-register.js",
     "isDynamicEntry": true,
     "imports": [
       "_preload-helper-BfFHrpNk.js",
-      "_cad-agent-plugin-Ce-eVO3U.js",
+      "_cad-agent-plugin-Bc47woX5.js",
       "resources/js/etabs/main.js",
       "_three.module-De0dRVGu.js",
       "__commonjsHelpers-D6-XlEtG.js",
@@ -1068,7 +1068,7 @@
       "_color_scale-BGSv3LvJ.js"
     ],
     "dynamicImports": [
-      "_cad-agent-plugin-Ce-eVO3U.js"
+      "_cad-agent-plugin-Bc47woX5.js"
     ]
   },
   "../rizabalAsociadosActualizadoServer/node_modules/@mlightcad/cad-agent-plugin/dist/style.css": {
@@ -1076,7 +1076,7 @@
     "src": "../rizabalAsociadosActualizadoServer/node_modules/@mlightcad/cad-agent-plugin/dist/style.css"
   },
   "../rizabalAsociadosActualizadoServer/node_modules/@mlightcad/cad-google-drive-plugin/dist/cad-google-drive-plugin-register.js": {
-    "file": "assets/cad-google-drive-plugin-register-C26uIXzm.js",
+    "file": "assets/cad-google-drive-plugin-register-C7qkVZDP.js",
     "name": "cad-google-drive-plugin-register",
     "src": "../rizabalAsociadosActualizadoServer/node_modules/@mlightcad/cad-google-drive-plugin/dist/cad-google-drive-plugin-register.js",
     "isDynamicEntry": true,
@@ -1088,7 +1088,7 @@
     ]
   },
   "../rizabalAsociadosActualizadoServer/node_modules/@mlightcad/cad-google-drive-plugin/dist/cad-google-drive-plugin.js": {
-    "file": "assets/cad-google-drive-plugin-Cn0wLUPv.js",
+    "file": "assets/cad-google-drive-plugin-Ct8NgATL.js",
     "name": "cad-google-drive-plugin",
     "src": "../rizabalAsociadosActualizadoServer/node_modules/@mlightcad/cad-google-drive-plugin/dist/cad-google-drive-plugin.js",
     "isDynamicEntry": true,
@@ -1107,7 +1107,7 @@
     ]
   },
   "../rizabalAsociadosActualizadoServer/node_modules/@mlightcad/cad-onedrive-plugin/dist/cad-onedrive-plugin-register.js": {
-    "file": "assets/cad-onedrive-plugin-register-DaOMjvl4.js",
+    "file": "assets/cad-onedrive-plugin-register-CTimreJz.js",
     "name": "cad-onedrive-plugin-register",
     "src": "../rizabalAsociadosActualizadoServer/node_modules/@mlightcad/cad-onedrive-plugin/dist/cad-onedrive-plugin-register.js",
     "isDynamicEntry": true,
@@ -1119,7 +1119,7 @@
     ]
   },
   "../rizabalAsociadosActualizadoServer/node_modules/@mlightcad/cad-onedrive-plugin/dist/cad-onedrive-plugin.js": {
-    "file": "assets/cad-onedrive-plugin-Bs_uqHgc.js",
+    "file": "assets/cad-onedrive-plugin-CY0_Mwvj.js",
     "name": "cad-onedrive-plugin",
     "src": "../rizabalAsociadosActualizadoServer/node_modules/@mlightcad/cad-onedrive-plugin/dist/cad-onedrive-plugin.js",
     "isDynamicEntry": true,
@@ -1141,7 +1141,7 @@
     ]
   },
   "../rizabalAsociadosActualizadoServer/node_modules/@mlightcad/cad-pdf-plugin/dist/cad-pdf-plugin.js": {
-    "file": "assets/cad-pdf-plugin-BxShsH67.js",
+    "file": "assets/cad-pdf-plugin-cosuV-AR.js",
     "name": "cad-pdf-plugin",
     "src": "../rizabalAsociadosActualizadoServer/node_modules/@mlightcad/cad-pdf-plugin/dist/cad-pdf-plugin.js",
     "isDynamicEntry": true,
@@ -1160,7 +1160,7 @@
     ]
   },
   "../rizabalAsociadosActualizadoServer/node_modules/@mlightcad/cad-svg-plugin/dist/cad-svg-plugin.js": {
-    "file": "assets/cad-svg-plugin-TuCbpgUI.js",
+    "file": "assets/cad-svg-plugin-CFucBC9I.js",
     "name": "cad-svg-plugin",
     "src": "../rizabalAsociadosActualizadoServer/node_modules/@mlightcad/cad-svg-plugin/dist/cad-svg-plugin.js",
     "isDynamicEntry": true,
@@ -1179,7 +1179,7 @@
     ]
   },
   "../rizabalAsociadosActualizadoServer/node_modules/@mlightcad/libredwg-web/dist/libredwg-web.js": {
-    "file": "assets/libredwg-web-CgE4XmVk.js",
+    "file": "assets/libredwg-web-DYdTukkh.js",
     "name": "libredwg-web",
     "src": "../rizabalAsociadosActualizadoServer/node_modules/@mlightcad/libredwg-web/dist/libredwg-web.js",
     "isDynamicEntry": true,
@@ -1221,21 +1221,21 @@
     "file": "assets/ui-icons_ffffff_256x240-C2lg5490.png",
     "src": "../rizabalAsociadosActualizadoServer/node_modules/jquery-ui/themes/base/images/ui-icons_ffffff_256x240.png"
   },
-  "_AgentePredimPanel-8CstUbUo.js": {
-    "file": "assets/AgentePredimPanel-8CstUbUo.js",
+  "_AgentePredimPanel-DpaVws_1.js": {
+    "file": "assets/AgentePredimPanel-DpaVws_1.js",
     "name": "AgentePredimPanel",
     "isDynamicEntry": true,
     "imports": [
       "_preload-helper-BfFHrpNk.js",
       "resources/js/etabs/main.js",
-      "_modeloE2k-JWe7LjSn.js",
+      "_modeloE2k-DRhpabJs.js",
       "resources/js/etabs/visor/espacioModelo.js"
     ],
     "dynamicImports": [
       "_exceljs.min-Dy0qnvQb.js",
       "resources/data/ubigeo.js",
-      "_modeloE2k-JWe7LjSn.js",
-      "_modeloE2k-JWe7LjSn.js",
+      "_modeloE2k-DRhpabJs.js",
+      "_modeloE2k-DRhpabJs.js",
       "resources/js/ingenieria/agente/informeArquitectura.js",
       "resources/data/ubigeo.js",
       "resources/js/etabs/main.js",
@@ -1275,8 +1275,8 @@
     "file": "assets/arco-techo-Dd1A_g-k.css",
     "src": "_arco-techo-Dd1A_g-k.css"
   },
-  "_cad-agent-plugin-Ce-eVO3U.js": {
-    "file": "assets/cad-agent-plugin-Ce-eVO3U.js",
+  "_cad-agent-plugin-Bc47woX5.js": {
+    "file": "assets/cad-agent-plugin-Bc47woX5.js",
     "name": "cad-agent-plugin",
     "isDynamicEntry": true,
     "imports": [
@@ -1374,8 +1374,8 @@
       "__commonjsHelpers-D6-XlEtG.js"
     ]
   },
-  "_modeloE2k-JWe7LjSn.js": {
-    "file": "assets/modeloE2k-JWe7LjSn.js",
+  "_modeloE2k-DRhpabJs.js": {
+    "file": "assets/modeloE2k-DRhpabJs.js",
     "name": "modeloE2k",
     "isDynamicEntry": true
   },
@@ -2189,7 +2189,7 @@
     "isEntry": true
   },
   "resources/js/analisis_estructural_de_armaduras.js": {
-    "file": "assets/analisis_estructural_de_armaduras-BR3ne_Do.js",
+    "file": "assets/analisis_estructural_de_armaduras-BASfKfLR.js",
     "name": "analisis_estructural_de_armaduras",
     "src": "resources/js/analisis_estructural_de_armaduras.js",
     "isEntry": true,
@@ -2207,7 +2207,7 @@
       "_engineError-CU3s0yX4.js",
       "_html2canvas.esm-5Cw11iw4.js",
       "_rizabalasociados-BgyDGUXy.js",
-      "_modeloE2k-JWe7LjSn.js",
+      "_modeloE2k-DRhpabJs.js",
       "_core-CpKAi7Uo.js",
       "resources/data/ubigeo.js",
       "_pressureMap-B8RtmfVq.js",
@@ -2501,7 +2501,7 @@
     ]
   },
   "resources/js/etabs/main.js": {
-    "file": "assets/main-DFVlZpuU.js",
+    "file": "assets/main-C4si7r2v.js",
     "name": "main",
     "src": "resources/js/etabs/main.js",
     "isEntry": true,
@@ -2522,11 +2522,11 @@
       "../rizabalAsociadosActualizadoServer/node_modules/@mlightcad/cad-pdf-plugin/dist/cad-pdf-plugin.js",
       "../rizabalAsociadosActualizadoServer/node_modules/@mlightcad/cad-svg-plugin/dist/cad-svg-plugin.js",
       "../rizabalAsociadosActualizadoServer/node_modules/@mlightcad/cad-pdf-plugin/dist/cad-pdf-plugin.js",
-      "_cad-agent-plugin-Ce-eVO3U.js",
+      "_cad-agent-plugin-Bc47woX5.js",
       "../rizabalAsociadosActualizadoServer/node_modules/@mlightcad/cad-agent-plugin/dist/cad-agent-plugin-register.js",
       "../rizabalAsociadosActualizadoServer/node_modules/@mlightcad/cad-onedrive-plugin/dist/cad-onedrive-plugin-register.js",
       "../rizabalAsociadosActualizadoServer/node_modules/@mlightcad/cad-google-drive-plugin/dist/cad-google-drive-plugin-register.js",
-      "_AgentePredimPanel-8CstUbUo.js",
+      "_AgentePredimPanel-DpaVws_1.js",
       "resources/js/etabs/visor/espacioModelo.js"
     ],
     "css": [
@@ -2597,13 +2597,13 @@
     "isDynamicEntry": true
   },
   "resources/js/ingenieria/agente/informeArquitectura.js": {
-    "file": "assets/informeArquitectura-CU8qsAzk.js",
+    "file": "assets/informeArquitectura-CWEnjGP5.js",
     "name": "informeArquitectura",
     "src": "resources/js/ingenieria/agente/informeArquitectura.js",
     "isDynamicEntry": true,
     "imports": [
-      "_AgentePredimPanel-8CstUbUo.js",
-      "_modeloE2k-JWe7LjSn.js",
+      "_AgentePredimPanel-DpaVws_1.js",
+      "_modeloE2k-DRhpabJs.js",
       "_preload-helper-BfFHrpNk.js",
       "resources/js/etabs/main.js",
       "_three.module-De0dRVGu.js",
@@ -2619,13 +2619,13 @@
     ]
   },
   "resources/js/ingenieria/cad/drawingContext.js": {
-    "file": "assets/drawingContext-B_LFN3Es.js",
+    "file": "assets/drawingContext-BGrdaWUS.js",
     "name": "drawingContext",
     "src": "resources/js/ingenieria/cad/drawingContext.js",
     "isDynamicEntry": true,
     "imports": [
-      "_AgentePredimPanel-8CstUbUo.js",
-      "_modeloE2k-JWe7LjSn.js",
+      "_AgentePredimPanel-DpaVws_1.js",
+      "_modeloE2k-DRhpabJs.js",
       "resources/js/etabs/main.js",
       "_preload-helper-BfFHrpNk.js",
       "resources/js/etabs/visor/espacioModelo.js",
@@ -2641,13 +2641,13 @@
     ]
   },
   "resources/js/ingenieria/lectura/diagnostico.js": {
-    "file": "assets/diagnostico-Cm71Lw0g.js",
+    "file": "assets/diagnostico-kyoKUuZw.js",
     "name": "diagnostico",
     "src": "resources/js/ingenieria/lectura/diagnostico.js",
     "isDynamicEntry": true,
     "imports": [
-      "_AgentePredimPanel-8CstUbUo.js",
-      "_modeloE2k-JWe7LjSn.js",
+      "_AgentePredimPanel-DpaVws_1.js",
+      "_modeloE2k-DRhpabJs.js",
       "_preload-helper-BfFHrpNk.js",
       "resources/js/etabs/main.js",
       "_three.module-De0dRVGu.js",
