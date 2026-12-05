@@ -109,9 +109,9 @@
                                                 <img :src="$store.memoriaCalculo.previews.predimImages[seccionIndex - 1][0]"
                                                     class="w-full h-full object-contain p-2 transition-transform duration-300 group-hover:scale-105">
                                             </div>
-                                            <button type="button"
+                                            <button title="Eliminar imagen" aria-label="Eliminar imagen" type="button"
                                                 @click="removePredimImage(seccionIndex - 1, 0)"
-                                                class="absolute -top-2 -right-2 bg-red-500 text-white rounded-full p-1.5 hover:bg-red-600 shadow-lg transition-all opacity-0 group-hover:opacity-100">
+                                                class="absolute -top-2 -right-2 bg-red-500 text-white rounded-full p-1.5 hover:bg-red-600 shadow-lg transition-all opacity-90 hover:opacity-100">
                                                 <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
                                                 </svg>
@@ -153,9 +153,9 @@
                                                 <img :src="$store.memoriaCalculo.previews.predimImages[seccionIndex - 1][1]"
                                                     class="w-full h-full object-contain p-2 transition-transform duration-300 group-hover:scale-105">
                                             </div>
-                                            <button type="button"
+                                            <button title="Eliminar imagen" aria-label="Eliminar imagen" type="button"
                                                 @click="removePredimImage(seccionIndex - 1, 1)"
-                                                class="absolute -top-2 -right-2 bg-red-500 text-white rounded-full p-1.5 hover:bg-red-600 shadow-lg transition-all opacity-0 group-hover:opacity-100">
+                                                class="absolute -top-2 -right-2 bg-red-500 text-white rounded-full p-1.5 hover:bg-red-600 shadow-lg transition-all opacity-90 hover:opacity-100">
                                                 <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
                                                 </svg>
@@ -333,9 +333,9 @@
                                                             <img :src="$store.memoriaCalculo.previews.losaImages[seccionIndex][imgIndex-1]"
                                                                 class="w-full h-full object-contain p-2 transition-transform duration-300 group-hover:scale-105">
                                                         </div>
-                                                        <button type="button"
+                                                        <button title="Eliminar imagen" aria-label="Eliminar imagen" type="button"
                                                             @click="removeLosaImage(seccionIndex, imgIndex-1)"
-                                                            class="absolute -top-2 -right-2 bg-red-500 text-white rounded-full p-1.5 hover:bg-red-600 shadow-lg transition-all opacity-0 group-hover:opacity-100">
+                                                            class="absolute -top-2 -right-2 bg-red-500 text-white rounded-full p-1.5 hover:bg-red-600 shadow-lg transition-all opacity-90 hover:opacity-100">
                                                             <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
                                                             </svg>
@@ -824,9 +824,9 @@
                                                             <img :src="$store.memoriaCalculo.previews.vigaImages[seccionIndex][imgIndex-1]"
                                                                 class="w-full h-full object-contain p-2 transition-transform duration-300 group-hover:scale-105">
                                                         </div>
-                                                        <button type="button"
+                                                        <button title="Eliminar imagen" aria-label="Eliminar imagen" type="button"
                                                             @click="removeVigaImage(seccionIndex, imgIndex-1)"
-                                                            class="absolute -top-2 -right-2 bg-red-500 text-white rounded-full p-1.5 hover:bg-red-600 shadow-lg transition-all opacity-0 group-hover:opacity-100">
+                                                            class="absolute -top-2 -right-2 bg-red-500 text-white rounded-full p-1.5 hover:bg-red-600 shadow-lg transition-all opacity-90 hover:opacity-100">
                                                             <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
                                                             </svg>
@@ -962,9 +962,9 @@
                                                             <img :src="$store.memoriaCalculo.previews.columnaImages[seccionIndex][imgIndex-1]"
                                                                 class="w-full h-full object-contain p-2 transition-transform duration-300 group-hover:scale-105">
                                                         </div>
-                                                        <button type="button"
+                                                        <button title="Eliminar imagen" aria-label="Eliminar imagen" type="button"
                                                             @click="removeColumnaImage(seccionIndex, imgIndex-1)"
-                                                            class="absolute -top-2 -right-2 bg-red-500 text-white rounded-full p-1.5 hover:bg-red-600 shadow-lg transition-all opacity-0 group-hover:opacity-100">
+                                                            class="absolute -top-2 -right-2 bg-red-500 text-white rounded-full p-1.5 hover:bg-red-600 shadow-lg transition-all opacity-90 hover:opacity-100">
                                                             <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
                                                             </svg>
@@ -1017,9 +1017,9 @@
                                                         <img :src="$store.memoriaCalculo.previews.columnaImages[seccionIndex][3]"
                                                             class="w-full h-full object-contain p-2 transition-transform duration-300 group-hover:scale-105">
                                                     </div>
-                                                    <button type="button"
+                                                    <button title="Eliminar imagen" aria-label="Eliminar imagen" type="button"
                                                         @click="removeColumnaImage(seccionIndex, 3)"
-                                                        class="absolute -top-2 -right-2 bg-red-500 text-white rounded-full p-1.5 hover:bg-red-600 shadow-lg transition-all opacity-0 group-hover:opacity-100">
+                                                        class="absolute -top-2 -right-2 bg-red-500 text-white rounded-full p-1.5 hover:bg-red-600 shadow-lg transition-all opacity-90 hover:opacity-100">
                                                         <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
                                                         </svg>
@@ -1061,9 +1061,9 @@
                                                         <img :src="$store.memoriaCalculo.previews.columnaImages[seccionIndex][4]"
                                                             class="w-full h-full object-contain p-2 transition-transform duration-300 group-hover:scale-105">
                                                     </div>
-                                                    <button type="button"
+                                                    <button title="Eliminar imagen" aria-label="Eliminar imagen" type="button"
                                                         @click="removeColumnaImage(seccionIndex, 4)"
-                                                        class="absolute -top-2 -right-2 bg-red-500 text-white rounded-full p-1.5 hover:bg-red-600 shadow-lg transition-all opacity-0 group-hover:opacity-100">
+                                                        class="absolute -top-2 -right-2 bg-red-500 text-white rounded-full p-1.5 hover:bg-red-600 shadow-lg transition-all opacity-90 hover:opacity-100">
                                                         <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
                                                         </svg>
@@ -1210,9 +1210,9 @@
                                                             <img :src="$store.memoriaCalculo.previews.placaImages[seccionIndex][item.index]"
                                                                 class="w-full h-full object-contain p-2 transition-transform duration-300 group-hover:scale-105">
                                                         </div>
-                                                        <button type="button"
+                                                        <button title="Eliminar imagen" aria-label="Eliminar imagen" type="button"
                                                             @click="removePlacaImage(seccionIndex, item.index)"
-                                                            class="absolute -top-2 -right-2 bg-red-500 text-white rounded-full p-1.5 hover:bg-red-600 shadow-lg transition-all opacity-0 group-hover:opacity-100">
+                                                            class="absolute -top-2 -right-2 bg-red-500 text-white rounded-full p-1.5 hover:bg-red-600 shadow-lg transition-all opacity-90 hover:opacity-100">
                                                             <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
                                                             </svg>
@@ -1267,9 +1267,9 @@
                                                             <img :src="$store.memoriaCalculo.previews.placaImages[seccionIndex][item.index]"
                                                                 class="w-full h-full object-contain p-2 transition-transform duration-300 group-hover:scale-105">
                                                         </div>
-                                                        <button type="button"
+                                                        <button title="Eliminar imagen" aria-label="Eliminar imagen" type="button"
                                                             @click="removePlacaImage(seccionIndex, item.index)"
-                                                            class="absolute -top-2 -right-2 bg-red-500 text-white rounded-full p-1.5 hover:bg-red-600 shadow-lg transition-all opacity-0 group-hover:opacity-100">
+                                                            class="absolute -top-2 -right-2 bg-red-500 text-white rounded-full p-1.5 hover:bg-red-600 shadow-lg transition-all opacity-90 hover:opacity-100">
                                                             <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
                                                             </svg>
@@ -1702,9 +1702,9 @@
                                                             <img :src="$store.memoriaCalculo.previews.cimentacionImages[seccionIndex][item.index]"
                                                                 class="w-full h-full object-contain p-2 transition-transform duration-300 group-hover:scale-105">
                                                         </div>
-                                                        <button type="button"
+                                                        <button title="Eliminar imagen" aria-label="Eliminar imagen" type="button"
                                                             @click="removeCimentacionImage(seccionIndex, item.index)"
-                                                            class="absolute -top-2 -right-2 bg-red-500 text-white rounded-full p-1.5 hover:bg-red-600 shadow-lg transition-all opacity-0 group-hover:opacity-100">
+                                                            class="absolute -top-2 -right-2 bg-red-500 text-white rounded-full p-1.5 hover:bg-red-600 shadow-lg transition-all opacity-90 hover:opacity-100">
                                                             <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
                                                             </svg>

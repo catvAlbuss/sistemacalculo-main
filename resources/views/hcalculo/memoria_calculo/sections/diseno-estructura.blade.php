@@ -103,8 +103,8 @@
                                         <div class="relative group">
                                             <img :src="previews.disenoColumnaMetalica[0]" alt="Diseño Columna Metálica img-1"
                                                 class="w-full h-auto max-h-96 object-contain rounded-xl border-2 border-gray-200 dark:border-gray-600">
-                                            <button @click.prevent="removeArrayImage('disenoColumnaMetalica', 0)" type="button"
-                                                class="absolute top-2 right-2 bg-red-500 hover:bg-red-600 text-white p-2 rounded-lg opacity-0 group-hover:opacity-100 transition-opacity">
+                                            <button title="Eliminar imagen" aria-label="Eliminar imagen" @click.prevent="removeArrayImage('disenoColumnaMetalica', 0)" type="button"
+                                                class="absolute top-2 right-2 bg-red-500 hover:bg-red-600 text-white p-2 rounded-lg opacity-90 hover:opacity-100 transition-opacity">
                                                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                                         d="M6 18L18 6M6 6l12 12" />
@@ -140,8 +140,8 @@
                                         <div class="relative group">
                                             <img :src="previews.disenoColumnaMetalica[1]" alt="Diseño Columna Metálica img-2"
                                                 class="w-full h-auto max-h-96 object-contain rounded-xl border-2 border-gray-200 dark:border-gray-600">
-                                            <button @click.prevent="removeArrayImage('disenoColumnaMetalica', 1)" type="button"
-                                                class="absolute top-2 right-2 bg-red-500 hover:bg-red-600 text-white p-2 rounded-lg opacity-0 group-hover:opacity-100 transition-opacity">
+                                            <button title="Eliminar imagen" aria-label="Eliminar imagen" @click.prevent="removeArrayImage('disenoColumnaMetalica', 1)" type="button"
+                                                class="absolute top-2 right-2 bg-red-500 hover:bg-red-600 text-white p-2 rounded-lg opacity-90 hover:opacity-100 transition-opacity">
                                                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                                         d="M6 18L18 6M6 6l12 12" />
@@ -208,8 +208,8 @@
                                         <div class="relative group">
                                             <img :src="previews.disenoBridaSuperior[0]" alt="Diseño Columna Metálica img-1"
                                                 class="w-full h-auto max-h-96 object-contain rounded-xl border-2 border-gray-200 dark:border-gray-600">
-                                            <button @click.prevent="removeArrayImage('disenoBridaSuperior', 0)" type="button"
-                                                class="absolute top-2 right-2 bg-red-500 hover:bg-red-600 text-white p-2 rounded-lg opacity-0 group-hover:opacity-100 transition-opacity">
+                                            <button title="Eliminar imagen" aria-label="Eliminar imagen" @click.prevent="removeArrayImage('disenoBridaSuperior', 0)" type="button"
+                                                class="absolute top-2 right-2 bg-red-500 hover:bg-red-600 text-white p-2 rounded-lg opacity-90 hover:opacity-100 transition-opacity">
                                                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                                         d="M6 18L18 6M6 6l12 12" />
@@ -245,8 +245,8 @@
                                         <div class="relative group">
                                             <img :src="previews.disenoBridaSuperior[1]" alt="Diseño Columna Metálica img-2"
                                                 class="w-full h-auto max-h-96 object-contain rounded-xl border-2 border-gray-200 dark:border-gray-600">
-                                            <button @click.prevent="removeArrayImage('disenoBridaSuperior', 1)" type="button"
-                                                class="absolute top-2 right-2 bg-red-500 hover:bg-red-600 text-white p-2 rounded-lg opacity-0 group-hover:opacity-100 transition-opacity">
+                                            <button title="Eliminar imagen" aria-label="Eliminar imagen" @click.prevent="removeArrayImage('disenoBridaSuperior', 1)" type="button"
+                                                class="absolute top-2 right-2 bg-red-500 hover:bg-red-600 text-white p-2 rounded-lg opacity-90 hover:opacity-100 transition-opacity">
                                                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                                         d="M6 18L18 6M6 6l12 12" />
@@ -312,8 +312,8 @@
                                         <div class="relative group">
                                             <img :src="previews.disenoBridaInferior[0]" alt="Diseño Columna Metálica img-1"
                                                 class="w-full h-auto max-h-96 object-contain rounded-xl border-2 border-gray-200 dark:border-gray-600">
-                                            <button @click.prevent="removeArrayImage('disenoBridaInferior', 0)" type="button"
-                                                class="absolute top-2 right-2 bg-red-500 hover:bg-red-600 text-white p-2 rounded-lg opacity-0 group-hover:opacity-100 transition-opacity">
+                                            <button title="Eliminar imagen" aria-label="Eliminar imagen" @click.prevent="removeArrayImage('disenoBridaInferior', 0)" type="button"
+                                                class="absolute top-2 right-2 bg-red-500 hover:bg-red-600 text-white p-2 rounded-lg opacity-90 hover:opacity-100 transition-opacity">
                                                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                                         d="M6 18L18 6M6 6l12 12" />
@@ -349,8 +349,8 @@
                                         <div class="relative group">
                                             <img :src="previews.disenoBridaInferior[1]" alt="Diseño Columna Metálica img-2"
                                                 class="w-full h-auto max-h-96 object-contain rounded-xl border-2 border-gray-200 dark:border-gray-600">
-                                            <button @click.prevent="removeArrayImage('disenoBridaInferior', 1)" type="button"
-                                                class="absolute top-2 right-2 bg-red-500 hover:bg-red-600 text-white p-2 rounded-lg opacity-0 group-hover:opacity-100 transition-opacity">
+                                            <button title="Eliminar imagen" aria-label="Eliminar imagen" @click.prevent="removeArrayImage('disenoBridaInferior', 1)" type="button"
+                                                class="absolute top-2 right-2 bg-red-500 hover:bg-red-600 text-white p-2 rounded-lg opacity-90 hover:opacity-100 transition-opacity">
                                                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                                         d="M6 18L18 6M6 6l12 12" />
@@ -416,8 +416,8 @@
                                         <div class="relative group">
                                             <img :src="previews.disenoParante[0]" alt="Diseño Columna Metálica img-1"
                                                 class="w-full h-auto max-h-96 object-contain rounded-xl border-2 border-gray-200 dark:border-gray-600">
-                                            <button @click.prevent="removeArrayImage('disenoParante', 0)" type="button"
-                                                class="absolute top-2 right-2 bg-red-500 hover:bg-red-600 text-white p-2 rounded-lg opacity-0 group-hover:opacity-100 transition-opacity">
+                                            <button title="Eliminar imagen" aria-label="Eliminar imagen" @click.prevent="removeArrayImage('disenoParante', 0)" type="button"
+                                                class="absolute top-2 right-2 bg-red-500 hover:bg-red-600 text-white p-2 rounded-lg opacity-90 hover:opacity-100 transition-opacity">
                                                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                                         d="M6 18L18 6M6 6l12 12" />
@@ -453,8 +453,8 @@
                                         <div class="relative group">
                                             <img :src="previews.disenoParante[1]" alt="Diseño Columna Metálica img-2"
                                                 class="w-full h-auto max-h-96 object-contain rounded-xl border-2 border-gray-200 dark:border-gray-600">
-                                            <button @click.prevent="removeArrayImage('disenoParante', 1)" type="button"
-                                                class="absolute top-2 right-2 bg-red-500 hover:bg-red-600 text-white p-2 rounded-lg opacity-0 group-hover:opacity-100 transition-opacity">
+                                            <button title="Eliminar imagen" aria-label="Eliminar imagen" @click.prevent="removeArrayImage('disenoParante', 1)" type="button"
+                                                class="absolute top-2 right-2 bg-red-500 hover:bg-red-600 text-white p-2 rounded-lg opacity-90 hover:opacity-100 transition-opacity">
                                                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                                         d="M6 18L18 6M6 6l12 12" />
@@ -520,8 +520,8 @@
                                         <div class="relative group">
                                             <img :src="previews.disenoDiagonal[0]" alt="Diseño Columna Metálica img-1"
                                                 class="w-full h-auto max-h-96 object-contain rounded-xl border-2 border-gray-200 dark:border-gray-600">
-                                            <button @click.prevent="removeArrayImage('disenoDiagonal', 0)" type="button"
-                                                class="absolute top-2 right-2 bg-red-500 hover:bg-red-600 text-white p-2 rounded-lg opacity-0 group-hover:opacity-100 transition-opacity">
+                                            <button title="Eliminar imagen" aria-label="Eliminar imagen" @click.prevent="removeArrayImage('disenoDiagonal', 0)" type="button"
+                                                class="absolute top-2 right-2 bg-red-500 hover:bg-red-600 text-white p-2 rounded-lg opacity-90 hover:opacity-100 transition-opacity">
                                                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                                         d="M6 18L18 6M6 6l12 12" />
@@ -557,8 +557,8 @@
                                         <div class="relative group">
                                             <img :src="previews.disenoDiagonal[1]" alt="Diseño Columna Metálica img-2"
                                                 class="w-full h-auto max-h-96 object-contain rounded-xl border-2 border-gray-200 dark:border-gray-600">
-                                            <button @click.prevent="removeArrayImage('disenoDiagonal', 1)" type="button"
-                                                class="absolute top-2 right-2 bg-red-500 hover:bg-red-600 text-white p-2 rounded-lg opacity-0 group-hover:opacity-100 transition-opacity">
+                                            <button title="Eliminar imagen" aria-label="Eliminar imagen" @click.prevent="removeArrayImage('disenoDiagonal', 1)" type="button"
+                                                class="absolute top-2 right-2 bg-red-500 hover:bg-red-600 text-white p-2 rounded-lg opacity-90 hover:opacity-100 transition-opacity">
                                                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                                         d="M6 18L18 6M6 6l12 12" />
@@ -624,8 +624,8 @@
                                         <div class="relative group">
                                             <img :src="previews.disenoCorreaMetalica[0]" alt="Diseño Columna Metálica img-1"
                                                 class="w-full h-auto max-h-96 object-contain rounded-xl border-2 border-gray-200 dark:border-gray-600">
-                                            <button @click.prevent="removeArrayImage('disenoCorreaMetalica', 0)" type="button"
-                                                class="absolute top-2 right-2 bg-red-500 hover:bg-red-600 text-white p-2 rounded-lg opacity-0 group-hover:opacity-100 transition-opacity">
+                                            <button title="Eliminar imagen" aria-label="Eliminar imagen" @click.prevent="removeArrayImage('disenoCorreaMetalica', 0)" type="button"
+                                                class="absolute top-2 right-2 bg-red-500 hover:bg-red-600 text-white p-2 rounded-lg opacity-90 hover:opacity-100 transition-opacity">
                                                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                                         d="M6 18L18 6M6 6l12 12" />
@@ -661,8 +661,8 @@
                                         <div class="relative group">
                                             <img :src="previews.disenoCorreaMetalica[1]" alt="Diseño Columna Metálica img-2"
                                                 class="w-full h-auto max-h-96 object-contain rounded-xl border-2 border-gray-200 dark:border-gray-600">
-                                            <button @click.prevent="removeArrayImage('disenoCorreaMetalica', 1)" type="button"
-                                                class="absolute top-2 right-2 bg-red-500 hover:bg-red-600 text-white p-2 rounded-lg opacity-0 group-hover:opacity-100 transition-opacity">
+                                            <button title="Eliminar imagen" aria-label="Eliminar imagen" @click.prevent="removeArrayImage('disenoCorreaMetalica', 1)" type="button"
+                                                class="absolute top-2 right-2 bg-red-500 hover:bg-red-600 text-white p-2 rounded-lg opacity-90 hover:opacity-100 transition-opacity">
                                                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                                         d="M6 18L18 6M6 6l12 12" />

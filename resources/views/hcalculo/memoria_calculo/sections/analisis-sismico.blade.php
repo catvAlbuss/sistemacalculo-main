@@ -1703,8 +1703,8 @@
                         <div x-show="figura26" class="mt-3 relative group">
                             <img :src="figura26" alt="Preview Figura 26"
                                 class="w-full h-auto max-h-96 object-contain rounded-xl border-2 border-gray-200 dark:border-gray-600">
-                            <button @click.prevent="removeImage('figura26')" type="button"
-                                class="absolute top-2 right-2 bg-red-500 hover:bg-red-600 text-white p-2 rounded-lg opacity-0 group-hover:opacity-100 transition-opacity">
+                            <button title="Eliminar imagen" aria-label="Eliminar imagen" @click.prevent="removeImage('figura26')" type="button"
+                                class="absolute top-2 right-2 bg-red-500 hover:bg-red-600 text-white p-2 rounded-lg opacity-90 hover:opacity-100 transition-opacity">
                                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                         d="M6 18L18 6M6 6l12 12" />
@@ -1765,8 +1765,8 @@
                         <div x-show="figura27" class="mt-3 relative group">
                             <img :src="figura27" alt="Preview Figura 26"
                                 class="w-full h-auto max-h-96 object-contain rounded-xl border-2 border-gray-200 dark:border-gray-600">
-                            <button @click.prevent="removeImage('figura27')" type="button"
-                                class="absolute top-2 right-2 bg-red-500 hover:bg-red-600 text-white p-2 rounded-lg opacity-0 group-hover:opacity-100 transition-opacity">
+                            <button title="Eliminar imagen" aria-label="Eliminar imagen" @click.prevent="removeImage('figura27')" type="button"
+                                class="absolute top-2 right-2 bg-red-500 hover:bg-red-600 text-white p-2 rounded-lg opacity-90 hover:opacity-100 transition-opacity">
                                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                         d="M6 18L18 6M6 6l12 12" />
@@ -1827,8 +1827,8 @@
                         <div x-show="figura28" class="mt-3 relative group">
                             <img :src="figura28" alt="Preview Figura 26"
                                 class="w-full h-auto max-h-96 object-contain rounded-xl border-2 border-gray-200 dark:border-gray-600">
-                            <button @click.prevent="removeImage('figura28')" type="button"
-                                class="absolute top-2 right-2 bg-red-500 hover:bg-red-600 text-white p-2 rounded-lg opacity-0 group-hover:opacity-100 transition-opacity">
+                            <button title="Eliminar imagen" aria-label="Eliminar imagen" @click.prevent="removeImage('figura28')" type="button"
+                                class="absolute top-2 right-2 bg-red-500 hover:bg-red-600 text-white p-2 rounded-lg opacity-90 hover:opacity-100 transition-opacity">
                                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                         d="M6 18L18 6M6 6l12 12" />
@@ -1925,8 +1925,8 @@
                                 <div x-show="figura29" class="mt-3 relative group">
                                     <img :src="figura29" alt="Preview Figura 26"
                                         class="w-full h-auto max-h-96 object-contain rounded-xl border-2 border-gray-200 dark:border-gray-600">
-                                    <button @click.prevent="removeImage('figura29')" type="button"
-                                        class="absolute top-2 right-2 bg-red-500 hover:bg-red-600 text-white p-2 rounded-lg opacity-0 group-hover:opacity-100 transition-opacity">
+                                    <button title="Eliminar imagen" aria-label="Eliminar imagen" @click.prevent="removeImage('figura29')" type="button"
+                                        class="absolute top-2 right-2 bg-red-500 hover:bg-red-600 text-white p-2 rounded-lg opacity-90 hover:opacity-100 transition-opacity">
                                         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                                 d="M6 18L18 6M6 6l12 12" />
@@ -1987,8 +1987,8 @@
                                 <div x-show="figura30" class="mt-3 relative group">
                                     <img :src="figura30" alt="Preview Figura 30"
                                         class="w-full h-auto max-h-96 object-contain rounded-xl border-2 border-gray-200 dark:border-gray-600">
-                                    <button @click.prevent="removeImage('figura30')" type="button"
-                                        class="absolute top-2 right-2 bg-red-500 hover:bg-red-600 text-white p-2 rounded-lg opacity-0 group-hover:opacity-100 transition-opacity">
+                                    <button title="Eliminar imagen" aria-label="Eliminar imagen" @click.prevent="removeImage('figura30')" type="button"
+                                        class="absolute top-2 right-2 bg-red-500 hover:bg-red-600 text-white p-2 rounded-lg opacity-90 hover:opacity-100 transition-opacity">
                                         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                                 d="M6 18L18 6M6 6l12 12" />
@@ -2068,8 +2068,8 @@
                                 <div x-show="figura31" class="mt-3 relative group">
                                     <img :src="figura31" alt="Preview Figura 30"
                                         class="w-full h-auto max-h-96 object-contain rounded-xl border-2 border-gray-200 dark:border-gray-600">
-                                    <button @click.prevent="removeImage('figura31')" type="button"
-                                        class="absolute top-2 right-2 bg-red-500 hover:bg-red-600 text-white p-2 rounded-lg opacity-0 group-hover:opacity-100 transition-opacity">
+                                    <button title="Eliminar imagen" aria-label="Eliminar imagen" @click.prevent="removeImage('figura31')" type="button"
+                                        class="absolute top-2 right-2 bg-red-500 hover:bg-red-600 text-white p-2 rounded-lg opacity-90 hover:opacity-100 transition-opacity">
                                         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                                 d="M6 18L18 6M6 6l12 12" />
@@ -2131,8 +2131,8 @@
                                 <div x-show="figura32" class="mt-3 relative group">
                                     <img :src="figura32" alt="Preview Figura 30"
                                         class="w-full h-auto max-h-96 object-contain rounded-xl border-2 border-gray-200 dark:border-gray-600">
-                                    <button @click.prevent="removeImage('figura32')" type="button"
-                                        class="absolute top-2 right-2 bg-red-500 hover:bg-red-600 text-white p-2 rounded-lg opacity-0 group-hover:opacity-100 transition-opacity">
+                                    <button title="Eliminar imagen" aria-label="Eliminar imagen" @click.prevent="removeImage('figura32')" type="button"
+                                        class="absolute top-2 right-2 bg-red-500 hover:bg-red-600 text-white p-2 rounded-lg opacity-90 hover:opacity-100 transition-opacity">
                                         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                                 d="M6 18L18 6M6 6l12 12" />
@@ -2194,8 +2194,8 @@
                                 <div x-show="figura33" class="mt-3 relative group">
                                     <img :src="figura33" alt="Preview Figura 30"
                                         class="w-full h-auto max-h-96 object-contain rounded-xl border-2 border-gray-200 dark:border-gray-600">
-                                    <button @click.prevent="removeImage('figura33')" type="button"
-                                        class="absolute top-2 right-2 bg-red-500 hover:bg-red-600 text-white p-2 rounded-lg opacity-0 group-hover:opacity-100 transition-opacity">
+                                    <button title="Eliminar imagen" aria-label="Eliminar imagen" @click.prevent="removeImage('figura33')" type="button"
+                                        class="absolute top-2 right-2 bg-red-500 hover:bg-red-600 text-white p-2 rounded-lg opacity-90 hover:opacity-100 transition-opacity">
                                         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                                 d="M6 18L18 6M6 6l12 12" />
@@ -2274,8 +2274,8 @@
                             <div x-show="figura34" class="mt-3 relative group">
                                 <img :src="figura34" alt="Preview Figura 30"
                                     class="w-full h-auto max-h-96 object-contain rounded-xl border-2 border-gray-200 dark:border-gray-600">
-                                <button @click.prevent="removeImage('figura34')" type="button"
-                                    class="absolute top-2 right-2 bg-red-500 hover:bg-red-600 text-white p-2 rounded-lg opacity-0 group-hover:opacity-100 transition-opacity">
+                                <button title="Eliminar imagen" aria-label="Eliminar imagen" @click.prevent="removeImage('figura34')" type="button"
+                                    class="absolute top-2 right-2 bg-red-500 hover:bg-red-600 text-white p-2 rounded-lg opacity-90 hover:opacity-100 transition-opacity">
                                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                             d="M6 18L18 6M6 6l12 12" />
@@ -2354,8 +2354,8 @@
                                 <div x-show="figura35" class="mt-3 relative group">
                                     <img :src="figura35" alt="Preview Figura 30"
                                         class="w-full h-auto max-h-96 object-contain rounded-xl border-2 border-gray-200 dark:border-gray-600">
-                                    <button @click.prevent="removeImage('figura35')" type="button"
-                                        class="absolute top-2 right-2 bg-red-500 hover:bg-red-600 text-white p-2 rounded-lg opacity-0 group-hover:opacity-100 transition-opacity">
+                                    <button title="Eliminar imagen" aria-label="Eliminar imagen" @click.prevent="removeImage('figura35')" type="button"
+                                        class="absolute top-2 right-2 bg-red-500 hover:bg-red-600 text-white p-2 rounded-lg opacity-90 hover:opacity-100 transition-opacity">
                                         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                                 d="M6 18L18 6M6 6l12 12" />
@@ -2417,8 +2417,8 @@
                                 <div x-show="figura36" class="mt-3 relative group">
                                     <img :src="figura36" alt="Preview Figura 30"
                                         class="w-full h-auto max-h-96 object-contain rounded-xl border-2 border-gray-200 dark:border-gray-600">
-                                    <button @click.prevent="removeImage('figura36')" type="button"
-                                        class="absolute top-2 right-2 bg-red-500 hover:bg-red-600 text-white p-2 rounded-lg opacity-0 group-hover:opacity-100 transition-opacity">
+                                    <button title="Eliminar imagen" aria-label="Eliminar imagen" @click.prevent="removeImage('figura36')" type="button"
+                                        class="absolute top-2 right-2 bg-red-500 hover:bg-red-600 text-white p-2 rounded-lg opacity-90 hover:opacity-100 transition-opacity">
                                         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                                 d="M6 18L18 6M6 6l12 12" />
@@ -2480,8 +2480,8 @@
                                 <div x-show="figura37" class="mt-3 relative group">
                                     <img :src="figura37" alt="Preview Figura 30"
                                         class="w-full h-auto max-h-96 object-contain rounded-xl border-2 border-gray-200 dark:border-gray-600">
-                                    <button @click.prevent="removeImage('figura37')" type="button"
-                                        class="absolute top-2 right-2 bg-red-500 hover:bg-red-600 text-white p-2 rounded-lg opacity-0 group-hover:opacity-100 transition-opacity">
+                                    <button title="Eliminar imagen" aria-label="Eliminar imagen" @click.prevent="removeImage('figura37')" type="button"
+                                        class="absolute top-2 right-2 bg-red-500 hover:bg-red-600 text-white p-2 rounded-lg opacity-90 hover:opacity-100 transition-opacity">
                                         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                                 d="M6 18L18 6M6 6l12 12" />
@@ -2541,8 +2541,8 @@
                                 <div x-show="figura38" class="mt-3 relative group">
                                     <img :src="figura38" alt="Preview Figura 30"
                                         class="w-full h-auto max-h-96 object-contain rounded-xl border-2 border-gray-200 dark:border-gray-600">
-                                    <button @click.prevent="removeImage('figura38')" type="button"
-                                        class="absolute top-2 right-2 bg-red-500 hover:bg-red-600 text-white p-2 rounded-lg opacity-0 group-hover:opacity-100 transition-opacity">
+                                    <button title="Eliminar imagen" aria-label="Eliminar imagen" @click.prevent="removeImage('figura38')" type="button"
+                                        class="absolute top-2 right-2 bg-red-500 hover:bg-red-600 text-white p-2 rounded-lg opacity-90 hover:opacity-100 transition-opacity">
                                         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                                 d="M6 18L18 6M6 6l12 12" />
@@ -2620,8 +2620,8 @@
                                 <div x-show="figura39" class="mt-3 relative group">
                                     <img :src="figura39" alt="Preview Figura 30"
                                         class="w-full h-auto max-h-96 object-contain rounded-xl border-2 border-gray-200 dark:border-gray-600">
-                                    <button @click.prevent="removeImage('figura39')" type="button"
-                                        class="absolute top-2 right-2 bg-red-500 hover:bg-red-600 text-white p-2 rounded-lg opacity-0 group-hover:opacity-100 transition-opacity">
+                                    <button title="Eliminar imagen" aria-label="Eliminar imagen" @click.prevent="removeImage('figura39')" type="button"
+                                        class="absolute top-2 right-2 bg-red-500 hover:bg-red-600 text-white p-2 rounded-lg opacity-90 hover:opacity-100 transition-opacity">
                                         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                                 d="M6 18L18 6M6 6l12 12" />
@@ -2681,8 +2681,8 @@
                                 <div x-show="figura40" class="mt-3 relative group">
                                     <img :src="figura40" alt="Preview Figura 30"
                                         class="w-full h-auto max-h-96 object-contain rounded-xl border-2 border-gray-200 dark:border-gray-600">
-                                    <button @click.prevent="removeImage('figura40')" type="button"
-                                        class="absolute top-2 right-2 bg-red-500 hover:bg-red-600 text-white p-2 rounded-lg opacity-0 group-hover:opacity-100 transition-opacity">
+                                    <button title="Eliminar imagen" aria-label="Eliminar imagen" @click.prevent="removeImage('figura40')" type="button"
+                                        class="absolute top-2 right-2 bg-red-500 hover:bg-red-600 text-white p-2 rounded-lg opacity-90 hover:opacity-100 transition-opacity">
                                         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                                 d="M6 18L18 6M6 6l12 12" />
