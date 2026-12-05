@@ -24,6 +24,7 @@ import {separarTextos} from "./separarTextos.js";
 import {planoPortico, baseDeNiveles, cumbreraDesdeArquitectura, nivelesDesdeArquitectura, pendienteDesdeArquitectura, pendienteAnotada, vanosDesdeArquitectura} from "../planos/porticoPlano.js";
 import {porticoDesdeBiblioteca} from "../planos/porticoBiblioteca.js";
 import {aplicarPreferencias} from "../agente/preferenciasCliente.js";
+import {conAgregadas} from "../agente/columnetasAgregadas.js";
 import {preferenciaDeEstilo} from "../aprendizaje/estiloDespacho.js";
 import {techoDesdeArquitectura, nivelCumbreraEscrito, cotaDelTecho} from "../lectura/techoArquitectura.js";
 import {detalleDesdeBiblioteca} from "./detalleBiblioteca.js";
@@ -226,10 +227,14 @@ export function completarBloques(planta, base) {
 }
 
 export function laminasConPlantilla({lectura, items, caja, k = 1, config, cimentacion, datos = {}, fecha = new Date(), estructura = {}, todo = items}) {
+  // Columnetas que agregó el ingeniero (skills/columnetas.js), en el marco de esta planta: entran a la
+  // lectura y de ahí al cimiento corrido, al cuadro de columnetas, a los pórticos y al metrado.
+  const agregadas = Array.isArray(estructura.columnetasAgregadas) ? estructura.columnetasAgregadas : [];
+  if (agregadas.length) lectura = {...lectura, columnetas: conAgregadas(lectura.columnetas ?? [], agregadas)};
   const proyecto = proyectoDesdeArquitectura(items, lectura.titulo || "PROYECTO");
   // Datos del rótulo: el formulario del panel manda; si no, el rótulo de la arquitectura.
   const tecnicos = new Set(CAMPOS_TECNICOS.map((c) => c.campo));
-  const datosRotulo = {...datosDesdeArquitectura(items), ...Object.fromEntries(Object.entries(datos ?? {}).filter(([c, v]) => !["cambiosElementos", "decisionesAgente"].includes(c) && !tecnicos.has(c) && v !== undefined && v !== null && String(v).trim() !== ""))};
+  const datosRotulo = {...datosDesdeArquitectura(items), ...Object.fromEntries(Object.entries(datos ?? {}).filter(([c, v]) => !["cambiosElementos", "decisionesAgente", "columnetasAgregadas"].includes(c) && !tecnicos.has(c) && v !== undefined && v !== null && String(v).trim() !== ""))};
   // Datos técnicos (Hz, Df, zona, suelo, categoría, niveles): del panel; si faltan, criterio y aviso.
   const dp = datosParaLaminas(datos, estructura.sugeridos ?? {});
   // De dónde salen Hz y Df (para la observación de cada fila del metrado).
@@ -257,7 +262,7 @@ export function laminasConPlantilla({lectura, items, caja, k = 1, config, ciment
     murosCaras: Boolean(estructura.decidirMuro) || estiloOp.murosCimentacion === true,
     // Estilo aprendido de los planos del despacho: columnetas en la cimentación si siempre las dibuja.
     ...(estiloOp.columnetasCimentacion ? {columnetasEnCimentacion: true} : {})});
-  const cc = planoCimientoCorrido({lectura, items, caja, k}, {columnetas: lectura.columnetas ?? [], ...(dp.cimentacion.pisos ? {pisos: dp.cimentacion.pisos} : {}), zapatas: cim.tipo === "zapatas" ? cim.zapatas : []});
+  const cc = planoCimientoCorrido({lectura, items, caja, k}, {columnetas: lectura.columnetas ?? [], espesorMuro: estructura.espesorMuro ?? undefined,...(dp.cimentacion.pisos ? {pisos: dp.cimentacion.pisos} : {}), zapatas: cim.tipo === "zapatas" ? cim.zapatas : []});
   const volados = estructura.volados ?? [];
   // Baños en losa maciza solo en losas de entrepiso (con baños encima); en un nivel la losa es techo.
   // Alero solo si la arquitectura lo anota o el techo es inclinado (PTE=…%, cumbrera: módulo XIV,
@@ -405,7 +410,10 @@ export function laminasConPlantilla({lectura, items, caja, k = 1, config, ciment
     };
     const grupos = [];
     for (const p of plantas) {
-      const t = planoTabiqueria({lectura: p.lectura, items, k}, {codigos: cc.columnetas});
+      // Las agregadas se llevan a esta planta por los ejes del mismo nombre; van solo donde aquí hay muro.
+      const desp = agregadas.length ? desplazamientoPorEjes(lectura.ejes, p.lectura.ejes) : null;
+      const arriba = desp?.ejes >= 1 ? agregadas.map((c) => ({...c, x: c.x + desp.x, y: c.y + desp.y, contorno: c.contorno.map((q) => ({x: q.x + desp.x, y: q.y + desp.y}))})) : [];
+      const t = planoTabiqueria({lectura: p.lectura, items, k}, {codigos: cc.columnetas, agregadas: arriba});
       const g = grupos.find((x) => parecidos(x, {t, p}));
       if (g) g.niveles.push(p.nivel); else grupos.push({niveles: [p.nivel], t, p});
     }
@@ -679,7 +687,9 @@ export function laminasConPlantilla({lectura, items, caja, k = 1, config, ciment
         prim.push(...colocadas);
         if (colocadas.length) secciones.push({titulo: contenido.titulo, tipo: espacio.tipo, lamina: codigo, entidades: colocadas.length});
         if (!espacio.titulado) continue;
-        ubicaciones.push({titulo: contenido.titulo, lamina: codigo, espacio: espacio.id, escala: s, caja: cajaDibujo(colocadas)});
+        // origen: x' = x·s + origen (metros): con él, un punto marcado en la lámina vuelve a la planta.
+        ubicaciones.push({titulo: contenido.titulo, lamina: codigo, espacio: espacio.id, escala: s, caja: cajaDibujo(colocadas),
+          origen: {x: c.x - e.x0 * s + O.x + extra.x, y: c.y - e.y0 * s + O.y + extra.y}});
         // Tablas y detalles típicos sin dibujo a escala (empalmes y ganchos): "SIN ESCALA", como el ingeniero.
         const esc = contenido.sinEscala ? "SIN ESCALA" : `1/${Math.round(50 / s)}`;
         if (!contenido.sinEscala) escalas.add(esc);

@@ -64,15 +64,19 @@ const firmaDe = (database) => {
 // getDocument(): {database, nombre} del documento abierto, o null.
 // recortesDe(database): recortes XCLIP del dibujo (visor/recorteXclip.js → recortesParaCopia); el DXF
 // de la copia no los conserva al releerse, así que van aparte y se reactivan al reabrirla.
-export function crearRecuperacion({getDocument, almacen = almacenIndexedDb(), ahora = () => new Date(), recortesDe = () => []}) {
+// soloAlSalir(database): si es true, la copia de rutina (cada 90 s y al ocultar la pestaña) no se
+// guarda: con las láminas del agente el DXF pasa de 20 MB y exportarlo traba la pestaña varios
+// segundos cada vez (medido: 2.6 s con 21 654 entidades). Se sigue guardando al salir y al perder WebGL.
+export function crearRecuperacion({getDocument, almacen = almacenIndexedDb(), ahora = () => new Date(), recortesDe = () => [], soloAlSalir = () => false}) {
   let ultimaFirma = null, guardando = null;
   return {
     disponible: Boolean(almacen),
     // Guarda si hay un plano con contenido y cambió desde la última copia.
-    async guardar({forzar = false} = {}) {
+    async guardar({forzar = false, rutina = false} = {}) {
       if (!almacen || guardando) return guardando ?? false;
       const doc = getDocument();
       if (!doc?.database) return false;
+      try { if (rutina && soloAlSalir(doc.database)) return false; } catch { /* sin dato: se guarda */ }
       const firma = firmaDe(doc.database);
       if (!firma || firma.startsWith("0:") || (!forzar && firma === ultimaFirma)) return false;
       guardando = (async () => {

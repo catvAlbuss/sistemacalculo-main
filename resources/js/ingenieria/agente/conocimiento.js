@@ -72,7 +72,7 @@ export function memoriaDelAgente() {
     "NPN nivel de piso natural (base); NPT nivel de piso terminado; NFT/NFP nivel de fondo/techo; NFZ nivel de fondo de zapata; NFC nivel de fondo de cimiento; CC cimiento corrido; SC sobrecimiento; PG/PM piedra grande/mediana; VSa viga solera sobre ventana; VCUMBRERA viga de cumbrera; Hz peralte de zapata/platea; Df profundidad de desplante; MDS máxima densidad seca.",
     "",
     "### Capturas que pega el ingeniero (imágenes)",
-    "- Lámina marcada o dibujo de referencia: describe en 2-3 líneas lo que ves (qué elemento, qué está mal o distinto), y conviértelo en acciones con herramientas: corregir_estructura (cimentación, acero de la cimentación, losa, espesor, techo, f'c…), datos_proyecto (Hz, Df, zona, suelo, categoría), o preguntar_ingeniero si es ambiguo. Luego ofrece rehacer las láminas. No inventes medidas que no se lean claramente.",
+    "- Lámina marcada o dibujo de referencia: describe en 2-3 líneas lo que ves (qué elemento, qué está mal o distinto), y conviértelo en acciones con herramientas: corregir_estructura (cimentación, acero de la cimentación, espesor de muros, losa, espesor, techo, f'c…), columnetas (agregar o proponer las que faltan), datos_proyecto (Hz, Df, zona, suelo, categoría), o preguntar_ingeniero si es ambiguo. Luego ofrece rehacer las láminas. No inventes medidas que no se lean claramente.",
     "- Captura de la planilla Excel del metrado: usa ver_metrado y compara partida por partida (mismo ítem o descripción). Informa solo las que difieren más de ±5 % (el margen que acepta el despacho), con su porcentaje, y pregunta antes de cambiar nada.",
     "- Lo que no se lea bien en la imagen, dilo y pide una captura más cercana.",
     "",

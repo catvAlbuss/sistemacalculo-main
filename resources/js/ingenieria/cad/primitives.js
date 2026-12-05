@@ -36,13 +36,14 @@ export const L = {
   CUADROS: "E-CUADROS",         // líneas de los cuadros
   ACERO_LONG: "E-ACERO-LONG",   // varillas longitudinales en elevación
   ACHURADO: "E-ACHURADO",       // achurados (concreto, muros, canaletas)
+  PROPUESTA: "E-PROPUESTA",     // marcas temporales de lo que el agente propone (se borran al confirmar)
 };
 
 // Color ACI de cada capa.
 export const LAYER_COLORS = {
   [L.MUROS]: 7, [L.PUERTAS]: 3, [L.VENTANAS]: 4, [L.TEXTOS]: 2, [L.COTAS]: 1, [L.EJES]: 8, [L.COLUMNAS]: 5, [L.COLUMNAS_ID]: 5, [L.ZAPATAS]: 6, [L.VIGAS_CIM]: 3, [L.CIMIENTO]: 30, [L.PLATEA]: 6, [L.LAMINA]: 2, [L.VIGAS]: 3, [L.ALIGERADO]: 8, [L.COTAS_E]: 1, [L.NIVELES]: 2, [L.ESTRIBOS]: 1,
   [L.MALLA]: 8, [L.MUROS_E]: 7, [L.VIGUETAS]: 4, [L.COBERTURA]: 3,
-  [L.COLUMNETAS]: 140, [L.CORTE]: 1, [L.CODIGOS]: 3, [L.TEXTO]: 7, [L.TEXTO_LOSA]: 9, [L.LETRAS]: 7, [L.TITULO]: 7, [L.CUADROS]: 253, [L.ACERO_LONG]: 4, [L.ACHURADO]: 8,
+  [L.COLUMNETAS]: 140, [L.PROPUESTA]: 1, [L.CORTE]: 1, [L.CODIGOS]: 3, [L.TEXTO]: 7, [L.TEXTO_LOSA]: 9, [L.LETRAS]: 7, [L.TITULO]: 7, [L.CUADROS]: 253, [L.ACERO_LONG]: 4, [L.ACHURADO]: 8,
 };
 
 export const line = (layer, a, b) => ({type: "line", layer, a, b});

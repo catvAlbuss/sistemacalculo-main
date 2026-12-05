@@ -338,6 +338,8 @@ export const DECISIONES = {
   // Diámetro (y separación) del acero de platea o zapatas: '5/8"', '1/2" @0.20'. Opcional: sin casos
   // que lo resuelvan se usa el del despacho y no se le pregunta al ingeniero en cada plano.
   aceroCimentacion: {nombre: "Acero de la cimentación (diámetro y separación)", opcional: true},
+  // Espesor de los muros de albañilería (m): 0.13 de soga, 0.23 de cabeza. Opcional, como el acero.
+  espesorMuro: {nombre: "Espesor de los muros de tabiquería (m)", tolerancia: 0.011, opcional: true},
   fcColumnas: {nombre: "f'c columnas y vigas (kg/cm²)"},
   fcColumnetas: {nombre: "f'c columnetas (kg/cm²)"},
   estribos: {nombre: "Estribos de columnas"},
