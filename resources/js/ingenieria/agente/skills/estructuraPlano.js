@@ -923,6 +923,13 @@ export const ESTRUCTURA_SKILLS = [
     }},
     async run(args, ctx) {
       const accion = args.accion ?? "iniciar";
+      // Pausada porque el ingeniero pidió otra cosa (agentRunner): «sigue el paso a paso» vuelve donde quedó.
+      const desdeCero = /de nuevo|desde cero|reinici|otra vez/.test(String(ctx.memoria.ultimoPedido ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase());
+      if (!ctx.memoria.construccion && ctx.memoria.construccionPausada && !desdeCero) {
+        ctx.memoria.construccion = ctx.memoria.construccionPausada;
+        delete ctx.memoria.construccionPausada;
+        if (accion === "iniciar") return avanzarConstruccion(ctx);
+      }
       if (accion === "iniciar" || !ctx.memoria.construccion) return iniciarConstruccion(args, ctx);
       const k = ctx.memoria.construccion;
       if (accion === "responder") {
