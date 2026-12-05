@@ -11,7 +11,7 @@ import {L, line, pline, circle, text} from "../cad/primitives.js";
 import {desplazarPoligono} from "../planos/aligeradoPlano.js";
 
 // Diámetros nominales (m) de las varillas corrugadas (NTP 341.031).
-export const DIAMETRO = {'1/4"': 0.00635, '3/8"': 0.009525, '1/2"': 0.0127, '5/8"': 0.015875, '3/4"': 0.01905, '1"': 0.0254};
+export const DIAMETRO = {'6mm': 0.006, '8mm': 0.008, '1/4"': 0.00635, '3/8"': 0.009525, '1/2"': 0.0127, '5/8"': 0.015875, '3/4"': 0.01905, '1"': 0.0254};
 export const diametro = (d) => DIAMETRO[String(d).replace(/[Øø\s]/g, "")] ?? 0.0127;
 
 const r4 = (v) => Math.round(v * 10000) / 10000;

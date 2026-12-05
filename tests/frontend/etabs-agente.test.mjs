@@ -159,3 +159,18 @@ test('clear requests run directly without the model (zero tokens) and never pick
   assert.equal(out.directa, true);
   assert.deepEqual(out.usage, {prompt: 0, completion: 0});
 });
+
+test('las láminas del agente no se leen como estructura al rehacerlas (plano sin ejes rotulados)', () => {
+  const db = newDb(6);
+  const ctx = createDrawingContext({getDatabase: () => db, dm});
+  const casa = planCasaPrimerNivel({}).primitivas;
+  ctx.draw(casa, 'casa');
+  const antes = ctx.structuralSegments([]).segmentos.length;
+  assert.ok(antes > 0, 'la arquitectura tiene columnas en capas estructurales');
+  // Una lámina del agente con columnas (capas estructurales), marcada como su generación.
+  ctx.iniciarGeneracion('laminas:PLANTA');
+  ctx.draw(casa.map((p) => ({...p})), 'lámina');
+  ctx.cerrarGeneracion('laminas:PLANTA');
+  assert.ok(ctx.entidadesDelAgente().length > 0);
+  assert.equal(ctx.structuralSegments([]).segmentos.length, antes, 'sus columnas no son arquitectura');
+});

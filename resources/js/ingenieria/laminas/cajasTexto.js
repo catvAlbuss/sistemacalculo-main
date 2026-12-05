@@ -9,6 +9,7 @@
 import {anchoTexto} from "./rotulo.js";
 import {textoPlano} from "../lectura/lectorPlano.js";
 import {L} from "../cad/primitives.js";
+import {celdaPara, crearIndice, paresCercanos} from "./indiceEspacial.js";
 
 // Rótulos de elementos que SÍ se pueden reubicar (como separarTextos, pero sobre entidades del
 // dibujo): mover un nombre de viga o un código a un hueco no lo descoloca. Los textos fijos
@@ -37,20 +38,25 @@ export function planearSeparacion(entidades, factorDe = () => 1, {movibles = MOV
   // Mismo criterio que la revisión (seEncima, con los márgenes de cada renglón): si no, la revisión
   // cuenta un par "muy junto" que aquí no se mueve.
   const choca = (a, b, m) => tocan(a, b, m) || seEncima(a, b);
+  // Lo colocado, en un índice espacial: antes cada prueba se comparaba con todo (cuadrático).
+  const margen = (c) => 0.3 * (c.h ?? 0);
+  const indice = crearIndice(celdaPara(textos.map((t) => t.caja)));
+  for (const c of colocadas) indice.agregar(c, c, margen(c));
+  const libre = (caja, holgura) => !indice.cerca(caja, holgura + margen(caja)).some((it) => choca(caja, it.caja, holgura));
+  const colocar = (c) => { colocadas.push(c); indice.agregar(c, c, margen(c)); };
   for (const t of textos.filter(esMovible).sort((a, b) => b.h - a.h)) {
     const holgura = t.h * 0.15;
-    if (!colocadas.some((c) => choca(t.caja, c, holgura))) { colocadas.push(t.caja); continue; }
+    if (libre(t.caja, holgura)) { colocar(t.caja); continue; }
     let elegido = null;
     const paso = t.h * 0.6;
     for (let k = 1; k <= 14 && !elegido; k++) for (const [ux, uy] of DIRS) {
       const dx = ux * paso * k, dy = uy * paso * k, prueba = trasladar(t.caja, dx, dy);
-      if (!colocadas.some((c) => choca(prueba, c, holgura))) { elegido = {dx, dy, caja: prueba}; break; }
+      if (libre(prueba, holgura)) { elegido = {dx, dy, caja: prueba}; break; }
     }
-    if (elegido) { moves.push({entidad: t.e, dx: r4(elegido.dx), dy: r4(elegido.dy)}); colocadas.push(elegido.caja); }
-    else colocadas.push(t.caja);
+    if (elegido) { moves.push({entidad: t.e, dx: r4(elegido.dx), dy: r4(elegido.dy)}); colocar(elegido.caja); }
+    else colocar(t.caja);
   }
-  let quedan = 0;
-  for (let i = 0; i < colocadas.length; i++) for (let j = i + 1; j < colocadas.length; j++) if (choca(colocadas[i], colocadas[j], 0)) quedan++;
+  const quedan = paresCercanos(colocadas, margen).filter(([i, j]) => choca(colocadas[i], colocadas[j], 0)).length;
   return {moves, quedan};
 }
 
@@ -163,23 +169,23 @@ export function seEncima(a, b, minimo = 0.08) {
 export function desencimarTextos(entidades, factorDe = () => 1, {minimo = 0.7, paso = 0.94} = {}) {
   const textos = entidades.map((e) => ({e, h0: e.height})).filter(({e}) => cajaTexto(e, factorDe(e)));
   const achicados = new Set();
+  // Pares candidatos por índice espacial (antes, todos contra todos en cada vuelta: minutos en un plano grande).
+  // Se recorren en el mismo orden (i, luego j) que antes, así el resultado es idéntico.
+  const margen = (c) => 0.3 * (c.h ?? 0);
   for (let vuelta = 0; vuelta < 12; vuelta++) {
     const cajas = textos.map(({e}) => cajaTexto(e, factorDe(e)));
     let cambio = false;
-    for (let i = 0; i < textos.length; i++) {
-      for (let j = i + 1; j < textos.length; j++) {
-        if (!cajas[i] || !cajas[j] || !seEncima(cajas[i], cajas[j])) continue;
-        for (const k of [i, j]) {
-          const t = textos[k];
-          if (t.e.height > t.h0 * minimo) { t.e.height *= paso; achicados.add(t.e); cambio = true; }
-        }
+    for (const [i, j] of paresCercanos(cajas, margen).sort((p, q) => p[0] - q[0] || p[1] - q[1])) {
+      if (!cajas[i] || !cajas[j] || !seEncima(cajas[i], cajas[j])) continue;
+      for (const k of [i, j]) {
+        const t = textos[k];
+        if (t.e.height > t.h0 * minimo) { t.e.height *= paso; achicados.add(t.e); cambio = true; }
       }
     }
     if (!cambio) break;
   }
   const finales = textos.map(({e}) => cajaTexto(e, factorDe(e)));
-  let quedan = 0;
-  for (let i = 0; i < finales.length; i++) for (let j = i + 1; j < finales.length; j++) if (finales[i] && finales[j] && seEncima(finales[i], finales[j])) quedan++;
+  const quedan = paresCercanos(finales, margen).filter(([i, j]) => seEncima(finales[i], finales[j])).length;
   return {achicados: achicados.size, quedan};
 }
 

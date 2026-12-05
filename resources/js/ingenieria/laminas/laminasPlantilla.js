@@ -25,6 +25,7 @@ import {planoPortico, baseDeNiveles, cumbreraDesdeArquitectura, nivelesDesdeArqu
 import {porticoDesdeBiblioteca} from "../planos/porticoBiblioteca.js";
 import {aplicarPreferencias} from "../agente/preferenciasCliente.js";
 import {conAgregadas} from "../agente/columnetasAgregadas.js";
+import {envolvente, refuerzoDeColumnetas} from "../diseno/albanileria.js";
 import {preferenciaDeEstilo} from "../aprendizaje/estiloDespacho.js";
 import {techoDesdeArquitectura, nivelCumbreraEscrito, cotaDelTecho} from "../lectura/techoArquitectura.js";
 import {detalleDesdeBiblioteca} from "./detalleBiblioteca.js";
@@ -226,7 +227,19 @@ export function completarBloques(planta, base) {
   return {...planta, columnas: [...planta.columnas, ...faltan], ejes: [...planta.ejes, ...ejes]};
 }
 
-export function laminasConPlantilla({lectura, items, caja, k = 1, config, cimentacion, datos = {}, fecha = new Date(), estructura = {}, todo = items}) {
+// El cálculo de las láminas, como generador: cede (yield) entre etapas largas. laminasConPlantilla lo corre
+// de un tirón (pruebas, scripts); laminasConPlantillaPorTramos devuelve el control al navegador en cada
+// pausa, así la pestaña no queda trabada ni Chrome la da por colgada en un plano grande.
+export function laminasConPlantilla(argumentos) {
+  const g = pasosLaminas(argumentos);
+  for (let r = g.next(); ; r = g.next()) if (r.done) return r.value;
+}
+export async function laminasConPlantillaPorTramos(argumentos, ceder = () => new Promise((r) => setTimeout(r, 0))) {
+  const g = pasosLaminas(argumentos);
+  for (let r = g.next(); ; r = g.next()) { if (r.done) return r.value; await ceder(r.value); }
+}
+
+function* pasosLaminas({lectura, items, caja, k = 1, config, cimentacion, datos = {}, fecha = new Date(), estructura = {}, todo = items}) {
   // Columnetas que agregó el ingeniero (skills/columnetas.js), en el marco de esta planta: entran a la
   // lectura y de ahí al cimiento corrido, al cuadro de columnetas, a los pórticos y al metrado.
   const agregadas = Array.isArray(estructura.columnetasAgregadas) ? estructura.columnetasAgregadas : [];
@@ -262,6 +275,7 @@ export function laminasConPlantilla({lectura, items, caja, k = 1, config, ciment
     murosCaras: Boolean(estructura.decidirMuro) || estiloOp.murosCimentacion === true,
     // Estilo aprendido de los planos del despacho: columnetas en la cimentación si siempre las dibuja.
     ...(estiloOp.columnetasCimentacion ? {columnetasEnCimentacion: true} : {})});
+  yield "cimiento corrido";
   const cc = planoCimientoCorrido({lectura, items, caja, k}, {columnetas: lectura.columnetas ?? [], espesorMuro: estructura.espesorMuro ?? undefined,...(dp.cimentacion.pisos ? {pisos: dp.cimentacion.pisos} : {}), zapatas: cim.tipo === "zapatas" ? cim.zapatas : []});
   const volados = estructura.volados ?? [];
   // Baños en losa maciza solo en losas de entrepiso (con baños encima); en un nivel la losa es techo.
@@ -345,6 +359,7 @@ export function laminasConPlantilla({lectura, items, caja, k = 1, config, ciment
     }
     return r;
   };
+  yield "aligerado";
   let ali = conPeralte(() => planoAligerado({...cambiosDePlanta(nivelesLosa > 1 ? "entrepiso" : "techo"), corridasVigas, barrasAnalisis: barrasDe(plantaEntrepiso?.lectura ?? lectura, nivelesLosa <= 1), cargas: cargasLosa(nivelesLosa <= 1), lectura: plantaEntrepiso?.lectura ?? lectura, items, k: plantaEntrepiso?.k ?? k, espesorFijo: estructura.espesorLosa ?? null, losaMaciza: estructura.losaMaciza ?? Number(estructura.niveles) >= 2, panosMacizos: estructura.panosMacizos ?? null, volados, alero: nivelesLosa > 1 ? 0 : alero, tipoCimentacion: cim.tipo, ...vigasProyecto, aleroParaleloA, columnetas: estiloOp.columnetasLosa === true, peralteExtra}));
   const planoAligeradoTieneCumbrera = Boolean(ali.cumbrera);
   const cuadro = cuadroColumnas(lectura.columnas, {niveles: Math.max(1, Number(estructura.niveles) || 1), diseno: estructura.disenoColumnas ?? null}); // en NIVEL, los pisos que cubre
@@ -395,6 +410,7 @@ export function laminasConPlantilla({lectura, items, caja, k = 1, config, ciment
     if (aliT.sinSolucion?.length) sinArmado.push(`${aliT.contenido.titulo}: paño(s) ${aliT.sinSolucion.join(", ")}`);
     losasDibujadas.push({titulo: aliT.contenido.titulo, espesor: aliT.espesor, viguetas: aliT.viguetas, macizas: aliT.modelo?.losa?.macizas ?? {}});
   }
+  yield "tabiquería";
   const columnetasExtra = [];
   const plantas = (estructura.plantasNiveles ?? []).filter((p) => p.nivel >= 2 && p.nivel <= nNiveles && p.lectura?.columnas?.length >= 2);
   if (plantas.length) {
@@ -455,6 +471,7 @@ export function laminasConPlantilla({lectura, items, caja, k = 1, config, ciment
   const bibliotecaDetalles = estructura.bibliotecaDetalles ?? null;
   const detallesLocales = [];
   // Escalera entre niveles: su detalle (corte de un tramo) va con las plantas de arriba.
+  yield "escalera";
   let escalera = null;
   if (nNiveles > 1) {
     const [esc] = escalerasEnPlanta({columnas: lectura.columnas, items, k}, direccionPrincipal(lectura.ejes));
@@ -471,7 +488,17 @@ export function laminasConPlantilla({lectura, items, caja, k = 1, config, ciment
       escalera = {...dim, tramosPorNivel: dim.nTramos, niveles: nNiveles - 1, porTramo: d.modelo};
     }
   }
-  const cuadroCtas = cuadroColumnetas([...(lectura.columnetas ?? []), ...columnetasExtra], {niveles: nNiveles}); // ya traen su código (pa, pb…) del cimiento corrido
+  // Diseño E.070 de los confinamientos (verificar_albanileria con «aplica el diseño de muros»): cada
+  // columneta toma el de su muro y cada tipo del cuadro, la envolvente de sus columnetas. Si la dibujada es
+  // más chica que la requerida no se agranda sola: se avisa.
+  const requeridos = estructura.disenoConfinamientos?.length ? refuerzoDeColumnetas(estructura.disenoConfinamientos, lectura.columnetas ?? []) : new Map();
+  const disenosCuadro = new Map(), chicas = new Set();
+  for (const [c, req] of requeridos) {
+    if (!c.codigo) continue;
+    disenosCuadro.set(c.codigo, envolvente(disenosCuadro.get(c.codigo), req));
+    if (req.d > Math.max(c.b, c.h) * 100 + 0.5) chicas.add(`${c.codigo} (dibujada ${Math.round(Math.min(c.b, c.h) * 100)}×${Math.round(Math.max(c.b, c.h) * 100)} cm; pide ${Math.round(Math.min(c.b, c.h) * 100)}×${req.d} cm por ${req.muros.join(", ")})`);
+  }
+  const cuadroCtas = cuadroColumnetas([...(lectura.columnetas ?? []), ...columnetasExtra], {niveles: nNiveles, disenos: disenosCuadro.size ? disenosCuadro : null}); // ya traen su código (pa, pb…) del cimiento corrido
   const pendiente = pendienteDesdeArquitectura(items);
   const vanos = vanosDesdeArquitectura(items, k);
   // Sección de las vigas: la del aligerado (la misma que se metra). En cada pórtico, la de las
@@ -507,6 +534,7 @@ export function laminasConPlantilla({lectura, items, caja, k = 1, config, ciment
   const armadoTramo = (eje, nivel, A, B) => plantaDelNivel(nivel)?.modelo?.vigas?.find((q) => q.armado && q.eje === eje && q.entre.includes(A.eje) && q.entre.includes(B.eje))?.armado ?? null;
   // Sección que el ingeniero fijó en un tramo: el pórtico la dibuja en ese vano.
   const seccionFija = (eje, nivel, A, B) => plantaDelNivel(nivel)?.modelo?.vigas?.find((q) => q.fija && q.eje === eje && q.entre.includes(A.eje) && q.entre.includes(B.eje)) ?? null;
+  yield "pórticos";
   const porticos = ejesPortico.map(({eje, columnas, bloque}) => {
     const p = planoPortico({armados: (nivel, A, B) => armadoTramo(eje.nombre, nivel, A, B), seccionDe: (nivel, A, B) => seccionFija(eje.nombre, nivel, A, B), eje, columnas, altura, espesorLosa: ali.espesor, viga: vigaDelEje(eje.nombre), cimentacion: {tipo: cim.tipo, peralte: cim.peralte, df: cim.df}, columnetas: lectura.columnetas ?? [], cumbrera, pendiente, vanos, entrepisos, losaTecho, nivelCumbrera: dosAguas ? cumbreraDesdeArquitectura(items, altura) : null, techo: dosAguas ? techoPortico : null});
     if (bloque > 0 && ejesPortico.some((x) => x.eje === eje && x.bloque !== bloque)) p.contenido.titulo += ` (BLOQUE ${bloque + 1})`;
@@ -515,6 +543,7 @@ export function laminasConPlantilla({lectura, items, caja, k = 1, config, ciment
   });
   // Pórticos repetidos: como el ingeniero, uno solo por dibujo idéntico (módulo 12: dibuja E´ y 8,
   // no H ni 13). Todos siguen en el modelo (metrado); solo se agrupan en las láminas.
+  yield "composición";
   const redondo = ([x, y]) => [Math.round(x * 50) / 50, Math.round(y * 50) / 50];
   const firmaPortico = (p) => JSON.stringify(p.contenido.primitivas.filter((q) => q.type !== "text").map((q) => [
     q.type, q.layer, ...(q.a ? [redondo(q.a), redondo(q.b)] : []), ...(q.points ? q.points.map(redondo) : []), ...(q.c ? [redondo(q.c), Math.round(q.r * 50) / 50] : []),
@@ -764,6 +793,7 @@ export function laminasConPlantilla({lectura, items, caja, k = 1, config, ciment
   // Cortes adaptados en el lugar de los de la plantilla (que ya no se copian).
   if (!adaptativa) for (const c of cortesColocados) { prim.push(...mover(c.primitivas)); excluirPlantilla.push(c.lugar.zona); }
   const avisos = [...dp.avisos, ...cim.avisos, ...(paquete?.avisos ?? [])];
+  if (disenosCuadro.size) avisos.push(`Cuadro de columnetas con el diseño E.070 (Art. 27) de ${disenosCuadro.size} tipo(s).${chicas.size ? ` Columnetas más chicas que las que pide la E.070: ${[...chicas].slice(0, 6).join("; ")}. Agrándalas o corrige la planta (densidad y resistencia) y vuelve a verificar.` : ""}`);
   if (adaptativa && (cc.cortes?.length ?? 0) > cortesAdaptados.length) avisos.push('Los cortes sin una referencia adaptable quedan pendientes; no copié detalles fijos de otro módulo.');
   // Al ingeniero solo lo que pide una acción suya (área abierta, baja confianza, criterio sin
   // confirmar). El estado interno del aprendizaje geométrico queda en revisionInterna.
@@ -825,9 +855,14 @@ export function laminasConPlantilla({lectura, items, caja, k = 1, config, ciment
       // inclinado); las que no caen en un pórtico quedan sin alto (el metrado usa el del muro).
       columnetas: (lectura.columnetas ?? []).map((c) => {
         const enPortico = porticos.flatMap((p) => p.modelo?.columnetas ?? []).find((x) => x.columneta === c);
-        return {codigo: c.codigo, b: c.b, h: c.h, eje: enPortico ? porticos.find((p) => p.modelo?.columnetas.includes(enPortico)).modelo.eje : null, alto: enPortico?.alto ?? null, juntoVentana: Boolean(enPortico?.juntoVentana)};
+        // Refuerzo del tipo en el cuadro (diseño E.070 si se aplicó): el metrado lo usa.
+        const fila = cuadroCtas?.filas?.find((f) => f.codigo === c.codigo && f.diseno);
+        return {codigo: c.codigo, b: c.b, h: c.h, eje: enPortico ? porticos.find((p) => p.modelo?.columnetas.includes(enPortico)).modelo.eje : null, alto: enPortico?.alto ?? null, juntoVentana: Boolean(enPortico?.juntoVentana),
+          ...(fila ? {diseno: {barras: fila.barras, barra: fila.barra, estribo: fila.estribo, distribucion: fila.distribucion}} : {})};
       }),
       vsa: porticos.flatMap((p) => (p.modelo?.vsa ?? []).map((v) => ({...v, eje: p.modelo.eje}))),
+      // Solera del diseño E.070 (la mayor de los muros diseñados): el metrado de viguetas de amarre la usa.
+      ...(estructura.disenoConfinamientos?.length ? {soleraE070: estructura.disenoConfinamientos.map((d) => d.piso1.solera).reduce((m, x) => (!m || x.As > m.As ? x : m), null)} : {}),
       dinteles: porticos.flatMap((p) => (p.modelo?.dinteles ?? []).map((v) => ({...v, eje: p.modelo.eje}))),
       cubierta: cumbrera ? {pendiente, cumbrera: Math.max(...porticos.map((p) => p.cumbrera ?? 0)), alero: CRITERIOS.aligerado.alero,
         // Techo de la arquitectura (para el modelo de análisis): recta de la cumbrera en planta (metros),

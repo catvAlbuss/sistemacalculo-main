@@ -150,7 +150,9 @@ export function disenarColumna({Vc, T, C, t, fc = 175, fy = 4200, delta = 0.8, r
   const s = Math.max(5, Math.floor(Math.min(s1, s2, s3, s4) * 2) / 2); // 27.3.a.3 (a medio cm)
   const barras = barrasPara(As);
   return {b: r2(tc), d, Ac: r2(Ac), Acf: r2(Acf), As: r2(As), An: r2(An), barras, s, zona: Math.max(45, 1.5 * d),
-    estribos: `[] 6mm 1@5, ${Math.max(4, Math.ceil(Math.max(45, 1.5 * d) / s) - 1)}@${s}, r@25 cm`};
+    estribos: `[] 6mm 1@5, ${Math.max(4, Math.ceil(Math.max(45, 1.5 * d) / s) - 1)}@${s}, r@25 cm`,
+    // Para el cuadro de columnetas y el metrado, en el formato del despacho (metros).
+    estribo: "6mm", distribucion: `1@0.05, ${Math.max(4, Math.ceil(Math.max(45, 1.5 * d) / s) - 1)}@${(s / 100).toFixed(3).replace(/0$/, "")}, Rto.@0.25 C/E`};
 }
 
 // Viga solera a tracción (27.3.b y 27.4.d): Ts en t; t y espesorLosa en m (viga chata: peralte = losa).
@@ -302,7 +304,7 @@ export function verificarAlbanileria(muros, datos) {
         return {piso: p.piso, agrietado: false, F: r2(F), extrema: {...seccion, As: r2(As), barras: barrasPara(As)},
           solera: disenarSolera({Ts: (Vui * Lm) / (2 * m.L), t: m.t, espesorLosa: espLosa, fc: fcC})};
       }).filter(Boolean);
-      resultado.diseno.push({id: m.id, direccion: dir, L: m.L, t: m.t, Nc, Lm: r2(Lm), factor: r2(factor), refuerzoHorizontal, piso1: confinamientos(f1.Vm, f1.Me * factor, f1.Pg), superiores});
+      resultado.diseno.push({id: m.id, a: m.a, b: m.b, eje: m.d, direccion: dir, L: m.L, t: m.t, Nc, Lm: r2(Lm), factor: r2(factor), refuerzoHorizontal, piso1: confinamientos(f1.Vm, f1.Me * factor, f1.Pg), superiores});
     }
   }
 
@@ -310,4 +312,28 @@ export function verificarAlbanileria(muros, datos) {
   resultado.avisos = avisos;
   resultado.cumple = resultado.espesor.cumple && resultado.axialCumple && ["X", "Y"].every((d) => resultado.densidad[d].cumple) && resultado.pisos.every((p) => p.X?.cumple && p.Y?.cumple);
   return resultado;
+}
+
+// ---- Del diseño por muro a cada columneta del plano ----
+// Cada columneta toma el diseño del muro que confina: el de columna extrema si está en un extremo del
+// muro, el de interior si está en medio; si confina varios muros (esquina, T), el mayor. También cuentan
+// los pisos superiores que se agrietan (27.2). Devuelve Map(columneta → {As, barras, d, distribucion, muros}).
+export const envolvente = (a, b) => (!a ? b : !b ? a : (b.As > a.As + 1e-9 || (Math.abs(b.As - a.As) <= 1e-9 && b.d > a.d)) ? {...b, muros: [...a.muros, ...b.muros]} : {...a, muros: [...a.muros, ...b.muros]});
+export function refuerzoDeColumnetas(diseno = [], columnetas = []) {
+  const out = new Map();
+  for (const c of columnetas) {
+    let req = null;
+    for (const d of diseno) {
+      if (!d.a || !d.eje) continue;
+      const v = {x: c.x - d.a.x, y: c.y - d.a.y}, s = v.x * d.eje.x + v.y * d.eje.y, n = Math.abs(-v.x * d.eje.y + v.y * d.eje.x);
+      if (n > Math.max(c.b ?? 0.25, c.h ?? 0.25) / 2 + 0.15 || s < -0.4 || s > d.L + 0.4) continue;
+      const extremo = s < 0.4 || s > d.L - 0.4;
+      for (const piso of [d.piso1, ...d.superiores.filter((x) => x.agrietado)]) {
+        const col = extremo ? piso.extrema : piso.interior;
+        if (col?.barras) req = envolvente(req, {As: col.As, barras: col.barras, d: col.d ?? 15, distribucion: col.distribucion, estribo: col.estribo ?? "6mm", muros: [d.id]});
+      }
+    }
+    if (req) out.set(c, req);
+  }
+  return out;
 }

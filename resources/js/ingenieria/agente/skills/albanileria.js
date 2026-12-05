@@ -9,7 +9,7 @@ import {CRITERIOS} from "../../criterios/criteriosEstructurales.js";
 import {datosTecnicos, parametrosSismicos} from "../../criterios/datosProyecto.js";
 import {criteriosMetrado} from "../../metrado/metrado.js";
 import {columnetasAgregadasDe} from "../columnetasAgregadas.js";
-import {correccionesDeSesion, leerEstructura} from "./estructuraPlano.js";
+import {correccionesDeSesion, leerEstructura, rehacerLaminas} from "./estructuraPlano.js";
 
 const CLAVE = "verificacion:albanileria";
 const area = (pts) => Math.abs(pts.reduce((s, p, i) => s + p.x * pts[(i + 1) % pts.length].y - pts[(i + 1) % pts.length].x * p.y, 0)) / 2;
@@ -73,6 +73,7 @@ export const ALBANILERIA_SKILLS = [
     parameters: {type: "object", properties: {
       unidad: {type: "string", enum: Object.keys(UNIDADES), description: "Ladrillo de arcilla (E.070 Tabla 9); por defecto King Kong industrial"},
       niveles: {type: "integer", description: "Número de pisos, si el ingeniero lo dijo"},
+      aplicar: {type: "boolean", description: "true: llevar el diseño de columnetas y soleras al cuadro de columnetas y al metrado y rehacer las láminas ('aplica el diseño de muros'); false: volver al criterio del despacho"},
     }},
     async run(args, ctx) {
       const datos = {...(ctx.datosProyecto?.() ?? {})};
@@ -137,6 +138,15 @@ export const ALBANILERIA_SKILLS = [
         ...r.avisos,
         ...(nivelesDados ? [] : [`Usé ${niveles} piso(s) porque no me dijiste cuántos: la densidad (19.2b) y el sismo dependen de N; ponlo en ▤ Datos del proyecto (Número de niveles) o pídeme «verifica los muros para 3 pisos».`]),
       ];
+      // Aplicar (o quitar) el diseño E.070 en las láminas: cuadro de columnetas y metrado.
+      if (typeof args.aplicar === "boolean") {
+        if (args.aplicar) ctx.memoria.aplicarDisenoAlbanileria = true; else delete ctx.memoria.aplicarDisenoAlbanileria;
+        const rh = await rehacerLaminas(ctx);
+        lineas.push(!rh ? "Aún no hay láminas: el diseño irá en el cuadro de columnetas y el metrado cuando las generes."
+          : rh.ok === false ? `No pude rehacer las láminas: ${rh.error ?? "error"}.`
+          : args.aplicar ? `Rehice las láminas con el diseño E.070: el cuadro de columnetas y el metrado (columnetas y viguetas de amarre) llevan este refuerzo.${(rh.avisos ?? []).filter((a) => /E\.070/.test(a)).map((a) => ` ${a}`).join("")}`
+          : "Rehice las láminas con el criterio del despacho (sin el diseño E.070).");
+      } else if (r.diseno.length) lineas.push("Para llevar este diseño al cuadro de columnetas y al metrado, dime «aplica el diseño de muros».");
       return {ok: true, cumple: r.cumple, mensaje: lineas.join("\n")};
     },
   },

@@ -349,12 +349,25 @@
         </section>
       </div>
     </Teleport>
+    <!-- Aviso mientras el agente calcula y dibuja: el cliente sabe que debe esperar y no lo confunde con un
+         error ni una caída. La animación es de CSS (transform): sigue girando aunque la pestaña esté ocupada. -->
+    <Teleport to="body">
+      <div v-if="carga.visible" class="ag-carga" role="alertdialog" aria-modal="true" aria-live="assertive" :aria-label="carga.titulo">
+        <div class="ag-carga-caja">
+          <span class="ag-carga-anillo" aria-hidden="true"></span>
+          <strong>{{ carga.titulo }}…</strong>
+          <p>Espera, por favor: el agente está calculando y dibujando. En planos grandes puede tardar hasta un minuto.</p>
+          <p class="ag-carga-nota">No cierres ni recargues la página. Si el navegador pregunta si quieres esperar, elige <b>«Esperar»</b>.</p>
+          <small v-if="carga.segundos >= 3">{{ carga.segundos }} s</small>
+        </div>
+      </div>
+    </Teleport>
   </aside>
 </template>
 
 <script setup>
 import {computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch} from "vue";
-import {AGENTE_SERVIDOR, analizarResultado, pideCambio, respuestaHonesta, runAgent, rutaDirecta} from "../../ingenieria/agente/agentRunner.js";
+import {AGENTE_SERVIDOR, analizarResultado, correrHerramienta, pideCambio, respuestaHonesta, runAgent, rutaDirecta} from "../../ingenieria/agente/agentRunner.js";
 import {bloquesDeRespuesta} from "../../ingenieria/agente/respuestaVisual.js";
 import {estadoDelProyecto, siguientePaso, sugerencias, accionesPara, ACCIONES_PRINCIPALES, MAS_ACCIONES} from "../../ingenieria/agente/flujoProyecto.js";
 import {CAMPOS_PROYECTO} from "../../ingenieria/laminas/rotulo.js";
@@ -610,8 +623,17 @@ const getContext = () => {
   const ctx = createDrawingContext({
     getDatabase: databaseActual,
     dm,
-    edit: (db, label, fn) => {
+    edit: (db, label, fn, opciones = {}) => {
       databaseActual();
+      // Agregar, borrar o marcar miles de entidades: sin la transacción de deshacer. Su registro busca
+      // cada cambio entre todos los anteriores (cuadrático: segundos con la pestaña trabada) y, de
+      // todos modos, tras una edición grande el historial se descarta (abajo). La vista se entera por
+      // los eventos de la base, como al abrir el plano.
+      if (opciones.sinDeshacerSiGrande && opciones.entidades >= ENTIDADES_SIN_DESHACER) {
+        const r = vistaEnLote.editar(db, fn);
+        limpiarDeshacer(db);
+        return r;
+      }
       const antes = contarEntidades(db);
       // La vista se pone al día una sola vez al final (vistaEnLote.js): borrar las láminas
       // entidad por entidad en el visor dejaba la pestaña sin memoria («Out of Memory»).
@@ -711,7 +733,8 @@ if (window.__NOVACAD_PRUEBA__) {
     if (!skill) throw new Error(`No existe la herramienta ${nombre}`);
     const pedir = ctx.pedirDatos;
     ctx.pedirDatos = null; // la prueba no abre formularios
-    try { return JSON.parse(JSON.stringify(await skill.run(args, ctx))); } finally { ctx.pedirDatos = pedir; }
+    // Por el mismo camino que el panel (con el aviso «Creando…»).
+    try { return JSON.parse(JSON.stringify(await correrHerramienta(skill, args, ctx, seguirCarga))); } finally { ctx.pedirDatos = pedir; }
   };
   window.__novacadPrueba.lectura = () => JSON.parse(JSON.stringify(lectura.value));
 }
@@ -811,7 +834,7 @@ const alLlegarDiseno = (e) => {
   }).catch(() => {});
 };
 window.addEventListener("storage", alLlegarDiseno);
-onBeforeUnmount(() => { desmontado = true; quitarEscucha?.(); revisionPlano.activar(null); lecturaId++; window.removeEventListener("storage", alLlegarDiseno); });
+onBeforeUnmount(() => { desmontado = true; clearInterval(relojCarga); quitarEscucha?.(); revisionPlano.activar(null); lecturaId++; window.removeEventListener("storage", alLlegarDiseno); });
 
 // ---- El agente mira el plano: SVG del dibujo → JPEG para el motor con visión ----
 const CLAVE_VER_PLANO = "novacad.agente.verPlano";
@@ -908,6 +931,20 @@ const accion = (a) => (a?.herramienta ? ejecutar(a.herramienta, a.args ?? {}, a.
 const runs = ref([]);
 const draftText = ref("");
 const busy = ref(false);
+// Aviso «Creando…» (agentRunner.correrHerramienta avisa con fase "dibujando" / "dibujado").
+const carga = reactive({visible: false, titulo: "", segundos: 0});
+let relojCarga = null;
+function seguirCarga(pr = {}) {
+  if (pr.fase === "dibujando") {
+    Object.assign(carga, {visible: true, titulo: pr.carga ?? "Trabajando", segundos: 0});
+    clearInterval(relojCarga);
+    const inicio = Date.now();
+    relojCarga = setInterval(() => { carga.segundos = Math.round((Date.now() - inicio) / 1000); }, 1000);
+  } else if (pr.fase === "dibujado" || pr.fase === "fin") {
+    carga.visible = false;
+    clearInterval(relojCarga);
+  }
+}
 const listRef = ref(null);
 const controller = ref(null);
 
@@ -1015,7 +1052,7 @@ async function ejecutar(herramienta, args = {}, pedido = herramienta) {
     ctx.ultimoEnvioAprendizaje = null;
     let result;
     const antes = ctx.revisionDibujo;
-    try { result = await skill.run({...args}, ctx); } catch (error) { result = {ok: false, error: error?.message ?? String(error)}; }
+    try { result = await correrHerramienta(skill, {...args}, ctx, seguirCarga); } catch (error) { result = {ok: false, error: error?.message ?? String(error)}; }
     const step = {tool: herramienta, args, result};
     anotarPaso(run, step, inicio);
     marcarCambio(run, pedido, ctx.revisionDibujo !== antes);
@@ -1034,6 +1071,7 @@ Análisis: ${analisis}`;
   } finally {
     run.vivo = "";
     busy.value = false;
+    seguirCarga({fase: "fin"});
     verRespuesta();
   }
 }
@@ -1074,7 +1112,7 @@ async function send(text = draftText.value, accionSolicitada = null) {
     ctx.ultimoEnvioAprendizaje = null;
     const out = await runAgent({
       text: value, imagenes: fotos.map((f) => f.url), history, accionSolicitada, settings: settings.value, context: ctx, signal: controller.value.signal,
-      onProgress: ({mensaje}) => { run.vivo = mensaje; },
+      onProgress: (pr) => { run.vivo = pr.mensaje; seguirCarga(pr); },
       onStep: (step) => { anotarPaso(run, step, marca); marca = performance.now(); },
     });
     if (!out.steps.some((x) => x.result?.cancelado || x.result?.opciones?.length)) marcarCambio(run, value, out.dibujoCambiado === true);
@@ -1085,6 +1123,7 @@ async function send(text = draftText.value, accionSolicitada = null) {
   } finally {
     run.vivo = "";
     busy.value = false;
+    seguirCarga({fase: "fin"});
     controller.value = null;
     verRespuesta();
   }
@@ -1184,6 +1223,18 @@ async function exportarMetrado() {
 </script>
 
 <style scoped>
+/* Aviso «Creando…»: encima de todo, con animación de CSS (transform) que el navegador sigue
+   animando aunque la pestaña esté ocupada calculando. */
+.ag-carga { position: fixed; inset: 0; z-index: 10000; display: grid; place-items: center; background: rgba(8, 12, 22, 0.55); backdrop-filter: blur(2px); }
+.ag-carga-caja { display: grid; justify-items: center; gap: 10px; max-width: 420px; margin: 16px; padding: 26px 28px; border-radius: 14px; background: #101826; color: #e8eef9; text-align: center; box-shadow: 0 18px 50px rgba(0, 0, 0, 0.45); border: 1px solid rgba(120, 160, 255, 0.25); }
+.ag-carga-caja strong { font-size: 1.05rem; }
+.ag-carga-caja p { margin: 0; font-size: 0.9rem; line-height: 1.45; color: #c9d4e8; }
+.ag-carga-caja .ag-carga-nota { font-size: 0.82rem; color: #9fb0cc; }
+.ag-carga-caja small { color: #8fa3c4; font-variant-numeric: tabular-nums; }
+.ag-carga-anillo { width: 46px; height: 46px; border-radius: 50%; border: 4px solid rgba(120, 160, 255, 0.22); border-top-color: #5b8cff; animation: ag-carga-gira 0.9s linear infinite; will-change: transform; }
+@keyframes ag-carga-gira { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .ag-carga-anillo { animation-duration: 2.4s; } }
+
 .ag, .ag-modal-bg { --ag-a:#5b8cff;--ag-b:#a46bff;--ag-glow:rgba(91,140,255,.35); }
 .ag {
   position:absolute;top:60px;right:64px;bottom:56px;display:flex;flex-direction:column;width:min(420px,calc(100% - 24px));min-height:0;overflow:hidden;container:agente / size;
