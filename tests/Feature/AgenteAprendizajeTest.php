@@ -152,7 +152,7 @@ class AgenteAprendizajeTest extends TestCase
         // Las decisiones que pregunta la construcción guiada (losa maciza en baños, malla o
         // bastones) antes daban 422 y la corrección del ingeniero se perdía.
         // Y el acero de la cimentación pedido en el chat («cambia el acero a 5/8»).
-        foreach ([['losaMaciza', true], ['mallaCimentacion', false], ['aceroCimentacion', '5/8" @0.10']] as [$clave, $valor]) {
+        foreach ([['losaMaciza', true], ['mallaCimentacion', false], ['aceroCimentacion', '5/8" @0.10'], ['espesorMuro', 0.13]] as [$clave, $valor]) {
             $this->postJson(route('software.etabs.agente.aprendizaje.guardar'), [
                 'tipo' => 'correccion', 'clave' => $clave, 'valor' => $valor, 'rasgos' => ['niveles' => 1],
             ])->assertOk()->assertJson(['ok' => true]);

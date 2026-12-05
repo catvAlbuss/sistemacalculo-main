@@ -13,7 +13,7 @@ import {cajaTexto, seEncima, desencimarTextos, planearSeparacion} from "../../la
 import {rasgosDeArquitectura, geometriaDeLecturas, integrarGeometriaAprendida, proponer, textoPropuesta, casosDeUso, DECISIONES, nivelDeTitulo, rangoDeNivelesDeTitulo, nombreVisible} from "../../aprendizaje/casos.js";
 import {CASOS, EVENTOS_USO} from "../../aprendizaje/casosAprendidos.js";
 import {registrarEvento, eventosDeUso, rasgosParaGuardar} from "../../aprendizaje/registro.js";
-import {metradoEstructuras, aplicarCorrecciones} from "../../metrado/metrado.js";
+import {metradoEstructuras, aplicarCorrecciones, criteriosMetrado} from "../../metrado/metrado.js";
 import {terminosAprendidos} from "../../metrado/terminologia.js";
 import {descargarPlanilla} from "../../metrado/planillaExcel.js";
 import {ambientesDeLosa, voladosDesdePlanta} from "../../planos/aligeradoPlano.js";
@@ -30,6 +30,7 @@ import {revisarContraNorma, textoRevisorNorma} from '../../laminas/revisorNorma.
 import {estadoDeUso, textoEstadoDeUso} from '../estadoDeUso.js';
 import {dudasDeLectura} from '../../analisis/fidelidad.js';
 import {cambiosDe, columnasConCambios, lecturaConCambios} from '../cambiosElementos.js';
+import {columnetasAgregadasDe} from '../columnetasAgregadas.js';
 import {avisoRotulo, identidadDe, revisarIdentidad} from '../identidadPlano.js';
 
 const r2 = (value) => Math.round(value * 100) / 100;
@@ -87,6 +88,7 @@ export function correccionesDeSesion(decisiones = []) {
   for (const k of ["losaDeTecho", "techoDosAguas", "mallaCimentacion"]) if (typeof ultimo[k] === "boolean") o[k] = ultimo[k];
   if (typeof ultimo.losa === "string") o.losaMaciza = /maciz/.test(ultimo.losa);
   if (aceroComoOpcion(ultimo.aceroCimentacion)) o.aceroCimentacion = aceroComoOpcion(ultimo.aceroCimentacion);
+  if (Number(ultimo.espesorMuro) > 0) o.espesorMuro = Number(ultimo.espesorMuro);
   return o;
 }
 
@@ -166,6 +168,29 @@ export function aceroDeTexto(texto) {
 }
 const aceroComoOpcion = (v) => { const m = /^(3\/8|1\/2|5\/8|3\/4|1)"(?:\s*@(\d*\.\d+))?$/.exec(String(v ?? "")); return m ? {barra: `${m[1]}"`, ...(m[2] ? {sep: Number(m[2])} : {})} : null; };
 
+// De qué habla el ingeniero cuando corrige cada decisión (sin tildes, en minúsculas).
+const TEMAS = {
+  cimentacion: /cimenta|platea|zapata|corrid/, cimientoCorrido: /cimiento|corrid/,
+  hz: /\bhz\b|peralte|altura|espesor de (la )?(platea|zapata)/, df: /\bdf\b|desplante|profundidad|nfz/,
+  losa: /losa|maciz|aligerad/, espesorLosa: /losa|aligerad|maciz/, losaDeTecho: /techo|losa|cobertura|ultimo (nivel|piso)|azotea|cubierta/,
+  techoDosAguas: /aguas|techo|inclinad|cobertura|pendiente|cubierta/, mallaCimentacion: /malla|baston/,
+  fcColumnas: /f'?c\b|resistencia|concreto|\b(175|210|245|280|350)\b/, fcColumnetas: /columnet|f'?c\b|concreto/,
+  estribos: /estribo/, columnasComoArquitectura: /\bcolumnas?\b|\bplacas?\b/,
+  aceroCimentacion: /acero|avero|fierro|varilla|barra|ø|\d\/\d/, espesorMuro: /muro|tabique|tabiquer|ladrillo|albanil|soga|cabeza/,
+};
+const AFIRMACION = /^(si|ok|okey|dale|hazlo|aplicalo|aplica|de acuerdo|correcto|confirmo|confirma|esta bien|no|exacto|asi es)\b/;
+// null si el pedido es de esta decisión (o una respuesta corta a lo que el agente propuso); si no, el motivo.
+function fueraDeTema(clave, ctx) {
+  const tema = TEMAS[clave];
+  const pedido = ctx.memoria?.ultimoPedido;
+  if (!tema || pedido === undefined) return null; // llamada directa (pruebas, construcción guiada)
+  const t = String(pedido).normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim();
+  const pregunta = String(ctx.memoria?.preguntaAbierta?.pregunta ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+  if (tema.test(t) || (pregunta && tema.test(pregunta)) || AFIRMACION.test(t) || t.split(/\s+/).length <= 2) return null;
+  const otro = Object.entries(TEMAS).find(([k, re]) => k !== clave && re.test(t))?.[0];
+  return `El pedido («${String(pedido).slice(0, 80)}») no es sobre ${DECISIONES[clave].nombre}: no lo apliqué ni lo aprendí.${otro ? ` Parece ser ${DECISIONES[otro].nombre} (decision=${otro}).` : " Si es algo que todavía no sé hacer, díselo así al ingeniero."}`;
+}
+
 // Valor dicho en el chat → el tipo de la decisión ("sí" → true, "0.20" → 0.2). null si no se entiende:
 // antes cualquier cosa que no fuera «sí» contaba como «no» («5/8» apagaba la malla sin avisar).
 function valorDeDecision(clave, valor) {
@@ -176,6 +201,15 @@ function valorDeDecision(clave, valor) {
     return null;
   }
   if (clave === "aceroCimentacion") return aceroDeTexto(t);
+  // Muro: «13 cm», «0.13», «de soga» o «de cabeza» (ancho de ladrillo de las planillas del despacho).
+  if (clave === "espesorMuro") {
+    if (/\bsoga\b/.test(t)) return criteriosMetrado().ladrillo(0.15);
+    if (/\bcabeza\b/.test(t)) return criteriosMetrado().ladrillo(0.25);
+    const m = /(\d+(?:[.,]\d+)?)/.exec(t);
+    if (!m) return null;
+    const n = Number(m[1].replace(",", ".")), e = n >= 1 ? n / 100 : n;
+    return e >= 0.09 && e <= 0.3 ? Math.round(e * 100) / 100 : null;
+  }
   if (["hz", "df", "espesorLosa", "fcColumnas", "fcColumnetas"].includes(clave)) {
     const n = Number(t.replace(",", ".").replace(/[^0-9.]/g, ""));
     if (!Number.isFinite(n) || n <= 0) return null;
@@ -596,7 +630,7 @@ export const ESTRUCTURA_SKILLS = [
   },
   {
     name: "corregir_estructura",
-    description: "Anota una corrección del ingeniero a una decisión de la estructura propuesta (cimentación, tipo o espesor de losa, losa en el último nivel, f'c, estribos, Hz, Df, acero de la cimentación…) y rehace las láminas. El agente la aprende para este plano y los parecidos. Úsalo cuando el ingeniero diga que algo de la propuesta o de las láminas es distinto (ej. 'la losa es maciza', 'usa zapatas', 'el aligerado es de 20'). Diámetro o separación del acero (fierro, varilla) de la platea o las zapatas ('cambia el acero a 5/8', 'Ø1/2 @0.20'): decision=aceroCimentacion con el valor tal cual (no para vigas de cimentación, columnas ni losas: su armado sale del diseño). mallaCimentacion es SOLO si se dibuja la malla completa o solo bastones (sí/no), nunca un diámetro.",
+    description: "Anota una corrección del ingeniero a una decisión de la estructura propuesta (cimentación, tipo o espesor de losa, losa en el último nivel, f'c, estribos, Hz, Df, acero de la cimentación, espesor de los muros de tabiquería…) y rehace las láminas. El agente la aprende para este plano y los parecidos. Úsalo cuando el ingeniero diga que algo de la propuesta o de las láminas es distinto (ej. 'la losa es maciza', 'usa zapatas', 'el aligerado es de 20'). Diámetro o separación del acero (fierro, varilla) de la platea o las zapatas ('cambia el acero a 5/8', 'Ø1/2 @0.20'): decision=aceroCimentacion con el valor tal cual (no para vigas de cimentación, columnas ni losas: su armado sale del diseño). mallaCimentacion es SOLO si se dibuja la malla completa o solo bastones (sí/no), nunca un diámetro. Espesor de los muros de tabiquería o albañilería ('muros de 13 cm', 'de soga', 'de cabeza'): decision=espesorMuro. Agregar columnetas NO es una corrección: usa la herramienta columnetas.",
     parameters: {type: "object", properties: {
       decision: {type: "string", enum: Object.keys(DECISIONES), description: "Qué decisión corrige"},
       valor: {type: "string", description: "El valor correcto, como lo dijo el ingeniero (ej. 'maciza', '0.20', 'zapatas', 'no')"},
@@ -613,6 +647,10 @@ export const ESTRUCTURA_SKILLS = [
           ? `No entendí el acero "${args.valor}": dime el diámetro (3/8", 1/2", 5/8", 3/4" o 1") y, si quieres, la separación (ej. 5/8" @0.20).`
           : `No entendí el valor "${args.valor}" para ${DECISIONES[clave].nombre}.`};
       }
+      // Lo que pidió el ingeniero tiene que ser de esta decisión: «los muros de 13 cm» se aplicaba como
+      // «columnas como la arquitectura = no», salía IGUAL y encima se aprendía. Otro tema → no se toca.
+      const fuera = fueraDeTema(clave, ctx);
+      if (fuera) return {ok: false, error: fuera};
       // Hz y Df son datos del estudio de suelos: van a Datos del proyecto (no se "corrigen").
       if (clave === "hz" || clave === "df") {
         guardarDatos({[clave]: String(valor)}, ctx);
@@ -641,6 +679,11 @@ export const ESTRUCTURA_SKILLS = [
           cim.platea.cumple === true ? "Verifiqué la platea con este acero: cumple presión en el suelo, flexión, cortante y punzonamiento (E.060)."
             : cim.platea.cumple === false ? `La platea NO cumple con este acero: ${(cim.platea.avisos ?? []).join("; ")}.` : "No pude verificar la platea: revísala en el plano.",
           "El metrado ya lo usa."].join(" ");
+      } else if (clave === "espesorMuro" && rehechas?.ok) {
+        const ladrillo = `${valor > 0.2 ? "de cabeza" : "de soga"} (${criteriosMetrado().ladrillo(valor).toFixed(2)} m, ancho de las planillas del despacho)`;
+        const e = Number(valor).toFixed(2);
+        // Si el dibujo no cambió es porque los cortes ya tenían ese muro (lo leído de la arquitectura): se dice así.
+        acero = `${rehechas.igual || rehechas.sinCambios ? `Los cortes del cimiento corrido ya mostraban muros de ${e} m (lo que trae la arquitectura): ahora quedan fijados en ${e} m.` : `Los cortes del cimiento corrido muestran ahora muros de ${e} m.`} El metrado toma ladrillo ${ladrillo} y el sobrecimiento con ese ancho. Los muros de la planta siguen dibujados como en la arquitectura.`;
       } else if (clave === "aceroCimentacion" && cim?.zapatas?.length) {
         const barras = [...new Set(cim.zapatas.flatMap((z) => [z.acero?.x?.barra, z.acero?.y?.barra]).filter(Boolean))];
         const noCumplen = cim.zapatas.filter((z) => z.avisos?.length).length;
@@ -919,7 +962,7 @@ const ETAPAS_CONSTRUCCION = [
   {id: "dibujo", titulo: "Dibujo de las láminas"},
 ];
 const CLAVES_ETAPA = {suelo: ["cimentacion", "mallaCimentacion"], losas: ["losaMaciza", "espesorLosa", "losaDeTecho", "techoDosAguas"]};
-const CORTAS = {techoDosAguas: "Techo a dos aguas", niveles: "Niveles", categoria: "Categoría", suelo: "Perfil de suelo", cimentacion: "Cimentación", mallaCimentacion: "Malla completa o bastones en la cimentación", aceroCimentacion: "Acero de cimentación",losaMaciza: "Losa maciza en baños", espesorLosa: "Espesor de aligerado", losaDeTecho: "Losa en el techo"};
+const CORTAS = {techoDosAguas: "Techo a dos aguas", niveles: "Niveles", categoria: "Categoría", suelo: "Perfil de suelo", cimentacion: "Cimentación", mallaCimentacion: "Malla completa o bastones en la cimentación", aceroCimentacion: "Acero de cimentación", espesorMuro: "Espesor de muros", losaMaciza: "Losa maciza en baños", espesorLosa: "Espesor de aligerado", losaDeTecho: "Losa en el techo"};
 
 function registrarRespuesta(ctx, p, valor) {
   const k = ctx.memoria.construccion;
@@ -1156,6 +1199,11 @@ async function generarLaminas(args, ctx, {e, guardados, invalidos, quitadas}) {
           // de una regla (sin confirmación pendiente); si no, el del despacho.
           aceroCimentacion: elegido.aceroCimentacion
             ?? (propuesta.decisiones.aceroCimentacion?.ingeniero ? null : aceroComoOpcion(propuesta.decisiones.aceroCimentacion?.valor)) ?? undefined,
+          // Espesor de los muros que fijó el ingeniero (cortes del cimiento corrido, metrado y nota).
+          espesorMuro: Number(elegido.espesorMuro) > 0 ? Number(elegido.espesorMuro)
+            : !propuesta.decisiones.espesorMuro?.ingeniero && Number(propuesta.decisiones.espesorMuro?.valor) > 0 ? Number(propuesta.decisiones.espesorMuro.valor) : undefined,
+          // Columnetas que agregó el ingeniero (skills/columnetas.js).
+          columnetasAgregadas: columnetasAgregadasDe(ctx),
           casoSeleccionado: geometriaAprendida.casoSeleccionado ?? null,
           casoAprendido: geometriaAprendida.casoAprendido ?? null,
           geometriaAdaptada: false,

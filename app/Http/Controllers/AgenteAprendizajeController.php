@@ -24,7 +24,7 @@ class AgenteAprendizajeController extends Controller
         // malla completa vs. solo bastones en la cimentación. Sin ellas el POST daba 422 y no se aprendía.
         'losaMaciza', 'mallaCimentacion',
         // Diámetro y separación del acero de la cimentación pedidos en el chat ('5/8"', '1/2" @0.20').
-        'aceroCimentacion',
+        'aceroCimentacion', 'espesorMuro',
         // Corrección de una fila del metrado en la vista previa (partida, fila y campo) y nombre que
         // el despacho le da a un tipo de elemento en la planilla (terminología).
         'metrado', 'termino',

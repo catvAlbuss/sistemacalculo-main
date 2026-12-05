@@ -6,6 +6,7 @@
 
 import {lecturasPorBloque} from "../lectura/bloques.js";
 import {aplicarAZapatas} from "../agente/cambiosElementos.js";
+import {conAgregadas} from "../agente/columnetasAgregadas.js";
 import {L, line, pline, circle, text, cota, hatch, escalonarCadena} from "../cad/primitives.js";
 import {predimensionarZapatas, CARGAS_POR_DEFECTO} from "../diseno/estructura.js";
 import {CRITERIOS} from "../criterios/criteriosEstructurales.js";
@@ -767,6 +768,10 @@ export function planoCimentacion({lectura, items, caja, k = 1, titulo = ""}, opc
 // rótulo, además de ejes, columnas y cotas.
 export function planoCimientoCorrido({lectura, items, caja, k = 1}, opciones = {}) {
   const o = {...CARGAS_POR_DEFECTO, ...CIMENTACION_POR_DEFECTO, ...opciones};
+  // Espesor de muro que fijó el ingeniero (corregir_estructura → espesorMuro): manda sobre el leído en los
+  // cortes, en el metrado y en el peso del muro (1.8 t/m³ × espesor, el mismo criterio de pesoMuro).
+  const espesorFijo = Number(opciones.espesorMuro) > 0 ? Number(opciones.espesorMuro) : null;
+  if (espesorFijo && opciones.pesoMuro === undefined) o.pesoMuro = 1.8 * espesorFijo;
   const base = primitivasBase(lectura.ejes, lectura.columnas, {achurado: "solido"}); // columnas rellenas, como el expediente
   const {h} = base;
   const qLinea = o.pisos * ((o.cargaMuerta + o.cargaViva) * o.anchoTributario + o.pesoMuro * o.alturaPiso);
@@ -857,13 +862,13 @@ export function planoCimientoCorrido({lectura, items, caja, k = 1}, opciones = {
     tramos: tramos.length, ancho, avisos,
     // Para el metrado: cada tramo de muro con su largo y espesor, y los vanos de puerta.
     // largo: del muro entre columnas (sin lo que ocupan columnas y placas); cimiento: además sin las zapatas.
-    modelo: {tramos: tramos.map((t) => ({largo: largoFuera(t, columnas.map((c) => c.contorno)), cimiento: largoFuera(t, [...columnas.map((c) => c.contorno), ...(o.zapatas ?? []).map(contornoZapata)]), espesor: t.espesor, exterior: Boolean(t.exterior), conPuerta: Boolean(t.conPuerta), eje: ejeDelTramo(t, lectura.ejes)})).filter((t) => t.largo > 0.1)},
+    modelo: {tramos: tramos.map((t) => ({largo: largoFuera(t, columnas.map((c) => c.contorno)), cimiento: largoFuera(t, [...columnas.map((c) => c.contorno), ...(o.zapatas ?? []).map(contornoZapata)]), espesor: espesorFijo ?? t.espesor, exterior: Boolean(t.exterior), conPuerta: Boolean(t.conPuerta), eje: ejeDelTramo(t, lectura.ejes)})).filter((t) => t.largo > 0.1)},
     cortes: [...new Set(tramos.map((t) => t.corte))].sort(),
     // Por corte: espesor típico del muro que lleva encima y si es exterior o con puerta (para
     // dibujar su detalle con los datos de este proyecto, laminas/corteCimiento.js).
     cortesDetalle: [...new Set(tramos.map((t) => t.corte))].sort().map((numero) => {
       const ts = tramos.filter((t) => t.corte === numero).map((t) => t.espesor).filter((e) => e > 0).sort((a, b) => a - b);
-      return {numero, espesorMuro: ts.length ? ts[Math.floor(ts.length / 2)] : null, exterior: numero !== 3, conPuerta: numero === 1};
+      return {numero, espesorMuro: espesorFijo ?? (ts.length ? ts[Math.floor(ts.length / 2)] : null), exterior: numero !== 3, conPuerta: numero === 1};
     }),
     contenido: {
       titulo: "PLANO DE CIMIENTO CORRIDO", primitivas: [...base.primitivas, ...prim], marco: base.marco, ejes: base.ejes, h,
@@ -912,13 +917,15 @@ export function codificarColumnetas(columnetas, previos = []) {
 // Plano de tabiquería de un nivel (como el expediente: "PLANO DE TABIQUERÍA 2° Y 3° PISO"): los
 // muros de ese nivel con sus vanos, columnas y columnetas con aspa y su código. lectura es la de
 // la planta de ese nivel (sus ejes, sus columnas y sus columnetas).
-export function planoTabiqueria({lectura, items, k = 1}, {titulo = "PLANO DE TABIQUERÍA", codigos = []} = {}) {
+export function planoTabiqueria({lectura, items, k = 1}, {titulo = "PLANO DE TABIQUERÍA", codigos = [], agregadas = []} = {}) {
   const base = primitivasBase(lectura.ejes, lectura.columnas, {achurado: "solido"});
   const {h} = base;
   const prim = [];
-  const {geometria, centroide} = murosDelEdificio({columnas: lectura.columnas, items, k, cerrarPuertas: false});
+  const {geometria, centroide, tramos} = murosDelEdificio({columnas: lectura.columnas, items, k, cerrarPuertas: false});
   for (const g of geometria) prim.push(pline(L.MUROS_E, g.pts.map(pt), g.cerrada === true));
-  const columnetas = (lectura.columnetas ?? []).map((c) => ({...c}));
+  // Columnetas que agregó el ingeniero en otra planta: aquí solo donde este nivel tiene muro.
+  const conMuro = agregadas.filter((a) => tramos.some((t) => distSeg(a, t.a, t.b) <= (t.espesor ?? 0.15) / 2 + 0.1));
+  const columnetas = conAgregadas(lectura.columnetas ?? [], conMuro).map((c) => ({...c}));
   const tabla = codificarColumnetas(columnetas, codigos);
   const hr = MEDIDAS.rotulo;
   for (const c of columnetas) {

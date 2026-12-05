@@ -125,7 +125,7 @@ async function chatConReintento(opciones) {
   }
 }
 
-const NOMBRES = {plano_estructuras: "las láminas de estructuras", datos_proyecto: "los datos del proyecto", quitar_laminas: "quitar las láminas", editar_laminas: "el cambio en la lámina", cambiar_elemento: "el cambio del elemento", aplicar_rigidez: "el cambio de la propuesta", aplicar_diseno: "el diseño en las láminas", corregir_estructura: "la corrección", vistas_plano: "las vistas del plano", leer_estructura: "las columnas y ejes"};
+const NOMBRES = {plano_estructuras: "las láminas de estructuras", datos_proyecto: "los datos del proyecto", quitar_laminas: "quitar las láminas", editar_laminas: "el cambio en la lámina", cambiar_elemento: "el cambio del elemento", columnetas: "las columnetas", aplicar_rigidez: "el cambio de la propuesta", aplicar_diseno: "el diseño en las láminas", corregir_estructura: "la corrección", vistas_plano: "las vistas del plano", leer_estructura: "las columnas y ejes"};
 
 // La respuesta final sale de lo que realmente pasó, no de lo que el modelo diga: un modelo
 // chico puede decir "Se generaron las láminas" aunque la herramienta haya fallado.
@@ -166,7 +166,7 @@ export function respuestaHonesta(textoModelo, steps) {
 const sinTildes = (t) => String(t ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 // Números, correcciones o datos: hay que extraer valores → decide el modelo.
 const DATOS_O_CORRECCION = /\d|\b(corrig|correg|debe ser|deberia|es maciza|maciz|segun|estudio de suelos|zona|suelo|categoria|hz|df|cambia|en vez|no es|usa |conserva|casa|vivienda|dormitorio)/;
-export function rutaDirecta(texto) {
+export function rutaDirecta(texto, memoria = null) {
   const t = sinTildes(texto).trim();
   // Datos del proyecto dichos en el chat (Hz, Df, zona, suelo, categoría, ubicación): se leen del
   // texto sin IA y van a Datos del proyecto; la IA ya no puede confundirlos con una corrección.
@@ -180,6 +180,34 @@ export function rutaDirecta(texto) {
     && !/\b(vigas?|columnas?|placas?|aligerad\w*|escaleras?|estribos?)\b|\blosas?\b(?! de cimenta)/.test(t)) {
     const valor = aceroDeTexto(texto);
     if (valor) return {tool: "corregir_estructura", args: {decision: "aceroCimentacion", valor}};
+  }
+  // Columnetas que la arquitectura no trae (skills/columnetas.js): proponer las que faltan, o agregar en
+  // lo seleccionado o en un eje entre dos ejes. Antes no había cómo y el modelo improvisaba.
+  // Tras proponerlas: «confirma», «confirma 1, 3 y 5», «sí, todas».
+  if (memoria?.columnetasPropuestas?.length && !memoria.preguntaAbierta && /^(confirm\w*|si\b|ok\b|dale\b|agregalas|ponlas|todas)/.test(t) && !/\b(no|ninguna)\b/.test(t)) {
+    const numeros = [...t.matchAll(/\b\d{1,3}\b/g)].map((m) => Number(m[0]));
+    return {tool: "columnetas", args: {accion: "confirmar", ...(numeros.length ? {numeros} : {})}};
+  }
+  if (/\bcolumnetas?\b/.test(t)) {
+    const med = /(\d+(?:[.,]\d+)?)\s*(?:cm|m)?\s*(?:x|×|por)\s*(\d+(?:[.,]\d+)?)/.exec(t);
+    const seccion = med ? {seccion: med[0]} : {};
+    if (/\b(propon\w*|sugier\w*|recomiend\w*)\b|\b(donde|que|las que) (falt|hagan falta)\w*/.test(t)) return {tool: "columnetas", args: {accion: "proponer", ...seccion}};
+    if (/\b(agreg|anad|pon|coloc|insert|dibuj)\w*/.test(t)) {
+      const ej = "([a-z]{1,2}|\\d{1,3})";
+      const eje = new RegExp(`\\beje\\s+${ej}\\b.*?\\bentre\\s+(?:los\\s+)?(?:ejes?\\s+)?${ej}\\s+y\\s+(?:el\\s+)?(?:eje\\s+)?${ej}\\b`).exec(t);
+      if (eje) return {tool: "columnetas", args: {accion: "agregar", eje: eje[1].toUpperCase(), entre: [eje[2].toUpperCase(), eje[3].toUpperCase()], ...seccion}};
+      if (/\b(seleccion\w*|marque|marcado|aqui|esto|este muro|lo que)\b/.test(t)) return {tool: "columnetas", args: {accion: "agregar", seleccion: true, ...seccion}};
+    }
+    if (/^(confirm\w*|si,? (agrega|ponlas|confirma))/.test(t)) {
+      const numeros = [...t.matchAll(/\b\d{1,3}\b/g)].map((m) => Number(m[0]));
+      return {tool: "columnetas", args: {accion: "confirmar", ...(numeros.length ? {numeros} : {})}};
+    }
+  }
+  // Espesor de los muros de albañilería («los muros de tabiquería que sean de 13 cm», «de soga»).
+  // Muros de contención, de corte (placas) y cercos no son esto.
+  if (/\b(muros?|tabiques?|tabiqueria|albanileria)\b/.test(t) && !/\b(contencion|cerco|corte|placas?|columnetas?)\b/.test(t)) {
+    const m = /\b(\d{1,2}(?:[.,]\d)?)\s*(?:cm|centimetros)\b|\b0[.,]\d{2}\s*m?\b|\b(soga|cabeza)\b/.exec(t);
+    if (m && /\b(espesor|grosor|ancho|sea|sean|de|a)\b/.test(t)) return {tool: "corregir_estructura", args: {decision: "espesorMuro", valor: m[0]}};
   }
   // Editar lo ya dibujado (sin rehacer ni volver a pedir datos): cotas y orden de la lámina van
   // antes que "encimados" genérico, para que "las cotas se ven encimadas" sea un arreglo de cotas.
@@ -365,7 +393,7 @@ async function ejecutarPedido({text, imagenes = [], history = [], accionSolicita
   }
   const recientes = history.slice(-HISTORY_TURNS);
   const ultimaCaptura = imagenes.length ? null : history.findLast((m) => m.role === "user" && m.imagenes?.length);
-  const directa = !imagenes.length && !ultimaCaptura && settings.rutaDirecta !== false ? rutaDirecta(text) : null;
+  const directa = !imagenes.length && !ultimaCaptura && settings.rutaDirecta !== false ? rutaDirecta(text, context?.memoria) : null;
   const skillDirecta = directa && skills.find((s) => s.name === directa.tool);
   if (skillDirecta) {
     let result;
@@ -412,7 +440,7 @@ Análisis: ${analisis}` : hechos, steps: [step], usage: {prompt: 0, completion: 
       if (error?.name === "AbortError") throw error;
       // La IA no respondió antes de hacer nada: la acción del botón (o el pedido inequívoco) igual se
       // ejecuta en el navegador, sin IA — un botón nunca debe depender del servidor del modelo.
-      const plan = !steps.length ? (accionSolicitada ? {tool: accionSolicitada.herramienta, args: accionSolicitada.args ?? {}} : rutaDirecta(text)) : null;
+      const plan = !steps.length ? (accionSolicitada ? {tool: accionSolicitada.herramienta, args: accionSolicitada.args ?? {}} : rutaDirecta(text, context?.memoria)) : null;
       const skillPlan = plan && skills.find((s) => s.name === plan.tool);
       if (skillPlan) {
         let result;

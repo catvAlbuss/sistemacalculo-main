@@ -1,7 +1,7 @@
 import {firmaDeGeneracion} from './contratoDibujo.js';
 
 export const REVISION_TRAS_ACCION = {plano_estructuras: 'revisar_laminas', metrar_estructura: 'ver_metrado'};
-const ESCRITURAS = new Set(['plano_estructuras', 'metrar_estructura', 'corregir_estructura', 'datos_proyecto', 'quitar_laminas', 'editar_laminas', 'cambiar_elemento', 'aplicar_rigidez']);
+const ESCRITURAS = new Set(['plano_estructuras', 'metrar_estructura', 'corregir_estructura', 'datos_proyecto', 'quitar_laminas', 'editar_laminas', 'cambiar_elemento', 'aplicar_rigidez', 'columnetas']);
 
 // El límite de rondas por sí solo no impide volver a dibujar lo mismo ocho veces.
 export function controlDeEscrituras() {
@@ -16,7 +16,7 @@ export function controlDeEscrituras() {
       return true;
     },
     registrar(nombre, resultado) {
-      if (['corregir_estructura', 'datos_proyecto', 'cambiar_elemento'].includes(nombre) && resultado?.ok && !resultado.sinCambios && !resultado.omitida) revision++;
+      if (['corregir_estructura', 'datos_proyecto', 'cambiar_elemento', 'columnetas'].includes(nombre) && resultado?.ok && !resultado.sinCambios && !resultado.omitida) revision++;
     },
   };
 }

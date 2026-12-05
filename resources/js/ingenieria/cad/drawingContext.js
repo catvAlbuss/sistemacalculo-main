@@ -129,7 +129,7 @@ export function createDrawingContext({getDatabase, dm, edit, afterDraw, onFounda
     },
     // Los datos guardados eran de otro plano (identidadPlano.js): se empieza de cero.
     reiniciarDatosProyecto() {
-      for (const k of ["datosChat", "cambiosElementos", "decisionesSesion", "respuestasFormulario"]) delete this.memoria[k];
+      for (const k of ["datosChat", "cambiosElementos", "columnetasAgregadas", "columnetasPropuestas", "decisionesSesion", "respuestasFormulario"]) delete this.memoria[k];
       try { resetProjectData?.(); } catch { /* sin panel */ }
     },
     // Lo que dibujó un pedido (láminas, plantilla), para rehacerlo en su lugar sin apilar
