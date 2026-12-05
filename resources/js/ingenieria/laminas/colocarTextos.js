@@ -122,7 +122,16 @@ function ubicarUno({valor, h, preferido, zona, ocupadas, escalas, segmentos = []
     // Esquivando líneas el hueco puede estar lejos del preferido: se busca en toda la zona.
     const ext = segmentos.length && zona?.length ? Math.max(...zona.map((p) => Math.max(Math.abs(p.x - preferido.x), Math.abs(p.y - preferido.y)))) : 0;
     const N = Math.min(45, Math.max(14, Math.ceil(ext / paso)));
+    // Un rótulo más grande que la caja de su zona no cabe en ningún lugar de ella (cajaDentro lo
+    // rechazaría en todos): se pasa a la escala o variante siguiente sin probar ~8 000 candidatos.
+    // En un plano grande eran 1 610 de 4 560 búsquedas y 25 millones de pruebas.
+    if (zx && (w > zx.x1 - zx.x0 || a > zx.y1 - zx.y0)) continue;
+    // Rango de desplazamientos (i, j) cuya caja queda dentro de la caja de la zona: los demás se
+    // descartan con una comparación de enteros, sin armar la caja.
+    const iMin = zx ? Math.ceil((zx.x0 + w / 2 - preferido.x) / paso - 1e-9) : -Infinity, iMax = zx ? Math.floor((zx.x1 - w / 2 - preferido.x) / paso + 1e-9) : Infinity;
+    const jMin = zx ? Math.ceil((zx.y0 + a / 2 - preferido.y) / paso - 1e-9) : -Infinity, jMax = zx ? Math.floor((zx.y1 - a / 2 - preferido.y) / paso + 1e-9) : Infinity;
     for (const [i, j] of espiral(N)) {
+      if (i < iMin - 1 || i > iMax + 1 || j < jMin - 1 || j > jMax + 1) continue; // ±1 de margen: el chequeo exacto sigue abajo
       const c = {x: preferido.x + i * paso, y: preferido.y + j * paso};
       const caja = {x0: c.x - w / 2, y0: c.y - a / 2, x1: c.x + w / 2, y1: c.y + a / 2, h: hh};
       if (zx && (caja.x0 < zx.x0 || caja.x1 > zx.x1 || caja.y0 < zx.y0 || caja.y1 > zx.y1)) continue;

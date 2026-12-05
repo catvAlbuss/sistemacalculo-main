@@ -13,7 +13,8 @@ export function celdaPara(cajas, minimo = 1e-6) {
 export function crearIndice(celda = 1) {
   const celdas = new Map();
   let consulta = 0;
-  const clave = (i, j) => `${i},${j}`;
+  // Clave numérica (más rápida que "i,j" en un Map): única mientras |j| < 2^20 celdas, de sobra.
+  const clave = (i, j) => i * 2097152 + j;
   const rango = (c, m) => [Math.floor((c.x0 - m) / celda), Math.floor((c.y0 - m) / celda), Math.floor((c.x1 + m) / celda), Math.floor((c.y1 + m) / celda)];
   let n = 0;
   return {
