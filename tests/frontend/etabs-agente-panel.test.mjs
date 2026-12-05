@@ -23,13 +23,16 @@ async function panel(overrides = {}) {
     lectura: {estado: 'vacio'}, verLectura: false, ESTADO_LECTURA: {},
     verMenu: false, adjuntos: [], draftText: '', motorListo: true,
     ...flujoDe({}, 'vacio'), ACCIONES_PRINCIPALES, MAS_ACCIONES, accionesPara, conAnalisis: true, ICONO_ACCION: {}, accion: noop,
-    modal: {abierto: false}, met: {abierto: false},
+    modal: {abierto: false}, met: {abierto: false}, carga: {visible: false, titulo: '', segundos: 0},
     emit: noop, irAlMenu: noop, abrirDatos: noop, reset: noop, cargarPendientes: noop,
     revisarEvento: noop, ejecutar: noop, send: noop, adjuntar: noop, autoAlto: noop,
     pegar: noop, cancel: noop, amplio: false, cambiarAncho: noop, textoRef: null, bloquesDeRespuesta, ...overrides,
   };
   state.chipsVisibles ??= state.chips.filter((c) => c.texto !== state.paso.texto);
-  return renderToString(Vue.createSSRApp({render, setup: () => state}));
+  const ssr = {};
+  const html = await renderToString(Vue.createSSRApp({render, setup: () => state}), ssr);
+  // Lo teletransportado (al body) va aparte: se agrega al final para poder revisarlo.
+  return html + Object.values(ssr.teleports ?? {}).join('');
 }
 
 test('19 pending corrections do not appear ahead of the assistant actions', async () => {
@@ -155,4 +158,14 @@ test('sin vincular con Análisis Estructural el flujo es plano → láminas → 
   assert.match(html, /type="checkbox"[^>]*>\s*Vincular con Análisis Estructural/);
   assert.doesNotMatch(html, /Analizar y diseñar|Hacer todo/);
   assert.match(html, /Sacar el metrado/);
+});
+
+test('mientras el agente dibuja, un aviso pide esperar (no parece un error ni una caída)', async () => {
+  assert.doesNotMatch(await panel(), /ag-carga/);
+  const html = await panel({busy: true, carga: {visible: true, titulo: 'Creando las láminas de estructuras', segundos: 12}});
+  assert.match(html, /role="alertdialog"/);
+  assert.match(html, /Creando las láminas de estructuras…/);
+  assert.match(html, /Espera, por favor/);
+  assert.match(html, /elige <b>«Esperar»<\/b>/);
+  assert.match(html, /12 s/);
 });

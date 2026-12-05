@@ -391,6 +391,25 @@ export async function runAgent(opciones) {
   return medible ? {...r, dibujoCambiado: cambio} : r;
 }
 
+// Herramientas que calculan y dibujan (pueden tardar en planos grandes): el panel muestra el aviso
+// «Creando…» y, antes de empezar, se ceden dos cuadros al navegador para que el aviso se pinte (si el
+// cálculo arranca en seguida, la pestaña no alcanza a mostrarlo y parece colgada).
+export const DIBUJAN = {
+  plano_estructuras: "Creando las láminas de estructuras", construir_estructura: "Construyendo la estructura",
+  corregir_estructura: "Aplicando tu corrección y redibujando las láminas", datos_proyecto: "Guardando los datos y redibujando las láminas",
+  cambiar_elemento: "Rediseñando el elemento y redibujando", aplicar_rigidez: "Aplicando la propuesta y redibujando", aplicar_diseno: "Aplicando el diseño a las láminas",
+  columnetas: "Ubicando las columnetas y redibujando", verificar_albanileria: "Verificando los muros (E.070)", metrar_estructura: "Sacando el metrado",
+  editar_laminas: "Editando la lámina", quitar_laminas: "Quitando las láminas", revisar_laminas: "Revisando las láminas", modelo_analisis: "Armando el modelo de análisis",
+};
+export const cederAlNavegador = () => new Promise((r) => (typeof requestAnimationFrame === "function" ? requestAnimationFrame(() => setTimeout(r, 0)) : setTimeout(r, 0)));
+export async function correrHerramienta(skill, args, context, onProgress = () => {}) {
+  const titulo = DIBUJAN[skill?.name];
+  if (!titulo) return skill.run(args, context);
+  onProgress({fase: "dibujando", herramienta: skill.name, mensaje: `${titulo}…`, carga: titulo});
+  await cederAlNavegador(); await cederAlNavegador();
+  try { return await skill.run(args, context); } finally { onProgress({fase: "dibujado", herramienta: skill.name}); }
+}
+
 const CAMBIOS_DIRECTOS = new Set(["cambiar_elemento", "editar_laminas", "aplicar_rigidez"]);
 async function ejecutarPedido({text, imagenes = [], history = [], accionSolicitada, settings = DEFAULT_AGENT_SETTINGS, context, skills = SKILLS, fetchImpl = globalThis.fetch?.bind(globalThis), onStep = () => {}, onProgress = () => {}, signal}) {
   const limitacion = limitacionDelPedido(text, history, context?.memoria ?? {});
@@ -413,7 +432,7 @@ async function ejecutarPedido({text, imagenes = [], history = [], accionSolicita
     onProgress({fase: 'creando', mensaje: 'Rediseñando y redibujando el elemento…'});
     const args = boton ? {...puntual} : {accion: "cambiar", ...puntual}; // con accion "quitar" si pidió deshacer su último cambio
     let result;
-    try { result = await skillPuntual.run(args, context); } catch (error) { result = {ok: false, error: error?.message ?? String(error)}; }
+    try { result = await correrHerramienta(skillPuntual, args, context, onProgress); } catch (error) { result = {ok: false, error: error?.message ?? String(error)}; }
     const step = {tool: skillPuntual.name, args, result};
     onStep(step);
     return {reply: respuestaHonesta("", [step]), steps: [step], usage: {prompt: 0, completion: 0}, directa: true};
@@ -424,7 +443,7 @@ async function ejecutarPedido({text, imagenes = [], history = [], accionSolicita
   const skillDirecta = directa && skills.find((s) => s.name === directa.tool);
   if (skillDirecta) {
     let result;
-    try { result = await skillDirecta.run(directa.args, context); } catch (error) { result = {ok: false, error: error?.message ?? String(error)}; }
+    try { result = await correrHerramienta(skillDirecta, directa.args, context, onProgress); } catch (error) { result = {ok: false, error: error?.message ?? String(error)}; }
     const step = {tool: directa.tool, args: directa.args, result};
     onStep(step);
     const hechos = respuestaHonesta("", [step]);
@@ -471,7 +490,7 @@ Análisis: ${analisis}` : hechos, steps: [step], usage: {prompt: 0, completion: 
       const skillPlan = plan && skills.find((s) => s.name === plan.tool);
       if (skillPlan) {
         let result;
-        try { result = await skillPlan.run({...(plan.args ?? {})}, context); } catch (e) { result = {ok: false, error: e?.message ?? String(e)}; }
+        try { result = await correrHerramienta(skillPlan, {...(plan.args ?? {})}, context, onProgress); } catch (e) { result = {ok: false, error: e?.message ?? String(e)}; }
         const step = {tool: plan.tool, args: plan.args ?? {}, result};
         steps.push(step);
         onStep(step);
@@ -519,7 +538,7 @@ Análisis: ${analisis}` : hechos, steps: [step], usage: {prompt: 0, completion: 
         // Una llamada de borrado inventada por el modelo no debe adelantarse a esa validación.
         result = skill?.name === 'quitar_laminas' && !/\b(borra|borrar|elimina|eliminar|quita|quitar|limpia)\b/i.test(text)
           ? {ok: true, omitida: true, sinCambios: true, mensaje: 'No ejecuté un borrado separado: el generador valida los datos antes de reemplazar sus láminas.'}
-          : skill ? await skill.run(args, context) : {ok: false, terminal: Boolean(limitacion), error: limitacion || `Herramienta desconocida: ${call.function?.name}`};
+          : skill ? await correrHerramienta(skill, args, context, onProgress) : {ok: false, terminal: Boolean(limitacion), error: limitacion || `Herramienta desconocida: ${call.function?.name}`};
       } catch (error) {
         result = {ok: false, error: error?.message ?? String(error)};
       }
