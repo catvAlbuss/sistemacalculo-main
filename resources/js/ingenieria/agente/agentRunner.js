@@ -333,6 +333,22 @@ export async function analizarResultado({text, steps, settings, context, fetchIm
   } catch { return null; }
 }
 
+// ¿El mensaje responde la pregunta pendiente de la construcción guiada? Si no (otro pedido), se pausa:
+// se guarda en memoria.construccionPausada y deja de bloquear; «sigue el paso a paso» la retoma.
+export function pausarConstruccionSiCambiaDeTema(texto, accionSolicitada, memoria) {
+  const p = memoria?.construccion?.pendiente;
+  if (!p || accionSolicitada?.herramienta === "construir_estructura") return null;
+  const t = sinTildes(texto).trim();
+  const opciones = (p.opciones ?? []).flatMap((o) => [sinTildes(o.valor), sinTildes(o.texto).split(/[\s(—-]+/).slice(0, 2).join(" ")]).filter((x) => x && x.length >= 2);
+  const responde = !t || t.split(/\s+/).length <= 3 || opciones.some((o) => t.includes(o))
+    || /^(si|no|ok|dale|la (primera|segunda|recomendada)|el recomendado|lo recomendado|recomendad\w*|sigue|continua|siguiente)\b/.test(t)
+    || /\b(paso a paso|construccion|construye)\b/.test(t);
+  if (responde) return null;
+  memoria.construccionPausada = memoria.construccion;
+  delete memoria.construccion;
+  return `Dejé en pausa el paso a paso (pregunta: «${p.pregunta}») para atender tu pedido; di «sigue el paso a paso» para retomarlo.`;
+}
+
 function esperaRespuesta(resultado, context, revisionDisponible = false) {
   return Boolean((resultado?.terminal && !(resultado.ok && revisionDisponible)) || resultado?.cancelado || resultado?.opciones?.length
     || context?.memoria?.construccion?.pendiente
@@ -355,7 +371,12 @@ const SIN_CAMBIO = "⚠ La lámina NO cambió con este pedido: no encontré cóm
 // rodeos (nunca una respuesta de chat que parezca un cambio hecho).
 export async function runAgent(opciones) {
   const {text, context} = opciones, medible = typeof context?.revisionDibujo === "number", antes = context?.revisionDibujo;
+  // Con una pregunta pendiente del paso a paso, el agente solo volvía a esa pregunta: el cliente pedía
+  // otra cosa («para los planos de losas aligeradas») y le contestaba «¿malla o bastones?». Si el
+  // mensaje no responde la pregunta, la construcción guiada queda en pausa y se atiende el pedido.
+  const pausada = pausarConstruccionSiCambiaDeTema(text, opciones.accionSolicitada, context?.memoria);
   const r = await ejecutarPedido(opciones);
+  if (pausada) r.reply = `${r.reply ?? ""}\n\n${pausada}`.trim();
   const cambio = medible && context.revisionDibujo !== antes;
   const pendiente = r.steps.some((s) => s.result?.cancelado || s.result?.opciones?.length) || Boolean(context?.memoria?.construccion?.pendiente);
   // Si la herramienta ya dijo por qué no se hizo, el consejo general confunde.
