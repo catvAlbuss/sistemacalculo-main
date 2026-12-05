@@ -17,10 +17,16 @@ const comoLista = (x) => (Array.isArray(x) ? x : [x]);
 export function crearVistaEnLote({getManager, limite = CAMBIOS_PARA_REGENERAR, programar = (fn) => setTimeout(fn, 0)}) {
   let lote = null;
   let cola = Promise.resolve();
+  // Contextos que suspendimos nosotros (los demás inactivos son documentos que no están en pantalla), y
+  // si hay una regeneración en curso: un lote que empieza durante ella regenera todo al final.
+  const suspendidos = new WeakSet();
+  let regenerando = false;
 
   const empezar = (db) => {
     const contexto = getManager()?.context;
-    if (!contexto?.suspend || !contexto.isActive || contexto.doc?.database !== db || !db?.events) return null;
+    if (!contexto?.suspend || contexto.doc?.database !== db || !db?.events) return null;
+    // Inactivo y no por nosotros: ese dibujo no se ve; se edita sin tocar la vista.
+    if (!contexto.isActive && !suspendidos.has(contexto)) return null;
     const eventos = [];
     const escuchar = [
       ["entityAppended", (e) => eventos.push(["alta", e])],
@@ -31,7 +37,8 @@ export function crearVistaEnLote({getManager, limite = CAMBIOS_PARA_REGENERAR, p
     ].filter(([nombre]) => db.events[nombre]?.addEventListener);
     for (const [nombre, fn] of escuchar) db.events[nombre].addEventListener(fn);
     contexto.suspend();
-    return {db, contexto, eventos, alFinal: [], soltar:() => { for (const [nombre, fn] of escuchar) db.events[nombre].removeEventListener(fn); }};
+    suspendidos.add(contexto);
+    return {db, contexto, eventos, alFinal: [], trasRegen: regenerando, soltar: () => { for (const [nombre, fn] of escuchar) db.events[nombre].removeEventListener(fn); }};
   };
 
   const cuantas = (eventos) => eventos.reduce((n, [tipo, e]) => n + (tipo === "alta" || tipo === "baja" ? comoLista(e.entity).length : 1), 0);
@@ -56,17 +63,22 @@ export function crearVistaEnLote({getManager, limite = CAMBIOS_PARA_REGENERAR, p
     const actual = lote;
     lote = null;
     if (!actual) return cola;
-    actual.soltar();
     cola = cola.then(async () => {
+      // Se escucha hasta este momento: lo que pasó mientras esperaba su turno (p. ej. los trozos de una
+      // regeneración anterior con la vista suspendida) también se repite. Antes se soltaba al programar
+      // y esos trozos se perdían: la vista quedaba sin la arquitectura ni las láminas.
+      actual.soltar();
       // Si mientras tanto se cambió de documento, el visor reactiva y redibuja el suyo.
       if (getManager()?.context !== actual.contexto) return;
-      actual.contexto.resume();
+      // Con otra tanda ya en curso, la vista sigue suspendida: esa tanda la reactiva al terminar.
+      if (!lote) { actual.contexto.resume(); suspendidos.delete(actual.contexto); }
       const view = actual.contexto.view;
       // Capas nuevas primero: las entidades que se regeneran o se añaden las necesitan.
-      if (cuantas(actual.eventos) < limite) { repetir(view, actual.eventos); return; }
+      if (!actual.trasRegen && cuantas(actual.eventos) < limite) { repetir(view, actual.eventos); return; }
       repetir(view, actual.eventos.filter(([tipo]) => tipo === "capa" || tipo === "capaCambio"));
       view.clear();
-      await actual.db.regen();
+      regenerando = true;
+      try { await actual.db.regen(); } finally { regenerando = false; }
     }).catch(() => { /* el dibujo sigue en la base; el siguiente regen lo muestra */ })
       .then(() => { for (const fn of actual.alFinal) { try { fn(); } catch { /* encuadre opcional */ } } });
     return cola;

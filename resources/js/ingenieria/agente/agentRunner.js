@@ -203,6 +203,12 @@ export function rutaDirecta(texto, memoria = null) {
       return {tool: "columnetas", args: {accion: "confirmar", ...(numeros.length ? {numeros} : {})}};
     }
   }
+  // Verificación de albañilería confinada (E.070): «verifica los muros», «densidad de muros», «cumple la E.070».
+  if (/\be\.? ?070\b|\balbanileria confinada\b|\bdensidad de muros\b|\b(verifica|revisa|chequea)\w* (la |los )?(muros|albanileria)\b/.test(t)) {
+    const unidad = /\bartesanal/.test(t) ? "artesanal" : /\brejilla/.test(t) ? "rejilla" : /\bindustrial/.test(t) ? "industrial" : null;
+    const pisos = /\b(\d{1,2})\s*(pisos|niveles)\b/.exec(t);
+    return {tool: "verificar_albanileria", args: {...(unidad ? {unidad} : {}), ...(pisos ? {niveles: Number(pisos[1])} : {})}};
+  }
   // Espesor de los muros de albañilería («los muros de tabiquería que sean de 13 cm», «de soga»).
   // Muros de contención, de corte (placas) y cercos no son esto.
   if (/\b(muros?|tabiques?|tabiqueria|albanileria)\b/.test(t) && !/\b(contencion|cerco|corte|placas?|columnetas?)\b/.test(t)) {
