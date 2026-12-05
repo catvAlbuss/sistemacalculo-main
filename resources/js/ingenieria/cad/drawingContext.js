@@ -267,7 +267,10 @@ export function createDrawingContext({getDatabase, dm, edit, afterDraw, onFounda
     },
     structuralSegments(capas) {
       if (!getDatabase()) throw new Error("No hay un dibujo abierto.");
-      return segmentosDesdeEntidades(entities(), capas, polylineToNodes);
+      // Sin lo que dibujó el agente (láminas, marcas de propuesta o verificación): sus columnas
+      // están en capas estructurales y, en un plano sin ejes rotulados, se leían como arquitectura
+      // al rehacer las láminas (columnas de 700 varillas, la caja de la vista hasta las láminas).
+      return segmentosDesdeEntidades(entities().filter((e) => marcaDe(e) === null), capas, polylineToNodes);
     },
     sendToFoundation(payload) {
       if (!onFoundation) return false;
