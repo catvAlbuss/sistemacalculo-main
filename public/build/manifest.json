@@ -9,7 +9,7 @@
     ]
   },
   "../rizabalAsociadosActualizadoServer/node_modules/@babylonjs/core/Shaders/gaussianSplatting.fragment.js": {
-    "file": "assets/gaussianSplatting.fragment-CDY8C75p.js",
+    "file": "assets/gaussianSplatting.fragment-ByKSlQ4_.js",
     "name": "gaussianSplatting.fragment",
     "src": "../rizabalAsociadosActualizadoServer/node_modules/@babylonjs/core/Shaders/gaussianSplatting.fragment.js",
     "isDynamicEntry": true,
@@ -35,7 +35,7 @@
     ]
   },
   "../rizabalAsociadosActualizadoServer/node_modules/@babylonjs/core/Shaders/gaussianSplatting.vertex.js": {
-    "file": "assets/gaussianSplatting.vertex-DIT61Pla.js",
+    "file": "assets/gaussianSplatting.vertex-Cf60kAAi.js",
     "name": "gaussianSplatting.vertex",
     "src": "../rizabalAsociadosActualizadoServer/node_modules/@babylonjs/core/Shaders/gaussianSplatting.vertex.js",
     "isDynamicEntry": true,
@@ -61,7 +61,7 @@
     ]
   },
   "../rizabalAsociadosActualizadoServer/node_modules/@babylonjs/core/Shaders/gaussianSplattingVoxel.fragment.js": {
-    "file": "assets/gaussianSplattingVoxel.fragment-_HwEcerP.js",
+    "file": "assets/gaussianSplattingVoxel.fragment-CHLSZS-d.js",
     "name": "gaussianSplattingVoxel.fragment",
     "src": "../rizabalAsociadosActualizadoServer/node_modules/@babylonjs/core/Shaders/gaussianSplattingVoxel.fragment.js",
     "isDynamicEntry": true,
@@ -87,7 +87,7 @@
     ]
   },
   "../rizabalAsociadosActualizadoServer/node_modules/@babylonjs/core/Shaders/gaussianSplattingVoxel.vertex.js": {
-    "file": "assets/gaussianSplattingVoxel.vertex-mPLwqv5I.js",
+    "file": "assets/gaussianSplattingVoxel.vertex-CwWXnkc_.js",
     "name": "gaussianSplattingVoxel.vertex",
     "src": "../rizabalAsociadosActualizadoServer/node_modules/@babylonjs/core/Shaders/gaussianSplattingVoxel.vertex.js",
     "isDynamicEntry": true,
@@ -113,7 +113,7 @@
     ]
   },
   "../rizabalAsociadosActualizadoServer/node_modules/@babylonjs/core/Shaders/lod3D.fragment.js": {
-    "file": "assets/lod3D.fragment-BtjO_5oR.js",
+    "file": "assets/lod3D.fragment-Bf8BBMKW.js",
     "name": "lod3D.fragment",
     "src": "../rizabalAsociadosActualizadoServer/node_modules/@babylonjs/core/Shaders/lod3D.fragment.js",
     "isDynamicEntry": true,
@@ -139,7 +139,7 @@
     ]
   },
   "../rizabalAsociadosActualizadoServer/node_modules/@babylonjs/core/Shaders/meshBlending.fragment.js": {
-    "file": "assets/meshBlending.fragment-BopInsNE.js",
+    "file": "assets/meshBlending.fragment-DwKA-qJ0.js",
     "name": "meshBlending.fragment",
     "src": "../rizabalAsociadosActualizadoServer/node_modules/@babylonjs/core/Shaders/meshBlending.fragment.js",
     "isDynamicEntry": true,
@@ -165,7 +165,7 @@
     ]
   },
   "../rizabalAsociadosActualizadoServer/node_modules/@babylonjs/core/Shaders/noise.fragment.js": {
-    "file": "assets/noise.fragment-CChZ9w-J.js",
+    "file": "assets/noise.fragment-n-AMDT7R.js",
     "name": "noise.fragment",
     "src": "../rizabalAsociadosActualizadoServer/node_modules/@babylonjs/core/Shaders/noise.fragment.js",
     "isDynamicEntry": true,
@@ -191,7 +191,7 @@
     ]
   },
   "../rizabalAsociadosActualizadoServer/node_modules/@babylonjs/core/Shaders/oitFinalSimpleBlend.fragment.js": {
-    "file": "assets/oitFinalSimpleBlend.fragment-WAtdsSWe.js",
+    "file": "assets/oitFinalSimpleBlend.fragment-DnoX5n_F.js",
     "name": "oitFinalSimpleBlend.fragment",
     "src": "../rizabalAsociadosActualizadoServer/node_modules/@babylonjs/core/Shaders/oitFinalSimpleBlend.fragment.js",
     "isDynamicEntry": true,
@@ -217,7 +217,7 @@
     ]
   },
   "../rizabalAsociadosActualizadoServer/node_modules/@babylonjs/core/Shaders/selection.fragment.js": {
-    "file": "assets/selection.fragment-CJc_HGfy.js",
+    "file": "assets/selection.fragment-CYLSheYo.js",
     "name": "selection.fragment",
     "src": "../rizabalAsociadosActualizadoServer/node_modules/@babylonjs/core/Shaders/selection.fragment.js",
     "isDynamicEntry": true,
@@ -243,7 +243,7 @@
     ]
   },
   "../rizabalAsociadosActualizadoServer/node_modules/@babylonjs/core/Shaders/selection.vertex.js": {
-    "file": "assets/selection.vertex-y_Gql4pP.js",
+    "file": "assets/selection.vertex-BU-Vu-K0.js",
     "name": "selection.vertex",
     "src": "../rizabalAsociadosActualizadoServer/node_modules/@babylonjs/core/Shaders/selection.vertex.js",
     "isDynamicEntry": true,
@@ -269,7 +269,7 @@
     ]
   },
   "../rizabalAsociadosActualizadoServer/node_modules/@babylonjs/core/Shaders/selectionOutline.fragment.js": {
-    "file": "assets/selectionOutline.fragment-HphjUiUp.js",
+    "file": "assets/selectionOutline.fragment--_DRRZWf.js",
     "name": "selectionOutline.fragment",
     "src": "../rizabalAsociadosActualizadoServer/node_modules/@babylonjs/core/Shaders/selectionOutline.fragment.js",
     "isDynamicEntry": true,
@@ -295,7 +295,7 @@
     ]
   },
   "../rizabalAsociadosActualizadoServer/node_modules/@babylonjs/core/Shaders/subSurfaceScattering.fragment.js": {
-    "file": "assets/subSurfaceScattering.fragment-C2y3Wgcm.js",
+    "file": "assets/subSurfaceScattering.fragment-Cu3vBnmZ.js",
     "name": "subSurfaceScattering.fragment",
     "src": "../rizabalAsociadosActualizadoServer/node_modules/@babylonjs/core/Shaders/subSurfaceScattering.fragment.js",
     "isDynamicEntry": true,
@@ -321,7 +321,7 @@
     ]
   },
   "../rizabalAsociadosActualizadoServer/node_modules/@babylonjs/core/Shaders/volumetricLightingBlendVolume.fragment.js": {
-    "file": "assets/volumetricLightingBlendVolume.fragment-Buu8q6B5.js",
+    "file": "assets/volumetricLightingBlendVolume.fragment-CN3PAlNu.js",
     "name": "volumetricLightingBlendVolume.fragment",
     "src": "../rizabalAsociadosActualizadoServer/node_modules/@babylonjs/core/Shaders/volumetricLightingBlendVolume.fragment.js",
     "isDynamicEntry": true,
@@ -347,7 +347,7 @@
     ]
   },
   "../rizabalAsociadosActualizadoServer/node_modules/@babylonjs/core/Shaders/volumetricLightingRenderVolume.fragment.js": {
-    "file": "assets/volumetricLightingRenderVolume.fragment-Lody-6c5.js",
+    "file": "assets/volumetricLightingRenderVolume.fragment-BDY3Ajdn.js",
     "name": "volumetricLightingRenderVolume.fragment",
     "src": "../rizabalAsociadosActualizadoServer/node_modules/@babylonjs/core/Shaders/volumetricLightingRenderVolume.fragment.js",
     "isDynamicEntry": true,
@@ -373,7 +373,7 @@
     ]
   },
   "../rizabalAsociadosActualizadoServer/node_modules/@babylonjs/core/Shaders/volumetricLightingRenderVolume.vertex.js": {
-    "file": "assets/volumetricLightingRenderVolume.vertex-sy5FAqOX.js",
+    "file": "assets/volumetricLightingRenderVolume.vertex-CpKSkK2L.js",
     "name": "volumetricLightingRenderVolume.vertex",
     "src": "../rizabalAsociadosActualizadoServer/node_modules/@babylonjs/core/Shaders/volumetricLightingRenderVolume.vertex.js",
     "isDynamicEntry": true,
@@ -399,7 +399,7 @@
     ]
   },
   "../rizabalAsociadosActualizadoServer/node_modules/@babylonjs/core/ShadersWGSL/gaussianSplatting.fragment.js": {
-    "file": "assets/gaussianSplatting.fragment-C8vvI2uE.js",
+    "file": "assets/gaussianSplatting.fragment-Dk6TcAQv.js",
     "name": "gaussianSplatting.fragment",
     "src": "../rizabalAsociadosActualizadoServer/node_modules/@babylonjs/core/ShadersWGSL/gaussianSplatting.fragment.js",
     "isDynamicEntry": true,
@@ -425,7 +425,7 @@
     ]
   },
   "../rizabalAsociadosActualizadoServer/node_modules/@babylonjs/core/ShadersWGSL/gaussianSplatting.vertex.js": {
-    "file": "assets/gaussianSplatting.vertex-BlFf_pkq.js",
+    "file": "assets/gaussianSplatting.vertex-BFVhbtoT.js",
     "name": "gaussianSplatting.vertex",
     "src": "../rizabalAsociadosActualizadoServer/node_modules/@babylonjs/core/ShadersWGSL/gaussianSplatting.vertex.js",
     "isDynamicEntry": true,
@@ -451,7 +451,7 @@
     ]
   },
   "../rizabalAsociadosActualizadoServer/node_modules/@babylonjs/core/ShadersWGSL/gaussianSplattingVoxel.fragment.js": {
-    "file": "assets/gaussianSplattingVoxel.fragment-YHQLvoT4.js",
+    "file": "assets/gaussianSplattingVoxel.fragment-CoBd-3Cu.js",
     "name": "gaussianSplattingVoxel.fragment",
     "src": "../rizabalAsociadosActualizadoServer/node_modules/@babylonjs/core/ShadersWGSL/gaussianSplattingVoxel.fragment.js",
     "isDynamicEntry": true,
@@ -477,7 +477,7 @@
     ]
   },
   "../rizabalAsociadosActualizadoServer/node_modules/@babylonjs/core/ShadersWGSL/gaussianSplattingVoxel.vertex.js": {
-    "file": "assets/gaussianSplattingVoxel.vertex-DfFZvUwm.js",
+    "file": "assets/gaussianSplattingVoxel.vertex-_ZWA-o7i.js",
     "name": "gaussianSplattingVoxel.vertex",
     "src": "../rizabalAsociadosActualizadoServer/node_modules/@babylonjs/core/ShadersWGSL/gaussianSplattingVoxel.vertex.js",
     "isDynamicEntry": true,
@@ -503,7 +503,7 @@
     ]
   },
   "../rizabalAsociadosActualizadoServer/node_modules/@babylonjs/core/ShadersWGSL/gpuRenderParticles.fragment.js": {
-    "file": "assets/gpuRenderParticles.fragment-gwXmwS5f.js",
+    "file": "assets/gpuRenderParticles.fragment-CSAMGmwm.js",
     "name": "gpuRenderParticles.fragment",
     "src": "../rizabalAsociadosActualizadoServer/node_modules/@babylonjs/core/ShadersWGSL/gpuRenderParticles.fragment.js",
     "isDynamicEntry": true,
@@ -529,7 +529,7 @@
     ]
   },
   "../rizabalAsociadosActualizadoServer/node_modules/@babylonjs/core/ShadersWGSL/gpuRenderParticles.vertex.js": {
-    "file": "assets/gpuRenderParticles.vertex-CR12_qTq.js",
+    "file": "assets/gpuRenderParticles.vertex-OBi9qmm_.js",
     "name": "gpuRenderParticles.vertex",
     "src": "../rizabalAsociadosActualizadoServer/node_modules/@babylonjs/core/ShadersWGSL/gpuRenderParticles.vertex.js",
     "isDynamicEntry": true,
@@ -555,7 +555,7 @@
     ]
   },
   "../rizabalAsociadosActualizadoServer/node_modules/@babylonjs/core/ShadersWGSL/gsSortCount.compute.js": {
-    "file": "assets/gsSortCount.compute-Cr31AOK-.js",
+    "file": "assets/gsSortCount.compute-B1P3wlVu.js",
     "name": "gsSortCount.compute",
     "src": "../rizabalAsociadosActualizadoServer/node_modules/@babylonjs/core/ShadersWGSL/gsSortCount.compute.js",
     "isDynamicEntry": true,
@@ -581,7 +581,7 @@
     ]
   },
   "../rizabalAsociadosActualizadoServer/node_modules/@babylonjs/core/ShadersWGSL/gsSortKeys.compute.js": {
-    "file": "assets/gsSortKeys.compute-BPaFBe8g.js",
+    "file": "assets/gsSortKeys.compute-CBFrUcba.js",
     "name": "gsSortKeys.compute",
     "src": "../rizabalAsociadosActualizadoServer/node_modules/@babylonjs/core/ShadersWGSL/gsSortKeys.compute.js",
     "isDynamicEntry": true,
@@ -607,7 +607,7 @@
     ]
   },
   "../rizabalAsociadosActualizadoServer/node_modules/@babylonjs/core/ShadersWGSL/gsSortOutput.compute.js": {
-    "file": "assets/gsSortOutput.compute-CiCOvY6_.js",
+    "file": "assets/gsSortOutput.compute-DyfOJ-L1.js",
     "name": "gsSortOutput.compute",
     "src": "../rizabalAsociadosActualizadoServer/node_modules/@babylonjs/core/ShadersWGSL/gsSortOutput.compute.js",
     "isDynamicEntry": true,
@@ -633,7 +633,7 @@
     ]
   },
   "../rizabalAsociadosActualizadoServer/node_modules/@babylonjs/core/ShadersWGSL/gsSortScanLocal.compute.js": {
-    "file": "assets/gsSortScanLocal.compute-BAjxVkoC.js",
+    "file": "assets/gsSortScanLocal.compute-CSeKAwDZ.js",
     "name": "gsSortScanLocal.compute",
     "src": "../rizabalAsociadosActualizadoServer/node_modules/@babylonjs/core/ShadersWGSL/gsSortScanLocal.compute.js",
     "isDynamicEntry": true,
@@ -659,7 +659,7 @@
     ]
   },
   "../rizabalAsociadosActualizadoServer/node_modules/@babylonjs/core/ShadersWGSL/gsSortScanSums.compute.js": {
-    "file": "assets/gsSortScanSums.compute-UcaZ2q1x.js",
+    "file": "assets/gsSortScanSums.compute-B64O5i1H.js",
     "name": "gsSortScanSums.compute",
     "src": "../rizabalAsociadosActualizadoServer/node_modules/@babylonjs/core/ShadersWGSL/gsSortScanSums.compute.js",
     "isDynamicEntry": true,
@@ -685,7 +685,7 @@
     ]
   },
   "../rizabalAsociadosActualizadoServer/node_modules/@babylonjs/core/ShadersWGSL/gsSortScatter.compute.js": {
-    "file": "assets/gsSortScatter.compute-DxpaDZvF.js",
+    "file": "assets/gsSortScatter.compute-BwQwFU2v.js",
     "name": "gsSortScatter.compute",
     "src": "../rizabalAsociadosActualizadoServer/node_modules/@babylonjs/core/ShadersWGSL/gsSortScatter.compute.js",
     "isDynamicEntry": true,
@@ -711,7 +711,7 @@
     ]
   },
   "../rizabalAsociadosActualizadoServer/node_modules/@babylonjs/core/ShadersWGSL/iblCopyVoxelBufferToGrid.compute.js": {
-    "file": "assets/iblCopyVoxelBufferToGrid.compute-C_2j1X6D.js",
+    "file": "assets/iblCopyVoxelBufferToGrid.compute-DdXK37zO.js",
     "name": "iblCopyVoxelBufferToGrid.compute",
     "src": "../rizabalAsociadosActualizadoServer/node_modules/@babylonjs/core/ShadersWGSL/iblCopyVoxelBufferToGrid.compute.js",
     "isDynamicEntry": true,
@@ -737,7 +737,7 @@
     ]
   },
   "../rizabalAsociadosActualizadoServer/node_modules/@babylonjs/core/ShadersWGSL/lod3D.fragment.js": {
-    "file": "assets/lod3D.fragment-Bu4hBUR-.js",
+    "file": "assets/lod3D.fragment-CTi8llZS.js",
     "name": "lod3D.fragment",
     "src": "../rizabalAsociadosActualizadoServer/node_modules/@babylonjs/core/ShadersWGSL/lod3D.fragment.js",
     "isDynamicEntry": true,
@@ -763,7 +763,7 @@
     ]
   },
   "../rizabalAsociadosActualizadoServer/node_modules/@babylonjs/core/ShadersWGSL/meshBlending.fragment.js": {
-    "file": "assets/meshBlending.fragment-8ff5CBFW.js",
+    "file": "assets/meshBlending.fragment-BII3xYcI.js",
     "name": "meshBlending.fragment",
     "src": "../rizabalAsociadosActualizadoServer/node_modules/@babylonjs/core/ShadersWGSL/meshBlending.fragment.js",
     "isDynamicEntry": true,
@@ -789,7 +789,7 @@
     ]
   },
   "../rizabalAsociadosActualizadoServer/node_modules/@babylonjs/core/ShadersWGSL/noise.fragment.js": {
-    "file": "assets/noise.fragment-pPvZPXp8.js",
+    "file": "assets/noise.fragment-Cwi6upbF.js",
     "name": "noise.fragment",
     "src": "../rizabalAsociadosActualizadoServer/node_modules/@babylonjs/core/ShadersWGSL/noise.fragment.js",
     "isDynamicEntry": true,
@@ -815,7 +815,7 @@
     ]
   },
   "../rizabalAsociadosActualizadoServer/node_modules/@babylonjs/core/ShadersWGSL/oitFinalSimpleBlend.fragment.js": {
-    "file": "assets/oitFinalSimpleBlend.fragment-O0eM453y.js",
+    "file": "assets/oitFinalSimpleBlend.fragment-Dnwq0Eqp.js",
     "name": "oitFinalSimpleBlend.fragment",
     "src": "../rizabalAsociadosActualizadoServer/node_modules/@babylonjs/core/ShadersWGSL/oitFinalSimpleBlend.fragment.js",
     "isDynamicEntry": true,
@@ -841,7 +841,7 @@
     ]
   },
   "../rizabalAsociadosActualizadoServer/node_modules/@babylonjs/core/ShadersWGSL/screenSpaceCurvature.fragment.js": {
-    "file": "assets/screenSpaceCurvature.fragment-BYwedtgz.js",
+    "file": "assets/screenSpaceCurvature.fragment-B35bVwYW.js",
     "name": "screenSpaceCurvature.fragment",
     "src": "../rizabalAsociadosActualizadoServer/node_modules/@babylonjs/core/ShadersWGSL/screenSpaceCurvature.fragment.js",
     "isDynamicEntry": true,
@@ -867,7 +867,7 @@
     ]
   },
   "../rizabalAsociadosActualizadoServer/node_modules/@babylonjs/core/ShadersWGSL/selection.fragment.js": {
-    "file": "assets/selection.fragment-C6oV8ys-.js",
+    "file": "assets/selection.fragment-BkS29uro.js",
     "name": "selection.fragment",
     "src": "../rizabalAsociadosActualizadoServer/node_modules/@babylonjs/core/ShadersWGSL/selection.fragment.js",
     "isDynamicEntry": true,
@@ -893,7 +893,7 @@
     ]
   },
   "../rizabalAsociadosActualizadoServer/node_modules/@babylonjs/core/ShadersWGSL/selection.vertex.js": {
-    "file": "assets/selection.vertex-m9CkpxMk.js",
+    "file": "assets/selection.vertex-CqPrxqLv.js",
     "name": "selection.vertex",
     "src": "../rizabalAsociadosActualizadoServer/node_modules/@babylonjs/core/ShadersWGSL/selection.vertex.js",
     "isDynamicEntry": true,
@@ -919,7 +919,7 @@
     ]
   },
   "../rizabalAsociadosActualizadoServer/node_modules/@babylonjs/core/ShadersWGSL/selectionOutline.fragment.js": {
-    "file": "assets/selectionOutline.fragment-BDEkJ1hR.js",
+    "file": "assets/selectionOutline.fragment--K1k_He0.js",
     "name": "selectionOutline.fragment",
     "src": "../rizabalAsociadosActualizadoServer/node_modules/@babylonjs/core/ShadersWGSL/selectionOutline.fragment.js",
     "isDynamicEntry": true,
@@ -945,7 +945,7 @@
     ]
   },
   "../rizabalAsociadosActualizadoServer/node_modules/@babylonjs/core/ShadersWGSL/subSurfaceScattering.fragment.js": {
-    "file": "assets/subSurfaceScattering.fragment-DnRykiib.js",
+    "file": "assets/subSurfaceScattering.fragment-CA10s00j.js",
     "name": "subSurfaceScattering.fragment",
     "src": "../rizabalAsociadosActualizadoServer/node_modules/@babylonjs/core/ShadersWGSL/subSurfaceScattering.fragment.js",
     "isDynamicEntry": true,
@@ -971,7 +971,7 @@
     ]
   },
   "../rizabalAsociadosActualizadoServer/node_modules/@babylonjs/core/ShadersWGSL/volumetricLightingBlendVolume.fragment.js": {
-    "file": "assets/volumetricLightingBlendVolume.fragment-Ck8mrP8f.js",
+    "file": "assets/volumetricLightingBlendVolume.fragment-CS1Mm-PB.js",
     "name": "volumetricLightingBlendVolume.fragment",
     "src": "../rizabalAsociadosActualizadoServer/node_modules/@babylonjs/core/ShadersWGSL/volumetricLightingBlendVolume.fragment.js",
     "isDynamicEntry": true,
@@ -997,7 +997,7 @@
     ]
   },
   "../rizabalAsociadosActualizadoServer/node_modules/@babylonjs/core/ShadersWGSL/volumetricLightingRenderVolume.fragment.js": {
-    "file": "assets/volumetricLightingRenderVolume.fragment-BH36BOr_.js",
+    "file": "assets/volumetricLightingRenderVolume.fragment-51xoA4zm.js",
     "name": "volumetricLightingRenderVolume.fragment",
     "src": "../rizabalAsociadosActualizadoServer/node_modules/@babylonjs/core/ShadersWGSL/volumetricLightingRenderVolume.fragment.js",
     "isDynamicEntry": true,
@@ -1023,7 +1023,7 @@
     ]
   },
   "../rizabalAsociadosActualizadoServer/node_modules/@babylonjs/core/ShadersWGSL/volumetricLightingRenderVolume.vertex.js": {
-    "file": "assets/volumetricLightingRenderVolume.vertex-IvAAStHr.js",
+    "file": "assets/volumetricLightingRenderVolume.vertex-DjQEoFtD.js",
     "name": "volumetricLightingRenderVolume.vertex",
     "src": "../rizabalAsociadosActualizadoServer/node_modules/@babylonjs/core/ShadersWGSL/volumetricLightingRenderVolume.vertex.js",
     "isDynamicEntry": true,
@@ -1179,7 +1179,7 @@
     ]
   },
   "../rizabalAsociadosActualizadoServer/node_modules/@mlightcad/libredwg-web/dist/libredwg-web.js": {
-    "file": "assets/libredwg-web-CFrM0Xk8.js",
+    "file": "assets/libredwg-web-CgE4XmVk.js",
     "name": "libredwg-web",
     "src": "../rizabalAsociadosActualizadoServer/node_modules/@mlightcad/libredwg-web/dist/libredwg-web.js",
     "isDynamicEntry": true,
@@ -2189,7 +2189,7 @@
     "isEntry": true
   },
   "resources/js/analisis_estructural_de_armaduras.js": {
-    "file": "assets/analisis_estructural_de_armaduras-DIOQT2y9.js",
+    "file": "assets/analisis_estructural_de_armaduras-BR3ne_Do.js",
     "name": "analisis_estructural_de_armaduras",
     "src": "resources/js/analisis_estructural_de_armaduras.js",
     "isEntry": true,

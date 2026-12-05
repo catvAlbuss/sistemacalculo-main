@@ -22,11 +22,15 @@ import {
 
 import { remapCombosToKeptCases, comboParaMotor, esComboDelUsuario } from "../mixins/io/file-io/e2k-load-combos.js";
 import { mergeMeshedFrameForces } from "../mixins/analysis/seismic/frameMeshAtIntersections.js";
-import { fetchMotor } from "./motorBackend.js";
+import { pedirConEspera } from "./motorBackend.js";
 
 // Ruta relativa: PythonEngineController reenvía a 127.0.0.1:5001 en Windows
 // local o invoca el motor como subproceso corto en producción (Hostinger).
 const FRAME_FORCES_API_URL = "/api/backend/frame-forces";
+// Resultado del cálculo en segundo plano (routes/web.php, App\Support\TrabajosMotor): el hosting
+// corta una petición larga con «504 Gateway Time-out» y las fuerzas de un modelo de varios pisos
+// pueden tardar más que eso.
+const TRABAJO_API_URL = "/api/backend/trabajo";
 
 const FF_COMPONENTS = ["P", "V2", "V3", "T", "M2", "M3"];
 
@@ -421,6 +425,22 @@ export async function loadRealFrameForceResults(cadSystem, opts = {}) {
         return true;
     }
 
+    // El mismo modelo ya se está calculando (otra herramienta lo pidió hace un momento): se espera ese
+    // resultado en vez de lanzar un segundo cálculo que compite por la CPU del servidor.
+    const enCurso = cadSystem._frameForcesEnCurso;
+    if (enCurso?.signature === signature) return enCurso.promesa;
+
+    const promesa = calcularFuerzasEnMotor(cadSystem, { body, signature, showLoading, seismicMerged, seismicSkips });
+    cadSystem._frameForcesEnCurso = { signature, promesa };
+    try {
+        return await promesa;
+    } finally {
+        if (cadSystem._frameForcesEnCurso?.promesa === promesa) cadSystem._frameForcesEnCurso = null;
+    }
+}
+
+async function calcularFuerzasEnMotor(cadSystem, { body, signature, showLoading, seismicMerged, seismicSkips }) {
+
     if (showLoading) {
         Swal.fire({
             title: "Calculando fuerzas internas...",
@@ -433,20 +453,17 @@ export async function loadRealFrameForceResults(cadSystem, opts = {}) {
     }
 
     try {
-        const resp = await fetchMotor(FRAME_FORCES_API_URL, {
+        // El servidor responde enseguida con un número de trabajo y aquí se pregunta hasta que esté
+        // (la ventana de carga muestra los segundos). Una página de error del hosting o una sesión
+        // vencida llegan como un mensaje claro, no como el HTML de la página.
+        const { ok: respondioBien, status, body: data } = await pedirConEspera(FRAME_FORCES_API_URL, {
             method: "POST",
-            headers: csrfHeaders({ "Content-Type": "application/json" }),
+            headers: csrfHeaders({ "Content-Type": "application/json", Accept: "application/json" }),
             body: JSON.stringify(body),
-        });
+        }, { urlTrabajo: TRABAJO_API_URL });
 
-        if (!resp.ok) {
-            throw new Error(`Motor respondió ${resp.status}: ${await resp.text()}`);
-        }
-
-        const data = await resp.json();
-
-        if (!data || data.success === false) {
-            throw new Error(data?.error || "El motor no devolvió resultados válidos.");
+        if (!respondioBien || !data || data.success === false) {
+            throw new Error(data?.error || data?.message || `El motor no devolvió resultados válidos (HTTP ${status}).`);
         }
 
         // TÉRMINOS DE COMBO QUE NO CRUZARON CON NINGÚN CASO.
@@ -519,10 +536,13 @@ export async function loadRealFrameForceResults(cadSystem, opts = {}) {
             String(error?.message || "").includes("Failed to fetch") ||
             String(error?.message || "").includes("ERR_CONNECTION");
 
+        // Lo que queda en pantalla son diagramas de ejemplo (frameForceDisplayPanel), no del modelo:
+        // el ingeniero tiene que saberlo para no leer esos valores.
         cadSystem.showMessage?.(
-            offline
-                ? "Motor de cálculo no disponible. Mostrando datos mock."
-                : `No se cargaron fuerzas reales: ${error.message}. Mostrando datos mock.`,
+            (offline
+                ? "Motor de cálculo no disponible."
+                : `No se calcularon las fuerzas internas: ${error.message}`) +
+                " Los diagramas que se muestren son de EJEMPLO, no de tu modelo; vuelve a intentar.",
             "warning"
         );
 

@@ -452,10 +452,11 @@ Route::prefix('api/backend')
             return response($body, $status)->header('Content-Type', 'application/json');
         });
 
-        // Todos los casos espectrales del modelo en una llamada (un proceso, el modelo viaja una vez).
+        // Cálculos largos: todos los casos espectrales del modelo en una llamada (un proceso, el modelo
+        // viaja una vez) y las fuerzas internas de todo el modelo (gravedad + sismo).
         // Con X-Motor-Async el cálculo corre después de responder y el navegador pregunta por el resultado
-        // (GET api/backend/trabajo/{id}): un análisis largo ya no depende del corte del hosting.
-        $sismico = function (string $modo) use ($jsonPayload) {
+        // (GET api/backend/trabajo/{id}): un análisis largo ya no depende del corte del hosting (504).
+        $conEspera = function (string $modo) use ($jsonPayload) {
             if (request()->header('X-Motor-Async') === '1') {
                 $id = \App\Support\TrabajosMotor::iniciar($modo, $jsonPayload(), (int) request()->user()->id);
                 if ($id !== null) {
@@ -466,8 +467,8 @@ Route::prefix('api/backend')
 
             return response($body, $status)->header('Content-Type', 'application/json');
         };
-        Route::post('/seismic/analyze-batch', fn () => $sismico('seismic-analyze-batch'));
-        Route::post('/seismic/analyze', fn () => $sismico('seismic-analyze'));
+        Route::post('/seismic/analyze-batch', fn () => $conEspera('seismic-analyze-batch'));
+        Route::post('/seismic/analyze', fn () => $conEspera('seismic-analyze'));
 
         Route::post('/seismic/parse-spectrum', function () {
             if (request()->files && request()->hasFile('file')) {
@@ -485,11 +486,7 @@ Route::prefix('api/backend')
             return response($body, $status)->header('Content-Type', 'application/json');
         });
 
-        Route::post('/frame-forces', function () use ($jsonPayload) {
-            [$status, $body] = PythonEngineController::run('frame-forces', $jsonPayload());
-
-            return response($body, $status)->header('Content-Type', 'application/json');
-        });
+        Route::post('/frame-forces', fn () => $conEspera('frame-forces'));
 
         Route::post('/column-interaction', function () use ($jsonPayload) {
             [$status, $body] = PythonEngineController::run('column-interaction', $jsonPayload());

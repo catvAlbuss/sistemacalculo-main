@@ -2,13 +2,18 @@
 
 namespace Tests\Feature;
 
+use App\Models\User;
 use App\Support\TrabajosMotor;
 use Illuminate\Http\Request;
+use Spatie\Permission\Models\Role;
+use Tests\Concerns\RefreshPaymentsDatabase;
 use Tests\TestCase;
 
 /** Un cálculo largo corre después de responder y su resultado solo lo recoge quien lo pidió. */
 class TrabajosMotorTest extends TestCase
 {
+    use RefreshPaymentsDatabase;
+
     protected function tearDown(): void
     {
         foreach ((array) glob(TrabajosMotor::carpeta().'/9000*') as $f) {
@@ -66,5 +71,27 @@ class TrabajosMotorTest extends TestCase
         $this->assertContains('check.subscription', $middleware);
         $this->assertNotContains('throttle:30,1,calculation-engine', $middleware);
         $this->get('/api/backend/trabajo/'.str_repeat('a', 24))->assertRedirect('/login');
+    }
+
+    public function test_las_fuerzas_internas_se_calculan_en_segundo_plano_para_que_el_hosting_no_las_corte(): void
+    {
+        Role::findOrCreate('root', 'web');
+        $user = User::factory()->create();
+        $user->assignRole('root');
+
+        // Con X-Motor-Async la petición responde enseguida con el número de trabajo (antes: 504 del hosting).
+        $id = $this->actingAs($user)->postJson('/api/backend/frame-forces', ['frames' => []], ['X-Motor-Async' => '1'])
+            ->assertStatus(202)->assertJsonPath('success', true)->json('trabajo');
+        $this->assertMatchesRegularExpression('/^[a-f0-9]{24}$/', (string) $id);
+
+        // El cálculo corrió después de responder (en la prueba, al cerrar la petición): la consulta
+        // entrega la respuesta del motor (o su aviso de que aquí no está instalado). Que se entregue una
+        // sola vez lo prueba el primer caso: aquí la app de pruebas repite el cálculo en cada petición.
+        $r = $this->getJson('/api/backend/trabajo/'.$id);
+        $this->assertNotSame(202, $r->status());
+        $this->assertArrayHasKey('success', $r->json());
+
+        // Sin la cabecera (versión anterior del CAD) sigue respondiendo de frente.
+        $this->assertNotSame(202, $this->postJson('/api/backend/frame-forces', ['frames' => []])->status());
     }
 }
