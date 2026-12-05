@@ -76,3 +76,14 @@ test('the copy keeps the XCLIP clips apart and they come back when it is reopene
   assert.equal(recorteDeInsercion({...terreno, blockName: 'OTRO'}), null, 'same handle in another block: no clip');
   activarRecortesDeCopia(null);
 });
+
+test('with the agent sheets the routine copy waits for leaving the page (it froze the tab every 90 s)', async () => {
+  const almacen = almacenMemoria();
+  let conLaminas = true;
+  const r = crearRecuperacion({getDocument: () => ({database: dibujo(), nombre: 'LLANOS.dwg'}), almacen, soloAlSalir: () => conLaminas});
+  assert.equal(await r.guardar({rutina: true}), false, 'cada 90 s o al cambiar de pestaña: no');
+  assert.equal(almacen.escrituras, 0);
+  assert.equal(await r.guardar(), true, 'al salir de la página: sí');
+  conLaminas = false;
+  assert.equal(await r.guardar({rutina: true, forzar: true}), true, 'sin láminas del agente, la rutina guarda como antes');
+});

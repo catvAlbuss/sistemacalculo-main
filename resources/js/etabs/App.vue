@@ -220,6 +220,15 @@ const recuperacion = crearRecuperacion({
     return doc?.database ? {database: doc.database, nombre: doc.docTitle || doc.fileName} : null;
   },
   recortesDe: (database) => recortesParaCopia(database, AcDbBlockReference),
+  // Con láminas del agente (marcadas al final del modelo con el XData de APP_AGENTE de
+  // ingenieria/cad/drawingContext.js, que aquí no se importa: es del panel) la copia solo se guarda al salir.
+  soloAlSalir: (database) => {
+    const ms = database.tables.blockTable.modelSpace.newIterator().toArray();
+    for (let i = ms.length - 1; i >= Math.max(0, ms.length - 5000); i--) {
+      try { if (ms[i].getXData?.("NOVACAD_AGENTE")) return true; } catch { /* sin XData */ }
+    }
+    return false;
+  },
 });
 const copiaRecuperable = ref(null);
 const graficoPerdido = ref(false);
@@ -244,13 +253,13 @@ const descartarCopia = async () => {
   await recuperacion.descartar();
 };
 recuperacion.leer().then((copia) => { if (copia && !selectedFile.value) copiaRecuperable.value = copia; });
-const alOcultar = () => { if (document.visibilityState === "hidden") guardarCopia(); };
+const alOcultar = () => { if (document.visibilityState === "hidden") guardarCopia({rutina: true}); };
 const alSalir = () => { guardarCopia(); };
 document.addEventListener("visibilitychange", alOcultar);
 window.addEventListener("pagehide", alSalir);
 // En un momento libre del navegador: exportar un plano grande toma cientos de ms.
 const enReposo = (fn) => (window.requestIdleCallback ? window.requestIdleCallback(fn, {timeout: 15000}) : setTimeout(fn, 0));
-const autoguardado = setInterval(() => enReposo(() => guardarCopia()), 90000);
+const autoguardado = setInterval(() => enReposo(() => guardarCopia({rutina: true})), 90000);
 // Prueba visual en el visor real (scripts/agente/ver-en-visor.mjs): solo si la página de
 // prueba define window.__NOVACAD_PRUEBA__ se expone cómo abrir un DXF y encuadrar una zona.
 if (window.__NOVACAD_PRUEBA__) {
