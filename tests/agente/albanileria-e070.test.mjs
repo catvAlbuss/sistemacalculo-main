@@ -2,7 +2,7 @@
 // (Ap = 100 m²), 2 pisos de 2.60 m, zona 4, suelo S2, vivienda (U = 1), King Kong industrial.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {factorC, murosDeAlbanileria, rigidezMuro, separacionDeConfinamiento, verificarAlbanileria, UNIDADES} from '../../resources/js/ingenieria/diseno/albanileria.js';
+import {areasDeInfluencia, barrasPara, columnasDelMuro, disenarColumna, disenarSolera, factorC, murosDeAlbanileria, rigidezMuro, separacionDeConfinamiento, verificarAlbanileria, UNIDADES} from '../../resources/js/ingenieria/diseno/albanileria.js';
 import {ALBANILERIA_SKILLS, alturaDePiso} from '../../resources/js/ingenieria/agente/skills/albanileria.js';
 import {murosDelEdificio} from '../../resources/js/ingenieria/planos/cimentacionPlano.js';
 
@@ -91,4 +91,53 @@ test('altura de piso: la del modelo dibujado, no el techo entre los pisos que di
   assert.equal(alturaDePiso({memoria: {modeloEstructural: {techo: 3, niveles: 1}}}).h, 3, 'planta de un nivel con techo a 3.00 m');
   assert.equal(alturaDePiso({memoria: {modeloEstructural: {entrepisos: [2.7, 5.4], techo: 8.1, niveles: 3}}}).h, 2.7);
   assert.match(alturaDePiso({memoria: {modeloEstructural: {techo: 1, niveles: 1}}}).fuente, /criterio del despacho/, 'fuera de rango no se cree');
+});
+
+test('áreas de influencia (24.1, método racional): cuatro muros perimetrales se reparten la losa por igual', () => {
+  const muros = murosDeAlbanileria([tramo({x: 0, y: 0}, {x: 10, y: 0}), tramo({x: 10, y: 0}, {x: 10, y: 10}), tramo({x: 10, y: 10}, {x: 0, y: 10}), tramo({x: 0, y: 10}, {x: 0, y: 0})]);
+  const a = areasDeInfluencia(muros, [], [{x: 0, y: 0}, {x: 10, y: 0}, {x: 10, y: 10}, {x: 0, y: 10}], 0.25);
+  const v = [...a.values()];
+  cerca(v.reduce((s, x) => s + x, 0), 100, 1e-6, 'toda la losa');
+  for (const x of v) cerca(x, 25, 1e-6, 'triángulo de 25 m²');
+});
+
+test('columna de confinamiento (27.3) contra la cuenta a mano: Vc 3 t, T 2 t, C 10 t, muro de 13 cm, f\'c 175', () => {
+  const c = disenarColumna({Vc: 3, T: 2, C: 10, t: 0.13, fc: 175});
+  // Acf = 3000/(0.2·175·0.85) = 100.8 cm² < 15t = 195 cm² → 13 × 15 cm (20.5: peralte ≥ 15 cm).
+  assert.deepEqual([c.b, c.d, c.Ac], [13, 15, 195]); cerca(c.Acf, 100.84, 0.01);
+  // As = Vc/(fy·0.8·0.85) + T/(fy·0.85) = 1.05 + 0.56 = 1.61 < 4 φ 8 mm (2.01 cm²) → 4 φ 8 mm.
+  assert.equal(c.As, 2.01); assert.deepEqual([c.barras.n, c.barras.barra], [4, '8mm']);
+  // An = 9 × 11 = 99 cm² ≥ As + (C/0.7 − As·fy)/(0.85·0.8·f'c) = 51 cm²; s = mín(s1 5.2, s2 12.6, s3 5, s4 10) = 5 cm.
+  assert.equal(c.An, 99); assert.equal(c.s, 5);
+  assert.match(c.estribos, /^\[\] 6mm 1@5, \d+@5, r@25 cm$/);
+  // Con más compresión el núcleo no alcanza y la columna crece.
+  assert.ok(disenarColumna({Vc: 3, T: 0, C: 30, t: 0.13, fc: 175}).d > 15);
+});
+
+test('solera (27.3.b): tracción Ts y mínimo 4 φ 8 mm; columnas y paños de un muro (Tabla 11)', () => {
+  const s = disenarSolera({Ts: 5, t: 0.13, espesorLosa: 0.2, fc: 175});
+  // 5000/(0.9·4200) = 1.32 cm²; 0.1·175·260/4200 = 1.08 cm² → manda el mínimo 4 φ 8 mm.
+  assert.equal(s.As, 2.01); assert.equal(s.barras.barra, '8mm');
+  assert.equal(disenarSolera({Ts: 12, t: 0.13, fc: 175}).barras.barra, '1/2"', '12000/(0.9·4200) = 3.17 cm² > 4 φ 3/8" (2.84) → 4 φ 1/2"');
+  const m = murosDeAlbanileria([tramo({x: 0, y: 0}, {x: 8, y: 0})])[0];
+  assert.deepEqual(columnasDelMuro(m, [col(0, 0), col(4, 0), col(8, 0)]), {Nc: 3, Lm: 4, panos: [4, 4]});
+  assert.deepEqual(columnasDelMuro(m, [col(0, 0), col(8, 0)]), {Nc: 2, Lm: 8, panos: [8]});
+  assert.deepEqual(barrasPara(4.5), {n: 4, barra: '1/2"', area: 5.16});
+});
+
+test('con cargas de gravedad: Pg real en 26.3, esfuerzo axial 19.1b y diseño de confinamientos por muro', () => {
+  const muros = simetrica();
+  const areas = new Map(muros.map((m) => [m.id, 12]));
+  const confinamiento = new Map(muros.map((m) => [m.id, {Nc: 2, Lm: m.L}]));
+  const sin = verificarAlbanileria(muros, datos), con = verificarAlbanileria(muros, {...datos, areas, confinamiento});
+  // Pg piso 1 = peso propio + 12 m² × (0.75 + 0.25·0.20) × 2 pisos = 4.87 + 19.2 = 24.07 t.
+  cerca(con.pisos[0].X.filas[0].Pg, 1.8 * 0.13 * 4 * 2.6 * 2 + 12 * 0.8 * 2, 0.01);
+  assert.ok(con.pisos[0].X.filas[0].Vm > sin.pisos[0].X.filas[0].Vm, 'la carga de la losa aumenta Vm (0.23 Pg)');
+  // 19.1b: Pm = 4.87 + 12 × 0.95 × 2 = 27.67 t → σm = 27.67/(4 × 0.13) = 53.2 t/m²; límite 0.15·650 = 97.5 y 0.2·650·(1−(2.4/4.55)²) = 93.8.
+  const ax = con.axial.find((a) => a.id === muros[0].id);
+  cerca(ax.sigma, 27.67 / 0.52, 0.1); cerca(ax.limite, 0.2 * 650 * (1 - (2.4 / (35 * 0.13)) ** 2), 0.1); assert.equal(ax.cumple, true);
+  const d = con.diseno.find((x) => x.id === muros[0].id);
+  assert.ok(d.factor >= 2 && d.factor <= 3, '27c');
+  assert.ok(d.piso1.extrema.barras.n >= 4 && d.piso1.solera.barras.n >= 4);
+  assert.equal(d.superiores.length, 1, 'el 2° piso: agrietado (27.2) o no (27.4)');
 });
