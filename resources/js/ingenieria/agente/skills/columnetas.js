@@ -6,6 +6,8 @@ import {murosDelEdificio} from "../../planos/cimentacionPlano.js";
 import {medidas} from "../cambiosElementos.js";
 import {columnetaEn, columnetasAgregadasDe, dondeEsta, guardarColumnetasAgregadas, medidaTipica, ocupado, proponerColumnetas, puntoDePlanta, puntoEntreEjes, ubicarEnMuro} from "../columnetasAgregadas.js";
 import {leerEstructura, rehacerLaminas} from "./estructuraPlano.js";
+import {alturaDePiso} from "./albanileria.js";
+import {murosDeAlbanileria, separacionDeConfinamiento} from "../../diseno/albanileria.js";
 
 const CLAVE_PROPUESTA = "propuesta:columnetas";
 const medidaTexto = ([a, b]) => `${a.toFixed(2)}x${b.toFixed(2)} m`;
@@ -82,12 +84,22 @@ export const COLUMNETAS_SKILLS = [
       const m = medidaDe(args, existentes);
       if (m.error) return {ok: false, error: m.error};
       if (args.accion === "proponer") {
-        const propuestas = proponerColumnetas({tramos: p.tramos, columnas: p.e.columnas, columnetas: existentes}, {medida: m.medida});
+        const habituales = proponerColumnetas({tramos: p.tramos, columnas: p.e.columnas, columnetas: existentes}, {medida: m.medida});
+        // E.070 20.1b (exigido): columnas de confinamiento a lo sumo cada 2 × la altura entre soleras y 5 m.
+        // Se cuentan las habituales ya propuestas, para no duplicar donde una de ellas ya corta el paño.
+        const niveles = ctx.memoria?.modeloEstructural?.niveles || 1;
+        const alt = alturaDePiso(ctx, niveles);
+        const murosA = murosDeAlbanileria(p.tramos, {confinantes: [...p.e.columnas, ...existentes]});
+        const sep = separacionDeConfinamiento(murosA, [...p.e.columnas, ...existentes, ...habituales], {alturaEntreSoleras: alt.h});
+        const porSeparacion = sep.fuera.flatMap((s) => s.nuevas).filter((q) => !ocupado(q, {columnas: p.e.columnas, columnetas: [...existentes, ...habituales]}, 0.2))
+          .map((q) => ({tipo: `separación mayor de ${sep.limite.toFixed(2)} m (E.070 20.1b)`, ...columnetaEn(q, m.medida, q.d)}));
+        const propuestas = [...habituales, ...porSeparacion].map((c, i) => ({...c, numero: i + 1}));
         try { ctx.borrarGeneracion?.(CLAVE_PROPUESTA); } catch { /* sin marcas previas */ }
         if (!propuestas.length) { delete ctx.memoria.columnetasPropuestas; return {ok: true, sinCambios: true, mensaje: "No encontré encuentros ni extremos de muros sin columna o columneta: no propongo ninguna."}; }
         ctx.memoria.columnetasPropuestas = propuestas;
         // Marcas en rojo sobre la arquitectura, numeradas; se borran al confirmar o al rehacer.
-        const prim = propuestas.flatMap((c) => [pline(L.PROPUESTA, c.contorno.map((q) => [q.x, q.y]), true), circle(L.PROPUESTA, [c.x, c.y], 0.35), text(L.PROPUESTA, [c.x + 0.45, c.y + 0.45], String(c.numero), 0.25)]);
+        // Color explícito: sin él la entidad queda «por bloque» y el visor la pinta blanca.
+        const prim = propuestas.flatMap((c) => [pline(L.PROPUESTA, c.contorno.map((q) => [q.x, q.y]), true), circle(L.PROPUESTA, [c.x, c.y], 0.35), text(L.PROPUESTA, [c.x + 0.45, c.y + 0.45], String(c.numero), 0.25)].map((q) => ({...q, color: 1})));
         const xs = propuestas.map((c) => c.x), ys = propuestas.map((c) => c.y), k = p.k;
         try {
           ctx.iniciarGeneracion?.(CLAVE_PROPUESTA);
@@ -96,8 +108,8 @@ export const COLUMNETAS_SKILLS = [
         } catch { /* sin dibujo: la lista basta */ }
         const porTipo = (t) => propuestas.filter((c) => c.tipo === t).map((c) => c.numero);
         return {ok: true, mensaje: [`Propongo ${propuestas.length} columneta(s) de ${medidaTexto(m.medida)} (${m.fuente}), marcadas en rojo y numeradas en la planta:`,
-          ...["esquina", "encuentro en T", "extremo libre"].filter((t) => porTipo(t).length).map((t) => `- ${t}: ${porTipo(t).join(", ")}`),
-          "Son los lugares habituales del confinamiento de los muros; decide tú: «confirma» (todas), «confirma 1, 3, 5» o pídeme otra medida."].join("\n")};
+          ...[...new Set(propuestas.map((c) => c.tipo))].map((t) => `- ${t}: ${porTipo(t).join(", ")}`),
+          `Las de separación las exige la E.070 (20.1b, con altura entre soleras ${alt.h.toFixed(2)} m: ${alt.fuente}); esquinas, encuentros y extremos son los lugares habituales del confinamiento. Decide tú: «confirma» (todas), «confirma 1, 3, 5» o pídeme otra medida.`].join("\n")};
       }
       // agregar
       let punto = null, d = null, donde = "";

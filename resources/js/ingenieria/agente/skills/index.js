@@ -10,6 +10,7 @@ import {EDICION_SKILLS} from "./edicion.js";
 import {EDICION_DIRECTA_SKILLS} from "./edicionDirecta.js";
 import {ELEMENTOS_SKILLS} from "./elementos.js";
 import {COLUMNETAS_SKILLS} from "./columnetas.js";
+import {ALBANILERIA_SKILLS} from "./albanileria.js";
 import {ANALISIS_SKILLS} from "./analisisEstructural.js";
 import {APRENDIZAJE_SKILLS} from "./aprendizajeDibujo.js";
 import {ESTILO_SKILLS} from "./estiloDespacho.js";
@@ -133,6 +134,7 @@ export const SKILLS = [
   ...EDICION_DIRECTA_SKILLS,
   ...ELEMENTOS_SKILLS,
   ...COLUMNETAS_SKILLS,
+  ...ALBANILERIA_SKILLS,
 ];
 
 export const toolDefinitions = (skills = SKILLS) => skills.map(({name, description, parameters}) => ({
