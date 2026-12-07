@@ -157,7 +157,7 @@ export function vanosDesdeArquitectura(items, k = 1) {
 // entrepisos: pisos de los niveles superiores (NPT, m) en edificios de varios niveles: en cada
 // uno van su viga y su losa, y muros, columnetas y estribos se dibujan por nivel.
 // losaTecho: false cuando el último nivel lleva solo cobertura (sin losa de techo).
-export function planoPortico({seccionDe = null, eje, columnas, altura = 3, espesorLosa = 0.2, viga = {b: 0.25, h: 0.4}, cimentacion = {tipo: "zapatas"}, columnetas = [], cumbrera = null, pendiente = CRITERIOS.techo.pendiente, vanos = [], entrepisos = [], losaTecho = true, nivelCumbrera = null, techo = null, armados = null}) {
+export function planoPortico({nombreViga = () => "V", seccionDe = null, eje, columnas, altura = 3, espesorLosa = 0.2, viga = {b: 0.25, h: 0.4}, cimentacion = {tipo: "zapatas"}, columnetas = [], cumbrera = null, pendiente = CRITERIOS.techo.pendiente, vanos = [], entrepisos = [], losaTecho = true, nivelCumbrera = null, techo = null, armados = null}) {
   const ux = eje.q.x - eje.p.x, uy = eje.q.y - eje.p.y, l = Math.hypot(ux, uy) || 1;
   const u = {x: ux / l, y: uy / l};
   const proy = (p) => (p.x - eje.p.x) * u.x + (p.y - eje.p.y) * u.y;
@@ -367,7 +367,9 @@ export function planoPortico({seccionDe = null, eje, columnas, altura = 3, espes
   // regla de empalmes (sin empalmes a menos de 2h de la cara de los apoyos, 21.5.2.3).
   // armados(nivel, columna, columna): acero diseñado del tramo (diseno/viga.js); nivel 0 = primer entrepiso,
   // el último = techo. Sin él, las corridas del despacho.
-  const primero = armados ? lista.slice(1).map((x, i) => armados(Math.max(0, pisos.length - 1), lista[i].c, x.c)).find(Boolean) : null;
+  const delTecho = armados ? lista.slice(1).map((x, i) => armados(Math.max(0, pisos.length - 1), lista[i].c, x.c)) : [];
+  // Un tramo corto (ℓn < 4h, diseno/viga.js) va confinado entero: el rótulo del pórtico es el de una viga normal.
+  const primero = delTecho.find((a) => a && !a.corto) ?? delTecho.find(Boolean) ?? null;
   const armadoViga = primero ? {barras: 2 * primero.corridas.n, barra: primero.corridas.barra} : criteriosMetrado(cimentacion?.tipo).vigas;
   const distribucionViga = primero?.distribucion ?? V.distribucion;
   // Vano i del nivel: su peralte (el que fijó el ingeniero o el del pórtico).
@@ -380,12 +382,13 @@ export function planoPortico({seccionDe = null, eje, columnas, altura = 3, espes
     const a = i === 0 ? x0 : (lista[i].s0 + lista[i].s1) / 2, b = i === lista.length - 2 ? x1 : (x.s0 + x.s1) / 2, d = -altoEn(nivel, i) + dy;
     return linea(a, b, d);
   });
-  // Vano donde cae x: su sección la lleva el rótulo principal (V-101, V-201) y no se repite.
+  // Vano donde cae x: su sección la lleva el rótulo principal y no se repite. Los nombres (V-101, V-102…)
+  // son los de la planta de losa de ese nivel, por sección (nombreViga), para que pórtico y planta digan lo mismo.
   const vanoDe = (x) => Math.max(0, lista.slice(1).findIndex((c) => x <= (c.s0 + c.s1) / 2));
   const rotularFijas = (nivel, f, menos) => lista.slice(1).forEach((x, i) => {
     const s = fijaEn(nivel, i);
     if (!s || i === menos) return;
-    const a = lista[i].s1, b = x.s0, xm = a + (b - a) * 0.3, t = `V (${s.b.toFixed(2)}x${s.h.toFixed(2)})`;
+    const a = lista[i].s1, b = x.s0, xm = a + (b - a) * 0.3, t = `${nombreViga(nivel, s.b, s.h)} (${s.b.toFixed(2)}x${s.h.toFixed(2)})`;
     prim.push(text(L.VIGAS, pt(xm, f(xm) - s.h - h * 0.55), t, Math.min(h * 0.4, ((b - a) * 0.5) / (t.length * 0.62))));
   });
   // Bastones de cada apoyo (arriba) y refuerzo del tramo (abajo), con su largo, como el despiece del ingeniero.
@@ -434,7 +437,7 @@ export function planoPortico({seccionDe = null, eje, columnas, altura = 3, espes
   const xl = dosAguas ? (tramo0.a + xr) / 2 : (tramo0.a + tramo0.b) / 2;
   const enXl = {b: viga.b, h: vh, ...(fijaEn(ultimoNivel, vanoDe(xl)) ?? {})};
   rotularFijas(ultimoNivel, y, vanoDe(xl));
-  prim.push(text(L.VIGAS, pt(xl, y(xl) - enXl.h - h * 0.55), `V-101 (${enXl.b.toFixed(2)}x${enXl.h.toFixed(2)})`, h * 0.45));
+  prim.push(text(L.VIGAS, pt(xl, y(xl) - enXl.h - h * 0.55), `${nombreViga(ultimoNivel, enXl.b, enXl.h)} (${enXl.b.toFixed(2)}x${enXl.h.toFixed(2)})`, h * 0.45));
   prim.push(text(L.ESTRIBOS, pt(xl, y(xl) - enXl.h - h * 1.15), textoEstribos(V.estribo, distribucionViga), h * 0.3));
   despieceViga(y);
   bastones(pisos.length - 1, y);
@@ -442,7 +445,7 @@ export function planoPortico({seccionDe = null, eje, columnas, altura = 3, espes
   // ---- Entrepisos: viga y losa en el piso de cada nivel superior ----
   const e = espesorLosa;
   pisos.slice(1).forEach((z, n) => {
-    const nombreViga = `V-${201 + 100 * n}`;
+    const nombreDe = (s) => nombreViga(n, s.b, s.h);
     const escalonado = hayFijas(n), plana = (x0, x1, d) => [pt(x0, z + d), pt(x1, z + d)];
     prim.push(escalonado ? pline(L.VIGAS, [pt(xa, z), pt(xb, z), ...fondo(n, plana).reverse()], true) : rect(L.VIGAS, xa, z - vh, xb, z));
     prim.push(rect(L.ALIGERADO, xa, z - e, xb, z));
@@ -456,7 +459,7 @@ export function planoPortico({seccionDe = null, eje, columnas, altura = 3, espes
     const xm = ancho ? (ancho.a + ancho.b) / 2 : (lista[0].s1 + (lista[1]?.s0 ?? xb)) / 2;
     const enXm = {b: viga.b, h: vh, ...(fijaEn(n, vanoDe(xm)) ?? {})};
     rotularFijas(n, () => z, vanoDe(xm));
-    prim.push(text(L.VIGAS, pt(xm, z - enXm.h - h * 0.55), `${nombreViga} (${enXm.b.toFixed(2)}x${enXm.h.toFixed(2)}) · LOSA E=${Math.round(e * 100)}CM`, h * 0.4));
+    prim.push(text(L.VIGAS, pt(xm, z - enXm.h - h * 0.55), `${nombreDe(enXm)} (${enXm.b.toFixed(2)}x${enXm.h.toFixed(2)}) · LOSA E=${Math.round(e * 100)}CM`, h * 0.4));
     despieceViga(() => z);
     bastones(n, () => z);
   });
@@ -538,7 +541,7 @@ export function planoPortico({seccionDe = null, eje, columnas, altura = 3, espes
   // (0.40 m) los dos textos a la derecha se pisaban.
   // La nota (4 renglones, apoyada en su base) crece hacia arriba: el título va sobre ella.
   const topeNota = sy + h * 0.2 + 4 * h * 0.28 * 1.7;
-  prim.push(text(L.VIGAS, pt(sx, Math.max(st + h * 0.3, topeNota + h * 0.15)), `V-101 ${viga.b.toFixed(2)}x${vh.toFixed(2)}`, h * 0.4, 0, "izq"));
+  prim.push(text(L.VIGAS, pt(sx, Math.max(st + h * 0.3, topeNota + h * 0.15)), `${nombreViga(ultimoNivel, viga.b, vh)} ${viga.b.toFixed(2)}x${vh.toFixed(2)}`, h * 0.4, 0, "izq"));
   prim.push(text(L.ESTRIBOS, pt(sx + viga.b + 0.12, sy + h * 0.2), notaViga.join("\\P"), h * 0.28, 0, "izq"));
 
   notas.push(`Recubrimiento: ${Math.round(V.recubrimiento * 100)} cm`);
