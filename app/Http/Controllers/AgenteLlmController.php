@@ -118,7 +118,7 @@ class AgenteLlmController extends Controller
         $data = $request->validate([
             'messages' => 'required|array|min:1|max:80',
             'messages.*.role' => 'required|in:system,user,assistant,tool',
-            'tools' => 'nullable|array|max:40',
+            'tools' => 'nullable|array|max:80', // el agente ya tiene 43 herramientas (con 40 respondía 422)
             'tool_choice' => 'nullable',
             'temperature' => 'nullable|numeric|min:0|max:1',
         ]);
