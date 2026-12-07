@@ -567,6 +567,9 @@ function abrirDatos(modo = "editar", {faltan = [], sugeridos = {}, vista = "", c
     propuestos.push(campo);
   }
   modal.resolver?.(null);
+  // Si una herramienta pide datos mientras corre, el aviso «Creando…» (z-index 10000) tapaba el formulario:
+  // no se podía responder y la generación esperaba para siempre. Se oculta mientras el formulario esté abierto.
+  if (carga.visible) { carga.visible = false; cargaPausada = true; }
   cargarUbigeo();
   // Consultas al ingeniero: arrancan marcadas con la recomendación del agente.
   const decisiones = Object.fromEntries(consultas.map((c) => [c.clave, String(c.recomendado)]));
@@ -576,6 +579,7 @@ function abrirDatos(modo = "editar", {faltan = [], sugeridos = {}, vista = "", c
 function cerrarDatos(datos) {
   if (datos) guardarProyecto(datos);
   modal.abierto = false;
+  if (cargaPausada) { cargaPausada = false; if (relojCarga) carga.visible = true; }
   // Las decisiones van aparte de los datos del proyecto (no se guardan en el formulario).
   modal.resolver?.(datos ? {...datos, ...(modal.consultas.length ? {decisiones: {...modal.decisiones}} : {})} : null);
   modal.resolver = null;
@@ -934,16 +938,19 @@ const draftText = ref("");
 const busy = ref(false);
 // Aviso «Creando…» (agentRunner.correrHerramienta avisa con fase "dibujando" / "dibujado").
 const carga = reactive({visible: false, titulo: "", segundos: 0});
-let relojCarga = null;
+let relojCarga = null, cargaPausada = false;
 function seguirCarga(pr = {}) {
   if (pr.fase === "dibujando") {
+    cargaPausada = false;
     Object.assign(carga, {visible: true, titulo: pr.carga ?? "Trabajando", segundos: 0});
     clearInterval(relojCarga);
     const inicio = Date.now();
     relojCarga = setInterval(() => { carga.segundos = Math.round((Date.now() - inicio) / 1000); }, 1000);
   } else if (pr.fase === "dibujado" || pr.fase === "fin") {
     carga.visible = false;
+    cargaPausada = false;
     clearInterval(relojCarga);
+    relojCarga = null;
   }
 }
 const listRef = ref(null);
