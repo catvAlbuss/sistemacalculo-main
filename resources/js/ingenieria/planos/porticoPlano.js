@@ -19,6 +19,10 @@ import {CRITERIOS, textoEstribos, posicionesEstribos} from "../criterios/criteri
 // Armado de la viga: el mismo que se metra (varillas corridas del despacho).
 import {criteriosMetrado} from "../metrado/metrado.js";
 import {pendientesDeTecho, cotaDelTecho} from "../lectura/techoArquitectura.js";
+// Despiece: largos de anclaje, desarrollo y traslape (E.060 cap. 12, con los cuadros del despacho).
+import {anclajeConGancho, longitudDesarrollo, longitudTraslape, LARGO_VARILLA, peralteEfectivo} from "../diseno/viga.js";
+// Cajas de texto con el ancho de la letra del visor, las mismas con que la lámina separa los rótulos.
+import {cajaTexto as cajaTextoSeparar} from "../laminas/separarTextos.js";
 
 const r4 = (v) => Math.round(v * 10000) / 10000;
 const pt = (x, y) => [r4(x), r4(y)];
@@ -391,28 +395,12 @@ export function planoPortico({nombreViga = () => "V", seccionDe = null, eje, col
     const a = lista[i].s1, b = x.s0, xm = a + (b - a) * 0.3, t = `${nombreViga(nivel, s.b, s.h)} (${s.b.toFixed(2)}x${s.h.toFixed(2)})`;
     prim.push(text(L.VIGAS, pt(xm, f(xm) - s.h - h * 0.55), t, Math.min(h * 0.4, ((b - a) * 0.5) / (t.length * 0.62))));
   });
-  // Bastones de cada apoyo (arriba) y refuerzo del tramo (abajo), con su largo, como el despiece del ingeniero.
-  const bastones = (nivel, yTop) => {
-    if (!armados) return;
-    for (let i = 0; i < lista.length - 1; i++) {
-      const a = lista[i].s1, b = lista[i + 1].s0, A = b - a > 0.3 ? armados(nivel, lista[i].c, lista[i + 1].c) : null, vh = altoEn(nivel, i);
-      if (!A) continue;
-      const ha = Math.max(0.09, h * 0.3), dibujar = (x0, x1, dy, t, dt, xTxt = null) => {
-        prim.push(line(L.ACERO_LONG, pt(x0, yTop(x0) + dy), pt(x1, yTop(x1) + dy)));
-        const xm = xTxt ?? (x0 + x1) / 2, pend = (Math.atan2(yTop(x1) - yTop(x0), x1 - x0) * 180) / Math.PI;
-        prim.push(text(L.ESTRIBOS, pt(xm, yTop(xm) + dy + dt), t, Math.min(ha, (Math.abs(x1 - x0) * 0.95) / (t.length * 0.72)), Math.round(pend * 10) / 10));
-      };
-      const rotulo = (q) => `${q.n}Ø${q.barra} L=${q.largo.toFixed(2)}`;
-      if (A.sup.izq.n) dibujar(a, Math.min(a + A.sup.izq.largo, b), -rec - 0.05, rotulo(A.sup.izq), rec + 0.05 + (nivel >= pisos.length - 1 ? 0.06 : 0) + ha * 0.9);
-      if (A.sup.der.n) dibujar(Math.max(b - A.sup.der.largo, a), b, -rec - 0.05, rotulo(A.sup.der), rec + 0.05 + (nivel >= pisos.length - 1 ? 0.06 : 0) + ha * 0.9);
-      if (A.inf.med.n) dibujar((a + b - A.inf.med.largo) / 2, (a + b + A.inf.med.largo) / 2, -vh + rec + 0.05, rotulo(A.inf.med), b - a >= 3.6 ? -rec - 0.05 - ha * 0.9 : ha * 0.8, b - a >= 3.6 ? a + 0.8 * (b - a) : null);
-      if (A.inf.izq.n && !A.inf.med.n) dibujar(a, Math.min(a + A.inf.izq.largo, b), -vh + rec + 0.05, rotulo(A.inf.izq), ha * 0.8);
-      if (A.inf.der.n && !A.inf.med.n) dibujar(Math.max(b - A.inf.der.largo, a), b, -vh + rec + 0.05, rotulo(A.inf.der), ha * 0.8);
-    }
-  };
   const porCaraViga = Math.max(2, Math.ceil(armadoViga.barras / 2));
-  const db = ({'1/2"': 0.0127, '5/8"': 0.015875, '3/4"': 0.01905, '1"': 0.0254})[armadoViga.barra] ?? 0.015875;
-  const gancho = Math.min(12 * db, vh - 2 * rec);
+  // Materiales del diseño (f'c, fy y recubrimiento del proyecto) o, sin diseño, los del despacho.
+  const materiales = primero?.materiales ?? {fc: CRITERIOS.concreto.vigas ?? 210, fy: CRITERIOS.acero?.fy ?? 4200, recubrimiento: rec};
+  // Pata del gancho de 90° en los apoyos extremos: 12 db (E.060 7.1) o la del cuadro del despacho, dentro de la viga.
+  const anclaje = anclajeConGancho(armadoViga.barra, materiales);
+  const gancho = Math.min(anclaje.gancho, vh - 2 * rec - 0.04); // el mismo tope que las barras del despiece (ganchoDe)
   const despieceViga = (yTop) => {
     for (const xe of [xa + rec + 0.03, xb - rec - 0.03]) {
       const yt = yTop(xe);
@@ -422,6 +410,303 @@ export function planoPortico({nombreViga = () => "V", seccionDe = null, eje, col
     if ((lista[1]?.s0 ?? xb) - cara > 2 * vh + 0.3) prim.push(...cota(L.COTAS_E, pt(cara, yTop(cara) - vh), pt(cara + 2 * vh, yTop(cara + 2 * vh) - vh), -0.12, h * 0.3));
     // La llamada del acero (corrido, ganchos, empalmes) va en el detalle de la sección: bajo la viga
     // chocaba con el texto de estribos y el del muro (visto en el visor real).
+  };
+
+  // ---- Despiece del acero de cada viga, como lo dibuja el ingeniero en la elevación ----
+  //  - Bastones superiores en cada apoyo y del tramo abajo (diseno/viga.js: largo desde la cara con la regla de
+  //    la E.060 12.10–12.12), con su largo desde la cara acotado y la llamada «n Ø barra L=corte» (el largo de
+  //    corte, con la pata del gancho si la lleva). En un apoyo interior la barra cruza la columna: una sola.
+  //  - Anclaje en los apoyos extremos: hasta la cara más distante del núcleo de la columna con gancho de 90°
+  //    (E.060 21.7.2.3 y 12.12.1; ℓdg de 12.5.2): si la columna no da ℓdg, queda un aviso.
+  //  - Empalmes por traslape del acero corrido (12.15, clase B, el valor del cuadro de empalmes de la lámina)
+  //    solo donde la varilla de 9 m no alcanza: arriba en el tercio central y abajo junto a los apoyos, siempre
+  //    fuera de los nudos y de 2h desde la cara (21.5.2.3).
+  // Se dibuja al final, con todos los textos del pórtico ya puestos: cada grupo (cota y llamada) toma el primer
+  // renglón libre hacia afuera de la viga, para no encimarse con lo que ya está (cajas de separarTextos.js).
+  const despieces = [], avisosDespiece = [], barrasDespiece = [];
+  // Separación de estribos en un traslape: min(d/4, 0.15 m) (E.060 21.5.2.3), redondeada hacia abajo a 2.5 cm.
+  const estriboTraslape = (alto, recubrimiento) => {
+    const d = peralteEfectivo(alto, 1, recubrimiento), s = Math.floor(Math.min(d / 4, 0.15) * 40 + 1e-9) / 40;
+    const t = Math.abs(s * 100 - Math.round(s * 100)) < 1e-6 ? s.toFixed(2) : s.toFixed(3);
+    return {d, s, texto: `Estr. @${t}`, nota: `Estr. @${t} en traslapes (máx. d/4 y 0.15)`};
+  };
+  let ocupadas = null, lineas = null;
+  const ESTRIBO_DB = 0.0095;
+  // Choques del despiece. Los ejes se cruzan siempre (la llamada de un apoyo interior va sobre su eje);
+  // una línea del despiece solo choca con las de la estructura y las cotas, no con la cobertura ni el muro.
+  const SIN_CHOQUE = new Set([L.EJES]);
+  // Las líneas de una cota pueden cruzar otra cota (como en el plano del ingeniero), no la estructura: columnas,
+  // sus estribos, vigas y cimiento. Las marcas a 45° de los extremos tocan la cara de la columna por definición.
+  const LINEAS_QUE_CHOCAN = new Set([L.COLUMNAS, L.ESTRIBOS, L.VIGAS, L.CIMIENTO, L.ZAPATAS, L.PLATEA]);
+  const marcas = new WeakSet();
+  const segmentosDe = (p) => {
+    if (p.type === "line") return [{a: p.a, b: p.b, layer: p.layer}];
+    if (p.type !== "pline" || !p.points?.length) return [];
+    const q = p.closed ? [...p.points, p.points[0]] : p.points;
+    return q.slice(1).map((b, k) => ({a: q[k], b, layer: p.layer}));
+  };
+  // Rectángulo del texto en sus ejes locales (girado con él): la caja alineada de un texto inclinado es mucho
+  // más grande que la letra y lo cruzaría su propia cota.
+  const cajaLocal = (p) => ({...cajaTextoSeparar({...p, at: [0, 0], rot: 0}), at: p.at, ang: ((p.rot ?? 0) * Math.PI) / 180});
+  const cruzaTexto = ({a, b}, t) => {
+    const c = Math.cos(t.ang), s = Math.sin(t.ang);
+    const loc = ([x, y]) => { const dx = x - t.at[0], dy = y - t.at[1]; return [dx * c + dy * s, -dx * s + dy * c]; };
+    const [p, q] = [loc(a), loc(b)], d = [q[0] - p[0], q[1] - p[1]];
+    let t0 = 0, t1 = 1; // Liang–Barsky: tramo de la línea dentro del rectángulo
+    for (const [pk, qk] of [[-d[0], p[0] - t.x0], [d[0], t.x1 - p[0]], [-d[1], p[1] - t.y0], [d[1], t.y1 - p[1]]]) {
+      if (Math.abs(pk) < 1e-12) { if (qk <= 1e-9) return false; continue; }
+      const r = qk / pk;
+      if (pk < 0) t0 = Math.max(t0, r); else t1 = Math.min(t1, r);
+      if (t0 >= t1) return false;
+    }
+    return (t1 - t0) * Math.hypot(d[0], d[1]) > 1e-4;
+  };
+  const cruzaLinea = (u, v) => {
+    const r = [u.b[0] - u.a[0], u.b[1] - u.a[1]], s = [v.b[0] - v.a[0], v.b[1] - v.a[1]], den = r[0] * s[1] - r[1] * s[0];
+    if (Math.abs(den) < 1e-12) return false;
+    const w = [v.a[0] - u.a[0], v.a[1] - u.a[1]], t = (w[0] * s[1] - w[1] * s[0]) / den, k = (w[0] * r[1] - w[1] * r[0]) / den;
+    return t > 1e-4 && t < 1 - 1e-4 && k > 1e-4 && k < 1 - 1e-4;
+  };
+  const cajaDe = (sg) => ({x0: Math.min(sg.a[0], sg.b[0]), x1: Math.max(sg.a[0], sg.b[0]), y0: Math.min(sg.a[1], sg.b[1]), y1: Math.max(sg.a[1], sg.b[1])});
+  const pisa = (a, b, g) => a.x0 < b.x1 + g && a.x1 > b.x0 - g && a.y0 < b.y1 + g && a.y1 > b.y0 - g;
+  const choques = (prims) => {
+    const textos = prims.filter((p) => p.type === "text").map((p) => ({caja: cajaTextoSeparar(p), local: cajaLocal(p), h: p.h}));
+    const propias = prims.flatMap(segmentosDe), largas = prims.filter((p) => !marcas.has(p)).flatMap(segmentosDe);
+    // Un texto encimado o cruzado no se lee: pesa 10. Una línea de cota que pasa por una columneta pegada a la
+    // columna (bajo la viga no hay otro sitio) pesa 1: entre renglones así gana el más cercano a la viga.
+    let n = 0;
+    // Entre los textos del mismo grupo también: separarTextos.js movería después la llamada (capa movible) que
+    // quede pegada al número de su cota, y en una viga inclinada la metía dentro de la viga.
+    textos.forEach((t, i) => { n += 10 * textos.slice(i + 1).filter((o) => pisa(t.caja, o.caja, Math.max(t.h, o.h) * 0.2)).length; });
+    for (const t of textos) {
+      n += 10 * ocupadas.filter((o) => pisa(t.caja, o.caja, t.h * 0.2)).length;
+      n += 10 * [...lineas.filter((sg) => pisa(cajaDe(sg), t.caja, 0)), ...propias].filter((sg) => cruzaTexto(sg, t.local)).length;
+    }
+    for (const sg of largas) {
+      const c = cajaDe(sg);
+      n += 10 * ocupadas.filter((o) => pisa(c, o.caja, 0) && cruzaTexto(sg, o.local)).length;
+      n += lineas.filter((o) => LINEAS_QUE_CHOCAN.has(o.layer) && pisa(c, cajaDe(o), 0) && cruzaLinea(sg, o)).length;
+    }
+    return n;
+  };
+  const dibujarDespiece = (nivel, yTop) => {
+    const nT = lista.length - 1, quiebre = yTop === y && dosAguas;
+    const A = lista.slice(1).map((x, i) => (armados && x.s0 - lista[i].s1 > 0.3 ? armados(nivel, lista[i].c, x.c) : null));
+    const util = (q, a) => (a && !a.corto && q?.n > 0 && q.largo > 0 ? q : null);
+    const mat = A.find(Boolean)?.materiales ?? materiales;
+    const alto = (x) => altoEn(nivel, vanoDe(x));
+    const ySup = (x) => yTop(x) - rec, yInf = (x) => yTop(x) - alto(x) + rec;
+    const hc = Math.max(0.09, h * 0.3), paso = 2.7 * hc;
+    // Puntos de una barra entre x0 y x1 (con el quiebre de la cumbrera) y su largo a lo largo de la viga.
+    const pasos = (x0, x1) => [x0, ...(quiebre && xr > x0 + 1e-6 && xr < x1 - 1e-6 ? [xr] : []), x1];
+    const largoDe = (x0, x1, f) => { const p = pasos(x0, x1); return p.slice(1).reduce((s, x, k) => s + Math.hypot(x - p[k], f(x) - f(p[k])), 0); };
+    const barraEn = (x0, x1, f, dy) => pline(L.ACERO_LONG, pasos(x0, x1).map((x) => pt(x, f(x) + dy)));
+    const f2 = (v) => (Math.round(v * 100) / 100).toFixed(2);
+    if (!ocupadas) {
+      ocupadas = prim.filter((p) => p.type === "text" && String(p.value ?? "").trim()).map((p) => ({caja: cajaTextoSeparar(p), local: cajaLocal(p), valor: p.value}));
+      lineas = prim.filter((p) => !SIN_CHOQUE.has(p.layer)).flatMap(segmentosDe);
+    }
+    // grupo(off): primitivas del grupo con su cota a `off` de la viga (+ arriba, − abajo). Se queda con el primer
+    // renglón sin choques: ningún texto del grupo pisa otro texto ni lo cruza una línea (las de su propia cota
+    // incluidas) y ninguna línea del grupo cruza un texto, una columna, sus estribos, una viga u otra cota
+    // (en un pórtico a dos aguas las cotas de abajo bajaban varios renglones y cruzaban la columna).
+    // grupo: una función o varias (la misma llamada en otro sitio de la barra); por renglón se prueban todas.
+    const elegir = (grupo, arriba, base = 0.14) => {
+      let mejor = null;
+      const variantes = [grupo].flat();
+      for (let r = 0; r <= 8 && mejor?.n !== 0; r++) for (const g of variantes) {
+        const prims = g((base + r * paso) * (arriba ? 1 : -1)), n = choques(prims);
+        if (!mejor || n < mejor.n) mejor = {prims, n};
+        if (!n) break;
+      }
+      return mejor;
+    };
+    const colocar = (grupo, arriba, base = 0.14, mejor = elegir(grupo, arriba, base)) => {
+      prim.push(...mejor.prims);
+      for (const p of mejor.prims) {
+        if (p.type === "text") ocupadas.push({caja: cajaTextoSeparar(p), local: cajaLocal(p), valor: p.value});
+        else lineas.push(...segmentosDe(p));
+      }
+      return mejor.n === 0;
+    };
+    // Normal hacia arriba de la viga en x (perpendicular a su pendiente), como la usa cota().
+    const normal = (f, x) => { const a = Math.atan2(f(x + 0.05) - f(x - 0.05), 0.1); return [-Math.sin(a), Math.cos(a), (a * 180) / Math.PI]; };
+    // Texto a `dist` de la viga (perpendicular, el mismo sentido que la cota) y girado con ella.
+    const textoAfuera = (f, x, dist, valor) => { const [nx, ny, ang] = normal(f, x); return text(L.ESTRIBOS, pt(x + nx * dist, f(x) + ny * dist), valor, hc, Math.round(ang * 10) / 10); };
+    // Cotas desde la cara (sobre la línea f de la viga) y la llamada centrada en xLl, un renglón más afuera.
+    // afuera: el número de la cota va fuera de ella, del lado opuesto a la cara del apoyo (como en una cota corta),
+    // cuando en su centro lo cruza una columneta pegada a la columna.
+    const caras = lista.flatMap((x) => [x.s0, x.s1]);
+    const lejosDeCara = (p, q) => (Math.min(...caras.map((c) => Math.abs(c - q))) >= Math.min(...caras.map((c) => Math.abs(c - p))) ? 1 : -1);
+    const grupoBarra = (cotas, f, xLl, llamada, afuera = false, oblicua = true) => (off) => {
+      const s = Math.sign(off), out = [];
+      for (const [p, q] of cotas) if (q - p > 0.04) out.push(...cotaDespiece(pt(p, f(p)), pt(q, f(q)), off, f2(q - p), afuera ? lejosDeCara(p, q) : 0, oblicua));
+      out.push(textoAfuera(f, xLl, off + s * 2.0 * hc, llamada));
+      return out;
+    };
+    const variantesBarra = (cotas, f, xs, llamada) => [true, false].flatMap((oblicua) => [false, true].flatMap((afuera) => xs.map((xx) => grupoBarra(cotas, f, xx, llamada, afuera, oblicua))));
+    // Cota del despiece: la de la lámina con su número 0.2 alturas más afuera (en el visor la letra tocaba la línea).
+    // lado: 0 centrado; +1 / −1 el número pasa más allá de q / de p, a lo largo de la cota.
+    // En una viga inclinada las líneas de extensión van verticales (cota oblicua): perpendiculares a la viga se
+    // metían en la columneta pegada a la columna y cruzaban sus estribos. La línea de cota sigue paralela a la
+    // viga, a la misma distancia `off`: solo se corre a lo largo de sí misma (t = off·uy/ux).
+    // oblicua = false deja la cota alineada (extensión perpendicular): los grupos prueban las dos.
+    const cotaDespiece = (p, q, off, etiqueta, lado = 0, oblicua = true) => cota(L.COTAS_E, p, q, off, hc, etiqueta).map((e, k) => {
+      const lc = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1, vx = (q[0] - p[0]) / lc, vy = (q[1] - p[1]) / lc;
+      const t = oblicua && Math.abs(vy) > 1e-6 && vx > 1e-6 ? (off * vy) / vx : 0, mover = ([x, yy]) => pt(x + vx * t, yy + vy * t);
+      if (k === 0 || k === 1) {
+        const o = k === 0 ? p : q, alto = off / (vx || 1) + Math.sign(off) * 0.4 * hc;
+        return t ? line(e.layer, o, pt(o[0], o[1] + alto)) : e;
+      }
+      if (e.type === "line") e = {...e, a: mover(e.a), b: mover(e.b)};
+      if (k === 3 || k === 4) marcas.add(e); // las dos marcas (cota(): extensión, extensión, línea, marca, marca, texto)
+      if (e.type !== "text") return e;
+      e = {...e, at: mover(e.at)};
+      // Hacia afuera y perpendicular a la cota: en una viga inclinada, correrlo en vertical lo acercaba a sus
+      // líneas de extensión y un texto más ancho que la cota quedaba cruzado por ellas.
+      // Con dos renglones el centro se corre afuera lo que crece el texto (cajaTexto: 1.45 h por renglón).
+      const renglones = String(e.value).split("\\P").length;
+      const l = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1, ux = (q[0] - p[0]) / l, uy = (q[1] - p[1]) / l, sep = Math.sign(off) * (0.25 + 0.725 * (renglones - 1)) * hc;
+      const c0 = cajaTextoSeparar({...e, at: [0, 0], rot: 0}), corre = lado ? lado * (l / 2 + (c0.x1 - c0.x0) / 2 + 0.3 * hc) : 0;
+      return {...e, at: pt(e.at[0] - uy * sep + ux * corre, e.at[1] + ux * sep + uy * corre)};
+    });
+    const anclajeDe = (barra) => anclajeConGancho(barra, mat);
+    const ganchoDe = (barra) => Math.min(anclajeDe(barra).gancho, vh - 2 * rec - 0.04);
+    // Columna extrema: ¿da ℓdg hasta la cara más distante de su núcleo? (E.060 21.7.2.3 y 12.5.2)
+    const revisarAnclaje = (j, barra) => {
+      const disponible = lista[j].s1 - lista[j].s0 - rec - ESTRIBO_DB, ldg = anclajeDe(barra).ldg;
+      if (disponible < ldg - 0.005) avisosDespiece.push(`Pórtico ${eje.nombre}, apoyo ${lista[j].cruce || lista[j].c.eje}: la columna da ${f2(disponible)} m para anclar el Ø${barra} con gancho y ℓdg = ${f2(ldg)} m (E.060 12.5.2 y 21.7.2.3): ensanchar la columna o revisar el anclaje.`);
+    };
+    // Barras de apoyo (arriba o abajo): una por apoyo; un bastón que llega a la mitad de la luz se une con el
+    // del apoyo siguiente (cruza el tramo).
+    const deApoyos = (cual) => {
+      const barras = [];
+      for (let j = 0; j <= nT; j++) {
+        const L_ = j > 0 ? util(A[j - 1]?.[cual].der, A[j - 1]) : null, R_ = j < nT ? util(A[j]?.[cual].izq, A[j]) : null;
+        if (!L_ && !R_) continue;
+        const q = [L_, R_].filter(Boolean).sort((m, k) => k.As - m.As)[0];
+        const ld = (b) => longitudDesarrollo(b, {...mat, superior: cual === "sup"});
+        const fL = lista[j].s0, fR = lista[j].s1;
+        const x0 = j === 0 ? xa + rec + 0.06 : L_ ? fL - L_.largo : Math.min(fL, fR - ld(R_.barra));
+        const x1 = j === nT ? xb - rec - 0.06 : R_ ? fR + R_.largo : Math.max(fR, fL + ld(L_.barra));
+        const cotas = [...(L_ ? [[x0, fL]] : []), ...(R_ ? [[fR, x1]] : [])];
+        const prev = barras.at(-1);
+        if (prev && prev.x1 >= x0 - 0.02 && prev.barra === q.barra) Object.assign(prev, {x1, n: Math.max(prev.n, q.n), cotas: [...prev.cotas, ...cotas], ganchoDer: j === nT, apoyos: [...prev.apoyos, j]});
+        else barras.push({x0, x1, n: q.n, barra: q.barra, cotas, ganchoIzq: j === 0, ganchoDer: j === nT, apoyos: [j]});
+      }
+      return barras;
+    };
+    // Tramos con bastón en cada cara: el empalme del corrido se busca fuera de ellos (se lee mejor).
+    const conBaston = {sup: [], inf: []};
+    const dibujarApoyos = (cual) => {
+      const arriba = cual === "sup", f = arriba ? ySup : yInf, dy = arriba ? -0.05 : 0.09, borde = arriba ? yTop : (x) => yTop(x) - alto(x);
+      for (const b of deApoyos(cual)) {
+        const g = ganchoDe(b.barra), yb = (x) => f(x) + dy;
+        prim.push(barraEn(b.x0, b.x1, f, dy));
+        conBaston[cual].push([b.x0, b.x1]);
+        for (const [usa, x] of [[b.ganchoIzq, b.x0], [b.ganchoDer, b.x1]]) if (usa) prim.push(line(L.ACERO_LONG, pt(x, yb(x)), pt(x, yb(x) + (arriba ? -g : g))));
+        if (b.ganchoIzq) revisarAnclaje(0, b.barra);
+        if (b.ganchoDer) revisarAnclaje(nT, b.barra);
+        const corte = largoDe(b.x0, b.x1, f) + (b.ganchoIzq ? g : 0) + (b.ganchoDer ? g : 0);
+        const interior = b.apoyos.find((j) => j > 0 && j < nT);
+        const xLl = interior !== undefined ? lista[interior].sn : (Math.max(b.x0, lista[0].s1) + Math.min(b.x1, lista[nT].s0)) / 2;
+        const llamada = `${b.n}Ø${b.barra} L=${f2(corte)}`;
+        // Sobre el eje del apoyo interior la llamada puede caer sobre la columna de arriba: si choca, va sobre
+        // la parte de la barra que entra en cada tramo.
+        const otros = b.cotas.filter(([p, q]) => q - p > 0.3).map(([p, q]) => (p + q) / 2);
+        colocar(variantesBarra(b.cotas, borde, [xLl, ...otros], llamada), arriba, 0.14);
+        barrasDespiece.push({nivel, cara: arriba ? "superior" : "inferior", tipo: "bastón de apoyo", n: b.n, barra: b.barra, desde: r4(b.x0), hasta: r4(b.x1), largoCorte: r4(corte),
+          desdeCara: b.cotas.map(([p, q]) => Number(f2(q - p))), gancho: b.ganchoIzq || b.ganchoDer ? r4(g) : 0, llamada});
+      }
+    };
+    dibujarApoyos("sup");
+    // Bastón inferior del tramo, centrado, con la distancia de cada cara al corte acotada.
+    A.forEach((a, i) => {
+      const q = util(a?.inf.med, a);
+      if (!q) return;
+      const fa = lista[i].s1, fb = lista[i + 1].s0, Lq = Math.min(q.largo, fb - fa), x0 = (fa + fb - Lq) / 2, x1 = (fa + fb + Lq) / 2;
+      prim.push(barraEn(x0, x1, yInf, 0.05));
+      conBaston.inf.push([x0, x1]);
+      const corte = largoDe(x0, x1, yInf), llamada = `${q.n}Ø${q.barra} L=${f2(corte)}`;
+      colocar(variantesBarra([[fa, x0], [x1, fb]], (x) => yTop(x) - alto(x), [(fa + fb) / 2], llamada), false, 0.14);
+      barrasDespiece.push({nivel, cara: "inferior", tipo: "bastón del tramo", n: q.n, barra: q.barra, desde: r4(x0), hasta: r4(x1), largoCorte: r4(corte), desdeCara: [Number(f2(x0 - fa)), Number(f2(fb - x1))], gancho: 0, llamada});
+      // Un bastón del tramo no se empalma en el centro de la luz (máxima tracción positiva, E.060 12.15.1):
+      // si pasa de la varilla comercial, lo decide el ingeniero.
+      if (corte > LARGO_VARILLA + 1e-6) avisosDespiece.push(`Pórtico ${eje.nombre}: el bastón inferior ${llamada} pasa de una varilla de ${LARGO_VARILLA} m; no conviene empalmarlo en el centro de la luz (E.060 12.15.1): pásalo como corrido o decide el empalme.`);
+    });
+    dibujarApoyos("inf");
+    // Empalmes del acero corrido donde la varilla comercial no alcanza (de izquierda a derecha).
+    const corr = A.find((a) => a && !a.corto)?.corridas ?? {n: porCaraViga, barra: armadoViga.barra};
+    const xs = xa + rec + 0.03, xe = xb - rec - 0.03;
+    const quitar = (intervalos, huecos) => huecos.reduce((partes, [b0, b1]) => partes.flatMap(([p, q]) => [[p, Math.min(q, b0)], [Math.max(p, b1), q]]).filter(([p, q]) => q > p), intervalos);
+    const nudosEnViga = prim.filter((p) => p.layer === L.COLUMNAS && (p.type === "pline" || p.type === "line")).map((p) => {
+      const q = p.points ?? [p.a, p.b], X = q.map((v) => v[0]), Y = q.map((v) => v[1]);
+      return {x0: Math.min(...X), x1: Math.max(...X), y0: Math.min(...Y), y1: Math.max(...Y)};
+    }).filter((b) => {
+      const xc = (b.x0 + b.x1) / 2;
+      return xc > xs && xc < xe && b.x1 - b.x0 < 1.5 && b.y0 <= yTop(xc) + 0.05 && b.y1 >= yTop(xc) - alto(xc) - 0.05;
+    }).map((b) => [b.x0 - 0.3, b.x1 + 0.3]); // 0.30: tampoco el texto del traslape (más ancho que él) la cruza
+    for (const arriba of [true, false]) {
+      const f = arriba ? ySup : yInf, Ls = longitudTraslape(corr.barra, {...mat, superior: arriba}).largo;
+      if (largoDe(xs, xe, f) + 2 * gancho <= LARGO_VARILLA + 1e-6) continue;
+      const zonas = [];
+      A.forEach((a, i) => {
+        const fa = lista[i].s1, fb = lista[i + 1].s0, ln = fb - fa, h2 = 2 * altoEn(nivel, i);
+        if (!a || a.corto || ln < 2 * h2 + Ls) return;
+        if (arriba) { zonas.push([fa + Math.max(ln / 3, h2), fb - Math.max(ln / 3, h2)]); return; }
+        const junto = [[fa + h2, fa + ln / 4], [fb - ln / 4, fb - h2]].filter(([p, q]) => q - p >= Ls - 1e-6);
+        zonas.push(...(junto.length ? junto : [[fa + h2, fb - h2]]));
+      });
+      // Ni sobre una columna o columneta que llega a la viga entre los apoyos (la del muro del nivel de arriba):
+      // ahí también hay un nudo (E.060 21.5.2.3) y el texto del traslape la cruzaría.
+      const zonasLibres = quitar(zonas, nudosEnViga);
+      zonas.length = 0; zonas.push(...zonasLibres.filter(([p, q]) => q - p >= Ls - 1e-6));
+      // Hasta dónde llega una varilla que empieza en s con largo útil `cap` (bisección sobre el largo real).
+      const alcance = (s, cap) => { let lo = s, hi = xe; if (largoDe(s, xe, f) <= cap) return xe; for (let k = 0; k < 40; k++) { const m = (lo + hi) / 2; if (largoDe(s, m, f) <= cap) lo = m; else hi = m; } return lo; };
+      let s = xs, cap = LARGO_VARILLA - gancho;
+      for (let vuelta = 0; vuelta < 20 && largoDe(s, xe, f) + gancho > cap + 1e-6; vuelta++) {
+        const hasta = alcance(s, cap);
+        // Zonas sin bastón primero; si ninguna alcanza, cualquiera de las permitidas.
+        const libres = zonas.flatMap(([z0, z1]) => conBaston[arriba ? "sup" : "inf"].reduce((partes, [b0, b1]) => partes.flatMap(([p, q]) => [[p, Math.min(q, b0 - 0.25)], [Math.max(p, b1 + 0.25), q]]).filter(([p, q]) => q - p >= Ls - 1e-6), [[z0, z1]]));
+        // Cada zona da su traslape más lejano (la varilla rinde más) y otros corridos hacia atrás de 0.25 en 0.25.
+        const en = (lista) => lista.flatMap(([z0, z1]) => {
+          const p1 = Math.min(z1, hasta), out = [];
+          for (let k = 0; k < 12 && p1 - k * 0.25 - Ls >= z0 - 1e-6; k++) out.push([p1 - k * 0.25 - Ls, p1 - k * 0.25, k]);
+          return out;
+        }).filter(([p0]) => p0 > s + 0.5);
+        // Antes en zonas sin bastón (se lee mejor), pero sin perder alcance: el más lejano manda, y a igual
+        // alcance el que no tiene bastón.
+        const clave = (o) => o.slice(0, 2).map(r4).join();
+        const sinBaston = new Set(en(libres).map(clave));
+        const opciones = [...new Map([...en(libres), ...en(zonas)].map((o) => [clave(o), o])).values()]
+          .sort((m, q) => q[1] - m[1] || sinBaston.has(clave(q)) - sinBaston.has(clave(m)));
+        if (!opciones.length) { avisosDespiece.push(`Pórtico ${eje.nombre}: el acero corrido ${arriba ? "superior" : "inferior"} pasa de una varilla de ${LARGO_VARILLA} m y no hay tramo donde empalmarlo fuera de 2h (E.060 21.5.2.3): decide el empalme.`); break; }
+        const borde = arriba ? yTop : (x) => yTop(x) - alto(x);
+        // En todo el traslape los estribos van a no más de d/4 ni de 0.15 m (E.060 21.5.2.3): se anota bajo la cota,
+        // porque ahí la distribución de la viga suele ir a «Rto.@0.25».
+        const grupoTraslape = (p0, p1) => {
+          const xm = (p0 + p1) / 2, est = estriboTraslape(alto(xm), mat.recubrimiento ?? rec);
+          // Un solo texto de dos renglones (la cota no se mueve después): «TRASLAPE 0.95» y «Estr. @0.15».
+          return {est, g: [true, false].map((oblicua) => (off) => cotaDespiece(pt(p0, borde(p0)), pt(p1, borde(p1)), off, `TRASLAPE ${f2(Ls)}\\P${est.texto}`, 0, oblicua))};
+        };
+        // El más lejano (la varilla rinde: menos empalmes) cuyo texto nadie cruza ni pisa (choques < 10: a lo más
+        // su cota pasa por una columneta); si todos chocan, el de menos choques.
+        let elegido = null;
+        for (const [p0, p1] of opciones) {
+          const t = grupoTraslape(p0, p1), m = elegir(t.g, arriba, 0.14);
+          if (!elegido || m.n < elegido.m.n) elegido = {p0, p1, t, m};
+          if (m.n < 10) { elegido = {p0, p1, t, m}; break; }
+        }
+        const {p0, p1, t: {est}} = elegido;
+        prim.push(barraEn(p0, p1, f, arriba ? -0.03 : 0.03));
+        colocar(null, arriba, 0.14, elegido.m);
+        barrasDespiece.push({nivel, cara: arriba ? "superior" : "inferior", tipo: "empalme", n: corr.n, barra: corr.barra, desde: r4(p0), hasta: r4(p1), largo: Ls, llamada: `TRASLAPE ${f2(Ls)}`,
+          estribos: {s: est.s, d: r4(est.d), texto: est.texto, regla: "E.060 21.5.2.3"}});
+        s = p0; cap = LARGO_VARILLA;
+      }
+    }
+    // El acero corrido también se ancla con gancho en los apoyos extremos.
+    revisarAnclaje(0, corr.barra); revisarAnclaje(nT, corr.barra);
   };
 
   // ---- Viga (sigue el perfil del techo) con su acero ----
@@ -440,7 +725,7 @@ export function planoPortico({nombreViga = () => "V", seccionDe = null, eje, col
   prim.push(text(L.VIGAS, pt(xl, y(xl) - enXl.h - h * 0.55), `${nombreViga(ultimoNivel, enXl.b, enXl.h)} (${enXl.b.toFixed(2)}x${enXl.h.toFixed(2)})`, h * 0.45));
   prim.push(text(L.ESTRIBOS, pt(xl, y(xl) - enXl.h - h * 1.15), textoEstribos(V.estribo, distribucionViga), h * 0.3));
   despieceViga(y);
-  bastones(pisos.length - 1, y);
+  despieces.push([pisos.length - 1, y]);
 
   // ---- Entrepisos: viga y losa en el piso de cada nivel superior ----
   const e = espesorLosa;
@@ -461,7 +746,7 @@ export function planoPortico({nombreViga = () => "V", seccionDe = null, eje, col
     rotularFijas(n, () => z, vanoDe(xm));
     prim.push(text(L.VIGAS, pt(xm, z - enXm.h - h * 0.55), `${nombreDe(enXm)} (${enXm.b.toFixed(2)}x${enXm.h.toFixed(2)}) · LOSA E=${Math.round(e * 100)}CM`, h * 0.4));
     despieceViga(() => z);
-    bastones(n, () => z);
+    despieces.push([n, () => z]);
   });
 
   // ---- Losa aligerada (inclinada si hay cumbrera), cobertura TR4 y canaletas ----
@@ -527,7 +812,9 @@ export function planoPortico({nombreViga = () => "V", seccionDe = null, eje, col
   // Sección de la viga (como VB1/VB2 del expediente), arriba a la izquierda.
   // La nota del despiece va a la derecha de la sección y no debe llegar a la burbuja del primer eje
   // (en techo plano el alero es corto y la nota la cruzaba).
-  const notaViga = [`${armadoViga.barras}Ø${armadoViga.barra}: ${porCaraViga} sup. + ${porCaraViga} inf. corridos`, textoEstribos(V.estribo, distribucionViga), "Gancho 90° (12db) en apoyos extremos", `Sin empalmes a < 2h = ${(2 * vh).toFixed(2)} m de los apoyos`];
+  // Gancho y traslapes con los valores del despiece (E.060 12.5 y 12.15; cuadro de empalmes de la lámina).
+  const traslapeDe = (superior) => longitudTraslape(armadoViga.barra, {...materiales, superior}).largo.toFixed(2);
+  const notaViga = [`${armadoViga.barras}Ø${armadoViga.barra}: ${porCaraViga} sup. + ${porCaraViga} inf. corridos`, textoEstribos(V.estribo, distribucionViga), `Gancho 90° de ${gancho.toFixed(2)} (ldg=${anclaje.ldg.toFixed(2)}) en extremos`, `Traslape sup ${traslapeDe(true)}, inf ${traslapeDe(false)}; no a < 2h=${(2 * vh).toFixed(2)}`, estriboTraslape(vh, materiales.recubrimiento ?? rec).nota];
   const anchoNota = Math.max(...notaViga.map((t) => t.length)) * h * 0.28 * 0.62;
   const sx = Math.min(xa - alero - 1.15, lista[0].sn - rb - 0.15 - anchoNota - 0.12 - viga.b), sy = Math.max(T, H) + 0.35, st = sy + vh;
   prim.push(rect(L.VIGAS, sx, sy, sx + viga.b, st));
@@ -546,8 +833,12 @@ export function planoPortico({nombreViga = () => "V", seccionDe = null, eje, col
 
   notas.push(`Recubrimiento: ${Math.round(V.recubrimiento * 100)} cm`);
   prim.push(text(L.LAMINA, pt(xa - alero - 1.2, yc - 0.95), `Recubrimiento: ${Math.round(V.recubrimiento * 100)} cm · f'c = ${CRITERIOS.concreto.columnas} kg/cm²`, h * 0.38, 0, "izq"));
+  // Despiece de las vigas al final: sus cotas y llamadas buscan lugar entre todos los textos ya puestos.
+  for (const [nivel, f] of despieces) dibujarDespiece(nivel, f);
   return {
     columnas: lista.length, dosAguas, cumbrera: dosAguas ? r4(H) : null, vanos: vanosDibujados, niveles: pisos.length, modelo,
+    // Barras del despiece (largos de corte, desde la cara, empalmes) y avisos de anclaje o empalme.
+    despiece: {barras: barrasDespiece, avisos: [...new Set(avisosDespiece)]},
     // Geometría del pórtico en su marco local (x desde la primera columna, y desde ±0.00): es el
     // "destino" al que se adapta un pórtico de la biblioteca del despacho (porticoBiblioteca.js).
     geometria: {

@@ -2,9 +2,10 @@ import {datosTecnicos} from '../criterios/datosProyecto.js';
 
 const normalizar = (texto) => String(texto ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 
-// Estas capacidades no existen en el generador: cambiar de modelo no las añade.
+// Capacidades que no existen en el generador: cambiar de modelo no las añade. El despiece de vigas
+// (bastones, ganchos y traslapes) ya se dibuja en los pórticos; falta la planilla de acero.
 export function limitacionDelPedido(texto, history = [], memoria = {}) {
-  const despiece = /\b(barras? superiores?|planilla de acero|longitudes? de (?:las? )?barras?)\b/;
+  const despiece = /\b(planillas? de (?:acero|fierro|barras?)|cuadros? de (?:doblado|despiece))\b/;
   const actual = normalizar(texto);
   const seguimiento = /^(si\b|adelante\b|hazlo\b|rehazlo\b|necesito (eso|ello)\b)/.test(actual);
   const ultimo = history.findLast((m) => m.role === 'user');
@@ -14,7 +15,7 @@ export function limitacionDelPedido(texto, history = [], memoria = {}) {
     return null;
   }
   memoria.pedidoNoImplementado = despiece.test(actual) ? texto : anterior;
-  return 'El generador no implementa el despiece de barras superiores con longitudes de corte, anclajes y traslapes. No modifiqué ni borré las láminas. Este pedido requiere implementar ese detalle y verificarlo con el diseño estructural; regenerar el mismo plano o cambiar de modelo no lo añade.';
+  return 'El despiece de cada viga (bastones con su largo desde la cara, ganchos y traslapes según la E.060) ya va dibujado en los pórticos, pero el generador no implementa todavía la planilla de acero (cuadro con la forma, el número y la longitud de cada barra). No modifiqué ni borré las láminas; regenerar o cambiar de modelo no la añade.';
 }
 
 export function datosTecnicosFaltantes(datos) {

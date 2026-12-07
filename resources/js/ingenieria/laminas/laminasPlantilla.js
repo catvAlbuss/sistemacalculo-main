@@ -41,9 +41,11 @@ const decidirMuroAprendido = MODELO_MUROS_CIMENTACION
 import {CRITERIOS, posicionesEstribos} from "../criterios/criteriosEstructurales.js";
 import {componerPaqueteLaminas, prefijoDeTitulo, tituloDeLamina} from "./componerPaquete.js";
 import {notasTecnicas} from "./formatoDespacho.js";
+import {especificacionConMateriales} from "../criterios/materiales.js";
 import {corteCimientoCorrido} from "./corteCimiento.js";
 import {detallesEstandar} from "./detallesEstandar.js";
-import {cuadroZapatas, detalleVigaCimentacion, detalleZapata, detalleTipicoAligerado, detalleEmpalmesGanchos, cuadroLongitudesDesarrollo, tablaDesencofrado, especificacionLadrillo, cuadroViguetas, cuadroRevisiones} from "./detallesTipicos.js";
+import {anclajeConGancho, longitudDesarrollo, longitudTraslape} from "../diseno/viga.js";
+import {cuadroZapatas, detalleVigaCimentacion, detalleZapata, detalleTipicoAligerado, detalleEmpalmesGanchos, cuadroLongitudesDesarrollo, tablaDesencofrado, especificacionLadrillo, cuadroViguetas, cuadroRevisiones, EMPALMES_DESPACHO, DESARROLLO_DESPACHO} from "./detallesTipicos.js";
 
 const r4 = (v) => Math.round(v * 10000) / 10000;
 const MESES = ["ENERO", "FEBRERO", "MARZO", "ABRIL", "MAYO", "JUNIO", "JULIO", "AGOSTO", "SETIEMBRE", "OCTUBRE", "NOVIEMBRE", "DICIEMBRE"];
@@ -72,6 +74,23 @@ function transformar(primitivas, f, escala, hMin = 0) {
 // igual (mismo centro de la grilla), así ocupa el lugar del original y no pisa nada;
 // solo se reduce si la grilla de este proyecto es más grande que la del original.
 // Caja de lo que realmente se dibuja (ejes, cotas, textos), no solo de la grilla.
+
+// Cuadro de longitudes de desarrollo con las mismas ℓd que usa el despiece (el mayor entre el cuadro del
+// despacho y la E.060 12.2: en 1" el cuadro daba 1.05/1.35 y la norma 1.10/1.43).
+function filasDesarrollo() {
+  return DESARROLLO_DESPACHO.map((d) => ({barra: d.barra, inf: longitudDesarrollo(d.barra, {superior: false}), sup: longitudDesarrollo(d.barra, {superior: true})}));
+}
+
+// Cuadro de empalmes y ganchos con los mismos largos que dibuja el despiece de los pórticos: los del despacho,
+// subidos a la E.060 (12.5.2 gancho, 12.15.1 clase B) donde el cuadro queda corto, con el f'c y fy del proyecto.
+function filasEmpalmes() {
+  return EMPALMES_DESPACHO.map((e) => {
+    const a = anclajeConGancho(e.barra);
+    return {...e, inf: longitudTraslape(e.barra, {superior: false}).largo, sup: longitudTraslape(e.barra, {superior: true}).largo,
+      gancho: Math.max(e.gancho, Math.round(a.gancho * 100)), anclaje: a.ldg};
+  });
+}
+
 export function cajaDibujo(primitivas) {
   const xs = [], ys = [];
   const add = ([x, y]) => { xs.push(x); ys.push(y); };
@@ -628,6 +647,8 @@ function* pasosLaminas({lectura, items, caja, k = 1, config, cimentacion, datos 
       qadm: dp.cimentacion.qadm ?? null, resultados: estructura.resultadosSismicos ?? null,
       // Pedidos del cliente aceptados (preferenciasCliente.js): quedan escritos en la lámina.
       pedidosCliente: (estructura.preferencias ?? []).map((p) => p.nota).filter(Boolean)});
+    // Especificaciones con los materiales del proyecto: f'c por elemento, fy y recubrimientos (criterios/materiales.js).
+    for (const p of notas.primitivas) if (p.type === "text") p.value = especificacionConMateriales(p.value);
     const estandar = detallesEstandar(estructura.detallesEstandar ?? [], {espesor: ali.espesor}, {conLosa: !sinLosa, conCanaleta: Boolean(cumbrera) || items.some((it) => it.tipo === "texto" && /canaleta/i.test(it.texto ?? ""))});
     const estandarDe = (clave) => estandar.some((d) => d.clave === clave);
     const lista = aplicarPreferencias([
@@ -653,11 +674,11 @@ function* pasosLaminas({lectura, items, caja, k = 1, config, cimentacion, datos 
       // Cambios pedidos en el chat (cambiar_elemento), con su fecha: el historial de revisiones de las láminas.
       {id: 'revisiones', tipo: 'cuadroEmpalmes', contenido: cuadroRevisiones(revisiones), nominal: 1, titulado: true},
       // Empalmes y ganchos estándar del despacho (E.060), como en sus especificaciones técnicas.
-      {id: 'empalmes', tipo: 'cuadroEmpalmes', contenido: detalleEmpalmesGanchos(), nominal: 1, titulado: true, relleno: true},
+      {id: 'empalmes', tipo: 'cuadroEmpalmes', contenido: detalleEmpalmesGanchos(filasEmpalmes()), nominal: 1, titulado: true, relleno: true},
       // Tablas y detalles estándar que el despacho pone en toda lámina (criterio E.060/E.070, no
       // dependen del proyecto): longitudes de desarrollo, desencofrado, ladrillo-mortero y viguetas.
       // Las tablas van de relleno: a la lámina con más espacio (las viguetas, con la losa).
-      {id: 'desarrollo', tipo: 'cuadroEmpalmes', contenido: cuadroLongitudesDesarrollo(), nominal: 1, titulado: true, relleno: true},
+      {id: 'desarrollo', tipo: 'cuadroEmpalmes', contenido: cuadroLongitudesDesarrollo(filasDesarrollo(), {fc: CRITERIOS.concreto.vigas, fy: CRITERIOS.acero.fy}), nominal: 1, titulado: true, relleno: true},
       {id: 'desencofrado', tipo: 'notas', contenido: tablaDesencofrado(), nominal: 1, titulado: true, relleno: true},
       ...(estandarDe("ladrillo") ? [] : [{id: 'ladrillo', tipo: 'detalleLosa', contenido: especificacionLadrillo(), nominal: 1, titulado: true}]),
       ...(sinLosa ? [] : [{id: 'cuadroViguetas', tipo: 'cuadroColumnetas', contenido: cuadroViguetas(ali.espesor), nominal: 1, titulado: true, relleno: true, familia: 'losa'}]),
@@ -818,6 +839,9 @@ function* pasosLaminas({lectura, items, caja, k = 1, config, cimentacion, datos 
   // Cortes adaptados en el lugar de los de la plantilla (que ya no se copian).
   if (!adaptativa) for (const c of cortesColocados) { prim.push(...mover(c.primitivas)); excluirPlantilla.push(c.lugar.zona); }
   const avisos = [...dp.avisos, ...cim.avisos, ...(paquete?.avisos ?? [])];
+  // Despiece de vigas (anclaje que la columna no da, bastones más largos que la varilla, sin zona de empalme).
+  const avisosDespiece = [...new Set(porticos.flatMap((p) => p.despiece?.avisos ?? []))];
+  if (avisosDespiece.length) avisos.push(`Despiece de vigas (revísalo): ${avisosDespiece.slice(0, 4).join(" ")}${avisosDespiece.length > 4 ? ` Hay ${avisosDespiece.length - 4} aviso(s) más.` : ""}`);
   if (disenosCuadro.size) avisos.push(`Cuadro de columnetas con el diseño E.070 (Art. 27) de ${disenosCuadro.size} tipo(s).${chicas.size ? ` Columnetas más chicas que las que pide la E.070: ${[...chicas].slice(0, 6).join("; ")}. Agrándalas o corrige la planta (densidad y resistencia) y vuelve a verificar.` : ""}`);
   if (adaptativa && (cc.cortes?.length ?? 0) > cortesAdaptados.length) avisos.push('Los cortes sin una referencia adaptable quedan pendientes; no copié detalles fijos de otro módulo.');
   // Al ingeniero solo lo que pide una acción suya (área abierta, baja confianza, criterio sin
