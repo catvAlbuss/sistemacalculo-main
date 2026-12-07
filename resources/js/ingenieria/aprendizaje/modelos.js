@@ -82,7 +82,8 @@ export function entrenarBosque(X, y, rasgos, {arboles = 40, profundidad = 7, min
 function escalado(X) {
   const d = X[0].length;
   const media = Array.from({length: d}, (_, j) => X.reduce((s, x) => s + x[j], 0) / X.length);
-  const desv = Array.from({length: d}, (_, j) => Math.sqrt(X.reduce((s, x) => s + (x[j] - media[j]) ** 2, 0) / X.length) || 1);
+  // Rasgo constante: desviación ~1e-17 que al redondear el JSON (red) queda en 0 y daría NaN: se usa 1.
+  const desv = Array.from({length: d}, (_, j) => { const v = Math.sqrt(X.reduce((s, x) => s + (x[j] - media[j]) ** 2, 0) / X.length); return v > 1e-6 ? v : 1; });
   return {media, desv};
 }
 const escalar = (x, e) => x.map((v, j) => (v - e.media[j]) / e.desv[j]);
