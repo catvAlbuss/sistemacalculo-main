@@ -285,6 +285,10 @@ Route::middleware(["auth", "verified", "check.subscription", "throttle:calculati
         Route::delete('/etabs/agente/aprendizaje/estilo', [\App\Http\Controllers\AgenteEstiloDespachoController::class, 'olvidar'])->name('etabs.agente.aprendizaje.estilo.olvidar');
         Route::get('/etabs/agente/aprendizaje/pendientes', [\App\Http\Controllers\AgenteAprendizajeController::class, 'pendientes'])
             ->middleware($revisores)->name('etabs.agente.aprendizaje.pendientes');
+        // Pedidos de dibujo que el agente no supo hacer: lo que le falta aprender.
+        Route::post('/etabs/agente/pedidos', [\App\Http\Controllers\AgentePedidosController::class, 'guardar'])->name('etabs.agente.pedidos.guardar');
+        Route::get('/etabs/agente/pedidos', [\App\Http\Controllers\AgentePedidosController::class, 'listar'])
+            ->middleware($revisoresYGerencia)->name('etabs.agente.pedidos.listar');
         Route::post('/etabs/agente/aprendizaje/{id}/aprobar', [\App\Http\Controllers\AgenteAprendizajeController::class, 'aprobar'])
             ->middleware($revisores)->name('etabs.agente.aprendizaje.aprobar');
         Route::post('/etabs/agente/aprendizaje/{id}/rechazar', [\App\Http\Controllers\AgenteAprendizajeController::class, 'rechazar'])

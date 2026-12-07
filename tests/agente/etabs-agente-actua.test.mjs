@@ -54,13 +54,20 @@ test('si el modelo contesta con texto a un pedido de cambio, se le exige actuar 
 
 test('si la lámina no cambia, lo dice sin rodeos (y no lo dice en una pregunta)', async () => {
   const ctx = dibujo([txt('Z1', 1, 1)]);
+  const registrados = [];
+  ctx.registrarPedido = async (p) => { registrados.push(p); return {ok: true}; };
   const charla = motor(['Entendido, tomaré en cuenta que la columna está girada.']);
   const r = await runAgent({text: 'la columna del eje B está mal, corrígela', settings: AGENTE_SERVIDOR, context: ctx, fetchImpl: charla.fetchImpl});
   assert.equal(r.dibujoCambiado, false);
   assert.match(r.reply, /La lámina NO cambió con este pedido/);
+  // Nunca un «no» vacío: queda registrado para enseñárselo y dice qué sí puede hacer ahora.
+  assert.match(r.reply, /Lo dejé registrado/);
+  assert.match(r.reply, /acota entre A y C/);
+  assert.deepEqual(registrados.map((p) => p.texto), ['la columna del eje B está mal, corrígela']);
   assert.equal(charla.pedidos.length, 2);                      // insistió una vez
   const pregunta = await runAgent({text: '¿por qué pusiste platea?', settings: AGENTE_SERVIDOR, context: dibujo([txt('Z1', 1, 1)]), fetchImpl: motor(['Por las placas.']).fetchImpl});
   assert.doesNotMatch(pregunta.reply, /NO cambió/);
+  assert.equal(registrados.length, 1);                          // una pregunta no se registra
 });
 
 test('editar_laminas: borra, mueve, reescribe y cambia tamaño solo en lo que dibujó el agente', async () => {

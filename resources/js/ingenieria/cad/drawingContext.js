@@ -1,7 +1,7 @@
 // Acceso del agente al dibujo abierto: dibujar primitivas y leer resúmenes
 // compactos. Recibe el documento y el módulo de datos para poder probarse en Node.
 
-import {drawPrimitives, unitsPerMeter} from "./cadExecutor.js";
+import {drawPrimitives, ensureLayers, unitsPerMeter} from "./cadExecutor.js";
 import {segmentosDesdeEntidades} from "../diseno/estructura.js";
 import {aplanarModelo, detectarVistas} from "../lectura/lectorPlano.js";
 import {copiarDesdePlantilla} from "./copiarPlantilla.js";
@@ -37,6 +37,9 @@ export function marcaDe(e) {
     return valor ? String(valor.value) : "";
   } catch { return null; }
 }
+// Lo agregado a mano sobre una lámina (anotaciones: cotas, notas) lleva la marca "<clave>|<id>":
+// es de esa lámina (se quita y se revisa con ella) pero se puede quitar sola.
+export const deLaLamina = (marca, clave) => marca !== null && (clave === null || marca === clave || marca.startsWith(`${clave}|`));
 export function marcarEntidades(database, entidades, clave, dm) {
   if (!entidades.length) return 0;
   const apps = database.tables.appIdTable;
@@ -163,7 +166,7 @@ export function createDrawingContext({getDatabase, dm, edit, afterDraw, onFounda
       const database = getDatabase();
       if (!database) return 0;
       const modelSpace = database.tables.blockTable.modelSpace;
-      const ids = entities().filter((e) => { const m = marcaDe(e); return m !== null && (clave === null || m === clave); }).map((e) => e.objectId);
+      const ids = entities().filter((e) => deLaLamina(marcaDe(e), clave)).map((e) => e.objectId);
       if (!ids.length) return 0;
       this.revisionDibujo++;
       const borrar = () => { modelSpace.removeEntity(ids); };
@@ -180,7 +183,7 @@ export function createDrawingContext({getDatabase, dm, edit, afterDraw, onFounda
     },
     entidadesDelAgente(clave = null) {
       if (!getDatabase()) return [];
-      return entities().filter((e) => { const m = marcaDe(e); return m !== null && (clave === null || m === clave); });
+      return entities().filter((e) => deLaLamina(marcaDe(e), clave));
     },
     // Modifica entidades existentes en un paso de deshacer: se abren para escritura en la
     // transacción (así el visor las redibuja y "deshacer" las revierte). fn recibe las abiertas.
@@ -233,10 +236,73 @@ export function createDrawingContext({getDatabase, dm, edit, afterDraw, onFounda
       delete this.memoria.lectura;
       return lista.length;
     },
+    // Copia entidades desplazadas (dx, dy en unidades del dibujo), n veces en serie (como COPY
+    // con matriz): la copia conserva la marca del agente, así se edita y se quita con su lámina.
+    // Un paso de deshacer. Devuelve los ids nuevos.
+    copiarEntidades(label, ids, dx, dy, veces = 1) {
+      const database = getDatabase();
+      if (!database) throw new Error("No hay un dibujo abierto.");
+      const nuevos = [];
+      const hacer = () => {
+        const tr = database.transactionManager?.currentTransaction?.();
+        const modelSpace = database.tables.blockTable.modelSpace;
+        for (const id of ids ?? []) {
+          const e = tr ? tr.getObject(id, dm.AcDbOpenMode.kForRead) : modelSpace.getIdAt(id);
+          for (let i = 1; e && i <= veces; i++) {
+            const c = e.clone?.();
+            if (!c) continue;
+            c.transformBy(dm.AcGeMatrix3d.makeTranslation(dx * i, dy * i, 0));
+            modelSpace.appendEntity(c);
+            nuevos.push(c.objectId);
+          }
+        }
+      };
+      if (edit) edit(database, label, hacer, {entidades: (ids?.length ?? 0) * veces, sinDeshacerSiGrande: true}); else hacer();
+      this.revisionDibujo++;
+      delete this.memoria.lectura;
+      return nuevos;
+    },
+    // Gira (grados, antihorario) o escala (factor) entidades alrededor de un punto del dibujo.
+    // Los textos giran y crecen con su dibujo (altura incluida). Un paso de deshacer.
+    transformarEntidades(label, ids, {centro, grados = 0, factor = 1}) {
+      const c = centro ?? {x: 0, y: 0};
+      const ida = dm.AcGeMatrix3d.makeTranslation(-c.x, -c.y, 0), vuelta = dm.AcGeMatrix3d.makeTranslation(c.x, c.y, 0);
+      const giro = new dm.AcGeMatrix3d().makeRotationZ((grados * Math.PI) / 180), escala = new dm.AcGeMatrix3d().makeScale(factor, factor, 1);
+      return this.modificar(label, ids, (abiertas) => {
+        let n = 0;
+        for (const e of abiertas) {
+          if (!e?.transformBy) continue;
+          e.transformBy(ida);
+          if (factor !== 1) e.transformBy(escala);
+          if (grados) e.transformBy(giro);
+          e.transformBy(vuelta);
+          n++;
+        }
+        return n;
+      });
+    },
+    // Cambia la capa (la crea si no existe) y/o el color ACI propio de las entidades (256 = por capa).
+    estiloEntidades(label, ids, {capa = null, color = null} = {}) {
+      const database = getDatabase();
+      if (!database) throw new Error("No hay un dibujo abierto.");
+      const nombre = capa ? (database.tables.layerTable.getAt?.(capa)?.name ?? capa) : null;
+      return this.modificar(label, ids, (abiertas) => {
+        if (nombre) ensureLayers(database, [nombre], dm);
+        let n = 0;
+        for (const e of abiertas) {
+          if (!e) continue;
+          if (nombre) e.layer = nombre;
+          if (Number.isInteger(color)) { const k = new dm.AcCmColor(); k.colorIndex = color; e.color = k; }
+          n++;
+        }
+        return n;
+      });
+    },
     // Claves de las láminas del agente presentes en el dibujo, con su cantidad de entidades.
     generaciones() {
       const cuenta = new Map();
-      for (const e of entities()) { const m = marcaDe(e); if (m !== null) cuenta.set(m, (cuenta.get(m) ?? 0) + 1); }
+      // Las anotaciones ("<clave>|<id>") cuentan con su lámina.
+      for (const e of entities()) { const m = marcaDe(e)?.split("|")[0] ?? null; if (m !== null) cuenta.set(m, (cuenta.get(m) ?? 0) + 1); }
       return Object.fromEntries(cuenta);
     },
     async loadTemplate() {

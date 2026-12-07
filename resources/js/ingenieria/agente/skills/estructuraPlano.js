@@ -32,6 +32,7 @@ import {estadoDeUso, textoEstadoDeUso} from '../estadoDeUso.js';
 import {dudasDeLectura} from '../../analisis/fidelidad.js';
 import {cambiosDe, columnasConCambios, lecturaConCambios} from '../cambiosElementos.js';
 import {columnetasAgregadasDe} from '../columnetasAgregadas.js';
+import {anotacionesDe, reaplicarAnotaciones} from './anotaciones.js';
 import {avisoRotulo, identidadDe, revisarIdentidad} from '../identidadPlano.js';
 
 const r2 = (value) => Math.round(value * 100) / 100;
@@ -900,17 +901,23 @@ export const ESTRUCTURA_SKILLS = [
       };
       const quitadas = args.conservar ? 0 : (ctx.borrarGeneracion?.(clave) ?? 0);
       ctx.iniciarGeneracion?.(clave);
+      let resultado;
       try {
-        const resultado = await generarLaminas(args, ctx, {e, guardados, invalidos, quitadas});
+        resultado = await generarLaminas(args, ctx, {e, guardados, invalidos, quitadas});
         if (resultado.ok) {
           ctx.memoria.ultimaGeneracion = {clave, firma, args: {...(args.vista ? {vista: args.vista} : {}), ...(args.cimentacion ? {cimentacion: args.cimentacion} : {})}};
           delete ctx.memoria.metrado;
           // Con el proyecto: lo decidido para estas láminas (para rehacerlas igual otro día).
           try { ctx.guardarDatosProyecto?.({decisionesAgente: {args: ctx.memoria.ultimaGeneracion.args, respuestas: ctx.memoria.respuestasFormulario ?? null, sesion: ctx.memoria.decisionesSesion ?? []}}); } catch { /* vale para esta sesión */ }
         }
-        return {...resultado, terminal: true};
       }
       finally { ctx.cerrarGeneracion?.(clave); }
+      // Las cotas y notas que agregó el ingeniero (anotar_lamina) vuelven a su sitio, cada una con su marca.
+      if (resultado.ok && anotacionesDe(ctx).length) {
+        const avisos = reaplicarAnotaciones(ctx, clave);
+        if (avisos.length) resultado = {...resultado, avisos: [...(resultado.avisos ?? []), ...avisos]};
+      }
+      return {...resultado, terminal: true};
     },
   },
   {
@@ -1241,7 +1248,7 @@ async function generarLaminas(args, ctx, {e, guardados, invalidos, quitadas}) {
         // Para aprender de las correcciones del ingeniero en la cimentación (aprendizajeCliente.js).
         ctx.memoria.candidatosMuro = r.candidatosMuro ?? [];
         // Ubicación de cada planta dibujada, en unidades del dibujo (metros × k).
-        ctx.memoria.ubicacionesPlanos = (r.ubicaciones ?? []).map((u) => ({...u, caja: u.caja && {x0: u.caja.x0 * k, y0: u.caja.y0 * k, x1: u.caja.x1 * k, y1: u.caja.y1 * k}}));
+        ctx.memoria.ubicacionesPlanos = (r.ubicaciones ?? []).map((u) => ({...u, k, caja: u.caja && {x0: u.caja.x0 * k, y0: u.caja.y0 * k, x1: u.caja.x1 * k, y1: u.caja.y1 * k}}));
         await respirar();
         if (r.usarPlantilla !== false) ctx.insertTemplate(plantilla.db, {x: r.desplazamiento.x * k, y: r.desplazamiento.y * k}, k, null, r.textosPlantilla, r.excluirPlantilla);
         // Hojas extra de pórticos: copia de la lámina de pórticos de la plantilla.

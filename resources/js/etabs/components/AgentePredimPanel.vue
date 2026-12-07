@@ -427,6 +427,7 @@ const PASOS = {
   aplicar_rigidez: {titulo: "Apliqué la propuesta de rigidez", vivo: "Rediseñando y redibujando…", icono: "corregir", siguientes: []},
   cambiar_elemento: {titulo: "Rediseñé el elemento y redibujé", vivo: "Rediseñando y redibujando…", icono: "corregir", siguientes: [REVISAR]},
   editar_laminas: {titulo: "Edité la lámina", vivo: "Editando la lámina…", icono: "corregir", siguientes: []},
+  anotar_lamina: {titulo: "Agregué a la lámina", vivo: "Agregando a la lámina…", icono: "corregir", siguientes: []},
   columnetas: {titulo: "Columnetas", vivo: "Ubicando las columnetas y redibujando…", icono: "corregir", siguientes: []},
   datos_proyecto: {titulo: "Guardé los datos del proyecto", icono: "datos", siguientes: [GENERAR]},
   leer_estructura: {titulo: "Leí ejes y columnas", icono: "analizar", siguientes: [{texto: "Proponer la estructura", herramienta: "proponer_estructura"}]},
