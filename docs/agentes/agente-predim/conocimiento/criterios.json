@@ -3,10 +3,19 @@
   "concreto": {
     "columnas": 210,
     "vigas": 210,
+    "losa": 210,
+    "cimentacion": 210,
     "columnetas": 175,
     "cimientoCorrido": "Concreto ciclópeo f'c=100 kg/cm² + 30% PG",
     "sobrecimiento": "Concreto f'c=140 kg/cm² + 25% PM",
     "falsaZapata": "Falsa zapata f'c=100 kg/cm²"
+  },
+  "acero": {
+    "fy": 4200,
+    "norma": "ASTM A615 - G60"
+  },
+  "cimentacion": {
+    "recubrimiento": 0.075
   },
   "terreno": {
     "relleno": "Terreno natural compactado al 95% M.D.S. según Próctor modificado",
@@ -53,6 +62,7 @@
     "separacionViguetas": 0.4,
     "alero": 0.6,
     "aceroTemperatura": "Ø1/4\" @0.25",
+    "recubrimiento": 0.02,
     "ladrillo": "Ladrillo de techo 0.30x0.30x0.15",
     "espesorPorLuzLibre": [
       [

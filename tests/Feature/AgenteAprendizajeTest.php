@@ -159,6 +159,27 @@ class AgenteAprendizajeTest extends TestCase
         }
     }
 
+    public function test_project_materials_are_accepted_only_as_numbers(): void
+    {
+        // f'c por elemento, fy y recubrimientos que fija el ingeniero en el chat (criterios/materiales.js):
+        // antes no estaban en la lista y la corrección daba 422 y se perdía.
+        $ruta = route('software.etabs.agente.aprendizaje.guardar');
+        foreach ([['fcVigas', 280], ['fcLosa', 280], ['fcCimentacion', 210], ['fy', 4200], ['fcColumnas', '280'],
+            ['recubrimientoCimentacion', 0.075], ['recubrimientoColumnas', 0.05], ['recubrimientoVigas', 0.04],
+            ['recubrimientoLosa', 0.025], ['recubrimientoColumnetas', 0.03]] as [$clave, $valor]) {
+            $this->postJson($ruta, ['tipo' => 'correccion', 'clave' => $clave, 'valor' => $valor, 'propuesto' => null, 'rasgos' => ['niveles' => 2]])
+                ->assertOk()->assertJson(['ok' => true]);
+        }
+        $eventos = array_map(fn ($l) => json_decode($l, true), array_filter(explode("\n", Storage::disk('local')->get('aprendizaje/eventos.jsonl'))));
+        $this->assertSame(['fcVigas', 280], [$eventos[0]['clave'], $eventos[0]['valor']]);
+        $this->assertSame(['recubrimientoCimentacion', 0.075], [$eventos[5]['clave'], $eventos[5]['valor']]);
+        // Un texto donde va un número no es una corrección de material.
+        $this->postJson($ruta, ['tipo' => 'correccion', 'clave' => 'fcVigas', 'valor' => 'concreto bueno', 'rasgos' => []])->assertStatus(422);
+        $this->postJson($ruta, ['tipo' => 'correccion', 'clave' => 'fcVigas', 'valor' => 1e9, 'rasgos' => []])->assertStatus(422);
+        $this->postJson($ruta, ['tipo' => 'correccion', 'clave' => 'recubrimientoVigas', 'valor' => 4, 'rasgos' => []])->assertStatus(422);
+        $this->postJson($ruta, ['tipo' => 'correccion', 'clave' => 'fy', 'valor' => true, 'rasgos' => []])->assertStatus(422);
+    }
+
     public function test_the_list_is_shared_without_who_made_the_correction(): void
     {
         $response = $this->postJson(route('software.etabs.agente.aprendizaje.guardar'), ['tipo' => 'correccion', 'clave' => 'df', 'valor' => 2.0, 'propuesto' => 2.5, 'rasgos' => ['niveles' => 1]])->assertOk()->json();

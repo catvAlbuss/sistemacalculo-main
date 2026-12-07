@@ -6,6 +6,9 @@
 // más el sismo que traigan las reacciones; con momentos en la base se verifica en Calcular zapatas.
 // Unidades: t, m; f'c y fy en kg/cm².
 
+import {CRITERIOS} from "../criterios/criteriosEstructurales.js";
+import {cuantiaMinimaLosa} from "../criterios/materiales.js";
+
 export const FI_FLEXION = 0.9, FI_CORTE = 0.85;
 export const VARILLAS = [
   {d: '3/8"', db: 0.00952, area: 0.71}, {d: '1/2"', db: 0.0127, area: 1.29},
@@ -38,7 +41,8 @@ export function armadoPorMetro(asPorMetro, h, {minima = '1/2"', preferidas = ['1
 // z: {B, L, x0, y0, x1, y1, pd, pl, ps}; cajas: las de las columnas que apoya ({x0, y0, x1, y1}); dos o
 // más en una combinada. B es la dimensión en x; L, en y.
 // barra: la que pidió el ingeniero (ej. '5/8"'); si a 0.10 m no da el área, se usa la siguiente y se avisa.
-export function disenarZapata(z, cajas, {h, fc = 210, fy = 4200, recubrimiento = 0.075, barra = null} = {}) {
+// f'c, fy y recubrimiento: los del proyecto (criterios/materiales.js), por defecto los del despacho.
+export function disenarZapata(z, cajas, {h, fc = CRITERIOS.concreto.cimentacion, fy = CRITERIOS.acero.fy, recubrimiento = CRITERIOS.cimentacion.recubrimiento, barra = null} = {}) {
   const {B, L} = z, pd = z.pd ?? 0, pl = z.pl ?? 0, ps = z.ps ?? 0;
   const Pu = Math.max(1.4 * pd + 1.7 * pl, 1.25 * (pd + pl) + ps);
   const qu = Pu / (B * L);
@@ -54,7 +58,7 @@ export function disenarZapata(z, cajas, {h, fc = 210, fy = 4200, recubrimiento =
     for (let i = 1; i < orden.length; i++) libre = Math.max(libre, orden[i][0] - orden[i - 1][1]);
     return {volado: Math.max(0, orden[0][0] - z[`${eje}0`], z[`${eje}1`] - Math.max(...orden.map((c) => c[1]))), libre};
   };
-  const asMin = 0.0018 * 100 * h * 100; // cm²/m
+  const asMin = cuantiaMinimaLosa(fy) * 100 * h * 100; // cm²/m: 0.0018 con fy ≥ 4200 (0.0020 con fy menor, E.060 9.7.2)
   const lado = (eje) => {
     const {volado, libre} = direccion(eje), combinada = libre > 0.2;
     const mu = (qu * volado ** 2) / 2, muSup = combinada ? (qu * libre ** 2) / 10 : 0;

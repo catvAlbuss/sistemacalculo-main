@@ -25,12 +25,23 @@ class AgenteAprendizajeController extends Controller
         'losaMaciza', 'mallaCimentacion',
         // Diámetro y separación del acero de la cimentación pedidos en el chat ('5/8"', '1/2" @0.20').
         'aceroCimentacion', 'espesorMuro',
+        // Materiales del proyecto que fija el ingeniero en el chat (resources/js/ingenieria/criterios/materiales.js):
+        // f'c por elemento (kg/cm²), fy (kg/cm²) y recubrimientos por elemento (m). El rango de norma se valida
+        // en el agente; aquí solo se exige que sean números.
+        'fcVigas', 'fcLosa', 'fcCimentacion', 'fy',
+        'recubrimientoCimentacion', 'recubrimientoColumnas', 'recubrimientoVigas', 'recubrimientoLosa', 'recubrimientoColumnetas',
         // Corrección de una fila del metrado en la vista previa (partida, fila y campo) y nombre que
         // el despacho le da a un tipo de elemento en la planilla (terminología).
         'metrado', 'termino',
         // Medida de un elemento puntual que el ingeniero cambió en el chat (cambiar_elemento): lo propuesto
         // por el agente y lo que puso él, con el contexto numérico del elemento. Datos para entrenar el dibujo.
         'elemento',
+    ];
+
+    // Claves cuyo valor es un número (f'c, fy, recubrimientos): un texto ahí no es una corrección válida.
+    private const CLAVES_NUMERICAS = [
+        'fcColumnas', 'fcColumnetas', 'fcVigas', 'fcLosa', 'fcCimentacion', 'fy',
+        'recubrimientoCimentacion', 'recubrimientoColumnas', 'recubrimientoVigas', 'recubrimientoLosa', 'recubrimientoColumnetas',
     ];
 
     private const TIPOS_ELEMENTO = ['viga', 'columna', 'zapata', 'viga_cimentacion'];
@@ -65,6 +76,18 @@ class AgenteAprendizajeController extends Controller
         ]);
         if ($data['clave'] === 'termino' && ! (is_string($data['valor']) && trim($data['valor']) !== '' && mb_strlen($data['valor']) <= 140)) {
             return response()->json(['ok' => false, 'error' => 'nombre no válido'], 422);
+        }
+        if (in_array($data['clave'], self::CLAVES_NUMERICAS, true) && ! (is_int($data['valor']) || is_float($data['valor']) || (is_string($data['valor']) && is_numeric($data['valor'])))) {
+            return response()->json(['ok' => false, 'error' => 'valor no válido'], 422);
+        }
+        // Rango físico (el de la norma lo valida el agente con su artículo): que una llamada directa a la API
+        // no deje un f'c de 1e9 esperando aprobación.
+        if (in_array($data['clave'], self::CLAVES_NUMERICAS, true)) {
+            $v = (float) $data['valor'];
+            [$min, $max] = str_starts_with($data['clave'], 'fc') ? [140, 1000] : ($data['clave'] === 'fy' ? [2000, 7000] : [0.01, 0.15]);
+            if ($v < $min || $v > $max) {
+                return response()->json(['ok' => false, 'error' => 'valor fuera de rango'], 422);
+            }
         }
         if ($data['clave'] === 'metrado' && ! is_numeric($data['valor'])) {
             return response()->json(['ok' => false, 'error' => 'valor no válido'], 422);

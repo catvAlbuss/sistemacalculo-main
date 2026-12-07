@@ -14,6 +14,7 @@
 
 import {textoPlano} from "../lectura/lectorPlano.js";
 import {espesorPorLuz} from "../criterios/criteriosEstructurales.js";
+import {PARAMETROS_MATERIALES} from "../criterios/materiales.js";
 import {aprenderPatron, patronUtil} from "./patrones.js";
 
 // ---------- Rasgos de la arquitectura ----------
@@ -340,8 +341,20 @@ export const DECISIONES = {
   aceroCimentacion: {nombre: "Acero de la cimentación (diámetro y separación)", opcional: true},
   // Espesor de los muros de albañilería (m): 0.13 de soga, 0.23 de cabeza. Opcional, como el acero.
   espesorMuro: {nombre: "Espesor de los muros de tabiquería (m)", tolerancia: 0.011, opcional: true},
-  fcColumnas: {nombre: "f'c columnas y vigas (kg/cm²)"},
-  fcColumnetas: {nombre: "f'c columnetas (kg/cm²)"},
+  // Materiales: datos del proyecto que corrige el ingeniero (rango y norma en criterios/materiales.js).
+  // f'c de columnas es el general (el despacho escribe uno solo «en el resto»); los demás, opcionales,
+  // solo cuando el ingeniero los indica aparte: sin casos que los resuelvan no se le pregunta en cada plano.
+  fcColumnas: {nombre: PARAMETROS_MATERIALES.fcColumnas.nombre},
+  fcColumnetas: {nombre: PARAMETROS_MATERIALES.fcColumnetas.nombre},
+  fcVigas: {nombre: PARAMETROS_MATERIALES.fcVigas.nombre, opcional: true},
+  fcLosa: {nombre: PARAMETROS_MATERIALES.fcLosa.nombre, opcional: true},
+  fcCimentacion: {nombre: PARAMETROS_MATERIALES.fcCimentacion.nombre, opcional: true},
+  fy: {nombre: PARAMETROS_MATERIALES.fy.nombre, opcional: true},
+  recubrimientoCimentacion: {nombre: PARAMETROS_MATERIALES.recubrimientoCimentacion.nombre, tolerancia: 0.0011, opcional: true},
+  recubrimientoColumnas: {nombre: PARAMETROS_MATERIALES.recubrimientoColumnas.nombre, tolerancia: 0.0011, opcional: true},
+  recubrimientoVigas: {nombre: PARAMETROS_MATERIALES.recubrimientoVigas.nombre, tolerancia: 0.0011, opcional: true},
+  recubrimientoLosa: {nombre: PARAMETROS_MATERIALES.recubrimientoLosa.nombre, tolerancia: 0.0011, opcional: true},
+  recubrimientoColumnetas: {nombre: PARAMETROS_MATERIALES.recubrimientoColumnetas.nombre, tolerancia: 0.0011, opcional: true},
   estribos: {nombre: "Estribos de columnas"},
   columnasComoArquitectura: {nombre: "Columnas con las secciones de la arquitectura"},
 };

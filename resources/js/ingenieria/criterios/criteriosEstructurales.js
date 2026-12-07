@@ -7,14 +7,25 @@
 export const CRITERIOS = {
   referencia: "Módulo de referencia XIV (láminas E-64 cimentación/aligerado y E-65 pórticos)",
 
+  // f'c, fy y recubrimientos son valores POR DEFECTO del despacho: el ingeniero los corrige por
+  // proyecto en el chat (criterios/materiales.js valida el rango con su artículo y los aplica).
   concreto: {
     columnas: 210,              // kg/cm² — cuadro de columnas
     vigas: 210,                 // kg/cm² — detalle de canaleta y vigas
+    losa: 210,                  // kg/cm² — "CONCRETO EN LOSAS ALIGERADAS F'C=210" (planilla de metrados)
+    cimentacion: 210,           // kg/cm² — "CONCRETO EN LOSA DE CIMENTACION / ZAPATAS F'C=210" (planilla) y especificaciones
     columnetas: 175,            // kg/cm² — cuadro de columnetas
     cimientoCorrido: "Concreto ciclópeo f'c=100 kg/cm² + 30% PG",
     sobrecimiento: "Concreto f'c=140 kg/cm² + 25% PM",   // pórtico 8-8 "SC f'c=140kg/cm2+25%PM"
     falsaZapata: "Falsa zapata f'c=100 kg/cm²",
   },
+
+  // "Acero ASTM A615 - G60, fy=4200 kg/cm²" (especificaciones técnicas de las láminas del despacho).
+  acero: {fy: 4200, norma: "ASTM A615 - G60"},
+
+  // Platea, zapatas y vigas de cimentación: "RECUBRIMIENTO 7.5 cm" del corte de zapata y de las
+  // especificaciones (E.060 7.7.1 pide 70 mm contra el suelo).
+  cimentacion: {recubrimiento: 0.075},
 
   terreno: {
     relleno: "Terreno natural compactado al 95% M.D.S. según Próctor modificado",
@@ -77,6 +88,7 @@ export const CRITERIOS = {
     separacionViguetas: 0.4,    // vigueta 0.10 + ladrillo 0.30
     alero: 0.6,                 // cotas 0.600 a cada lado (4.921 = 3.726 + 2 x 0.60)
     aceroTemperatura: 'Ø1/4" @0.25',
+    recubrimiento: 0.02,        // m — "Vigas chatas, losas aligeradas y macizas: 2 cm" (especificaciones)
     ladrillo: "Ladrillo de techo 0.30x0.30x0.15",
     // Espesor por luz libre (eje a eje menos la viga), como el despacho en los 15 módulos de
     // VINCHOS (0.20 con luces entre ejes de 5.1–5.65 m) y la práctica peruana (h = 0.20 hasta

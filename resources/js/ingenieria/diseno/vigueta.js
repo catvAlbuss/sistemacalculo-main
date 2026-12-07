@@ -7,8 +7,13 @@
 // Unidades: t, m; f'c y fy en kg/cm².
 
 import {aceroFlexion, FI_CORTE, VARILLAS} from "./zapata.js";
+import {CRITERIOS} from "../criterios/criteriosEstructurales.js";
 
-export const VIGUETA = {bw: 0.1, bf: 0.4, hf: 0.05, recubrimiento: 0.03};
+// recubrimiento: de la cara al centro de la barra = el de la losa del proyecto (2 cm del despacho, E.060
+// 7.7.1) + 1 cm hasta el centro de una barra de 3/8" a 5/8" (los 0.03 m que usaba el despacho).
+export const VIGUETA = {bw: 0.1, bf: 0.4, hf: 0.05, alCentro: 0.01, get recubrimiento() { return CRITERIOS.aligerado.recubrimiento + this.alCentro; }};
+// Peralte útil de una losa (vigueta o maciza) de espesor h con el recubrimiento del proyecto.
+export const peralteUtilLosa = (h) => h - VIGUETA.recubrimiento;
 const area = (d) => VARILLAS.find((v) => v.d === d).area;
 // Combinaciones que entran en una vigueta de 0.10 m, de menor a mayor área.
 export const COMBINACIONES = [[[1, '3/8"']], [[1, '1/2"']], [[2, '3/8"']], [[1, '5/8"']], [[1, '1/2"'], [1, '3/8"']], [[2, '1/2"']], [[1, '5/8"'], [1, '3/8"']], [[1, '5/8"'], [1, '1/2"']]]
@@ -50,7 +55,7 @@ export function envolvente(luces, wd, wl) {
 }
 
 // Acero mínimo de la vigueta (cm²): positivo por 10.5.2; negativo (ala en tracción) el que da 1.2 Mcr (10.5.1).
-export function minimosVigueta(h, {fc = 210, fy = 4200} = {}) {
+export function minimosVigueta(h, {fc = CRITERIOS.concreto.losa, fy = CRITERIOS.acero.fy} = {}) {
   const {bw, bf, hf, recubrimiento} = VIGUETA, d = h - recubrimiento, raiz = Math.sqrt(fc * 0.0980665);
   const pos = ((0.22 * raiz) / (fy * 0.0980665)) * bw * d * 1e4;
   const A1 = bf * hf, A2 = bw * (h - hf), yb = (A1 * (h - hf / 2) + (A2 * (h - hf)) / 2) / (A1 + A2);
@@ -61,7 +66,7 @@ export function minimosVigueta(h, {fc = 210, fy = 4200} = {}) {
 
 // tramos: [{luz (entre ejes de apoyo), libre (entre caras)}] de una vigueta continua. cm y cv en t/m².
 // Devuelve por tramo su acero inferior y el de cada apoyo, y si cumple cortante.
-export function disenarVigueta(tramos, {h, cm, cv, fc = 210, fy = 4200} = {}) {
+export function disenarVigueta(tramos, {h, cm, cv, fc = CRITERIOS.concreto.losa, fy = CRITERIOS.acero.fy} = {}) {
   const {bw, bf, hf, recubrimiento} = VIGUETA, d = h - recubrimiento;
   const wd = 1.4 * cm * bf, wl = 1.7 * cv * bf;
   const env = envolvente(tramos.map((t) => t.luz), wd, wl);
