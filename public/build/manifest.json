@@ -1049,13 +1049,13 @@
     ]
   },
   "../rizabalAsociadosActualizadoServer/node_modules/@mlightcad/cad-agent-plugin/dist/cad-agent-plugin-register.js": {
-    "file": "assets/cad-agent-plugin-register-CbanvmvR.js",
+    "file": "assets/cad-agent-plugin-register-BiDbz1Dz.js",
     "name": "cad-agent-plugin-register",
     "src": "../rizabalAsociadosActualizadoServer/node_modules/@mlightcad/cad-agent-plugin/dist/cad-agent-plugin-register.js",
     "isDynamicEntry": true,
     "imports": [
       "_preload-helper-BfFHrpNk.js",
-      "_cad-agent-plugin-DAg6GK9u.js",
+      "_cad-agent-plugin-C_WT5o3Q.js",
       "resources/js/etabs/main.js",
       "_three.module-De0dRVGu.js",
       "__commonjsHelpers-D6-XlEtG.js",
@@ -1068,7 +1068,7 @@
       "_color_scale-BGSv3LvJ.js"
     ],
     "dynamicImports": [
-      "_cad-agent-plugin-DAg6GK9u.js"
+      "_cad-agent-plugin-C_WT5o3Q.js"
     ]
   },
   "../rizabalAsociadosActualizadoServer/node_modules/@mlightcad/cad-agent-plugin/dist/style.css": {
@@ -1076,7 +1076,7 @@
     "src": "../rizabalAsociadosActualizadoServer/node_modules/@mlightcad/cad-agent-plugin/dist/style.css"
   },
   "../rizabalAsociadosActualizadoServer/node_modules/@mlightcad/cad-google-drive-plugin/dist/cad-google-drive-plugin-register.js": {
-    "file": "assets/cad-google-drive-plugin-register-Wh4IOxF3.js",
+    "file": "assets/cad-google-drive-plugin-register-w11YhfDZ.js",
     "name": "cad-google-drive-plugin-register",
     "src": "../rizabalAsociadosActualizadoServer/node_modules/@mlightcad/cad-google-drive-plugin/dist/cad-google-drive-plugin-register.js",
     "isDynamicEntry": true,
@@ -1088,7 +1088,7 @@
     ]
   },
   "../rizabalAsociadosActualizadoServer/node_modules/@mlightcad/cad-google-drive-plugin/dist/cad-google-drive-plugin.js": {
-    "file": "assets/cad-google-drive-plugin-CHy6Iw6J.js",
+    "file": "assets/cad-google-drive-plugin-DmPAkNYR.js",
     "name": "cad-google-drive-plugin",
     "src": "../rizabalAsociadosActualizadoServer/node_modules/@mlightcad/cad-google-drive-plugin/dist/cad-google-drive-plugin.js",
     "isDynamicEntry": true,
@@ -1107,7 +1107,7 @@
     ]
   },
   "../rizabalAsociadosActualizadoServer/node_modules/@mlightcad/cad-onedrive-plugin/dist/cad-onedrive-plugin-register.js": {
-    "file": "assets/cad-onedrive-plugin-register-8raLMVQv.js",
+    "file": "assets/cad-onedrive-plugin-register-CT1U_0tf.js",
     "name": "cad-onedrive-plugin-register",
     "src": "../rizabalAsociadosActualizadoServer/node_modules/@mlightcad/cad-onedrive-plugin/dist/cad-onedrive-plugin-register.js",
     "isDynamicEntry": true,
@@ -1119,7 +1119,7 @@
     ]
   },
   "../rizabalAsociadosActualizadoServer/node_modules/@mlightcad/cad-onedrive-plugin/dist/cad-onedrive-plugin.js": {
-    "file": "assets/cad-onedrive-plugin-LdxyushL.js",
+    "file": "assets/cad-onedrive-plugin-CaTRd0Fe.js",
     "name": "cad-onedrive-plugin",
     "src": "../rizabalAsociadosActualizadoServer/node_modules/@mlightcad/cad-onedrive-plugin/dist/cad-onedrive-plugin.js",
     "isDynamicEntry": true,
@@ -1141,7 +1141,7 @@
     ]
   },
   "../rizabalAsociadosActualizadoServer/node_modules/@mlightcad/cad-pdf-plugin/dist/cad-pdf-plugin.js": {
-    "file": "assets/cad-pdf-plugin-BaUDm6bf.js",
+    "file": "assets/cad-pdf-plugin-B1CcXgIz.js",
     "name": "cad-pdf-plugin",
     "src": "../rizabalAsociadosActualizadoServer/node_modules/@mlightcad/cad-pdf-plugin/dist/cad-pdf-plugin.js",
     "isDynamicEntry": true,
@@ -1160,7 +1160,7 @@
     ]
   },
   "../rizabalAsociadosActualizadoServer/node_modules/@mlightcad/cad-svg-plugin/dist/cad-svg-plugin.js": {
-    "file": "assets/cad-svg-plugin-CCkaj4Tq.js",
+    "file": "assets/cad-svg-plugin-DMSpGZ4a.js",
     "name": "cad-svg-plugin",
     "src": "../rizabalAsociadosActualizadoServer/node_modules/@mlightcad/cad-svg-plugin/dist/cad-svg-plugin.js",
     "isDynamicEntry": true,
@@ -1225,8 +1225,8 @@
     "file": "assets/AgentePredimPanel-BgCauDbH.css",
     "src": "_AgentePredimPanel-BgCauDbH.css"
   },
-  "_AgentePredimPanel-DQUQUQFU.js": {
-    "file": "assets/AgentePredimPanel-DQUQUQFU.js",
+  "_AgentePredimPanel-CrBG9Ta6.js": {
+    "file": "assets/AgentePredimPanel-CrBG9Ta6.js",
     "name": "AgentePredimPanel",
     "isDynamicEntry": true,
     "imports": [
@@ -1275,8 +1275,8 @@
     "file": "assets/arco-techo-Dd1A_g-k.css",
     "src": "_arco-techo-Dd1A_g-k.css"
   },
-  "_cad-agent-plugin-DAg6GK9u.js": {
-    "file": "assets/cad-agent-plugin-DAg6GK9u.js",
+  "_cad-agent-plugin-C_WT5o3Q.js": {
+    "file": "assets/cad-agent-plugin-C_WT5o3Q.js",
     "name": "cad-agent-plugin",
     "isDynamicEntry": true,
     "imports": [
@@ -2501,7 +2501,7 @@
     ]
   },
   "resources/js/etabs/main.js": {
-    "file": "assets/main-D9yGmjjd.js",
+    "file": "assets/main-C9yRg_mt.js",
     "name": "main",
     "src": "resources/js/etabs/main.js",
     "isEntry": true,
@@ -2522,11 +2522,11 @@
       "../rizabalAsociadosActualizadoServer/node_modules/@mlightcad/cad-pdf-plugin/dist/cad-pdf-plugin.js",
       "../rizabalAsociadosActualizadoServer/node_modules/@mlightcad/cad-svg-plugin/dist/cad-svg-plugin.js",
       "../rizabalAsociadosActualizadoServer/node_modules/@mlightcad/cad-pdf-plugin/dist/cad-pdf-plugin.js",
-      "_cad-agent-plugin-DAg6GK9u.js",
+      "_cad-agent-plugin-C_WT5o3Q.js",
       "../rizabalAsociadosActualizadoServer/node_modules/@mlightcad/cad-agent-plugin/dist/cad-agent-plugin-register.js",
       "../rizabalAsociadosActualizadoServer/node_modules/@mlightcad/cad-onedrive-plugin/dist/cad-onedrive-plugin-register.js",
       "../rizabalAsociadosActualizadoServer/node_modules/@mlightcad/cad-google-drive-plugin/dist/cad-google-drive-plugin-register.js",
-      "_AgentePredimPanel-DQUQUQFU.js",
+      "_AgentePredimPanel-CrBG9Ta6.js",
       "resources/js/etabs/visor/espacioModelo.js"
     ],
     "css": [
@@ -2597,12 +2597,12 @@
     "isDynamicEntry": true
   },
   "resources/js/ingenieria/agente/informeArquitectura.js": {
-    "file": "assets/informeArquitectura-D35UGIcl.js",
+    "file": "assets/informeArquitectura-BifURfUv.js",
     "name": "informeArquitectura",
     "src": "resources/js/ingenieria/agente/informeArquitectura.js",
     "isDynamicEntry": true,
     "imports": [
-      "_AgentePredimPanel-DQUQUQFU.js",
+      "_AgentePredimPanel-CrBG9Ta6.js",
       "_modeloE2k-CSY_FgHp.js",
       "_preload-helper-BfFHrpNk.js",
       "resources/js/etabs/main.js",
@@ -2619,12 +2619,12 @@
     ]
   },
   "resources/js/ingenieria/cad/drawingContext.js": {
-    "file": "assets/drawingContext-DDDmqIjK.js",
+    "file": "assets/drawingContext-BlGfKC38.js",
     "name": "drawingContext",
     "src": "resources/js/ingenieria/cad/drawingContext.js",
     "isDynamicEntry": true,
     "imports": [
-      "_AgentePredimPanel-DQUQUQFU.js",
+      "_AgentePredimPanel-CrBG9Ta6.js",
       "_modeloE2k-CSY_FgHp.js",
       "resources/js/etabs/main.js",
       "_preload-helper-BfFHrpNk.js",
@@ -2641,12 +2641,12 @@
     ]
   },
   "resources/js/ingenieria/lectura/diagnostico.js": {
-    "file": "assets/diagnostico-C9Mm_kOt.js",
+    "file": "assets/diagnostico-DffrmEM3.js",
     "name": "diagnostico",
     "src": "resources/js/ingenieria/lectura/diagnostico.js",
     "isDynamicEntry": true,
     "imports": [
-      "_AgentePredimPanel-DQUQUQFU.js",
+      "_AgentePredimPanel-CrBG9Ta6.js",
       "_modeloE2k-CSY_FgHp.js",
       "_preload-helper-BfFHrpNk.js",
       "resources/js/etabs/main.js",
