@@ -2,7 +2,7 @@
 // (Ap = 100 m²), 2 pisos de 2.60 m, zona 4, suelo S2, vivienda (U = 1), King Kong industrial.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {areasDeInfluencia, barrasPara, columnasDelMuro, disenarColumna, disenarSolera, factorC, murosDeAlbanileria, rigidezMuro, separacionDeConfinamiento, verificarAlbanileria, UNIDADES} from '../../resources/js/ingenieria/diseno/albanileria.js';
+import {areasDeInfluencia, barrasPara, bloquesDeLaPlanta, columnasDelMuro, disenarColumna, disenarSolera, factorC, murosDeAlbanileria, murosTransversales, rigidezMuro, rigidezSeccion, seccionDeMuro, separacionDeConfinamiento, verificarAlbanileria, UNIDADES} from '../../resources/js/ingenieria/diseno/albanileria.js';
 import {ALBANILERIA_SKILLS, alturaDePiso} from '../../resources/js/ingenieria/agente/skills/albanileria.js';
 import {murosDelEdificio} from '../../resources/js/ingenieria/planos/cimentacionPlano.js';
 
@@ -43,8 +43,9 @@ const simetrica = () => murosDeAlbanileria([
 
 test('densidad (19.2b), espesor (19.1a) y sismo de la E.030, contra la cuenta a mano', () => {
   const r = verificarAlbanileria(simetrica(), datos);
-  // Σ L·t / Ap = 2 × 4 × 0.13 / 100 = 0.0104; Z·U·S·N/56 = 0.45 × 1 × 1.05 × 2 / 56 = 0.016875 → no cumple.
-  cerca(r.densidad.X.confinados, 0.0104, 1e-9); cerca(r.densidad.X.requerida, 0.016875, 5e-4);
+  // L con las columnas (19.2b): 4 + 2 × 0.125 = 4.25 m. Σ L·t / Ap = 2 × 4.25 × 0.13 / 100 = 0.01105;
+  // Z·U·S·N/56 = 0.45 × 1 × 1.05 × 2 / 56 = 0.016875 → no cumple.
+  cerca(r.densidad.X.confinados, 0.01105, 1e-9); cerca(r.densidad.X.requerida, 0.016875, 5e-4);
   assert.equal(r.densidad.X.cumple, false);
   // h libre = 2.60 − 0.20 = 2.40 → t ≥ 2.40/20 = 0.12 ≤ 0.13.
   assert.equal(r.espesor.cumple, true); cerca(r.espesor.tMin, 0.12, 1e-9);
@@ -57,14 +58,14 @@ test('densidad (19.2b), espesor (19.1a) y sismo de la E.030, contra la cuenta a 
 test('fisuración (26.2) y resistencia (26.4) en el 1er piso, contra la cuenta a mano', () => {
   const r = verificarAlbanileria(simetrica(), datos);
   const x = r.pisos[0].X;
-  // VE = 63 t; Me = 21·2.6 + 42·5.2 = 273 t·m → α = 4 / (273/63) = 0.923.
-  // Vm = 0.5 × 81 × 0.923 × 0.13 × 4 + 0.23 × (1.8 × 0.13 × 4 × 2.6 × 2) = 19.44 + 1.12 = 20.56 t por muro.
-  const Vm = 0.5 * 81 * (4 / (273 / 63)) * 0.13 * 4 + 0.23 * (1.8 * 0.13 * 4 * 2.6 * 2);
+  // VE = 63 t; Me = 21·2.6 + 42·5.2 = 273 t·m → α = 4.25 / (273/63) = 0.981 (L con las columnas, 26.3).
+  // Vm = 0.5 × 81 × 0.981 × 0.13 × 4.25 + 0.23 × (1.8 × 0.13 × 4 × 2.6 × 2) = 21.95 + 1.12 = 23.07 t por muro.
+  const Vm = 0.5 * 81 * (4.25 / (273 / 63)) * 0.13 * 4.25 + 0.23 * (1.8 * 0.13 * 4 * 2.6 * 2);
   cerca(x.filas[0].Vm, Vm, 0.01); cerca(x.sumaVm, 2 * Vm, 0.02);
-  assert.equal(x.VE, 63); assert.equal(x.resistencia, false, 'ΣVm 41 t < VE 63 t');
+  assert.equal(x.VE, 63); assert.equal(x.resistencia, false, 'ΣVm 46 t < VE 63 t');
   // Moderado = 31.5 t; simétrico: cada muro ≥ la mitad (la torsión accidental lo aumenta).
   assert.ok(x.filas.every((f) => f.Ve >= 31.5 / 2 - 1e-9));
-  assert.ok(x.fisuran.length === 2, 'Ve ≈ 16–17 t > 0.55 × 20.6 = 11.3 t');
+  assert.ok(x.fisuran.length === 2, 'Ve ≈ 16–17 t > 0.55 × 23.1 = 12.7 t');
   assert.equal(r.cumple, false);
 });
 
@@ -120,8 +121,11 @@ test('solera (27.3.b): tracción Ts y mínimo 4 φ 8 mm; columnas y paños de un
   assert.equal(s.As, 2.01); assert.equal(s.barras.barra, '8mm');
   assert.equal(disenarSolera({Ts: 12, t: 0.13, fc: 175}).barras.barra, '1/2"', '12000/(0.9·4200) = 3.17 cm² > 4 φ 3/8" (2.84) → 4 φ 1/2"');
   const m = murosDeAlbanileria([tramo({x: 0, y: 0}, {x: 8, y: 0})])[0];
-  assert.deepEqual(columnasDelMuro(m, [col(0, 0), col(4, 0), col(8, 0)]), {Nc: 3, Lm: 4, panos: [4, 4]});
-  assert.deepEqual(columnasDelMuro(m, [col(0, 0), col(8, 0)]), {Nc: 2, Lm: 8, panos: [8]});
+  const sin = ({posiciones, ...r}) => r;
+  assert.deepEqual(sin(columnasDelMuro(m, [col(0, 0), col(4, 0), col(8, 0)])), {Nc: 3, Lm: 4, panos: [4, 4]});
+  assert.deepEqual(sin(columnasDelMuro(m, [col(0, 0), col(8, 0)])), {Nc: 2, Lm: 8, panos: [8]});
+  const c4 = col(4, 0);
+  assert.deepEqual(columnasDelMuro(m, [col(0, 0), c4, col(8, 0)]).posiciones.map((p) => [p.s, p.columna === c4]), [[0, false], [4, true], [8, false]], 'cada columna con su posición');
   assert.deepEqual(barrasPara(4.5), {n: 4, barra: '1/2"', area: 5.16});
 });
 
@@ -133,9 +137,10 @@ test('con cargas de gravedad: Pg real en 26.3, esfuerzo axial 19.1b y diseño de
   // Pg piso 1 = peso propio + 12 m² × (0.75 + 0.25·0.20) × 2 pisos = 4.87 + 19.2 = 24.07 t.
   cerca(con.pisos[0].X.filas[0].Pg, 1.8 * 0.13 * 4 * 2.6 * 2 + 12 * 0.8 * 2, 0.01);
   assert.ok(con.pisos[0].X.filas[0].Vm > sin.pisos[0].X.filas[0].Vm, 'la carga de la losa aumenta Vm (0.23 Pg)');
-  // 19.1b: Pm = 4.87 + 12 × 0.95 × 2 = 27.67 t → σm = 27.67/(4 × 0.13) = 53.2 t/m²; límite 0.15·650 = 97.5 y 0.2·650·(1−(2.4/4.55)²) = 93.8.
+  // 19.1b: Pm = 4.87 + 12 × 0.95 × 2 = 27.67 t → σm = 27.67/(4.25 × 0.13) = 50.1 t/m² (L con las columnas);
+  // límite 0.15·650 = 97.5 y 0.2·650·(1−(2.4/4.55)²) = 93.8.
   const ax = con.axial.find((a) => a.id === muros[0].id);
-  cerca(ax.sigma, 27.67 / 0.52, 0.1); cerca(ax.limite, 0.2 * 650 * (1 - (2.4 / (35 * 0.13)) ** 2), 0.1); assert.equal(ax.cumple, true);
+  cerca(ax.sigma, 27.67 / (4.25 * 0.13), 0.1); cerca(ax.limite, 0.2 * 650 * (1 - (2.4 / (35 * 0.13)) ** 2), 0.1); assert.equal(ax.cumple, true);
   const d = con.diseno.find((x) => x.id === muros[0].id);
   assert.ok(d.factor >= 2 && d.factor <= 3, '27c');
   assert.ok(d.piso1.extrema.barras.n >= 4 && d.piso1.solera.barras.n >= 4);
@@ -171,4 +176,115 @@ test('el diseño E.070 aplicado llega al cuadro de columnetas y al metrado (y av
   const grande = disenarColumna({Vc: 3, T: 0, C: 40, t: 0.13, fc: 175});
   const avisoChica = generar({disenoConfinamientos: [{...diseno[0], piso1: {...diseno[0].piso1, interior: grande}}]}).avisos.find((a) => /más chicas que las que pide/.test(a));
   assert.ok(grande.d > 25 && avisoChica, `${grande.d} cm`);
+});
+
+test('24.6: alas de los muros transversales (25 % L o 6t, lo mayor; ≤ L/2 si concurre a dos muros) y brazos del encuentro', () => {
+  // M1 (y = 0) y M4 (y = 1.5) en X; M2 corto (x = 0, 1.5 m) en L con los dos; M3 (x = 3) cruza M1 y M4.
+  const muros = murosDeAlbanileria([tramo({x: 0, y: 0}, {x: 6, y: 0}), tramo({x: 0, y: 0}, {x: 0, y: 1.5}), tramo({x: 3, y: -2}, {x: 3, y: 2}), tramo({x: 0, y: 1.5}, {x: 6, y: 1.5})]);
+  const e = murosTransversales(muros).get('M-1').map((x) => [x.muro.id, x.s, x.brazos, x.ala]);
+  // M2: máx(0.25 × 1.5, 6 × 0.13) = 0.78, pero concurre a M1 y M4 → ≤ 1.5/2 = 0.75; esquina: un brazo.
+  // M3: máx(0.25 × 4, 0.78) = 1.00 (≤ 4/2); sigue a los dos lados de M1: dos brazos.
+  assert.deepEqual(e, [['M-2', 0, 1, 0.75], ['M-3', 3, 2, 1]]);
+});
+
+test('24.6: sección transformada (columnas × Ec/Em) y alas en la rigidez, contra la cuenta a mano', () => {
+  const m = murosDeAlbanileria([tramo({x: 0, y: 0}, {x: 4, y: 0})])[0];
+  const E = 325000, h = 2.6;
+  // Sin columnas ni alas: la sección rectangular de siempre.
+  cerca(rigidezSeccion(E, seccionDeMuro(m), h), rigidezMuro(E, 0.13, 4, h), 1e-6, 'rectangular');
+  // Columnas de 25 × 25 en los extremos: Lt = 4.25, cada una de espesor 0.25 × n en [−0.125, 0.125] y [3.875, 4.125].
+  const conf = [col(0, 0), col(4, 0)], mc = murosDeAlbanileria([tramo({x: 0, y: 0}, {x: 4, y: 0})], {confinantes: conf})[0];
+  assert.deepEqual([mc.Lt, mc.inicio], [4.25, -0.125]);
+  const n = 6, sec = seccionDeMuro(mc, {confinantes: conf, relacion: n});
+  const I = 2 * (0.25 * n * 0.25 ** 3 / 12 + 0.25 * 0.25 * n * 2 ** 2) + 0.13 * 3.75 ** 3 / 12; // centroide en x = 2
+  cerca(sec.I, I, 1e-9, 'I transformada'); cerca(sec.Acorte, 0.13 * 4.25, 1e-12, 'corte: t × Lt');
+  // Un ala (1.0 × 0.13) en el extremo sube la inercia.
+  const w = murosDeAlbanileria([tramo({x: 0, y: -2}, {x: 0, y: 2})])[0];
+  assert.ok(seccionDeMuro(mc, {confinantes: conf, relacion: n, encuentros: [{muro: w, s: 0, ala: 1}]}).I > sec.I);
+});
+
+test('Tabla 11: Pc por columna (directa + medio paño + muro transversal) y δ = 1 con dos muros transversales', () => {
+  const cA = col(0, 0), cB = col(4, 0);
+  // M1 en X entre dos columnas; M2 en Y cruza por la columna A (dos brazos), sin confinar.
+  const muros = murosDeAlbanileria([tramo({x: 0, y: 0}, {x: 4, y: 0}), tramo({x: 0, y: -2}, {x: 0, y: 2})], {confinantes: [cA, cB]});
+  const areas = new Map([['M-1', 6], ['M-2', 4]]), areasColumnas = new Map([[cA, 1]]);
+  const confinamiento = new Map(muros.map((m) => [m.id, columnasDelMuro(m, [cA, cB])]));
+  const r = verificarAlbanileria(muros, {...datos, niveles: 1, area: 20, areas, areasColumnas, confinamiento, confinantes: [cA, cB]});
+  const [a, b] = r.diseno.find((d) => d.id === 'M-1').piso1.columnas;
+  // q = 0.75 + 0.25 × 0.20 = 0.80 t/m². Por metro: M1 (1.8·0.13·4·2.6 + 6·0.8)/4 = 1.8084; M2 (2.4336 + 4·0.8)/4 = 1.4084.
+  // A: directa 1·0.8 + 2.4·0.0625·2.6 = 1.19; medio paño 1.8084·2 = 3.6168; M2 con su ala 1.00 → 1.4084. Pc = 6.22 t.
+  // B: medio paño 3.6168 (sin losa propia: el peso de la columna 0.39) → 4.01 t.
+  cerca(a.Pc, 1.19 + 3.6168 + 1.4084, 0.01, 'Pc A'); cerca(b.Pc, 0.39 + 3.6168, 0.01, 'Pc B');
+  assert.deepEqual([a.delta, b.delta], [1, 0.8], 'δ: dos muros transversales en A, ninguno en B');
+});
+
+test('envolvente de columnas: el peralte mayor y el acero mayor (no solo el acero)', async () => {
+  const {combinar, envolvente} = await import('../../resources/js/ingenieria/diseno/albanileria.js');
+  const corta = {d: 35, As: 7.96, barras: {n: 4, barra: '5/8"'}, distribucion: 'a'}, peraltada = {d: 45, As: 5.16, barras: {n: 4, barra: '1/2"'}, distribucion: 'b'};
+  assert.deepEqual(combinar(corta, peraltada), {d: 45, As: 7.96, barras: {n: 4, barra: '5/8"'}, distribucion: 'b'});
+  assert.deepEqual(envolvente({...corta, muros: ['M-1']}, {...peraltada, muros: ['M-2']}).muros, ['M-1', 'M-2']);
+  assert.equal(envolvente({...corta, muros: []}, {...peraltada, muros: []}).d, 45);
+});
+
+test('bloques: junta sísmica de 3 cm (E.030 5.3), muro que la cruza y dibujos separados', () => {
+  const rect = (x0, y0, w, h) => [tramo({x: x0, y: y0}, {x: x0 + w, y: y0}), tramo({x: x0 + w, y: y0}, {x: x0 + w, y: y0 + h}), tramo({x: x0 + w, y: y0 + h}, {x: x0, y: y0 + h}), tramo({x: x0, y: y0 + h}, {x: x0, y: y0})];
+  const esquinas = (x0, y0, w, h) => [[x0, y0], [x0 + w, y0], [x0 + w, y0 + h], [x0, y0 + h]].map(([x, y]) => ({x, y, b: 0.13, h: 0.13}));
+  // A de 0 a 6 y B de 6.16 a 12.16: caras de los muros a 6.065 y 6.095 → junta de 3 cm.
+  const cs = [...esquinas(0, 0, 6, 5), ...esquinas(6.16, 0, 6, 5)];
+  const huella = [{x: -0.1, y: -0.1}, {x: 12.3, y: -0.1}, {x: 12.3, y: 5.1}, {x: -0.1, y: 5.1}];
+  const {juntas, bloques} = bloquesDeLaPlanta(murosDeAlbanileria([...rect(0, 0, 6, 5), ...rect(6.16, 0, 6, 5)], {confinantes: cs}), cs, huella);
+  assert.equal(juntas.length, 1); cerca(juntas[0].ancho, 0.03, 1e-6, 'ancho de la junta');
+  assert.deepEqual(bloques.map((b) => b.muros.map((m) => m.id)), [['M-1', 'M-2', 'M-3', 'M-4'], ['M-5', 'M-6', 'M-7', 'M-8']]);
+  assert.ok(bloques.every((b) => !b.separados && b.confinantes.length === 4));
+  // Área de A: el casco de sus muros y columnas, de −0.065 a 6.065 por −0.065 a 5.065 = 6.13 × 5.13 m².
+  cerca(bloques[0].area, 6.13 * 5.13, 1e-6, 'Ap del bloque A');
+  // Un muro que pasa de un lado al otro: ya no es junta, un solo bloque.
+  const cruzado = bloquesDeLaPlanta(murosDeAlbanileria([...rect(0, 0, 6, 5), ...rect(6.16, 0, 6, 5), tramo({x: 3, y: 2.5}, {x: 9, y: 2.5})], {confinantes: cs}), cs, huella);
+  assert.deepEqual([cruzado.juntas.length, cruzado.bloques.length], [0, 1]);
+  // Dos casas a 5 m (otra planta dibujada al lado): dos bloques «separados», sin junta.
+  const lejos = [...esquinas(0, 0, 6, 5), ...esquinas(11, 0, 6, 5)];
+  const r = bloquesDeLaPlanta(murosDeAlbanileria([...rect(0, 0, 6, 5), ...rect(11, 0, 6, 5)], {confinantes: lejos}), lejos, [{x: -1, y: -1}, {x: 18, y: -1}, {x: 18, y: 6}, {x: -1, y: 6}]);
+  assert.deepEqual([r.juntas.length, r.bloques.length], [0, 2]); assert.ok(r.bloques.every((b) => b.separados));
+  // Un solo bloque: la huella de siempre (el informe no cambia en las plantas sin juntas).
+  const uno = bloquesDeLaPlanta(murosDeAlbanileria(rect(0, 0, 6, 5), {confinantes: esquinas(0, 0, 6, 5)}), esquinas(0, 0, 6, 5), huella);
+  assert.equal(uno.bloques.length, 1); assert.equal(uno.bloques[0].poligono, huella);
+});
+
+test('la herramienta verifica cada bloque por su cuenta y avisa la junta angosta (E.030 5.3)', async () => {
+  const tool = ALBANILERIA_SKILLS[0];
+  // Dos módulos de 6 × 5 m (muros de 0.15) con columnas de 15 × 15 en las esquinas y una junta de 3 cm.
+  const cuad = (x, y) => [[-0.075, -0.075], [0.075, -0.075], [0.075, 0.075], [-0.075, 0.075]].map(([a, b]) => ({x: x + a, y: y + b}));
+  const esquinas = (x0) => [[x0, 0], [x0 + 6, 0], [x0 + 6, 5], [x0, 5]];
+  const columnas = [...esquinas(0), ...esquinas(6.18)].map(([x, y], i) => ({tipo: 'C1', eje: `C${i}`, x, y, b: 0.15, h: 0.15, area: 0.0225, contorno: cuad(x, y)}));
+  const muro = (a, b) => { const d = {x: b.x - a.x, y: b.y - a.y}, l = Math.hypot(d.x, d.y), n = {x: (-d.y / l) * 0.075, y: (d.x / l) * 0.075}; return [{tipo: 'linea', capa: 'A-MUROS', puntos: [{x: a.x + n.x, y: a.y + n.y}, {x: b.x + n.x, y: b.y + n.y}]}, {tipo: 'linea', capa: 'A-MUROS', puntos: [{x: a.x - n.x, y: a.y - n.y}, {x: b.x - n.x, y: b.y - n.y}]}]; };
+  const modulo = (x0) => [...muro({x: x0 + 0.075, y: 0}, {x: x0 + 5.925, y: 0}), ...muro({x: x0 + 0.075, y: 5}, {x: x0 + 5.925, y: 5}), ...muro({x: x0, y: 0.075}, {x: x0, y: 4.925}), ...muro({x: x0 + 6, y: 0.075}, {x: x0 + 6, y: 4.925})];
+  // El rótulo de la junta, como lo pone el arquitecto (sin él, columnas cara a cara pueden ser una columna compuesta).
+  const rotulo = {tipo: 'texto', texto: 'JUNTA SÍSMICA e = 3 cm', centro: {x: 6.3, y: 2.5}, capa: 'A-TEXTO'};
+  const items = [...modulo(0), ...modulo(6.18), rotulo];
+  const ctx = {memoria: {estructura: {columnas, ejesNombrados: [], listaColumnetas: [], escala: 1}}, readPlan: () => ({items, itemsArquitectura: items}),
+    datosProyecto: () => ({zona: '4', suelo: 'S2', categoria: 'C', niveles: '3'}), draw: () => {}, iniciarGeneracion: () => {}, cerrarGeneracion: () => {}, borrarGeneracion: () => 0};
+  const r = await tool.run({}, ctx);
+  assert.equal(r.ok, true, r.error);
+  assert.match(r.mensaje, /2 bloques \(1 junta\(s\) sísmica\(s\) de 3\.0 cm\)/);
+  assert.match(r.mensaje, /■ Bloque 1 de 2/); assert.match(r.mensaje, /■ Bloque 2 de 2/);
+  assert.match(r.mensaje, /⚠ Junta de 3\.0 cm: la E\.030 5\.3 pide s ≥ 0\.006 h ≥ 3 cm/);
+  // El lector de muros toma los dos muros de la junta (caras a 3 cm) como uno: se avisa, no se inventa el otro.
+  assert.match(r.mensaje, /⚠ En la junta de 3\.0 cm leí el muro de un solo lado/);
+  // Cada bloque con su área (≈ 6.15 × 5.15 m), no la de los dos juntos.
+  const areas = [...r.mensaje.matchAll(/Ap = ([\d.]+) m²\)/g)].map((m) => Number(m[1]));
+  assert.equal(areas.length, 2); assert.ok(areas.every((a) => a > 30 && a < 33), areas.join(', '));
+  assert.equal(ctx.memoria.disenoAlbanileria.length, ctx.memoria.verificacionAlbanileria.bloques.reduce((s, b) => s + b.resultado.diseno.length, 0), 'el diseño de los dos bloques, para aplicar');
+});
+
+test('juntas: columnas cara a cara sin rótulo de junta son una columna compuesta, no una junta', () => {
+  const rect = (x0, w) => [tramo({x: x0, y: 0}, {x: x0 + w, y: 0}), tramo({x: x0 + w, y: 0}, {x: x0 + w, y: 5}), tramo({x: x0 + w, y: 5}, {x: x0, y: 5}), tramo({x: x0, y: 5}, {x: x0, y: 0})];
+  const esquinas = (x0) => [[x0, 0], [x0 + 6, 0], [x0 + 6, 5], [x0, 5]].map(([x, y]) => ({x, y, b: 0.13, h: 0.13}));
+  const cs = [...esquinas(0), ...esquinas(6.16)];
+  // Solo el muro de un lado leído (como deja el lector): la evidencia son las columnas, y hace falta el rótulo.
+  const muros = murosDeAlbanileria([...rect(0, 6), ...rect(6.16, 6).filter((_, i) => i !== 3)], {confinantes: cs});
+  assert.equal(bloquesDeLaPlanta(muros, cs, []).juntas.length, 0, 'sin rótulo');
+  assert.equal(bloquesDeLaPlanta(muros, cs, [], {textos: [{texto: 'Junta con sellador de poliuretano', x: 6.1, y: 2}]}).juntas.length, 0, 'una junta de piso no es sísmica');
+  assert.equal(bloquesDeLaPlanta(muros, cs, [], {textos: [{texto: 'Junta de dilatación e=1/2"', x: 6.1, y: 2}]}).juntas.length, 0, 'la junta de dilatación del piso tampoco');
+  const con = bloquesDeLaPlanta(muros, cs, [], {textos: [{texto: 'JUNTA SISMICA e=3cm', x: 6.4, y: 2}]});
+  assert.deepEqual([con.juntas.length, con.juntas[0].por, con.bloques.length], [1, 'columnas', 2]);
 });

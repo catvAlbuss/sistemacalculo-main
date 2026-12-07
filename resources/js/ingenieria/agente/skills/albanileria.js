@@ -4,7 +4,7 @@
 import {L, text} from "../../cad/primitives.js";
 import {murosDelEdificio} from "../../planos/cimentacionPlano.js";
 import {CARGAS_POR_DEFECTO} from "../../diseno/estructura.js";
-import {UNIDADES, areasDeInfluencia, columnasDelMuro, murosDeAlbanileria, separacionDeConfinamiento, verificarAlbanileria} from "../../diseno/albanileria.js";
+import {UNIDADES, areasDeInfluencia, bloquesDeLaPlanta, columnasDelMuro, murosDeAlbanileria, separacionDeConfinamiento, verificarAlbanileria} from "../../diseno/albanileria.js";
 import {CRITERIOS} from "../../criterios/criteriosEstructurales.js";
 import {datosTecnicos, parametrosSismicos} from "../../criterios/datosProyecto.js";
 import {criteriosMetrado} from "../../metrado/metrado.js";
@@ -12,7 +12,6 @@ import {columnetasAgregadasDe} from "../columnetasAgregadas.js";
 import {correccionesDeSesion, leerEstructura, rehacerLaminas} from "./estructuraPlano.js";
 
 const CLAVE = "verificacion:albanileria";
-const area = (pts) => Math.abs(pts.reduce((s, p, i) => s + p.x * pts[(i + 1) % pts.length].y - pts[(i + 1) % pts.length].x * p.y, 0)) / 2;
 const ok = (b) => (b ? "✓" : "✗");
 
 // La planta de las láminas, sus muros (en metros) y lo que los confina.
@@ -24,7 +23,7 @@ export function plantaDeAlbanileria(ctx) {
   const espesorFijo = correccionesDeSesion(ctx.memoria?.decisionesSesion).espesorMuro ?? null;
   const ladrillo = criteriosMetrado().ladrillo;
   const muros = murosDeAlbanileria(tramos, {confinantes, ladrillo, espesorFijo});
-  return {e, tramos, huella, confinantes, muros, k: e.escala || 1};
+  return {e, plano, tramos, huella, confinantes, muros, k: e.escala || 1};
 }
 
 // Altura de piso: la del modelo dibujado (NPT del 1er entrepiso o techo / niveles); si no, el criterio.
@@ -66,6 +65,23 @@ export function textoConfinamientos(r) {
   ].filter(Boolean);
 }
 
+// Las líneas del informe de un bloque (o de la planta entera si es uno solo).
+function lineasDelBloque({r, sep, Ap, b}) {
+  return [
+    `• Densidad de muros (19.2b, Σ L·t / Ap ≥ Z·U·S·N/56 = ${r.densidad.X.requerida.toFixed(4)}; Ap = ${Ap.toFixed(1)} m²):`,
+    ...["X", "Y"].map((d) => `  ${d}: ${r.densidad[d].confinados.toFixed(4)} ${ok(r.densidad[d].cumple)} con ${r.densidad[d].muros} muro(s) confinado(s)${r.densidad[d].placas ? ` y ${r.densidad[d].placas} placa(s)` : ""}${r.densidad[d].sinConfinar ? `; ${r.densidad[d].sinConfinar} sin confinar (confinándolos: ${r.densidad[d].siTodosConfinados.toFixed(4)})` : ""}.`),
+    `• Espesor efectivo (19.1a, t ≥ h/${r.espesor.divisor} = ${r.espesor.tMin.toFixed(3)} m con h libre ${r.hLibre.toFixed(2)} m): ${r.espesor.cumple ? "✓" : `✗ en ${r.espesor.delgados.length} muro(s)${r.espesor.delgados.length <= 6 ? ` (${r.espesor.delgados.join(", ")})` : ""}: con ${(r.espesor.tMin * 100).toFixed(1)} cm hace falta muro de cabeza o bajar la altura libre a ${(Math.min(...b.muros.filter((m) => m.contribuye).map((m) => m.t)) * r.espesor.divisor).toFixed(2)} m`}.`,
+    `• Columnas de confinamiento a lo sumo cada ${sep.limite.toFixed(2)} m (20.1b): ${sep.fuera.length ? `✗ ${sep.fuera.length} paño(s) más largos (${sep.fuera.slice(0, 5).map((s) => `${s.muro} ${s.largo.toFixed(2)} m`).join(", ")}) → di «propón las columnetas que faltan»` : "✓"}.`,
+    `• Sismo (E.030-2018, R = 3 por la E.070 22a): T = ${r.sismo.T.toFixed(2)} s, C = ${r.sismo.C.toFixed(2)}, P = ${r.sismo.P.toFixed(1)} t, V severo = ${r.sismo.Vsevero.toFixed(1)} t (moderado, la mitad).`,
+    `• Rigidez de los muros (24.6): sección transformada (concreto de las columnas × Ec/Em = ${r.rigidez.relacionEcEm})${r.rigidez.conAlas ? ` y alas de los muros transversales en ${r.rigidez.conAlas} muro(s)` : ", sin muros transversales que sumar"}.`,
+    ...r.pisos.map((q) => `• Piso ${q.piso}: ${["X", "Y"].map((d) => (q[d]?.sinMuros ? `${d} sin muros confinados ✗` : `${d} ΣVm ${q[d].sumaVm.toFixed(1)} t ${q[d].resistencia ? "≥" : "<"} VE ${q[d].VE.toFixed(1)} t ${ok(q[d].resistencia)}${q[d].fisuran.length ? `, fisuran (26.2): ${q[d].fisuran.slice(0, 6).join(", ")}` : ", sin fisuras (26.2) ✓"}${q[d].elastico ? ", elástico (26.4e)" : ""}`)).join(" · ")}`),
+    `• Esfuerzo axial (19.1b, Pm con toda la sobrecarga): ${r.axialCumple ? "✓ en todos los muros" : `✗ en ${r.axial.filter((a) => !a.cumple).length} muro(s): ${r.axial.filter((a) => !a.cumple).slice(0, 4).map((a) => `${a.id} σm ${(a.sigma / 10).toFixed(1)} > ${(a.limite / 10).toFixed(1)} kg/cm²`).join(", ")} → mejor albañilería (f'm), más espesor o menos carga`}.`,
+    `• Refuerzo horizontal (27.1, Vu ≥ Vm, σm ≥ 0.05 f'm o más de 3 pisos): ${r.diseno.filter((d) => d.refuerzoHorizontal).length ? `en ${r.diseno.filter((d) => d.refuerzoHorizontal).length} muro(s), cuantía ≥ 0.001 anclada 12.5 cm en las columnas` : "no hace falta"}.`,
+    ...textoConfinamientos(r),
+    r.cumple ? "Cumple estas verificaciones de la E.070." : `No cumple todo: ${[!r.densidad.X.cumple || !r.densidad.Y.cumple ? "confina más muros (columnetas en sus extremos), engrosa muros (de cabeza) o agrega placas" : null, sep.fuera.length ? "agrega columnetas intermedias" : null, r.pisos.some((q) => q.X?.fisuran?.length || q.Y?.fisuran?.length) ? "en los muros que fisuran, más longitud o espesor" : null].filter(Boolean).join("; ")}.`,
+  ];
+}
+
 export const ALBANILERIA_SKILLS = [
   {
     name: "verificar_albanileria",
@@ -87,28 +103,42 @@ export const ALBANILERIA_SKILLS = [
       const niveles = Number(args.niveles) || tec.niveles || ctx.memoria?.modeloEstructural?.niveles || p.e.niveles || 1;
       const nivelesDados = Boolean(Number(args.niveles) || tec.niveles);
       const alt = alturaDePiso(ctx, niveles);
-      const xs = p.huella.map((q) => q.x), ys = p.huella.map((q) => q.y);
-      const Ap = area(p.huella);
-      const placas = p.e.columnas.filter((c) => c.clase === "placa").map((c) => ({direccion: c.b >= c.h ? "X" : "Y", L: Math.max(c.b, c.h), t: Math.min(c.b, c.h)}));
-      // Cargas de gravedad por área de influencia (24.1) y columnas de cada muro (Tabla 11: Nc, Lm).
-      const areas = areasDeInfluencia(p.muros, p.e.columnas, p.huella, Ap > 600 ? 0.5 : 0.25);
-      const confinamiento = new Map(p.muros.map((m) => [m.id, columnasDelMuro(m, p.confinantes)]));
-      const r = verificarAlbanileria(p.muros, {
-        ...ps, zona: tec.zona, niveles, alturaPiso: alt.h, espesorLosa: 0.2, area: Ap,
-        centro: {x: xs.reduce((s, v) => s + v, 0) / xs.length, y: ys.reduce((s, v) => s + v, 0) / ys.length},
-        ancho: {X: Math.max(...xs) - Math.min(...xs), Y: Math.max(...ys) - Math.min(...ys)},
-        cargaMuerta: CARGAS_POR_DEFECTO.cargaMuerta, cargaViva: 0.2, unidad: args.unidad ?? "industrial", fc: 175, placas,
-        areas, confinamiento, fcConfinamiento: CRITERIOS.concreto.columnetas,
+      // Bloques: los separa una junta sísmica (E.030 5.3) o la distancia (otra planta dibujada al lado).
+      // Cada uno se verifica con su área, su peso y su centro.
+      const textos = (p.plano.itemsArquitectura ?? p.plano.items ?? []).filter((it) => it.tipo === "texto" && it.texto && it.centro).map((it) => ({texto: it.texto, x: it.centro.x / p.k, y: it.centro.y / p.k}));
+      const {juntas, bloques} = bloquesDeLaPlanta(p.muros, p.confinantes, p.huella, {textos});
+      const comunes = {...ps, zona: tec.zona, niveles, alturaPiso: alt.h, espesorLosa: 0.2, cargaMuerta: CARGAS_POR_DEFECTO.cargaMuerta, cargaViva: 0.2,
+        unidad: args.unidad ?? "industrial", fc: 175, fcConfinamiento: CRITERIOS.concreto.columnetas};
+      const resultados = bloques.map((b) => {
+        const xs = b.poligono.map((q) => q.x), ys = b.poligono.map((q) => q.y);
+        const Ap = b.area;
+        const columnas = p.e.columnas.filter((c) => b.confinantes.includes(c));
+        const placas = columnas.filter((c) => c.clase === "placa").map((c) => ({direccion: c.b >= c.h ? "X" : "Y", L: Math.max(c.b, c.h), t: Math.min(c.b, c.h)}));
+        // Cargas de gravedad por área de influencia (24.1) y columnas de cada muro (Tabla 11: Nc, Lm, posiciones).
+        const areasColumnas = new Map();
+        const areas = areasDeInfluencia(b.muros, columnas, b.poligono, Ap > 600 ? 0.5 : 0.25, areasColumnas);
+        const confinamiento = new Map(b.muros.map((m) => [m.id, columnasDelMuro(m, b.confinantes)]));
+        const r = verificarAlbanileria(b.muros, {...comunes, area: Ap,
+          centro: {x: xs.reduce((s, v) => s + v, 0) / xs.length, y: ys.reduce((s, v) => s + v, 0) / ys.length},
+          ancho: {X: Math.max(...xs) - Math.min(...xs), Y: Math.max(...ys) - Math.min(...ys)},
+          placas, areas, areasColumnas, confinamiento, confinantes: b.confinantes});
+        const sep = separacionDeConfinamiento(b.muros, b.confinantes, {alturaEntreSoleras: alt.h});
+        // E.070 17f: juntas de control a lo sumo cada 25 m con unidades de arcilla (todas las de la Tabla 9 aquí).
+        // Largo medido en las direcciones de los muros (la del muro más largo y su normal), no en diagonal.
+        const guia = b.muros.reduce((g, m) => (!g || m.L > g.L ? m : g), null)?.d ?? {x: 1, y: 0};
+        const rango = (u) => { const v = b.poligono.map((q) => q.x * u.x + q.y * u.y); return Math.max(...v) - Math.min(...v); };
+        const largo = Math.max(rango(guia), rango({x: -guia.y, y: guia.x}));
+        return {b, r, sep, Ap, largo};
       });
-      const sep = separacionDeConfinamiento(p.muros, p.confinantes, {alturaEntreSoleras: alt.h});
-      ctx.memoria.verificacionAlbanileria = {resultado: r, separacion: sep};
-      ctx.memoria.disenoAlbanileria = r.diseno; // para el cuadro de columnetas y el metrado
+      const sepTodas = {limite: resultados[0].sep.limite, fuera: resultados.flatMap((x) => x.sep.fuera)};
+      ctx.memoria.verificacionAlbanileria = {resultado: resultados[0].r, bloques: resultados.map((x) => ({resultado: x.r, area: x.Ap, muros: x.b.muros.map((m) => m.id)})), juntas, separacion: sepTodas};
+      ctx.memoria.disenoAlbanileria = resultados.flatMap((x) => x.r.diseno); // para el cuadro de columnetas y el metrado
 
       // Marcas en el dibujo: cada muro que cuenta, con su código y si cumple (verde) o no (rojo).
-      const peor = new Map();
-      for (const piso of r.pisos) for (const d of ["X", "Y"]) for (const f of piso[d]?.filas ?? []) peor.set(f.id, Math.max(peor.get(f.id) ?? 0, f.relacion));
+      const peor = new Map(), delgados = new Set(resultados.flatMap((x) => x.r.espesor.delgados));
+      for (const {r} of resultados) for (const piso of r.pisos) for (const d of ["X", "Y"]) for (const f of piso[d]?.filas ?? []) peor.set(f.id, Math.max(peor.get(f.id) ?? 0, f.relacion));
       const prim = p.muros.filter((m) => m.contribuye).map((m) => {
-        const mal = !m.confinado || (peor.get(m.id) ?? 0) > 1 || r.espesor.delgados.includes(m.id) || sep.fuera.some((s) => s.muro === m.id);
+        const mal = !m.confinado || (peor.get(m.id) ?? 0) > 1 || delgados.has(m.id) || sepTodas.fuera.some((s) => s.muro === m.id);
         const rot = m.direccion === "X" ? 0 : 90;
         // Color explícito (rojo / verde): sin él la entidad queda «por bloque» y el visor la pinta blanca.
         return {...text(mal ? L.VERIF_NO : L.VERIF_OK, [m.centro.x, m.centro.y], `${m.id}${!m.confinado ? " sin confinar" : peor.has(m.id) ? ` ${peor.get(m.id).toFixed(2)}` : ""}`, 0.12, rot), color: mal ? 1 : 3};
@@ -122,22 +152,27 @@ export const ALBANILERIA_SKILLS = [
         ctx.cerrarGeneracion?.(CLAVE);
       } catch { /* sin dibujo: el informe basta */ }
 
+      const r0 = resultados[0].r, varios = resultados.length > 1;
+      const sMin = Math.max(0.006 * niveles * alt.h, 0.03); // E.030 5.3: s = 0.006 h ≥ 0.03 m
+      const separados = bloques.some((b) => b.separados);
       const lineas = [
-        `Verificación de albañilería confinada (E.070-2006, sismo E.030-2018): ${niveles} piso(s) con esta planta como típica, ${r.unidad.nombre} (f'm ${r.unidad.fm} y v'm ${r.unidad.vm} kg/cm², Tabla 9), altura de piso ${alt.h.toFixed(2)} m (${alt.fuente}).`,
-        `• Densidad de muros (19.2b, Σ L·t / Ap ≥ Z·U·S·N/56 = ${r.densidad.X.requerida.toFixed(4)}; Ap = ${Ap.toFixed(1)} m²):`,
-        ...["X", "Y"].map((d) => `  ${d}: ${r.densidad[d].confinados.toFixed(4)} ${ok(r.densidad[d].cumple)} con ${r.densidad[d].muros} muro(s) confinado(s)${r.densidad[d].placas ? ` y ${r.densidad[d].placas} placa(s)` : ""}${r.densidad[d].sinConfinar ? `; ${r.densidad[d].sinConfinar} sin confinar (confinándolos: ${r.densidad[d].siTodosConfinados.toFixed(4)})` : ""}.`),
-        `• Espesor efectivo (19.1a, t ≥ h/${r.espesor.divisor} = ${r.espesor.tMin.toFixed(3)} m con h libre ${r.hLibre.toFixed(2)} m): ${r.espesor.cumple ? "✓" : `✗ en ${r.espesor.delgados.length} muro(s)${r.espesor.delgados.length <= 6 ? ` (${r.espesor.delgados.join(", ")})` : ""}: con ${(r.espesor.tMin * 100).toFixed(1)} cm hace falta muro de cabeza o bajar la altura libre a ${(Math.min(...p.muros.filter((m) => m.contribuye).map((m) => m.t)) * r.espesor.divisor).toFixed(2)} m`}.`,
-        `• Columnas de confinamiento a lo sumo cada ${sep.limite.toFixed(2)} m (20.1b): ${sep.fuera.length ? `✗ ${sep.fuera.length} paño(s) más largos (${sep.fuera.slice(0, 5).map((s) => `${s.muro} ${s.largo.toFixed(2)} m`).join(", ")}) → di «propón las columnetas que faltan»` : "✓"}.`,
-        `• Sismo (E.030-2018, R = 3 por la E.070 22a): T = ${r.sismo.T.toFixed(2)} s, C = ${r.sismo.C.toFixed(2)}, P = ${r.sismo.P.toFixed(1)} t, V severo = ${r.sismo.Vsevero.toFixed(1)} t (moderado, la mitad).`,
-        ...r.pisos.map((q) => `• Piso ${q.piso}: ${["X", "Y"].map((d) => (q[d]?.sinMuros ? `${d} sin muros confinados ✗` : `${d} ΣVm ${q[d].sumaVm.toFixed(1)} t ${q[d].resistencia ? "≥" : "<"} VE ${q[d].VE.toFixed(1)} t ${ok(q[d].resistencia)}${q[d].fisuran.length ? `, fisuran (26.2): ${q[d].fisuran.slice(0, 6).join(", ")}` : ", sin fisuras (26.2) ✓"}${q[d].elastico ? ", elástico (26.4e)" : ""}`)).join(" · ")}`),
-        `• Esfuerzo axial (19.1b, Pm con toda la sobrecarga): ${r.axialCumple ? "✓ en todos los muros" : `✗ en ${r.axial.filter((a) => !a.cumple).length} muro(s): ${r.axial.filter((a) => !a.cumple).slice(0, 4).map((a) => `${a.id} σm ${(a.sigma / 10).toFixed(1)} > ${(a.limite / 10).toFixed(1)} kg/cm²`).join(", ")} → mejor albañilería (f'm), más espesor o menos carga`}.`,
-        `• Refuerzo horizontal (27.1, Vu ≥ Vm, σm ≥ 0.05 f'm o más de 3 pisos): ${r.diseno.filter((d) => d.refuerzoHorizontal).length ? `en ${r.diseno.filter((d) => d.refuerzoHorizontal).length} muro(s), cuantía ≥ 0.001 anclada 12.5 cm en las columnas` : "no hace falta"}.`,
-        ...textoConfinamientos(r),
-        r.cumple ? "La planta cumple estas verificaciones de la E.070." : `No cumple todo: ${[!r.densidad.X.cumple || !r.densidad.Y.cumple ? "confina más muros (columnetas en sus extremos), engrosa muros (de cabeza) o agrega placas" : null, sep.fuera.length ? "agrega columnetas intermedias" : null, r.pisos.some((q) => q.X?.fisuran?.length || q.Y?.fisuran?.length) ? "en los muros que fisuran, más longitud o espesor" : null].filter(Boolean).join("; ")}.`,
-        "Supuestos (los confirma el ingeniero): planta típica en todos los pisos; cargas de la losa por área de influencia (24.1) con CM 0.75 y CV 0.20 t/m²; sin alas ni carga de muros transversales en Pc; δ = 0.8, μ = 0.8 (juntas sin tratar), estribos cerrados de 6 mm, f'c 175 y fy 4200 kg/cm²; muro confinado = llega a columna o columneta en sus dos extremos. En el dibujo: código del muro y Ve / 0.55 Vm (verde cumple, rojo no).",
-        ...r.avisos,
+        `Verificación de albañilería confinada (E.070-2006, sismo E.030-2018): ${niveles} piso(s) con esta planta como típica, ${r0.unidad.nombre} (f'm ${r0.unidad.fm} y v'm ${r0.unidad.vm} kg/cm², Tabla 9), altura de piso ${alt.h.toFixed(2)} m (${alt.fuente}).`,
+        ...(varios ? [`La planta tiene ${resultados.length} bloques (${[juntas.length ? `${juntas.length} junta(s) sísmica(s) de ${[...new Set(juntas.map((j) => (j.ancho * 100).toFixed(1)))].join(", ")} cm` : null, separados ? "dibujos separados más de 2 m: ¿otras plantas puestas al lado? Si son niveles de la misma vivienda, verifica solo la del 1er piso" : null].filter(Boolean).join("; ")}): cada uno se verifica por su cuenta, con su área, su peso y su centro${juntas.length ? " (E.030 5.3: los separados por junta son estructuras aparte)" : ""}.`] : []),
+        // El lector de muros puede tomar los dos muros de una junta angosta como uno solo: se dice cuál falta.
+        ...juntas.filter((j) => [-1, 1].some((sg) => !p.muros.some((w) => Math.abs(w.d.x * j.n.x + w.d.y * j.n.y) < 0.1 && sg * (w.centro.x * j.n.x + w.centro.y * j.n.y - j.c) > 0
+          && Math.abs(w.centro.x * j.n.x + w.centro.y * j.n.y - j.c) < (w.espesorLeido ?? w.t) / 2 + j.ancho / 2 + 0.05)))
+          .map((j) => `⚠ En la junta de ${(j.ancho * 100).toFixed(1)} cm leí el muro de un solo lado: el otro bloque se verifica sin él (del lado seguro en densidad y resistencia). Si ese muro existe, confírmalo en la arquitectura.`),
+        ...juntas.filter((j) => j.ancho < sMin - 1e-3).map((j) => `⚠ Junta de ${(j.ancho * 100).toFixed(1)} cm: la E.030 5.3 pide s ≥ 0.006 h ≥ 3 cm = ${(sMin * 100).toFixed(1)} cm para ${niveles} piso(s) de ${alt.h.toFixed(2)} m (y no menos de 2/3 de los desplazamientos; texto de la traducción del IISEE). Ensánchala o confírmala con el análisis.`),
+        ...resultados.flatMap((x, i) => [
+          ...(varios ? [`■ Bloque ${i + 1} de ${resultados.length}: ${x.b.muros.filter((m) => m.contribuye).length} muros portantes (${x.b.muros.filter((m) => m.contribuye).slice(0, 3).map((m) => m.id).join(", ")}…), Ap = ${x.Ap.toFixed(1)} m².`] : []),
+          ...lineasDelBloque(x),
+          ...(x.largo > 25 ? [`⚠ ${varios ? `El bloque ${i + 1}` : "La planta"} mide ${x.largo.toFixed(1)} m: con ladrillo de arcilla la E.070 17f pide juntas de control a lo sumo cada 25 m.`] : []),
+        ]),
+        "Supuestos (los confirma el ingeniero): planta típica en todos los pisos; cargas de la losa por área de influencia (24.1) con CM 0.75 y CV 0.20 t/m²; L con las columnas (19.2b, 26.3); rigidez con alas de muros transversales y columnas transformadas (24.6); Pc con la carga directa, medio paño a cada lado y los muros transversales (Tabla 11); δ = 1 con dos muros transversales y 0.8 sin ellos o con uno (27.3); μ = 0.8 (juntas sin tratar), estribos cerrados de 6 mm, f'c 175 y fy 4200 kg/cm²; muro confinado = llega a columna o columneta en sus dos extremos. En el dibujo: código del muro y Ve / 0.55 Vm (verde cumple, rojo no).",
+        ...new Set(resultados.flatMap((x) => x.r.avisos)),
         ...(nivelesDados ? [] : [`Usé ${niveles} piso(s) porque no me dijiste cuántos: la densidad (19.2b) y el sismo dependen de N; ponlo en ▤ Datos del proyecto (Número de niveles) o pídeme «verifica los muros para 3 pisos».`]),
       ];
+      const r = {cumple: resultados.every((x) => x.r.cumple), diseno: resultados.flatMap((x) => x.r.diseno)};
       // Aplicar (o quitar) el diseño E.070 en las láminas: cuadro de columnetas y metrado.
       if (typeof args.aplicar === "boolean") {
         if (args.aplicar) ctx.memoria.aplicarDisenoAlbanileria = true; else delete ctx.memoria.aplicarDisenoAlbanileria;
