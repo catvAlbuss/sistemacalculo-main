@@ -715,7 +715,7 @@ function aligeradoDeBloque({lectura, items = [], k = 1, espesorFijo = null, losa
     for (let j = vecino(i, -1); j >= 0 && !fila.includes(j) && fila.length < 8; j = vecino(j, -1)) fila.unshift(j);
     const pos = fila.length - 1;
     for (let j = vecino(i, 1); j >= 0 && !fila.includes(j) && fila.length < 8; j = vecino(j, 1)) fila.push(j);
-    const r = disenarVigueta(fila.map((j) => { const luz = Math.max(0.6, fichas[j].d1 - fichas[j].d0); return {luz, libre: Math.max(0.4, luz - bApoyo)}; }), {h: espesorLosa, cm: cargas.cm(espesorLosa), cv: cargas.cv, fc: CRITERIOS.concreto.vigas});
+    const r = disenarVigueta(fila.map((j) => { const luz = Math.max(0.6, fichas[j].d1 - fichas[j].d0); return {luz, libre: Math.max(0.4, luz - bApoyo)}; }), {h: espesorLosa, cm: cargas.cm(espesorLosa), cv: cargas.cv, fc: CRITERIOS.concreto.losa});
     const t = r.tramos[pos];
     return {inferior: t.inferior, izq: r.apoyos[pos], der: r.apoyos[pos + 1], extremoIzq: pos === 0, extremoDer: pos === fila.length - 1, ensanche: t.ensanche};
   });
@@ -850,7 +850,7 @@ function aligeradoDeBloque({lectura, items = [], k = 1, espesorFijo = null, losa
       }
       // Acero de la losa maciza (diseno/platea.js): abajo y arriba, en las dos direcciones.
       const [mu0, mu1] = rango(Pin, u), [mv0, mv1] = rango(Pin, v);
-      c.diseno = cargas?.cmMaciza ? disenarMaciza({ancho: mu1 - mu0, largo: mv1 - mv0, h: espesor, cm: cargas.cmMaciza(espesor), cv: cargas.cv, fc: CRITERIOS.concreto.vigas}) : null;
+      c.diseno = cargas?.cmMaciza ? disenarMaciza({ancho: mu1 - mu0, largo: mv1 - mv0, h: espesor, cm: cargas.cmMaciza(espesor), cv: cargas.cv, fc: CRITERIOS.concreto.losa}) : null;
       const acero = c.diseno?.cumple ? `\\PINF. Ø${c.diseno.inferior.barra} @${c.diseno.inferior.sep.toFixed(2)} · SUP. Ø${c.diseno.superior.barra} @${c.diseno.superior.sep.toFixed(2)}` : "";
       const valor = `LOSA MACIZA E=${Math.round(espesor * 100)}CM${acero}`;
       const sitio = ubicarSinEncimar({valor, variantes: [`MACIZA E=${Math.round(espesor * 100)}${acero}`, `LOSA MACIZA E=${Math.round(espesor * 100)}CM`, `MACIZA E=${Math.round(espesor * 100)}`], h: Math.max(hp, 0.1), preferido: centro, zona: Pin, ocupadas: cajasDeTextos([...base.primitivas, ...prim])});
@@ -960,7 +960,7 @@ function aligeradoDeBloque({lectura, items = [], k = 1, espesorFijo = null, losa
       const lista = tramos.filter((t) => t.medida === m);
       return `${lista[0].tipo}: viga ${m} m (${lista.length} ${lista.length === 1 ? "tramo" : "tramos"})`;
     }),
-    `${CRITERIOS.aligerado.ladrillo} · f'c = ${CRITERIOS.concreto.vigas} kg/cm²`,
+    `${CRITERIOS.aligerado.ladrillo} · f'c = ${CRITERIOS.concreto.losa} kg/cm²`,
   ];
   return {
     noAlcanzan: [...new Set(tramos.filter((t) => t.armado && !t.armado.cumple && !t.fija).map((t) => t.claveRegla))], sinSolucion, tiposArmado: disenoVigas?.tipos ?? null, espesor, luz, viguetas, panos: datosPanos, vigas: tramos.length + vigasInternas.length,

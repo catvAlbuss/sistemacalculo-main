@@ -456,7 +456,7 @@ export function planoCimentacion({lectura, items, caja, k = 1, titulo = ""}, opc
       const xs = huellas[n].map((q) => q.x), ys = huellas[n].map((q) => q.y);
       const caja = {x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys), area: areaPoligono(huellas[n])};
       const cols = aisladas.map((z, i) => ({...cajaColumna(columnas[i]), bloque: columnas[i].bloque ?? 0, x: columnas[i].x, y: columnas[i].y, pd: z.pd, pl: z.pl, ps: z.ps ?? 0})).filter((c) => huellas.length < 2 || c.bloque === n);
-      return verificarPlatea({columnas: cols, huella: caja, h: hz, qadm: cargas.qadm, malla: {barra: malla.barra, sep: malla.sep}, df: o.dfPlatea, fc: CRITERIOS.concreto.vigas});
+      return verificarPlatea({columnas: cols, huella: caja, h: hz, qadm: cargas.qadm, malla: {barra: malla.barra, sep: malla.sep}, df: o.dfPlatea, fc: CRITERIOS.concreto.cimentacion});
     };
     // Cada bloque tiene que cumplir con el mismo peralte; se informa el más exigido.
     const verificar = (hz) => {
@@ -676,7 +676,7 @@ export function planoCimentacion({lectura, items, caja, k = 1, titulo = ""}, opc
     zapatas.forEach((z) => { z.medida = `${z.B.toFixed(2)}x${z.L.toFixed(2)}`; });
   }
   // Diseño de cada zapata; las de la misma medida comparten tipo si llevan el mismo acero.
-  const disenarTodas = (hz) => zapatas.map((z) => disenarZapata(z, z.columnas.map(cajaColumna), {h: hz, fc: CRITERIOS.concreto.vigas, barra: o.acero?.barra ?? null}));
+  const disenarTodas = (hz) => zapatas.map((z) => disenarZapata(z, z.columnas.map(cajaColumna), {h: hz, fc: CRITERIOS.concreto.cimentacion, barra: o.acero?.barra ?? null}));
   if (tipo === "zapatas") {
     let disenos = disenarTodas(o.peralteZapata);
     // Si el ingeniero no fijó Hz, el agente propone el peralte que hace cumplir a todas (hasta 1.20 m).
@@ -718,7 +718,7 @@ export function planoCimentacion({lectura, items, caja, k = 1, titulo = ""}, opc
   if (tipo === "zapatas" && vigas.length) {
     const entre = (t) => Math.hypot(t.hasta.nodo.x - t.desde.nodo.x, t.hasta.nodo.y - t.desde.nodo.y);
     const todas = (b, hv) => vigas.map((t) => disenarVigaCimentacion({b, h: hv, libre: t.largo, entreColumnas: entre(t), M0: t.extremos[0].M, M1: t.extremos[1].M, Pu: Math.max(t.extremos[0].Pu, t.extremos[1].Pu),
-      wu: 1.4 * (2.4 * b * hv + (t.conMuro ? o.pesoMuro * cargas.alturaPiso : 0)), fc: CRITERIOS.concreto.vigas}));
+      wu: 1.4 * (2.4 * b * hv + (t.conMuro ? o.pesoMuro * cargas.alturaPiso : 0)), fc: CRITERIOS.concreto.cimentacion}));
     const desde = `${o.vigaB.toFixed(2)}x${o.vigaH.toFixed(2)}`;
     let disenos = todas(o.vigaB, o.vigaH);
     for (let i = 0; i < 24 && !vcFija && disenos.some((x) => !x.cumple); i++) {
@@ -749,7 +749,7 @@ export function planoCimentacion({lectura, items, caja, k = 1, titulo = ""}, opc
     ...(tipo === "platea" ? [`PLATEA e=${o.espesorPlatea.toFixed(2)} m bajo ${columnas.length} columnas`] : tiposZapata.map((t) => `${t.tipo}: ${t.medida} m, h=${o.peralteZapata.toFixed(2)} m (${t.cantidad})`)),
     ...(cimientos.length ? [`CC: cimiento corrido ${anchoCimiento.toFixed(2)} m (${plural(cimientos.length, "tramo", "tramos")})`] : []),
     ...(vigas.length ? [`VC: viga de cimentación ${o.vigaB.toFixed(2)}x${o.vigaH.toFixed(2)} m (${plural(vigas.length, "tramo", "tramos")})`] : []),
-    `Df = -${(tipo === "platea" ? o.dfPlatea : o.df).toFixed(2)} m · f'c = 210 kg/cm²`,
+    `Df = -${(tipo === "platea" ? o.dfPlatea : o.df).toFixed(2)} m · f'c = ${CRITERIOS.concreto.cimentacion} kg/cm²`,
     "Predimensionamiento: verificar con el estudio de suelos (EMS).",
   ];
 

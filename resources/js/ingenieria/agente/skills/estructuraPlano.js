@@ -28,6 +28,7 @@ import {cargarEstiloDespacho} from './estiloDespacho.js';
 import {preferenciasDe, registroDe} from './justificacion.js';
 import {resumenRegistro} from '../../criterios/justificacion.js';
 import {revisarContraNorma, textoRevisorNorma} from '../../laminas/revisorNorma.js';
+import {PARAMETROS_MATERIALES, CLAVES_MATERIALES, esMaterial, valorMaterial, validarMaterial, materialesDelProyecto, conMateriales, textoMateriales, textoValorMaterial, avisosDeIntegracion, valoresDeMateriales} from '../../criterios/materiales.js';
 import {estadoDeUso, textoEstadoDeUso} from '../estadoDeUso.js';
 import {dudasDeLectura} from '../../analisis/fidelidad.js';
 import {cambiosDe, columnasConCambios, lecturaConCambios} from '../cambiosElementos.js';
@@ -91,7 +92,23 @@ export function correccionesDeSesion(decisiones = []) {
   if (typeof ultimo.losa === "string") o.losaMaciza = /maciz/.test(ultimo.losa);
   if (aceroComoOpcion(ultimo.aceroCimentacion)) o.aceroCimentacion = aceroComoOpcion(ultimo.aceroCimentacion);
   if (Number(ultimo.espesorMuro) > 0) o.espesorMuro = Number(ultimo.espesorMuro);
+  // f'c, fy y recubrimientos que fijó el ingeniero (criterios/materiales.js).
+  for (const k of CLAVES_MATERIALES) if (Number(ultimo[k]) > 0) o[k] = Number(ultimo[k]);
   return o;
+}
+
+// Materiales del proyecto: lo que el ingeniero corrigió en esta sesión y, tras recargar, lo que corrigió en
+// este mismo plano (la propuesta lo trae como «lo corregiste en este mismo plano»). Lo demás, del despacho.
+export function materialesDeSesion(ctx) {
+  const dec = ctx?.memoria?.propuesta?.propuesta?.decisiones ?? {};
+  const delPlano = Object.fromEntries(CLAVES_MATERIALES.filter((k) => /^lo corregiste/.test(dec[k]?.regla ?? "") && Number(dec[k].valor) > 0).map((k) => [k, Number(dec[k].valor)]));
+  const soloMateriales = (lista) => Object.fromEntries(Object.entries(correccionesDeSesion(lista)).filter(([k]) => esMaterial(k)));
+  // Tras recargar la página, la sesión está vacía y la propuesta aún no existe: lo guardado con el proyecto
+  // al generar (decisionesAgente.sesion) mantiene el f'c, fy y recubrimiento que el ingeniero corrigió.
+  let guardadas = {};
+  try { guardadas = soloMateriales(ctx?.datosProyecto?.()?.decisionesAgente?.sesion ?? []); } catch { /* sin datos del proyecto */ }
+  const sesion = soloMateriales(ctx?.memoria?.decisionesSesion);
+  return materialesDelProyecto({...delPlano, ...guardadas, ...sesion});
 }
 
 // Lo que hay dibujado, para saber si un cambio se ve: textos (con su lugar) y cantidad de entidades.
@@ -170,6 +187,31 @@ export function aceroDeTexto(texto) {
 }
 const aceroComoOpcion = (v) => { const m = /^(3\/8|1\/2|5\/8|3\/4|1)"(?:\s*@(\d*\.\d+))?$/.exec(String(v ?? "")); return m ? {barra: `${m[1]}"`, ...(m[2] ? {sep: Number(m[2])} : {})} : null; };
 
+// El motivo solo se aprende si salió del ingeniero (un modelo chico copiaba el ejemplo).
+function motivoDelIngeniero(motivo, ctx) {
+  const pedido = String(ctx.memoria?.ultimoPedido ?? "").toLowerCase();
+  const palabras = String(motivo ?? "").toLowerCase().split(/[^a-z0-9áéíóúñ]+/i).filter((w) => w.length > 3);
+  return palabras.length && (ctx.memoria?.ultimoPedido === undefined || palabras.filter((w) => pedido.includes(w)).length >= palabras.length / 2) ? motivo : null;
+}
+
+// f'c, fy o recubrimiento que fija el ingeniero: se valida contra la norma (rango y artículo), se guarda
+// en la sesión (y en el servidor, para retomarlo en este plano) y se rehacen las láminas con él.
+async function corregirMaterial(ctx, clave, valor, motivo) {
+  const def = PARAMETROS_MATERIALES[clave];
+  const v = validarMaterial(clave, valor, ctx.datosProyecto?.() ?? {});
+  if (!v.ok) return {ok: false, error: v.error};
+  const antes = valoresDeMateriales(materialesDeSesion(ctx))[clave];
+  await aprender(ctx, {clave, valor: v.valor, motivo});
+  delete ctx.memoria.propuesta;
+  delete ctx.memoria.preguntaAbierta;
+  (ctx.memoria.decisionesSesion ??= []).push({clave, valor: v.valor, porque: motivo});
+  const m = materialesDeSesion(ctx);
+  const cambio = antes === v.valor ? `${def.corto} ya era ${textoValorMaterial(clave, v.valor)}` : `Cambié ${def.corto} a ${textoValorMaterial(clave, v.valor)} (antes ${textoValorMaterial(clave, antes)})`;
+  const pendientes = avisosDeIntegracion(m);
+  const hecho = `${cambio}. Sustento: ${v.sustento} Materiales del proyecto: ${textoMateriales(m)}.${pendientes.length ? ` ${pendientes.join(" ")}` : ""}`;
+  return {...conLaminasRehechas(hecho, await rehacerLaminas(ctx)), materiales: m};
+}
+
 // De qué habla el ingeniero cuando corrige cada decisión (sin tildes, en minúsculas).
 const TEMAS = {
   cimentacion: /cimenta|platea|zapata|corrid/, cimientoCorrido: /cimiento|corrid/,
@@ -179,6 +221,9 @@ const TEMAS = {
   fcColumnas: /f'?c\b|resistencia|concreto|\b(175|210|245|280|350)\b/, fcColumnetas: /columnet|f'?c\b|concreto/,
   estribos: /estribo/, columnasComoArquitectura: /\bcolumnas?\b|\bplacas?\b/,
   aceroCimentacion: /acero|avero|fierro|varilla|barra|ø|\d\/\d/, espesorMuro: /muro|tabique|tabiquer|ladrillo|albanil|soga|cabeza/,
+  fcVigas: /viga|f'?c\b|concreto|resistencia/, fcLosa: /losa|aligerad|maciz|viguet|f'?c\b|concreto/, fcCimentacion: /cimenta|platea|zapata|f'?c\b|concreto/,
+  fy: /\bf'?y\b|fluencia|grado|acero|a615|a706/,
+  recubrimientoCimentacion: /recubr/, recubrimientoColumnas: /recubr/, recubrimientoVigas: /recubr/, recubrimientoLosa: /recubr/, recubrimientoColumnetas: /recubr/,
 };
 const AFIRMACION = /^(si|ok|okey|dale|hazlo|aplicalo|aplica|de acuerdo|correcto|confirmo|confirma|esta bien|no|exacto|asi es)\b/;
 // null si el pedido es de esta decisión (o una respuesta corta a lo que el agente propuso); si no, el motivo.
@@ -212,7 +257,9 @@ function valorDeDecision(clave, valor) {
     const n = Number(m[1].replace(",", ".")), e = n >= 1 ? n / 100 : n;
     return e >= 0.09 && e <= 0.3 ? Math.round(e * 100) / 100 : null;
   }
-  if (["hz", "df", "espesorLosa", "fcColumnas", "fcColumnetas"].includes(clave)) {
+  // f'c, fy y recubrimientos: con sus unidades («28 MPa», «7.5 cm», «grado 60»).
+  if (esMaterial(clave)) return valorMaterial(clave, t);
+  if (["hz", "df", "espesorLosa"].includes(clave)) {
     const n = Number(t.replace(",", ".").replace(/[^0-9.]/g, ""));
     if (!Number.isFinite(n) || n <= 0) return null;
     return clave === "espesorLosa" && n > 1 ? n / 100 : n; // "25 cm" → 0.25
@@ -607,6 +654,7 @@ export const ESTRUCTURA_SKILLS = [
       // No parte de cero: la terminología del despacho y las correcciones que hizo al metrado de
       // un plano parecido.
       const eventos = [...EVENTOS_USO, ...await (ctx.eventosDeUso ?? eventosDeUso)()];
+      // Con los materiales con que se dibujó (modelo.materiales: f'c y fy de las partidas, recubrimientos).
       const met = metradoEstructuras(ctx.memoria.modeloEstructural, {terminos: terminosAprendidos(eventos)});
       const rasgos = ctx.memoria.propuesta?.rasgos ?? (await propuestaDelPlano(ctx).catch(() => ({}))).rasgos ?? null;
       const corregidas = aplicarCorrecciones(met, eventos, rasgos);
@@ -631,10 +679,10 @@ export const ESTRUCTURA_SKILLS = [
   },
   {
     name: "corregir_estructura",
-    description: "Anota una corrección del ingeniero a una decisión de la estructura propuesta (cimentación, tipo o espesor de losa, losa en el último nivel, f'c, estribos, Hz, Df, acero de la cimentación, espesor de los muros de tabiquería…) y rehace las láminas. El agente la aprende para este plano y los parecidos. Úsalo cuando el ingeniero diga que algo de la propuesta o de las láminas es distinto (ej. 'la losa es maciza', 'usa zapatas', 'el aligerado es de 20'). Diámetro o separación del acero (fierro, varilla) de la platea o las zapatas ('cambia el acero a 5/8', 'Ø1/2 @0.20'): decision=aceroCimentacion con el valor tal cual (no para vigas de cimentación, columnas ni losas: su armado sale del diseño). mallaCimentacion es SOLO si se dibuja la malla completa o solo bastones (sí/no), nunca un diámetro. Espesor de los muros de tabiquería o albañilería ('muros de 13 cm', 'de soga', 'de cabeza'): decision=espesorMuro. Agregar columnetas NO es una corrección: usa la herramienta columnetas.",
+    description: "Anota una corrección del ingeniero a una decisión de la estructura propuesta (cimentación, tipo o espesor de losa, losa en el último nivel, f'c, estribos, Hz, Df, acero de la cimentación, espesor de los muros de tabiquería…) y rehace las láminas. El agente la aprende para este plano y los parecidos. Úsalo cuando el ingeniero diga que algo de la propuesta o de las láminas es distinto (ej. 'la losa es maciza', 'usa zapatas', 'el aligerado es de 20'). Diámetro o separación del acero (fierro, varilla) de la platea o las zapatas ('cambia el acero a 5/8', 'Ø1/2 @0.20'): decision=aceroCimentacion con el valor tal cual (no para vigas de cimentación, columnas ni losas: su armado sale del diseño). mallaCimentacion es SOLO si se dibuja la malla completa o solo bastones (sí/no), nunca un diámetro. Espesor de los muros de tabiquería o albañilería ('muros de 13 cm', 'de soga', 'de cabeza'): decision=espesorMuro. Materiales del proyecto (el valor tal cual, con su unidad): f'c de columnas o general ('f'c 280', 'el concreto es 280') → fcColumnas; de vigas, o de vigas y losa juntas ('vigas y losa f'c=280') → fcVigas; solo de la losa → fcLosa; de platea o zapatas → fcCimentacion; de columnetas → fcColumnetas; fluencia del acero ('fy 4200', 'grado 60') → fy; recubrimiento ('recubrimiento de zapatas 7.5 cm') → recubrimientoCimentacion, recubrimientoColumnas, recubrimientoVigas, recubrimientoLosa o recubrimientoColumnetas. Se validan contra la E.060/E.070 y, si están fuera de rango, se rechazan con el motivo. Agregar columnetas NO es una corrección: usa la herramienta columnetas.",
     parameters: {type: "object", properties: {
       decision: {type: "string", enum: Object.keys(DECISIONES), description: "Qué decisión corrige"},
-      valor: {type: "string", description: "El valor correcto, como lo dijo el ingeniero (ej. 'maciza', '0.20', 'zapatas', 'no')"},
+      valor: {type: "string", description: "El valor correcto, como lo dijo el ingeniero (ej. 'maciza', '0.20', 'zapatas', 'no', '280', '7.5 cm')"},
       motivo: {type: "string", description: "Opcional: el motivo, solo si el ingeniero lo dijo"},
     }, required: ["decision", "valor"]},
     async run(args, ctx) {
@@ -642,7 +690,7 @@ export const ESTRUCTURA_SKILLS = [
       if (!(clave in DECISIONES)) return {ok: false, error: `No conozco la decisión "${clave}".`};
       let valor = valorDeDecision(clave, args.valor);
       // Un diámetro mandado a otra decisión (el modelo confundía «acero» con la malla) es el acero.
-      if (valor === null && clave !== "aceroCimentacion" && aceroDeTexto(args.valor)) { clave = "aceroCimentacion"; valor = aceroDeTexto(args.valor); }
+      if (valor === null && clave !== "aceroCimentacion" && !esMaterial(clave) && aceroDeTexto(args.valor)) { clave = "aceroCimentacion"; valor = aceroDeTexto(args.valor); }
       if (valor === null) {
         return {ok: false, error: clave === "aceroCimentacion"
           ? `No entendí el acero "${args.valor}": dime el diámetro (3/8", 1/2", 5/8", 3/4" o 1") y, si quieres, la separación (ej. 5/8" @0.20).`
@@ -652,15 +700,14 @@ export const ESTRUCTURA_SKILLS = [
       // «columnas como la arquitectura = no», salía IGUAL y encima se aprendía. Otro tema → no se toca.
       const fuera = fueraDeTema(clave, ctx);
       if (fuera) return {ok: false, error: fuera};
+      // f'c, fy y recubrimientos: datos del proyecto con su rango de norma (criterios/materiales.js).
+      if (esMaterial(clave)) return corregirMaterial(ctx, clave, valor, motivoDelIngeniero(args.motivo, ctx));
       // Hz y Df son datos del estudio de suelos: van a Datos del proyecto (no se "corrigen").
       if (clave === "hz" || clave === "df") {
         guardarDatos({[clave]: String(valor)}, ctx);
         return conLaminasRehechas(`Guardé ${ETIQUETA[clave]} = ${valor} en Datos del proyecto (estudio de suelos).`, await rehacerLaminas(ctx));
       }
-      // El motivo solo se aprende si salió del ingeniero (un modelo chico copiaba el ejemplo).
-      const pedido = String(ctx.memoria?.ultimoPedido ?? "").toLowerCase();
-      const palabras = String(args.motivo ?? "").toLowerCase().split(/[^a-z0-9áéíóúñ]+/i).filter((w) => w.length > 3);
-      const motivo = palabras.length && (ctx.memoria?.ultimoPedido === undefined || palabras.filter((w) => pedido.includes(w)).length >= palabras.length / 2) ? args.motivo : null;
+      const motivo = motivoDelIngeniero(args.motivo, ctx);
       const {propuesto} = await aprender(ctx, {clave, valor, motivo});
       delete ctx.memoria.propuesta; // la próxima propuesta ya la incluye
       delete ctx.memoria.preguntaAbierta; // si respondía a una pregunta del agente, ya está
@@ -903,7 +950,9 @@ export const ESTRUCTURA_SKILLS = [
       ctx.iniciarGeneracion?.(clave);
       let resultado;
       try {
-        resultado = await generarLaminas(args, ctx, {e, guardados, invalidos, quitadas});
+        // f'c, fy y recubrimientos del proyecto: rigen el diseño, los cuadros y las notas mientras se dibuja.
+        const materiales = materialesDeSesion(ctx);
+        resultado = await conMateriales(materiales, () => generarLaminas(args, ctx, {e, guardados, invalidos, quitadas, materiales}));
         if (resultado.ok) {
           ctx.memoria.ultimaGeneracion = {clave, firma, args: {...(args.vista ? {vista: args.vista} : {}), ...(args.cimentacion ? {cimentacion: args.cimentacion} : {})}};
           delete ctx.memoria.metrado;
@@ -1106,7 +1155,7 @@ function textoMacizas(losas = []) {
 // Chrome no la da por colgada. (No entre las ediciones del dibujo: la vista se regeneraría dos veces.)
 const respirar = () => new Promise((r) => (typeof requestAnimationFrame === "function" ? requestAnimationFrame(() => setTimeout(r, 0)) : setTimeout(r, 0)));
 
-async function generarLaminas(args, ctx, {e, guardados, invalidos, quitadas}) {
+async function generarLaminas(args, ctx, {e, guardados, invalidos, quitadas, materiales = null}) {
   await respirar();
   const previo = [
     guardados.length ? `Guardé ${guardados.map((k) => ETIQUETA[k]).join(", ")} en Datos del proyecto.` : "",
@@ -1239,8 +1288,11 @@ async function generarLaminas(args, ctx, {e, guardados, invalidos, quitadas}) {
           avisosRevision: [...(geometriaAprendida.avisosRevision ?? []), ...(decisionTecho.aviso ? [decisionTecho.aviso] : [])],
           sugeridos: {hz: propuesta.decisiones.hz?.valor, df: propuesta.decisiones.df?.valor, fuentes: [...new Set([...(propuesta.decisiones.hz?.fuentes ?? []), ...(propuesta.decisiones.df?.fuentes ?? [])].map(nombreVisible))]}
         }}, respirar);
-        // El modelo de lo dibujado queda para el metrado (metrar_estructura).
+        // El modelo de lo dibujado queda para el metrado (metrar_estructura), con los materiales que rigieron.
+        if (materiales && r.modelo) r.modelo.materiales = materiales;
         ctx.memoria.modeloEstructural = r.modelo;
+        // Lo que el diseño todavía no toma de los materiales del proyecto se avisa (no se da por hecho).
+        if (materiales) extra.push(...avisosDeIntegracion(materiales));
         ctx.memoria.paqueteLaminas = {cantidad: r.laminas.length, codigos: r.laminas.map((l) => l.codigo), formato: r.formato, pendientes: r.avisos.filter((a) => /pendiente|provisional/.test(a)), origen: r.usarPlantilla === false ? 'composición desde el plano actual' : 'plantilla de referencia explícita'};
         ctx.memoria.paqueteLaminas.secciones = r.secciones ?? [];
         ctx.memoria.porticosLocales = r.porticosLocales ?? [];
@@ -1312,6 +1364,7 @@ async function generarLaminas(args, ctx, {e, guardados, invalidos, quitadas}) {
           `• ${s.columnas.length} tipos de columna, ${s.porticos.length} pórticos${Object.values(s.porticosSimilares ?? {}).some((x) => x.length) ? " (los iguales, una vez)" : ""}${(m.planos ?? []).some((t) => /TABIQUER/.test(t)) ? ", tabiquería por nivel" : ""}.`,
           ...(notasColocadas.length ? [`• Especificaciones y resumen de parámetros sísmicos: ${[...new Set(notasColocadas.map((s) => s.lamina))].join(', ')}. Estos parámetros no constituyen un análisis sísmico.`] : []),
           ...(cuadrosColocados.length ? [`• Cuadro de columnas: ${[...new Set(cuadrosColocados.map((s) => s.lamina))].join(', ')}.`] : []),
+          ...(materiales?.corregidos?.length ? [`• Materiales que fijaste: ${textoMateriales(materiales)}.`] : []),
           `• Contra la norma (15 puntos de revisión): ${revisionNorma.puntaje} %${revisionNorma.faltan.length ? `; falta: ${revisionNorma.faltan.map((x) => x.falta || x.titulo).join("; ")}` : ""}.`,
           // Cada decisión con su norma y su fuente (criterios/justificacion.js): pregúntame "¿por qué…?".
           `• Fundamento: ${justificado.texto} Pregúntame "¿por qué…?" por cualquiera.`,

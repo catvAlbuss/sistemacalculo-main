@@ -6,6 +6,9 @@
 // las del despacho (Hz ≥ 0.60 m). Unidades: t, m; f'c y fy en kg/cm².
 
 import {aceroFlexion, armadoPorMetro, disenarZapata, FI_CORTE, VARILLAS} from "./zapata.js";
+import {CRITERIOS} from "../criterios/criteriosEstructurales.js";
+import {peralteUtilLosa} from "./vigueta.js";
+import {cuantiaMinimaLosa} from "../criterios/materiales.js";
 
 const raizMPa = (fc) => Math.sqrt(fc * 0.0980665), T_M2 = 101.97162;
 
@@ -27,7 +30,8 @@ export function mallaPedida(pedido, base = MALLA_PLATEA) {
 
 // columnas: [{x, y, x0, y0, x1, y1, pd, pl, ps}] (centro, caja y cargas de servicio); huella: {x0, y0, x1, y1, area};
 // malla: {barra, sep} de cada cara y dirección. qadm en t/m²; relleno: peso sobre la platea (t/m²).
-export function verificarPlatea({columnas, huella, h, qadm, malla, df = 1.5, fc = 210, fy = 4200, recubrimiento = 0.075}) {
+// f'c, fy y recubrimiento: los del proyecto (criterios/materiales.js), por defecto los del despacho.
+export function verificarPlatea({columnas, huella, h, qadm, malla, df = 1.5, fc = CRITERIOS.concreto.cimentacion, fy = CRITERIOS.acero.fy, recubrimiento = CRITERIOS.cimentacion.recubrimiento}) {
   const avisos = [];
   const A = huella.area, B = huella.x1 - huella.x0, L = huella.y1 - huella.y0;
   if (!columnas.length || !(A > 0)) return {cumple: false, avisos: ["sin columnas o sin área"]};
@@ -63,8 +67,8 @@ export function verificarPlatea({columnas, huella, h, qadm, malla, df = 1.5, fc 
     for (let i = 1; i < lineas.length; i++) libre = Math.max(libre, lineas[i].cara0 - lineas[i - 1].cara1);
     const volado = Math.max(0, lineas[0].cara0 - huella[`${eje}0`], huella[`${eje}1`] - lineas.at(-1).cara1);
     const mu = Math.max((qu * libre ** 2) / 10, (qu * volado ** 2) / 2), vu = qu * Math.max(0, Math.max(libre / 2, volado) - d);
-    // 10.5.4: 0.0018 b h entre las dos caras, con al menos 0.0012 en la de tracción.
-    const As = Math.max(aceroFlexion(mu, 1, d, {fc, fy}) ?? Infinity, 0.0012 * 100 * h * 100);
+    // 10.5.4: 0.0018 b h entre las dos caras (0.0020 con fy < 4200, E.060 9.7.2), con al menos 2/3 en la de tracción.
+    const As = Math.max(aceroFlexion(mu, 1, d, {fc, fy}) ?? Infinity, (cuantiaMinimaLosa(fy) * 2 / 3) * 100 * h * 100);
     return {libre, volado, mu, vu, As, corte: vu / (FI_CORTE * 0.17 * raizMPa(fc) * T_M2 * d)};
   };
   const x = direccion("x"), y = direccion("y");
@@ -79,9 +83,9 @@ export function verificarPlatea({columnas, huella, h, qadm, malla, df = 1.5, fc 
 // Losa maciza apoyada en sus bordes: franja de 1 m de la luz corta, w·l²/10 en apoyos y w·l²/12 en el
 // centro (del lado de la seguridad frente a su trabajo en dos direcciones), con el mínimo de 9.7.2 en las
 // dos direcciones. largo y ancho en m; cm y cv en t/m².
-export function disenarMaciza({ancho, largo, h, cm, cv, fc = 210, fy = 4200}) {
-  const l = Math.max(0.3, Math.min(ancho, largo)), wu = 1.4 * (cm + 0) + 1.7 * cv, d = h - 0.03;
-  const min = 0.0018 * 100 * h * 100;
+export function disenarMaciza({ancho, largo, h, cm, cv, fc = CRITERIOS.concreto.losa, fy = CRITERIOS.acero.fy}) {
+  const l = Math.max(0.3, Math.min(ancho, largo)), wu = 1.4 * (cm + 0) + 1.7 * cv, d = peralteUtilLosa(h);
+  const min = cuantiaMinimaLosa(fy) * 100 * h * 100; // E.060 9.7.2
   const neg = aceroFlexion((wu * l ** 2) / 10, 1, d, {fc, fy}), pos = aceroFlexion((wu * l ** 2) / 12, 1, d, {fc, fy});
   const op = {minima: '3/8"', preferidas: ['3/8"', '1/2"', '5/8"'], sepMax: 0.25};
   const superior = neg === null ? null : armadoPorMetro(Math.max(neg, min / 2), h, op), inferior = pos === null ? null : armadoPorMetro(Math.max(pos, min / 2), h, op);

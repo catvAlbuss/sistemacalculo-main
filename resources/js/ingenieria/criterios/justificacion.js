@@ -10,6 +10,7 @@
 import {CITAS, NORMAS_RNE, versionE030} from "./normativa.js";
 import {VERIFICADAS, fuenteDeCita} from "./normasVerificadas.js";
 import {CRITERIOS} from "./criteriosEstructurales.js";
+import {materialesActivos, textoMateriales, PARAMETROS_MATERIALES, normaAcero} from "./materiales.js";
 
 export const FUENTES = {
   norma: "norma",
@@ -170,17 +171,30 @@ export function registroDeDecisiones({modelo, propuesta = null, decisionesSesion
   }
 
   // ---- Materiales y recubrimientos ----
-  const fc = Number(CRITERIOS.concreto.columnas);
-  agregar({tema: "Materiales", elemento: "concreto", valor: `f'c=${fc} kg/cm² en elementos estructurales; ${CRITERIOS.concreto.columnetas} kg/cm² en columnetas`, claves: ["concreto", "fc", "f'c", "resistencia"],
-    fuente: dec.fcColumnas?.valor ? "despacho" : "supuesto", porque: deDespacho(dec.fcColumnas) ?? "f'c habitual del despacho.",
-    cita: cita("concretoSismico"), norma: "Concreto mínimo en elementos sismorresistentes.",
-    verificacion: {cumple: fc >= 210, texto: `f'c = ${fc} kg/cm² ${fc >= 210 ? "≥" : "<"} 210 kg/cm² (21 MPa).`}, alternativas: ["f'c mayor si el diseño lo requiere"]});
-  agregar({tema: "Materiales", elemento: "acero de refuerzo", valor: "ASTM A615 Grado 60, fy=4200 kg/cm²", claves: ["acero", "fy", "a615"],
-    fuente: "despacho", porque: "Acero corrugado de uso en el Perú; la norma lo permite en elementos sismorresistentes con las condiciones del artículo (o A706).",
-    cita: cita("aceroSismico"), norma: "Refuerzo de elementos con responsabilidad sísmica.", alternativas: ["ASTM A706"]});
-  agregar({tema: "Materiales", elemento: "recubrimientos", valor: "7.5 cm contra el suelo · 4 cm vigas y columnas · 2 cm losas", claves: ["recubrimiento", "recubrimientos"],
-    fuente: "norma", porque: "Protección del acero contra la corrosión y el fuego.", cita: cita("recubrimientos"), norma: "Recubrimientos mínimos.",
-    verificacion: {cumple: true, texto: "75 mm ≥ 70 mm contra el suelo; 40 mm en vigas y columnas; 20 mm en losas."}, alternativas: []});
+  // Los del proyecto con que se dibujó (modelo.materiales: lo que fijó el ingeniero); si no, los del despacho.
+  const mat = modelo.materiales?.fc ? modelo.materiales : materialesActivos();
+  const fijo = (claves) => claves.some((k) => mat.origen?.[k] === "ingeniero");
+  const fcs = [mat.fc.columnas, mat.fc.vigas, mat.fc.losa, mat.fc.cimentacion];
+  const fc = Math.min(...fcs);
+  const fcIng = fijo(["fcColumnas", "fcVigas", "fcLosa", "fcCimentacion", "fcColumnetas"]);
+  agregar({tema: "Materiales", elemento: "concreto", valor: `f'c (kg/cm²): columnas ${mat.fc.columnas}, vigas ${mat.fc.vigas}, losas ${mat.fc.losa}, cimentación ${mat.fc.cimentacion}; columnetas ${mat.fc.columnetas}`, claves: ["concreto", "fc", "f'c", "resistencia"],
+    fuente: fcIng ? "ingeniero" : dec.fcColumnas?.valor ? "despacho" : "supuesto",
+    porque: fcIng ? "Lo fijó el ingeniero para este proyecto." : deDespacho(dec.fcColumnas) ?? "f'c habitual del despacho.",
+    cita: cita("concretoSismico"), norma: `Concreto mínimo en elementos sismorresistentes, también losas (diafragma) y cimentación (${VERIFICADAS.alcanceCapitulo21.norma}); máximo 55 MPa (${VERIFICADAS.concretoSismicoMaximo.norma}). Columnetas: ${VERIFICADAS.concretoConfinamiento.norma}.`,
+    verificacion: {cumple: fc >= 210 && Math.max(...fcs) <= 560 && mat.fc.columnetas >= 175,
+      texto: `f'c mínimo ${fc} kg/cm² ${fc >= 210 ? "≥" : "<"} 210 kg/cm² (21 MPa); columnetas ${mat.fc.columnetas} ${mat.fc.columnetas >= 175 ? "≥" : "<"} 175 kg/cm².`},
+    alternativas: ["f'c mayor si el diseño lo requiere"]});
+  agregar({tema: "Materiales", elemento: "acero de refuerzo", valor: `${normaAcero(mat.fy)}, fy=${mat.fy} kg/cm²`, claves: ["acero", "fy", "a615"],
+    fuente: fijo(["fy"]) ? "ingeniero" : "despacho", porque: "Acero corrugado de uso en el Perú; la norma lo permite en elementos sismorresistentes con las condiciones del artículo (o A706).",
+    cita: cita("aceroSismico"), norma: "Refuerzo de elementos con responsabilidad sísmica.",
+    verificacion: {cumple: PARAMETROS_MATERIALES.fy.valores.includes(mat.fy), texto: `fy = ${mat.fy} kg/cm²: grado ${mat.fy === 2800 ? "280" : "420"} (${VERIFICADAS.aceroSismico.norma}); ≤ 550 MPa (${VERIFICADAS.aceroMaximo.norma}).`},
+    alternativas: ["ASTM A706"]});
+  const Rec = mat.recubrimiento, cmR = (v) => `${Math.round(v * 1000) / 10} cm`;
+  const recOk = Rec.cimentacion >= 0.07 && Rec.columnas >= 0.04 && Rec.vigas >= 0.04 && Rec.losa >= 0.02 && Rec.columnetas >= 0.02;
+  agregar({tema: "Materiales", elemento: "recubrimientos", valor: `${cmR(Rec.cimentacion)} contra el suelo · ${cmR(Rec.columnas)} columnas · ${cmR(Rec.vigas)} vigas · ${cmR(Rec.losa)} losas · ${cmR(Rec.columnetas)} columnetas`, claves: ["recubrimiento", "recubrimientos"],
+    fuente: fijo(["recubrimientoCimentacion", "recubrimientoColumnas", "recubrimientoVigas", "recubrimientoLosa", "recubrimientoColumnetas"]) ? "ingeniero" : "norma",
+    porque: "Protección del acero contra la corrosión y el fuego.", cita: cita("recubrimientos"), norma: `Recubrimientos mínimos; columnetas: ${VERIFICADAS.recubrimientoConfinamiento.norma}.`,
+    verificacion: {cumple: recOk, texto: `${cmR(Rec.cimentacion)} ${Rec.cimentacion >= 0.07 ? "≥" : "<"} 70 mm contra el suelo; ${cmR(Math.min(Rec.columnas, Rec.vigas))} ${Math.min(Rec.columnas, Rec.vigas) >= 0.04 ? "≥" : "<"} 40 mm en vigas y columnas; ${cmR(Rec.losa)} ${Rec.losa >= 0.02 ? "≥" : "<"} 20 mm en losas; ${cmR(Rec.columnetas)} ${Rec.columnetas >= 0.02 ? "≥" : "<"} 2 cm en columnetas (E.070 11.10).`}, alternativas: []});
 
   // ---- Techo ----
   const cub = modelo.cubierta;

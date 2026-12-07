@@ -10,6 +10,9 @@
 //   sección rectangular (como pide 25b para el diseño a corte).
 // - L = longitud total con las columnas de confinamiento (19.1b, 19.2b, 26.3): Lt.
 
+import {CRITERIOS} from "../criterios/criteriosEstructurales.js";
+import {materialCorregido} from "../criterios/materiales.js";
+
 // E.070 Tabla 9 (pilas y muretes, mortero 1:4), unidades de arcilla: f'm y v'm en kg/cm².
 export const UNIDADES = {
   artesanal: {nombre: "King Kong artesanal (arcilla)", fm: 35, vm: 5.1},
@@ -209,7 +212,9 @@ export function barrasPara(As) {
 
 // Columna de confinamiento (27.3.a / 27.4.b). Vc, T, C en t; t (espesor del muro) en m; fc y fy en kg/cm².
 // Devuelve la sección (t × d, cm), el acero y los estribos [] 6 mm (estribos cerrados: φ = 0.7).
-export function disenarColumna({Vc, T, C, t, fc = 175, fy = 4200, delta = 0.8, recubrimiento = 2, dMinimo = 15}) {
+// f'c y fy: los del proyecto (criterios/materiales.js), por defecto los del despacho. Recubrimiento (cm): 2, el
+// mínimo de E.070 11.10 con muros tarrajeados, salvo que el ingeniero haya fijado otro para el proyecto.
+export function disenarColumna({Vc, T, C, t, fc = CRITERIOS.concreto.columnetas, fy = CRITERIOS.acero.fy, delta = 0.8, recubrimiento = (materialCorregido("recubrimientoColumnetas") ?? 0.02) * 100, dMinimo = 15}) {
   const tc = t * 100, mu = 0.8, fi = 0.85;
   const Acf = (Vc * 1000) / (0.2 * fc * fi); // 27.3.3-a.1': corte-fricción
   const Asf = (Vc * 1000) / (fy * mu * fi), Ast = (Math.max(0, T) * 1000) / (fy * fi); // 27.3.a.2
@@ -235,7 +240,7 @@ export function disenarColumna({Vc, T, C, t, fc = 175, fy = 4200, delta = 0.8, r
 }
 
 // Viga solera a tracción (27.3.b y 27.4.d): Ts en t; t y espesorLosa en m (viga chata: peralte = losa).
-export function disenarSolera({Ts, t, espesorLosa = 0.2, fc = 175, fy = 4200}) {
+export function disenarSolera({Ts, t, espesorLosa = 0.2, fc = CRITERIOS.concreto.columnetas, fy = CRITERIOS.acero.fy}) {
   const Acs = t * 100 * espesorLosa * 100;
   const As = Math.max((Ts * 1000) / (0.9 * fy), (0.1 * fc * Acs) / fy, 4 * 0.503);
   return {b: r2(t * 100), h: r2(espesorLosa * 100), Ts: r2(Ts), As: r2(As), barras: barrasPara(As), estribos: "[] 6mm 1@5, 4@10, r@25 cm"};
@@ -292,7 +297,7 @@ export function verificarAlbanileria(muros, datos) {
 
   // 19.2b: densidad mínima de muros reforzados en cada dirección: Σ L·t / Ap ≥ Z·U·S·N / 56.
   const requerida = (datos.Z * datos.U * datos.S * N) / 56;
-  const relacion = moduloConcreto(datos.fc ?? 210) / Em; // placas: t × Ec/Em (19.2b)
+  const relacion = moduloConcreto(datos.fc ?? CRITERIOS.concreto.columnas) / Em; // placas: t × Ec/Em (19.2b)
   resultado.densidad = {};
   for (const dir of ["X", "Y"]) {
     const reforzados = muros.filter((m) => m.direccion === dir && m.contribuye && m.confinado);
@@ -317,7 +322,7 @@ export function verificarAlbanileria(muros, datos) {
   resultado.sismo = {T: r3(T), C: r3(C), P: r2(P), Vsevero: r2(Vsevero), Vmoderado: r2(Vsevero / 2), k, F: F.map(r2)};
 
   // 24.6: alas de los muros transversales y concreto de las columnas transformado (Ec/Em) en la rigidez.
-  const fcC = datos.fcConfinamiento ?? 175;
+  const fcC = datos.fcConfinamiento ?? CRITERIOS.concreto.columnetas, fyC = CRITERIOS.acero.fy;
   const nEc = moduloConcreto(fcC) / Em;
   const encuentros = murosTransversales(muros);
   const rigidez = new Map(muros.map((m) => [m.id, rigidezSeccion(Em, seccionDeMuro(m, {confinantes: datos.confinantes ?? [], encuentros: encuentros.get(m.id), relacion: nEc}), hp)]));
@@ -438,7 +443,7 @@ export function verificarAlbanileria(muros, datos) {
         const F = Mui / Lt;
         const extremas = [0, pos.length - 1].map((i) => {
           const Pc = pcDe(i, p.piso), seccion = disenarColumna({Vc: 0, T: 0, C: Pc + F, t: m.t, fc: fcC, delta: deltaDe(i)});
-          const As = Math.max((Math.max(0, F - Pc) * 1000) / (0.9 * 4200), (0.1 * fcC * seccion.Ac) / 4200, 4 * 0.503);
+          const As = Math.max((Math.max(0, F - Pc) * 1000) / (0.9 * fyC), (0.1 * fcC * seccion.Ac) / fyC, 4 * 0.503);
           return {...seccion, As: r2(As), barras: barrasPara(As), Pc: r2(Pc)};
         });
         return {piso: p.piso, agrietado: false, F: r2(F), extrema: mayor(extremas),

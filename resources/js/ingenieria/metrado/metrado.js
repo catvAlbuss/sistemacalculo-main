@@ -9,6 +9,7 @@
 // ajustan aquí (scripts/agente/comparar-metrado.mjs).
 
 import {CRITERIOS, posicionesEstribos} from "../criterios/criteriosEstructurales.js";
+import {conMateriales, DESPACHO as MATERIALES_DESPACHO} from "../criterios/materiales.js";
 import {nombreElemento} from "./terminologia.js";
 import {REFERENCIA_DESPACHO} from "./referenciaDespacho.js";
 import {reglasPara} from "./reglasDespacho.js";
@@ -79,8 +80,13 @@ export function criteriosMetrado(tipoCimentacion = null) {
     // Sobrecimiento: el despacho lo mete en ~3/4 del cimiento corrido (descuenta columnas, placas y puertas).
     sobrecimiento: {alto: aprendido(RD.sobrecimiento?.alto, B.sobrecimiento.alto), largoSobreCimiento: aprendido(RD.sobrecimiento?.largoSobreCimiento, null)},
     ladrillo: (muro) => anchoLadrillo(muro, soga, cabeza),
+    // Recubrimientos: los del proyecto (criterios/materiales.js). En vigas la planilla descuenta 0.045 con el
+    // 0.04 del despacho: se le suma lo que el proyecto cambie.
+    columnas: {...B.columnas, recubrimiento: CRITERIOS.columnas.recubrimiento},
+    platea: {...B.platea, recubrimiento: CRITERIOS.cimentacion.recubrimiento},
     // Vigas: 6Ø5/8" corridas, gancho 0.60 y bastones (~12 % de las corridas) en el despacho.
-    vigas: {...B.vigas, barras: aprendido(RD.vigaAcero?.corridas, B.vigas.barras), gancho: aprendido(RD.vigaAcero?.gancho, B.vigas.gancho), bastones: aprendido(RD.vigaAcero?.bastones, 0)},
+    vigas: {...B.vigas, barras: aprendido(RD.vigaAcero?.corridas, B.vigas.barras), gancho: aprendido(RD.vigaAcero?.gancho, B.vigas.gancho), bastones: aprendido(RD.vigaAcero?.bastones, 0),
+      recubrimiento: Math.round((B.vigas.recubrimiento + CRITERIOS.vigas.recubrimiento - MATERIALES_DESPACHO.recubrimientoVigas) * 10000) / 10000},
     // Columnetas: varilla = alto + 0.40 + gancho 0.40; ~7.4 estribos por metro de varilla.
     columnetas: {...B.columnetas, anclaje: aprendido(RD.columnetas?.gancho, B.columnetas.anclaje), extraVarilla: aprendido(RD.columnetas?.extraVarilla, 0), estribosPorMetro: aprendido(RD.columnetas?.estribosPorMetro, null)},
   };
@@ -137,7 +143,13 @@ const titulo = (item, descripcion) => ({item, descripcion, titulo: true});
 
 // modelo: el de laminasConPlantilla. Devuelve {partidas, resumen, notas}.
 // terminos: terminología aprendida del despacho (terminologia.js → terminosAprendidos).
-export function metradoEstructuras(modelo, {terminos = {}} = {}) {
+// modelo.materiales: f'c, fy y recubrimientos con que se dibujó (criterios/materiales.js); sin ellos, los del despacho.
+export function metradoEstructuras(modelo, opciones = {}) {
+  return conMateriales(modelo?.materiales ?? null, () => metrar(modelo, opciones));
+}
+
+function metrar(modelo, {terminos = {}} = {}) {
+  const FC = CRITERIOS.concreto, FY = CRITERIOS.acero.fy;
   const nombre = (termino, vars) => nombreElemento(termino, vars, terminos);
   const cim = modelo.cimentacion ?? {};
   const M = criteriosMetrado(cim.tipo);
@@ -248,22 +260,22 @@ export function metradoEstructuras(modelo, {terminos = {}} = {}) {
     const P = cim.platea?.acero?.barra ? {...M.platea, barra: cim.platea.acero.barra, separacion: cim.platea.acero.sep} : M.platea;
     const barras = (luzLado, otroLado) => Math.floor((otroLado - 2 * P.recubrimiento) / P.separacion) + 1;
     partidas.push(titulo("02.03.01", "LOSA DE CIMENTACION"),
-      partida("02.03.01.01", "CONCRETO EN LOSA DE CIMENTACION F'C=210 KG/CM2", "m3", [fila(nombreCim, {largo: lp, ancho: ap, alto: hz, ...cimF()})], `${planta[0].toUpperCase()}${planta.slice(1)}; Hz ${m2(hz)} (${F.hz}).`),
-      partida("02.03.01.02", "ACERO EN LOSA DE CIMENTACION CON F'Y=4200 KG/CM2", "kg", [
+      partida("02.03.01.01", `CONCRETO EN LOSA DE CIMENTACION F'C=${FC.cimentacion} KG/CM2`, "m3", [fila(nombreCim, {largo: lp, ancho: ap, alto: hz, ...cimF()})], `${planta[0].toUpperCase()}${planta.slice(1)}; Hz ${m2(hz)} (${F.hz}).`),
+      partida("02.03.01.02", `ACERO EN LOSA DE CIMENTACION CON F'Y=${FY} KG/CM2`, "kg", [
         filaAcero(`Longitudinal Ø${P.barra} (superior e inferior)`, {simil: P.capas, longitud: lp - 2 * P.recubrimiento, gancho: P.gancho[P.barra] ?? 0.5, varillas: barras(lp, ap), diametro: P.barra}),
         filaAcero(`Transversal Ø${P.barra} (superior e inferior)`, {simil: P.capas, longitud: ap - 2 * P.recubrimiento, gancho: P.gancho[P.barra] ?? 0.5, varillas: barras(ap, lp), diametro: P.barra}),
       ], `Malla Ø${P.barra} @${m2(P.separacion)} del plano de platea, en ${P.capas} capas (superior e inferior), cada capa contada una vez; recubrimiento ${P.recubrimiento} y gancho ${m2(P.gancho[P.barra] ?? 0.5)} por varilla (los dos extremos); empalme de 0.60 donde la varilla pasa de 9 m.`),
       partida("02.03.01.03", "CURADO DEL CONCRETO EN LOSA DE CIMENTACION", "m2", [fila(nombreCim, {largo: lp, ancho: ap, ...cimF()})], `Cara superior de la platea: ${planta}.`));
   } else if (cim.zapatas?.length) {
     const nombreZ = (z, i) => (z.tipo ? `Zapata ${i + 1} (${z.tipo})` : `Zapata ${i + 1}`);
-    const recZ = 0.075, ganchoZ = 0.3;
+    const recZ = CRITERIOS.cimentacion.recubrimiento, ganchoZ = 0.3;
     // Acero de cada zapata: el del cuadro de zapatas (diseno/zapata.js), con gancho en los dos extremos.
     const barrasZ = (lado, a) => Math.floor((lado - 2 * recZ) / a.sep + 1e-9) + 1;
     const filasZ = cim.zapatas.flatMap((z, i) => [["x", "B", z.B, z.L, "inferior"], ["y", "L", z.L, z.B, "inferior"], ["supX", "B", z.B, z.L, "superior"], ["supY", "L", z.L, z.B, "superior"]]
       .filter(([k]) => z.acero?.[k]).map(([k, n, largo, otro, cara]) => filaAcero(`${nombreZ(z, i)}: ${cara} en ${n}, Ø${z.acero[k].barra} @${m2(z.acero[k].sep)}`, {longitud: largo - 2 * recZ, gancho: ganchoZ, varillas: barrasZ(otro, z.acero[k]), diametro: z.acero[k].barra})));
     partidas.push(titulo("02.03.02", "ZAPATAS"),
-      partida("02.03.02.01", "CONCRETO EN ZAPATAS F'C=210 KG/CM2", "m3", cim.zapatas.map((z, i) => fila(nombreZ(z, i), {largo: z.L, ancho: z.B, alto: hz}))),
-      ...(filasZ.length ? [partida("02.03.02.02", "ACERO EN ZAPATAS CON F'Y=4200 KG/CM2", "kg", filasZ, "Acero del cuadro de zapatas; recubrimiento 0.075 y gancho 0.30 por varilla (los dos extremos).")] : []),
+      partida("02.03.02.01", `CONCRETO EN ZAPATAS F'C=${FC.cimentacion} KG/CM2`, "m3", cim.zapatas.map((z, i) => fila(nombreZ(z, i), {largo: z.L, ancho: z.B, alto: hz}))),
+      ...(filasZ.length ? [partida("02.03.02.02", `ACERO EN ZAPATAS CON F'Y=${FY} KG/CM2`, "kg", filasZ, `Acero del cuadro de zapatas; recubrimiento ${recZ} y gancho 0.30 por varilla (los dos extremos).`)] : []),
       partida("02.03.02.03", "CURADO DEL CONCRETO EN ZAPATAS", "m2", cim.zapatas.map((z, i) => fila(nombreZ(z, i), {largo: z.L, ancho: z.B}))));
     if (!filasZ.length) notas.push("Acero de zapatas: no se metra porque estas láminas no traen su armado.");
     const noCumplen = cim.zapatas.filter((z) => z.cumple === false).length;
@@ -272,9 +284,9 @@ export function metradoEstructuras(modelo, {terminos = {}} = {}) {
   if (vigasCim.length) {
     const V0 = M.vigas, nv = (v) => `Viga de cimentación${v.eje ? ` eje ${v.eje}` : ""} (${m2(vcB(v))}x${m2(vcH(v))})`, motivo = "armado de las vigas del despacho: confírmalo con el diseño de la viga de cimentación";
     partidas.push(titulo("02.03.03", "VIGAS DE CIMENTACION"),
-      partida("02.03.03.01", "CONCRETO EN VIGAS DE CIMENTACION F'C=210 KG/CM2", "m3", vigasCim.map((v) => fila(nv(v), {largo: v.largo, ancho: vcB(v), alto: vcH(v)}))),
+      partida("02.03.03.01", `CONCRETO EN VIGAS DE CIMENTACION F'C=${FC.cimentacion} KG/CM2`, "m3", vigasCim.map((v) => fila(nv(v), {largo: v.largo, ancho: vcB(v), alto: vcH(v)}))),
       partida("02.03.03.02", "ENCOFRADO Y DESENCOFRADO EN VIGAS DE CIMENTACION", "m2", vigasCim.map((v) => fila(nv(v), {largo: v.largo, alto: vcH(v), veces: 2}))),
-      partida("02.03.03.03", "ACERO EN VIGAS DE CIMENTACION CON F'Y=4200 KG/CM2", "kg", vigasCim.flatMap((v) => [
+      partida("02.03.03.03", `ACERO EN VIGAS DE CIMENTACION CON F'Y=${FY} KG/CM2`, "kg", vigasCim.flatMap((v) => [
         ...(v.armado?.sup && v.armado?.inf ? [
           ...[["superior", v.armado.sup], ["inferior", v.armado.inf]].map(([cara, a]) => filaAcero(`${nv(v)}: ${a.n}Ø${a.barra} ${cara} corridos`, {longitud: v.largo + V0.anclaje, gancho: V0.gancho, varillas: a.n, diametro: a.barra})),
           filaAcero(`${nv(v)}: estribos Ø${v.armado.estribo}`, {longitud: 2 * (vcB(v) + vcH(v)) - 8 * 0.07, gancho: V0.ganchoEstribo, varillas: posicionesEstribos(v.armado.distribucion, v.largo).length, diametro: v.armado.estribo}),
@@ -298,7 +310,7 @@ export function metradoEstructuras(modelo, {terminos = {}} = {}) {
     partidas.push(titulo,
       partida(`${base}.01`, `CONCRETO EN ${etiqueta === "Placa" ? "PLACAS" : "COLUMNAS"} F'C=${CRITERIOS.concreto.columnas} KG/CM2`, "m3", grupos.map((g) => fila(nombreG(g), {simil: g.n, ancho: g.area, alto: altoColumna, ...term(g)}))),
       partida(`${base}.02`, `ENCOFRADO Y DESENCOFRADO EN ${etiqueta === "Placa" ? "PLACAS" : "COLUMNAS"}`, "m2", grupos.map((g) => fila(nombreG(g), {simil: g.n, largo: g.perimetro, alto: altoColumna, ...term(g)}))),
-      partida(`${base}.03`, `ACERO EN ${etiqueta === "Placa" ? "PLACAS" : "COLUMNAS"} CON F'Y=4200 KG/CM2`, "kg", grupos.flatMap((g) => {
+      partida(`${base}.03`, `ACERO EN ${etiqueta === "Placa" ? "PLACAS" : "COLUMNAS"} CON F'Y=${FY} KG/CM2`, "kg", grupos.flatMap((g) => {
         const ref = barrasDeRefuerzo(modelo.refuerzoColumnas?.find((r) => r.tipo === g.tipo)?.refuerzo);
         const rectangular = g.forma === "rectangular";
         const nEstribos = posicionesEstribos(CRITERIOS.columnas.distribucionPorSeccion?.({prefijo: String(g.tipo).replace(/\d+$/, ""), clase: g.clase, b: g.b, h: g.h}) ?? CRITERIOS.columnas.distribucion, altoColumna).length;
@@ -330,9 +342,9 @@ export function metradoEstructuras(modelo, {terminos = {}} = {}) {
     const borde = modelo.cubierta && platea && lp ? [propuesta(fila(`Viga de borde (${B.b.toFixed(2)}x${B.h.toFixed(2)})`, {largo: r4(lp), ancho: B.b, alto: B.h}), "sección de la viga de borde de la plantilla; va en el alero con la canaleta")] : [];
     const bordeCara = borde.length ? [propuesta(fila(borde[0].descripcion, {largo: r4(lp), ancho: B.b + 2 * B.h}), "sección de la viga de borde de la plantilla")] : [];
     partidas.push(titulo("02.03.07", "VIGAS"),
-      partida("02.03.07.01.01", "CONCRETO EN VIGAS F'C=210 KG/CM2", "m3", [...vigas.map(concretoViga), ...borde]),
+      partida("02.03.07.01.01", `CONCRETO EN VIGAS F'C=${FC.vigas} KG/CM2`, "m3", [...vigas.map(concretoViga), ...borde]),
       partida("02.03.07.01.02", "ENCOFRADO Y DESENCOFRADO EN VIGAS", "m2", [...vigas.map(caraViga), ...bordeCara]),
-      partida("02.03.07.01.03", "ACERO EN VIGAS CON F'Y=4200 KG/CM2", "kg", [...vigas.flatMap((v) => v.secundaria?.sup && v.secundaria?.inf && !esCumbrera(v) ? [
+      partida("02.03.07.01.03", `ACERO EN VIGAS CON F'Y=${FY} KG/CM2`, "kg", [...vigas.flatMap((v) => v.secundaria?.sup && v.secundaria?.inf && !esCumbrera(v) ? [
         ...[["superior", v.secundaria.sup], ["inferior", v.secundaria.inf]].map(([cara, a]) => filaAcero(`${nombreViga(v)}: ${a.n}Ø${a.barra} ${cara}`, {simil: v.n, longitud: v.largo, gancho: V.gancho, varillas: a.n, diametro: a.barra})),
         filaAcero(`${nombreViga(v)}: estribos Ø${v.secundaria.estribo}`, {simil: v.n, longitud: 2 * (v.b + v.h) - 8 * V.recubrimiento, gancho: V.ganchoEstribo, varillas: posicionesEstribos(v.secundaria.distribucion, v.largo).length, diametro: v.secundaria.estribo}),
       ] : esCumbrera(v) ? [
@@ -381,7 +393,7 @@ export function metradoEstructuras(modelo, {terminos = {}} = {}) {
     partidas.push(titulo("02.03.08", "COLUMNETAS DE AMARRE"),
       partida("02.03.08.01", `CONCRETO PARA COLUMNETAS DE AMARRE F'C=${CRITERIOS.concreto.columnetas} KG/CM2`, "m3", ctas.map((g) => marcar(g, fila(nombre(g), {simil: g.n, largo: g.b, ancho: g.h, alto: g.alto})))),
       partida("02.03.08.02", "ENCOFRADO Y DESENCOFRADO NORMAL EN COLUMNETAS", "m2", ctas.map((g) => marcar(g, fila(nombre(g), {simil: g.n, largo: r4(2 * (g.b + g.h) - Math.min(g.b, g.h)), alto: g.alto})))),
-      partida("02.03.08.03", "ACERO EN COLUMNETA FY=4200 KG/CM2", "kg", ctas.flatMap((g) => [
+      partida("02.03.08.03", `ACERO EN COLUMNETA FY=${FY} KG/CM2`, "kg", ctas.flatMap((g) => [
         marcar(g, filaAcero(`${nombre(g)}: ${barras(g)}Ø${barra(g)}`, {simil: g.n, longitud: r4(g.alto + CC.extraVarilla), gancho: CC.anclaje, varillas: barras(g), diametro: barra(g)})),
         // Estribos: los que el despacho metra por metro de varilla (si se aprendió); si no, la distribución del cuadro.
         marcar(g, filaAcero(`${nombre(g)}: estribos Ø${estribo(g)}`, {simil: g.n, longitud: 2 * (g.b + g.h) - 8 * CRITERIOS.columnetas.recubrimiento, gancho: CC.ganchoEstribo,
@@ -404,7 +416,7 @@ export function metradoEstructuras(modelo, {terminos = {}} = {}) {
     partidas.push(titulo("02.03.09", "VIGUETAS DE AMARRE"),
       partida("02.03.09.01", `CONCRETO PARA VIGUETAS DE AMARRE F'C=${CRITERIOS.concreto.columnetas} KG/CM2`, "m3", vsa.map((v) => pv(fila(nombre(v), {simil: v.n ?? 1, largo: v.largo, ancho: v.b ?? S.b, alto: S.h})))),
       partida("02.03.09.02", "ENCOFRADO Y DESENCOFRADO EN VIGUETAS", "m2", vsa.map((v) => pv(fila(nombre(v), {simil: v.n ?? 1, largo: v.largo, alto: S.h, veces: 2})))),
-      partida("02.03.09.03", "ACERO EN VIGUETAS FY=4200 KG/CM2", "kg", vsa.flatMap((v) => [
+      partida("02.03.09.03", `ACERO EN VIGUETAS FY=${FY} KG/CM2`, "kg", vsa.flatMap((v) => [
         pv(filaAcero(`${nombre(v)}: ${S.barras}Ø${S.barra}`, {simil: v.n ?? 1, longitud: Math.max(0, v.largo - 2 * S.recubrimiento), gancho: S.anclaje, varillas: S.barras, diametro: S.barra})),
         pv(filaAcero(`${nombre(v)}: estribos Ø${S.estribo}`, {simil: v.n ?? 1, longitud: 2 * ((v.b ?? S.b) + S.h) - 8 * S.recubrimiento, gancho: S.ganchoEstribo, varillas: posicionesEstribos(CRITERIOS.columnetas.distribucion, v.largo).length, diametro: S.estribo})),
       ])),
@@ -423,7 +435,7 @@ export function metradoEstructuras(modelo, {terminos = {}} = {}) {
     partidas.push(titulo("02.03.10", "CANALETA EN TECHO"),
       partida("02.03.10.01", "CANALETA EN TECHO CONCRETO F'C=210 KG/CM2", "m3", [propuesta(fila("Canaleta en el alero (sección del detalle)", {largo, ancho: K.area}), "sección del detalle de canaleta del despacho; confirma el largo")]),
       partida("02.03.10.02", "CANALETA EN TECHO ENCOFRADO Y DESENCOFRADO", "m2", [propuesta(fila("Canaleta en el alero (perímetro del detalle)", {largo, ancho: K.perimetro}), "perímetro del detalle de canaleta")]),
-      partida("02.03.10.03", "ACERO PARA CANALETA EN TECHO F'Y=4200 KG/CM2", "kg", [
+      partida("02.03.10.03", `ACERO PARA CANALETA EN TECHO F'Y=${FY} KG/CM2`, "kg", [
         propuesta(filaAcero(`Longitudinal ${K.longitudinales}Ø${K.barra}`, {longitud: largo + 0.44, gancho: 0.4, varillas: K.longitudinales, diametro: K.barra}), "armado del detalle de canaleta"),
         propuesta(filaAcero(`Transversal Ø${K.barra} @${K.separacion}`, {longitud: K.transversal, varillas: Math.floor(largo / K.separacion) + 1, diametro: K.barra}), "armado del detalle de canaleta"),
       ]),
@@ -474,9 +486,9 @@ export function metradoEstructuras(modelo, {terminos = {}} = {}) {
       filaAcero(`${x.txt} paño ${i + 1}: temperatura Ø${L.temperatura}`, {simil: x.n, longitud: p.ancho, gancho: 0.3, varillas: Math.floor(p.luz / L.separacionTemperatura) + 1, diametro: L.temperatura}),
     ];
     partidas.push(titulo("02.03.11", "LOSAS ALIGERADAS"),
-      partida("02.03.11.01", "CONCRETO EN LOSAS ALIGERADAS F'C=210 KG/CM2", "m3", ali.map((x) => fila(`${x.txt} (factor ${x.factor} m³/m², e=${x.e.toFixed(2)})`, {simil: x.n, ancho: x.area, alto: x.factor}))),
+      partida("02.03.11.01", `CONCRETO EN LOSAS ALIGERADAS F'C=${FC.losa} KG/CM2`, "m3", ali.map((x) => fila(`${x.txt} (factor ${x.factor} m³/m², e=${x.e.toFixed(2)})`, {simil: x.n, ancho: x.area, alto: x.factor}))),
       partida("02.03.11.02", "ENCOFRADO Y DESENCOFRADO EN LOSAS ALIGERADAS", "m2", ali.map((x) => fila(x.txt, {simil: x.n, ancho: x.area}))),
-      partida("02.03.11.03", "ACERO EN LOSAS ALIGERADAS CON F'Y=4200 KG/CM2", "kg", ali.flatMap((x) => x.panos.flatMap((p, i) => aceroPano(x, p, i)))),
+      partida("02.03.11.03", `ACERO EN LOSAS ALIGERADAS CON F'Y=${FY} KG/CM2`, "kg", ali.flatMap((x) => x.panos.flatMap((p, i) => aceroPano(x, p, i)))),
       partida("02.03.11.04", "LADRILLO HUECO DE ARCILLA RAYADO DE 15X30X30 CM P/TECHO ALIGERADO", "und", ali.map((x) => fila(`${x.txt}: ${L.ladrillosPorM2} und/m²`, {simil: x.n, ancho: x.area, alto: L.ladrillosPorM2, parcial: x.n * Math.ceil(x.area * L.ladrillosPorM2)}))),
       partida("02.03.11.05", "CURADO DEL CONCRETO EN LOSA ALIGERADA", "m2", ali.map((x) => fila(x.txt, {simil: x.n, ancho: x.area}))));
   }
@@ -486,16 +498,16 @@ export function metradoEstructuras(modelo, {terminos = {}} = {}) {
   if (macizas.length) {
     const ratio = REFERENCIA_DESPACHO.relaciones?.losaMacizaAcero?.mediana ?? 98.9;
     partidas.push(titulo("02.03.12", "LOSAS MACIZAS"),
-      partida("02.03.12.01", "CONCRETO EN LOSA MACIZA F'C= 210KG/CM2", "m3", macizas.map((x) => fila(`${x.txtM} (e=${x.e.toFixed(2)})`, {simil: x.n, largo: x.a, ancho: 1, alto: x.e}))),
-      partida("02.03.12.02", "ENCOFRADO Y DESENCOFRADO EN LOSA MACIZA F'C= 210KG/CM2", "m2", macizas.map((x) => fila(x.txtM, {simil: x.n, largo: x.a, ancho: 1}))),
+      partida("02.03.12.01", `CONCRETO EN LOSA MACIZA F'C= ${FC.losa}KG/CM2`, "m3", macizas.map((x) => fila(`${x.txtM} (e=${x.e.toFixed(2)})`, {simil: x.n, largo: x.a, ancho: 1, alto: x.e}))),
+      partida("02.03.12.02", `ENCOFRADO Y DESENCOFRADO EN LOSA MACIZA F'C= ${FC.losa}KG/CM2`, "m2", macizas.map((x) => fila(x.txtM, {simil: x.n, largo: x.a, ancho: 1}))),
       // Acero diseñado de cada paño (dos caras, dos direcciones); sin diseño, el ratio del despacho.
-      partida("02.03.12.03", "ACERO EN LOSA MACIZA F'C= 210KG/CM2 CON F´Y=4200 KG/CM2", "kg", macizas.flatMap((x) => {
+      partida("02.03.12.03", `ACERO EN LOSA MACIZA F'C= ${FC.losa}KG/CM2 CON F´Y=${FY} KG/CM2`, "kg", macizas.flatMap((x) => {
         const panos = x.losa.panosMacizos ?? [], con = panos.filter((q) => q.cumple && q.inferior && q.superior);
         if (!panos.length || con.length < panos.length) return [fila(`${x.txtM}: ${Math.round(ratio * 10) / 10} kg/m³ (planillas del despacho)`, {simil: x.n, largo: x.a * x.e, ancho: 1, alto: ratio})];
         return con.flatMap((q, i) => [["inferior", q.inferior], ["superior", q.superior]].flatMap(([cara, a]) => [[q.ancho, q.largo], [q.largo, q.ancho]].map(([l, otro]) =>
           filaAcero(`${x.txtM} paño macizo ${i + 1}: ${cara} Ø${a.barra} @${m2(a.sep)}`, {simil: x.n, longitud: l, gancho: 0.4, varillas: Math.floor(Math.max(0, otro - 0.05) / a.sep) + 1, diametro: a.barra}))));
       })),
-      partida("02.03.12.04", "CURADO DEL CONCRETO EN LOSA MACIZA F'C= 210KG/CM2", "m2", macizas.map((x) => fila(x.txtM, {simil: x.n, largo: x.a, ancho: 1}))));
+      partida("02.03.12.04", `CURADO DEL CONCRETO EN LOSA MACIZA F'C= ${FC.losa}KG/CM2`, "m2", macizas.map((x) => fila(x.txtM, {simil: x.n, largo: x.a, ancho: 1}))));
   }
   // Escalera: cada tramo del detalle (corte × ancho), por cada entrepiso.
   const esc = modelo.escalera;
@@ -505,7 +517,7 @@ export function metradoEstructuras(modelo, {terminos = {}} = {}) {
     partidas.push(titulo("02.03.13", "ESCALERAS"),
       partida("02.03.13.01", "CONCRETO PARA ESCALERAS F'C=210 KG/CM2", "m3", [fila(desc, {veces, parcial: r4(esc.porTramo.concreto * veces)})]),
       partida("02.03.13.02", "ENCOFRADO Y DESENCOFRADO EN ESCALERAS", "m2", [fila(`${veces} tramo(s): fondo + contrapasos`, {veces, parcial: r4(esc.porTramo.encofrado * veces)})]),
-      partida("02.03.13.03", "ACERO DE REFUERZO FY=4200 KG/CM2, GRADO 60", "kg", [fila(`${veces} tramo(s): longitudinal, negativos y transversal del detalle`, {veces, parcial: r4(esc.porTramo.acero * veces)})]),
+      partida("02.03.13.03", `ACERO DE REFUERZO FY=${FY} KG/CM2, GRADO ${FY === 2800 ? 40 : 60}`, "kg", [fila(`${veces} tramo(s): longitudinal, negativos y transversal del detalle`, {veces, parcial: r4(esc.porTramo.acero * veces)})]),
       partida("02.03.13.04", "CURADO DEL CONCRETO EN ESCALERAS F´C=210 KG/CM2", "m2", [fila(`${veces} tramo(s)`, {veces, parcial: r4(esc.porTramo.encofrado * veces)})]));
   }
   partidas.push(...metalicas);

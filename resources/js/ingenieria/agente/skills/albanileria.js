@@ -9,7 +9,8 @@ import {CRITERIOS} from "../../criterios/criteriosEstructurales.js";
 import {datosTecnicos, parametrosSismicos} from "../../criterios/datosProyecto.js";
 import {criteriosMetrado} from "../../metrado/metrado.js";
 import {columnetasAgregadasDe} from "../columnetasAgregadas.js";
-import {correccionesDeSesion, leerEstructura, rehacerLaminas} from "./estructuraPlano.js";
+import {correccionesDeSesion, leerEstructura, materialesDeSesion, rehacerLaminas} from "./estructuraPlano.js";
+import {conMateriales} from "../../criterios/materiales.js";
 
 const CLAVE = "verificacion:albanileria";
 const ok = (b) => (b ? "✓" : "✗");
@@ -91,7 +92,9 @@ export const ALBANILERIA_SKILLS = [
       niveles: {type: "integer", description: "Número de pisos, si el ingeniero lo dijo"},
       aplicar: {type: "boolean", description: "true: llevar el diseño de columnetas y soleras al cuadro de columnetas y al metrado y rehacer las láminas ('aplica el diseño de muros'); false: volver al criterio del despacho"},
     }},
-    async run(args, ctx) {
+    // Con los materiales del proyecto (f'c de columnetas, fy, recubrimiento) que el ingeniero corrigió.
+    run(args, ctx) { return conMateriales(materialesDeSesion(ctx), () => this.verificar(args, ctx)); },
+    async verificar(args, ctx) {
       const datos = {...(ctx.datosProyecto?.() ?? {})};
       const tec = datosTecnicos(datos);
       const faltan = ["zona", "suelo", "categoria"].filter((c) => tec[c] === null);

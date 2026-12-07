@@ -12,6 +12,7 @@ export const FUENTE_TEXTO = {
   "E.060": "E.060 DS 010-2009-VIVIENDA (texto publicado en gob.pe)",
   "E.050": "E.050 (texto publicado en gob.pe; versión del documento por confirmar)",
   "E.030": "E.030-2018 (RM 355-2018-VIVIENDA), tablas verificadas en el estudio de normativa del agente",
+  "E.070": "E.070 DS 011-2006-VIVIENDA (texto guardado en storage/app/private/normas/e070-2006)",
 };
 
 // clave → {norma, dice}
@@ -27,6 +28,15 @@ export const VERIFICADAS = {
   desarrollo: {norma: "E.060 12.2", dice: "Longitud de desarrollo de barras corrugadas."},
   empalmes: {norma: "E.060 12.15", dice: "Empalmes de barras corrugadas a tracción."},
   concretoSismico: {norma: "E.060 21.3.2.1", dice: "En elementos resistentes a sismo, f'c no debe ser menor que 21 MPa (≈ 210 kg/cm²)."},
+  // Leídas el 07/12/2026 en el texto de la E.060 (norma.utf8.txt y raw.utf8.txt) y de la E.070.
+  concretoMinimo: {norma: "E.060 9.4.1", dice: "Para el concreto estructural, f'c no debe ser inferior a 17 MPa, salvo para concreto estructural simple; no se establece un valor máximo salvo que lo restrinja otra disposición (21.3.2)."},
+  concretoSismicoMaximo: {norma: "E.060 21.3.2.2", dice: "En elementos resistentes a sismo, f'c no debe ser mayor que 55 MPa."},
+  alcanceCapitulo21: {norma: "E.060 21.2.9 y 21.2.10", dice: "El capítulo 21 se aplica a los diafragmas estructurales (21.11) y a las cimentaciones (21.12) de los edificios de cualquier sistema resistente a fuerzas laterales."},
+  capitulo21NoObligatorio: {norma: "E.060 21.2.11", dice: "Las disposiciones del capítulo 21 no son obligatorias para los edificios de categoría C y D (edificaciones comunes y menores) ubicados en la Zona Sísmica 1 de la E.030."},
+  cuantiaTemperatura: {norma: "E.060 9.7.2", dice: "Armadura por retracción y temperatura en losas: 0,0025 con barras lisas; 0,0020 con barras corrugadas de fy < 420 MPa; 0,0018 con barras corrugadas o malla electrosoldada de fy ≥ 420 MPa (sobre el área total de concreto)."},
+  aceroMaximo: {norma: "E.060 9.5.1", dice: "Los valores de fy y fyt usados en los cálculos de diseño no deben exceder de 550 MPa (salvo preesforzado, espirales y refuerzo por cortante y torsión)."},
+  concretoConfinamiento: {norma: "E.070 9.1 y 20.1 f)", dice: "El concreto de los elementos de confinamiento tendrá f'c ≥ 17.15 MPa (175 kg/cm²)."},
+  recubrimientoConfinamiento: {norma: "E.070 11.10", dice: "El recubrimiento mínimo de la armadura de los confinamientos (medido al estribo) será 2 cm con muros tarrajeados y 3 cm con muros caravista."},
   aceroSismico: {norma: "E.060 21.3.3", dice: "El refuerzo de elementos con responsabilidad sísmica es corrugado ASTM A706M; se permite ASTM A615M grados 280 y 420 si cumple las condiciones del artículo."},
   anchoVigas: {norma: "E.060 21.5.1.3", dice: "En vigas de pórticos el ancho bw no debe ser menor de 0.25 veces el peralte ni de 250 mm."},
   aceroVigas: {norma: "E.060 21.5.2.1", dice: "Refuerzo continuo a todo lo largo de la viga: 2 barras arriba y 2 abajo como mínimo."},
