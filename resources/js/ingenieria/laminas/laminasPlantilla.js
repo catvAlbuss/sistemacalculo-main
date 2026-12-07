@@ -25,6 +25,7 @@ import {planoPortico, baseDeNiveles, cumbreraDesdeArquitectura, nivelesDesdeArqu
 import {porticoDesdeBiblioteca} from "../planos/porticoBiblioteca.js";
 import {aplicarPreferencias} from "../agente/preferenciasCliente.js";
 import {conAgregadas} from "../agente/columnetasAgregadas.js";
+import {textoCambio} from "../agente/cambiosElementos.js";
 import {envolvente, refuerzoDeColumnetas} from "../diseno/albanileria.js";
 import {preferenciaDeEstilo} from "../aprendizaje/estiloDespacho.js";
 import {techoDesdeArquitectura, nivelCumbreraEscrito, cotaDelTecho} from "../lectura/techoArquitectura.js";
@@ -42,7 +43,7 @@ import {componerPaqueteLaminas, prefijoDeTitulo, tituloDeLamina} from "./compone
 import {notasTecnicas} from "./formatoDespacho.js";
 import {corteCimientoCorrido} from "./corteCimiento.js";
 import {detallesEstandar} from "./detallesEstandar.js";
-import {cuadroZapatas, detalleVigaCimentacion, detalleZapata, detalleTipicoAligerado, detalleEmpalmesGanchos, cuadroLongitudesDesarrollo, tablaDesencofrado, especificacionLadrillo, cuadroViguetas} from "./detallesTipicos.js";
+import {cuadroZapatas, detalleVigaCimentacion, detalleZapata, detalleTipicoAligerado, detalleEmpalmesGanchos, cuadroLongitudesDesarrollo, tablaDesencofrado, especificacionLadrillo, cuadroViguetas, cuadroRevisiones} from "./detallesTipicos.js";
 
 const r4 = (v) => Math.round(v * 10000) / 10000;
 const MESES = ["ENERO", "FEBRERO", "MARZO", "ABRIL", "MAYO", "JUNIO", "JULIO", "AGOSTO", "SETIEMBRE", "OCTUBRE", "NOVIEMBRE", "DICIEMBRE"];
@@ -251,6 +252,11 @@ function* pasosLaminas({lectura, items, caja, k = 1, config, cimentacion, datos 
   const agregadas = Array.isArray(estructura.columnetasAgregadas) ? estructura.columnetasAgregadas : [];
   if (agregadas.length) lectura = {...lectura, columnetas: conAgregadas(lectura.columnetas ?? [], agregadas)};
   const proyecto = proyectoDesdeArquitectura(items, lectura.titulo || "PROYECTO");
+  // Cambios de elementos pedidos en el chat, en el orden en que se hicieron (cuadro de revisiones y REV.).
+  const revisiones = (estructura.cambios ?? []).filter((c) => c?.elemento && c.b > 0 && c.h > 0).map((c) => {
+    const t = textoCambio(c);
+    return {fecha: c.fecha ? c.fecha.split("-").reverse().join("/") : "", texto: `${t.charAt(0).toUpperCase()}${t.slice(1)}`};
+  });
   // Datos del rótulo: el formulario del panel manda; si no, el rótulo de la arquitectura.
   const tecnicos = new Set(CAMPOS_TECNICOS.map((c) => c.campo));
   const datosRotulo = {...datosDesdeArquitectura(items), ...Object.fromEntries(Object.entries(datos ?? {}).filter(([c, v]) => !["cambiosElementos", "decisionesAgente", "columnetasAgregadas"].includes(c) && !tecnicos.has(c) && v !== undefined && v !== null && String(v).trim() !== ""))};
@@ -644,6 +650,8 @@ function* pasosLaminas({lectura, items, caja, k = 1, config, cimentacion, datos 
       {id: 'cuadroPlacas', tipo: 'cuadroColumnas', contenido: contenidos.cuadroPlacas, nominal: 1},
       {id: 'cuadroColumnetas', tipo: 'cuadroColumnetas', contenido: contenidos.cuadroColumnetas, nominal: 1},
       {id: 'notas', tipo: 'notas', contenido: notas, nominal: 1},
+      // Cambios pedidos en el chat (cambiar_elemento), con su fecha: el historial de revisiones de las láminas.
+      {id: 'revisiones', tipo: 'cuadroEmpalmes', contenido: cuadroRevisiones(revisiones), nominal: 1, titulado: true},
       // Empalmes y ganchos estándar del despacho (E.060), como en sus especificaciones técnicas.
       {id: 'empalmes', tipo: 'cuadroEmpalmes', contenido: detalleEmpalmesGanchos(), nominal: 1, titulado: true, relleno: true},
       // Tablas y detalles estándar que el despacho pone en toda lámina (criterio E.060/E.070, no
@@ -787,7 +795,8 @@ function* pasosLaminas({lectura, items, caja, k = 1, config, cimentacion, datos 
       cipRevisor: datosRotulo.cipRevisor ? `CIP N° ${String(datosRotulo.cipRevisor).replace(/^CIP\s*N?°?\s*/i, "")}` : "",
       // Lo dibujó el agente (propuesta) salvo que el despacho diga quién; la revisión, la que indiquen.
       dibujante: datosRotulo.dibujante || "AGENTE NOVACAD (PROPUESTA)",
-      revision: datosRotulo.revision || "",
+      // Revisión: la que indique el despacho; si no, el número de cambios del cuadro de revisiones (0: emisión inicial).
+      revision: datosRotulo.revision || String(revisiones.length),
       cui: "",
       codigos: [datosRotulo.codigoLocal && `CÓD. LOCAL ${datosRotulo.codigoLocal}`, datosRotulo.codigoModular && `CÓD. MODULAR ${datosRotulo.codigoModular}`].filter(Boolean).join(" · "),
     };

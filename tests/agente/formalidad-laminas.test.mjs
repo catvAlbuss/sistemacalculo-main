@@ -53,3 +53,32 @@ test('rótulo: proyectista, revisor y dibujante con su CIP, revisión y lámina'
   const delPanel = CAMPOS_PROYECTO.map((c) => c.campo);
   for (const c of ['revisor', 'cipRevisor', 'dibujante', 'revision']) assert.ok(delPanel.includes(c), c);
 });
+
+import {cuadroRevisiones} from '../../resources/js/ingenieria/laminas/detallesTipicos.js';
+import {eventoDeCambio, propuestaDelElemento} from '../../resources/js/ingenieria/agente/skills/elementos.js';
+
+test('cuadro de revisiones: un renglón por cambio con fecha; sin cambios no hay cuadro', () => {
+  assert.equal(cuadroRevisiones([]), null);
+  const c = cuadroRevisiones([{fecha: '07/12/2026', texto: 'Viga del eje A de 0.30x0.60 m'}, {fecha: '08/12/2026', texto: 'Columna C/3 de 0.25x0.25 m (X × Y)'}]);
+  assert.equal(c.titulo, 'CUADRO DE REVISIONES');
+  const textos = c.primitivas.filter((p) => p.type === 'text').map((p) => p.value);
+  for (const t of ['REV.', 'FECHA', 'DESCRIPCIÓN', '1', '2', '07/12/2026', 'Viga del eje A de 0.30x0.60 m']) assert.ok(textos.includes(t), t);
+  // Más de 8: el último renglón resume el resto.
+  const muchos = cuadroRevisiones(Array.from({length: 11}, (_, i) => ({fecha: '07/12/2026', texto: `Cambio ${i + 1}`})));
+  const ult = muchos.primitivas.filter((p) => p.type === 'text').map((p) => p.value);
+  assert.ok(ult.some((t) => /y 4 cambio\(s\) más/.test(t)), ult.join(' | '));
+});
+
+test('corrección de un elemento: lo propuesto, lo puesto y el contexto numérico, sin nombres', () => {
+  const modelo = {niveles: 2, plantas: [{vigas: [{eje: 'A', entre: ['1', '4'], b: 0.25, h: 0.4, largo: 5.2}, {eje: 'A', entre: ['4', '8'], b: 0.25, h: 0.5, largo: 6, fija: true}]}],
+    columnas: [{eje: 'C/3', b: 0.3, h: 0.3}], cimentacion: {zapatas: [{ejes: ['A/1'], B: 1.2, L: 1.4}], vigas: [{b: 0.4, h: 0.5}]}};
+  assert.deepEqual(propuestaDelElemento({elemento: 'viga', eje: 'A'}, modelo), {b: 0.25, h: 0.4, luz: 5.2});
+  assert.deepEqual(propuestaDelElemento({elemento: 'columna', cruces: ['3/C']}, modelo), {b: 0.3, h: 0.3});
+  assert.deepEqual(propuestaDelElemento({elemento: 'zapata', cruces: ['A/1']}, modelo), {b: 1.2, h: 1.4});
+  assert.deepEqual(propuestaDelElemento({elemento: 'viga_cimentacion'}, modelo), {b: 0.4, h: 0.5});
+  const e = eventoDeCambio({elemento: 'viga', eje: 'A', b: 0.3, h: 0.6, fecha: '2026-12-07'}, modelo, {niveles: 2});
+  assert.deepEqual(e, {tipo: 'correccion', clave: 'elemento', tipoElemento: 'viga', valor: '0.30x0.60', propuesto: '0.25x0.40',
+    contexto: {b: 0.3, h: 0.6, bPropuesto: 0.25, hPropuesto: 0.4, luz: 5.2, niveles: 2}, rasgos: {niveles: 2}});
+  // Sin modelo previo: igual se registra lo pedido.
+  assert.equal(eventoDeCambio({elemento: 'columna', cruces: ['B/2'], b: 0.4, h: 0.4}, null).propuesto, null);
+});

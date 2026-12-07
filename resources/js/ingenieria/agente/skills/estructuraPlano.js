@@ -1284,7 +1284,8 @@ async function generarLaminas(args, ctx, {e, guardados, invalidos, quitadas}) {
         if (coherencia.faltan.length) extra.push(`Revisé las láminas contra este mensaje y NO encontré dibujado: ${coherencia.faltan.join("; ")}. Tómalo como pendiente de corregir.`);
         // Revisión como la haría el ingeniero: los 15 puntos de la norma sobre lo dibujado (revisorNorma.js).
         const revisionNorma = revisarContraNorma(textosAgente().map((x) => x.contents ?? x.textString ?? ""),
-          {encimados: textosEncimados(textosAgente()), datos: ctx.datosProyecto?.() ?? {}});
+          {encimados: textosEncimados(textosAgente()), datos: ctx.datosProyecto?.() ?? {},
+            dibujado: {bastones: (r.modelo?.plantas ?? []).flatMap((x) => x.losa?.panos ?? []).filter((q) => q.armado?.superior?.some((b) => b.largo > 0)).length}});
         ctx.memoria.revisionNorma = revisionNorma;
         // Hasta dónde se puede usar: qué está calculado, qué es supuesto y qué no cumple.
         const uso = estadoDeUso({modelo: r.modelo, datos: ctx.datosProyecto?.() ?? {}, coherencia, encimados: textosEncimados(textosAgente()), fueraDeLamina: r.fueraDeLamina ?? [], revision: ctx.memoria.revisionAnalisis ?? null, dudas: dudasDeLectura(ctx.memoria.estructura, {conAnalisis: ctx.conAnalisis ?? true}), conAnalisis: ctx.conAnalisis ?? true});

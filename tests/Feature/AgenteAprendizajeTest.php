@@ -185,6 +185,20 @@ class AgenteAprendizajeTest extends TestCase
         $this->postJson($ruta, ['tipo' => 'correccion', 'clave' => 'metrado', 'valor' => 'mucho', 'partida' => '02.03.08.01', 'fila' => 'x', 'campo' => 'alto', 'rasgos' => []])->assertStatus(422);
     }
 
+    public function test_an_element_size_correction_keeps_only_numeric_context(): void
+    {
+        $ruta = route('software.etabs.agente.aprendizaje.guardar');
+        $response = $this->postJson($ruta, ['tipo' => 'correccion', 'clave' => 'elemento', 'tipoElemento' => 'viga', 'valor' => '0.30x0.60', 'propuesto' => '0.25x0.40',
+            'contexto' => ['luz' => 5.2, 'niveles' => 2, 'b' => 0.3, 'h' => 0.6, 'eje' => 'B', 'proyecto' => 'Nombre Real'], 'rasgos' => ['niveles' => 2]])->assertOk()->json();
+        $this->aprobarUltimoSubmission($response);
+        $e = $this->getJson(route('software.etabs.agente.aprendizaje.listar'))->json('eventos.0');
+        $this->assertSame(['elemento', 'viga', '0.30x0.60', '0.25x0.40'], [$e['clave'], $e['tipoElemento'], $e['valor'], $e['propuesto']]);
+        $this->assertEquals(['luz' => 5.2, 'niveles' => 2, 'b' => 0.3, 'h' => 0.6], $e['contexto']);
+        // Sin tipo de elemento o con uno que no existe: no.
+        $this->postJson($ruta, ['tipo' => 'correccion', 'clave' => 'elemento', 'valor' => '0.30x0.60', 'rasgos' => []])->assertStatus(422);
+        $this->postJson($ruta, ['tipo' => 'correccion', 'clave' => 'elemento', 'tipoElemento' => 'muro', 'valor' => '0.30x0.60', 'rasgos' => []])->assertStatus(422);
+    }
+
     public function test_the_office_name_of_an_element_is_learned_as_a_template(): void
     {
         $ruta = route('software.etabs.agente.aprendizaje.guardar');

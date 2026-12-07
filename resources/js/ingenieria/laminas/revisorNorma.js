@@ -27,7 +27,9 @@ export const PUNTOS_REVISOR = [
 ];
 
 // textos: los de las láminas del agente. extra: {encimados, datos: {proyecto, especialista, cip}}.
-export function revisarContraNorma(textos, {encimados = null, datos = {}} = {}) {
+// dibujado: lo que el generador sabe que dibujó y no siempre se escribe con palabras (bastones: paños con
+// bastón y su largo; el ingeniero rotula solo el largo, ".95", sin la palabra "bastón").
+export function revisarContraNorma(textos, {encimados = null, datos = {}, dibujado = {}} = {}) {
   const T = textos.map(n);
   const p = (id, valor, evidencia, falta = "") => ({...PUNTOS_REVISOR[id - 1], valor, evidencia, falta});
   const r = [];
@@ -72,7 +74,7 @@ export function revisarContraNorma(textos, {encimados = null, datos = {}} = {}) 
   const niveles = ["NPT", "NFC", "NFZ"].filter((k) => hay(T, new RegExp(k.split("").join("\\.?\\s*"))));
   r.push(p(11, niveles.length >= 2 ? 1 : niveles.length ? 0.5 : 0, `Niveles: ${niveles.join(", ") || "—"}.`, niveles.length >= 2 ? "" : "niveles NPT / NFC / NFZ en cortes"));
   // 12. Aligerado
-  const vig = hay(T, /VIGUETA/), temp = hay(T, /TEMPERATURA/), bast = hay(T, /BASTON|L\s*\/\s*[345]|ACERO NEGATIVO/);
+  const vig = hay(T, /VIGUETA/), temp = hay(T, /TEMPERATURA/), bast = dibujado.bastones > 0 || hay(T, /BASTON|L\s*\/\s*[345]|ACERO NEGATIVO/);
   const ali = [vig, temp, bast].filter(Boolean).length;
   r.push(p(12, ali === 3 ? 1 : ali ? 0.5 : 0, `Viguetas ${vig ? "sí" : "no"}, temperatura ${temp ? "sí" : "no"}, bastones ${bast ? "sí" : "no"}.`, ali === 3 ? "" : [!vig && "viguetas", !temp && "acero de temperatura", !bast && "bastones con su longitud"].filter(Boolean).join(", ")));
   // 13. Cimentación
