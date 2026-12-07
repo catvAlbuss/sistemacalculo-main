@@ -1,8 +1,10 @@
 // Detalles típicos que dependen solo de datos de ESTE proyecto (espesor de losa leído o
-// decidido, recubrimientos del despacho). No copian piezas de otro proyecto. Unidades: metros.
+// decidido; f'c, fy y recubrimientos del proyecto o, sin corrección, del despacho: criterios/materiales.js). No copian piezas de otro proyecto. Unidades: metros.
 
 import {L, line, rect, text, hatch, circle} from "../cad/primitives.js";
 import {CRITERIOS} from "../criterios/criteriosEstructurales.js";
+
+const cm = (m) => String(Math.round(Number(m) * 1000) / 10);
 
 // Corte típico de losa aligerada en una dirección: losa de 0.05, viguetas de 0.10 a 0.40 entre
 // ejes y ladrillo de techo de 0.30 con el alto que falta (h - 0.05), como E.060 y el despacho.
@@ -34,10 +36,10 @@ export function detalleTipicoAligerado(espesor = 0.2) {
   prim.push(...cot([largo, 0], [largo, e - losa], (e - losa).toFixed(2).replace(/^0/, ""), 90, [0.08, 0]), ...cot([largo, e - losa], [largo, e], ".05", 90, [0.08, 0]));
   prim.push(...cot([largo + 0.2, 0], [largo + 0.2, e], e.toFixed(2).replace(/^0/, ""), 90, [0.08, 0]));
   const xl = largo + 0.45;
-  prim.push(text(L.TEXTO, [xl, e - 0.01], `LOSA e=0.05 m, f'c=${CRITERIOS.concreto.vigas} kg/cm²`, h * 0.9, 0, "izq"));
+  prim.push(text(L.TEXTO, [xl, e - 0.01], `LOSA e=0.05 m, f'c=${CRITERIOS.concreto.losa} kg/cm²`, h * 0.9, 0, "izq"));
   prim.push(text(L.TEXTO, [xl, e - 0.07], "ACERO DE TEMPERATURA Ø1/4\" @0.25", h * 0.9, 0, "izq"));
   prim.push(text(L.TEXTO, [xl, e / 2 - 0.04], `LADRILLO DE TECHO 0.30x0.30x${(e - losa).toFixed(2)}`, h * 0.9, 0, "izq"));
-  prim.push(text(L.TEXTO, [xl, 0.03], `VIGUETA 0.10 m @0.40 · recubrimiento ${Math.round((CRITERIOS.aligerado?.recubrimiento ?? 0.02) * 100) || 2} cm`, h * 0.9, 0, "izq"));
+  prim.push(text(L.TEXTO, [xl, 0.03], `VIGUETA 0.10 m @0.40 · recubrimiento ${cm(CRITERIOS.aligerado.recubrimiento)} cm`, h * 0.9, 0, "izq"));
   return {titulo: `DETALLE TÍPICO DE ALIGERADO h=${e.toFixed(2)} m`, primitivas: prim, marco: {x0: -0.1, y0: -0.4, x1: xl + 1.9, y1: e + 0.1}};
 }
 
@@ -54,10 +56,12 @@ export const EMPALMES_DESPACHO = [
 
 // Cuadro de empalmes y ganchos con los ganchos dibujados (90°, 135° de estribo y 180°).
 // Unidades de lámina (1 = 1 m a 1/50), como las especificaciones técnicas.
-export function detalleEmpalmesGanchos() {
+// filas: las del despacho o las que dibujan los pórticos (nunca más cortas que la E.060), para que el cuadro
+// y el despiece digan lo mismo.
+export function detalleEmpalmesGanchos(filas0 = EMPALMES_DESPACHO) {
   const h = 0.1, fila = 0.26, prim = [];
   const cols = [["Ø", 0.55], ["D = 6db (cm)", 1.0], ["GANCHO (cm)", 1.0], ["TRASLAPE INF. (m)", 1.35], ["TRASLAPE SUP. (m)", 1.35], ["ANCLAJE CON GANCHO (m)", 1.6]];
-  const W = cols.reduce((s, [, w]) => s + w, 0), filas = EMPALMES_DESPACHO.length + 1, H = filas * fila;
+  const W = cols.reduce((s, [, w]) => s + w, 0), filas = filas0.length + 1, H = filas * fila;
   prim.push(line(L.LAMINA, [0, 0], [W, 0]), line(L.LAMINA, [W, 0], [W, H]), line(L.LAMINA, [W, H], [0, H]), line(L.LAMINA, [0, H], [0, 0]));
   for (let i = 1; i < filas; i++) prim.push(line(L.LAMINA, [0, H - i * fila], [W, H - i * fila]));
   let x = 0;
@@ -65,7 +69,7 @@ export function detalleEmpalmesGanchos() {
   x = 0;
   for (const [, w] of cols.slice(0, -1)) { x += w; prim.push(line(L.LAMINA, [x, 0], [x, H])); }
   cols.forEach(([t, w], j) => prim.push(text(L.TEXTO, [xs[j], H - fila / 2], t, Math.min(h * 0.8, (w * 0.9) / (t.length * 0.62)))));
-  EMPALMES_DESPACHO.forEach((e, i) => {
+  filas0.forEach((e, i) => {
     const y = H - (i + 1.5) * fila;
     const vals = [e.barra, (6 * e.db * 100).toFixed(2), String(e.gancho), e.inf.toFixed(2), e.sup.toFixed(2), e.anclaje ? e.anclaje.toFixed(2) : "—"];
     vals.forEach((v, j) => prim.push(text(L.TEXTO, [xs[j], y], v, h * 0.9)));
@@ -115,10 +119,20 @@ export const DESARROLLO_DESPACHO = [
   {barra: '3/8"', inf: 0.40, sup: 0.52}, {barra: '1/2"', inf: 0.45, sup: 0.60},
   {barra: '5/8"', inf: 0.55, sup: 0.75}, {barra: '3/4"', inf: 0.70, sup: 0.90}, {barra: '1"', inf: 1.05, sup: 1.35},
 ];
-export function cuadroLongitudesDesarrollo() {
+// Ld crece con fy/√f'c (E.060 12.2): la tabla de f'c=210 y fy=4200 queda del lado seguro con f'c mayor o fy
+// menor; si el proyecto baja algún f'c estructural de 210 (zona 1, categoría C, E.060 21.2.11), se avisa.
+function notaDesarrollo() {
+  const fcs = [CRITERIOS.concreto.columnas, CRITERIOS.concreto.vigas, CRITERIOS.concreto.losa, CRITERIOS.concreto.cimentacion], fy = CRITERIOS.acero.fy;
+  if (fcs.every((v) => v === 210) && fy === 4200) return "";
+  return fcs.every((v) => v >= 210) && fy <= 4200 ? `; con f'c=${[...new Set(fcs)].join("/")} y fy=${fy} del proyecto quedan del lado seguro` : `; OJO: el proyecto usa f'c=${Math.min(...fcs)}: recalcular Ld`;
+}
+// filas: las del despacho o las que usa el despiece (nunca menos que la E.060 12.2 con el f'c y fy de las
+// vigas del proyecto, `materiales`), para que el cuadro y el dibujo digan lo mismo.
+export function cuadroLongitudesDesarrollo(filas = DESARROLLO_DESPACHO, materiales = null) {
   const {prim, W, H} = tablaLamina([["Ø ACERO", 0.8], ["INFERIOR Ld (m)", 1.4], ["SUPERIOR Ld (m)", 1.4]],
-    DESARROLLO_DESPACHO.map((d) => [d.barra, d.inf.toFixed(2), d.sup.toFixed(2)]));
-  prim.push(text(L.TEXTO, [0, -0.22], "Barras corrugadas a tracción · f'c=210, fy=4200 (E.060 12.2). Superior: > 30 cm de concreto debajo.", 0.082, 0, "izq"));
+    filas.map((d) => [d.barra, d.inf.toFixed(2), d.sup.toFixed(2)]));
+  const base = materiales ? `f'c=${materiales.fc}, fy=${materiales.fy} (E.060 12.2, Tabla 12.1)` : `f'c=210, fy=4200 (E.060 12.2)${notaDesarrollo()}`;
+  prim.push(text(L.TEXTO, [0, -0.22], `Barras corrugadas a tracción · ${base}. Superior: > 30 cm de concreto debajo.`, 0.082, 0, "izq"));
   return {titulo: "LONGITUDES DE DESARROLLO", sinEscala: true, primitivas: prim, marco: {x0: 0, y0: -0.36, x1: W, y1: H}};
 }
 
@@ -166,32 +180,33 @@ export function cuadroViguetas(espesor = 0.2, fc = null) {
 }
 
 // Cuadro de zapatas: medidas, peralte y acero de cada tipo (diseno/zapata.js).
-export function cuadroZapatas(tipos, {df = 1.5, fc = CRITERIOS.concreto.vigas} = {}) {
+export function cuadroZapatas(tipos, {df = 1.5, fc = CRITERIOS.concreto.cimentacion} = {}) {
   const conSuperior = tipos.some((t) => t.superior);
   const cols = [["TIPO", 0.7], ["CANT.", 0.6], ["B x L (m)", 1.15], ["h (m)", 0.6], ["ACERO EN B", 1.35], ["ACERO EN L", 1.35], ...(conSuperior ? [["ACERO SUPERIOR", 2.6]] : []), ["N.F.Z.", 0.75]];
   const filas = tipos.map((t) => [t.tipo, t.cantidad, `${t.B.toFixed(2)} x ${t.L.toFixed(2)}`, t.h.toFixed(2), t.x, t.y, ...(conSuperior ? [t.superior ?? "—"] : []), `-${df.toFixed(2)}`]);
   const {prim, W, H} = tablaLamina(cols, filas);
-  const notas = [`Concreto f'c=${fc} kg/cm², acero fy=4200 kg/cm², recubrimiento 7.5 cm (E.060 7.7.1).`, "B: lado horizontal en la planta; L: lado vertical. Acero inferior, barras con gancho en los dos extremos."];
+  const notas = [`Concreto f'c=${fc} kg/cm², acero fy=${CRITERIOS.acero.fy} kg/cm², recubrimiento ${cm(CRITERIOS.cimentacion.recubrimiento)} cm (E.060 7.7.1).`, "B: lado horizontal en la planta; L: lado vertical. Acero inferior, barras con gancho en los dos extremos."];
   notas.forEach((t, i) => prim.push(text(L.TEXTO, [0, -0.2 - i * 0.17], t, 0.085, 0, "izq")));
   return {titulo: "CUADRO DE ZAPATAS", sinEscala: true, primitivas: prim, marco: {x0: 0, y0: -0.2 - notas.length * 0.17, x1: W, y1: H}};
 }
 
 // Sección de la viga de cimentación con su acero (diseno/viga.js), en metros a 1/10.
 export function detalleVigaCimentacion(v) {
-  const h = 0.05, r = 0.07, prim = [rect(L.VIGAS_CIM, 0, 0, v.b, v.h), rect(L.ESTRIBOS, r, r, v.b - r, v.h - r)];
+  // Recubrimiento: el del diseño de la viga (v.recubrimiento, el de la cimentación del proyecto) o 7.5 cm.
+  const h = 0.05, r = v.recubrimiento ?? 0.075, prim = [rect(L.VIGAS_CIM, 0, 0, v.b, v.h), rect(L.ESTRIBOS, r, r, v.b - r, v.h - r)];
   const fila = (a, y) => { for (let i = 0; i < a.n; i++) prim.push(circle(L.ESTRIBOS, [r + 0.02 + (i * (v.b - 2 * r - 0.04)) / Math.max(1, a.n - 1), y], 0.009)); };
   fila(v.sup, v.h - r - 0.02); fila(v.inf, r + 0.02);
   const x = v.b + 0.06;
   prim.push(text(L.TEXTO, [x, v.h - r - 0.02], `${v.sup.n}Ø${v.sup.barra} SUPERIOR CORRIDOS`, h, 0, "izq"), text(L.TEXTO, [x, r + 0.02], `${v.inf.n}Ø${v.inf.barra} INFERIOR CORRIDOS`, h, 0, "izq"));
   prim.push(text(L.TEXTO, [x, v.h / 2], `□ ${v.estribo}Ø: ${v.distribucion}`, h, 0, "izq"));
   prim.push(text(L.COTAS_E, [v.b / 2, -0.05], v.b.toFixed(2), h), text(L.COTAS_E, [-0.05, v.h / 2], v.h.toFixed(2), h, 90));
-  prim.push(text(L.TEXTO, [0, -0.12], `f'c=${CRITERIOS.concreto.vigas} kg/cm² · recubrimiento 7 cm · anclada en las zapatas (E.060 21.12.3)`, h * 0.9, 0, "izq"));
+  prim.push(text(L.TEXTO, [0, -0.12], `f'c=${CRITERIOS.concreto.cimentacion} kg/cm² · recubrimiento ${cm(r)} cm · anclada en las zapatas (E.060 21.12.3)`, h * 0.9, 0, "izq"));
   return {titulo: `VIGA DE CIMENTACIÓN VC ${v.b.toFixed(2)}x${v.h.toFixed(2)}`, primitivas: prim, marco: {x0: -0.1, y0: -0.16, x1: Math.max(1.4, x + 0.95), y1: v.h + 0.05}};
 }
 
 // Corte típico de zapata con los niveles de ESTE proyecto (metros, a 1/25).
 export function detalleZapata({hz = 0.6, df = 1.5, solado = 0.1} = {}) {
-  const h = 0.045, B = 1.4, c = 0.3, prim = [], yb = -df, yt = -df + hz, npt = CRITERIOS.terreno.npt, rec = 0.075;
+  const h = 0.045, B = 1.4, c = 0.3, prim = [], yb = -df, yt = -df + hz, npt = CRITERIOS.terreno.npt, rec = CRITERIOS.cimentacion.recubrimiento;
   prim.push(rect(L.ZAPATAS, -B / 2, yb, B / 2, yt), rect(L.ACHURADO, -B / 2 - 0.05, yb - solado, B / 2 + 0.05, yb));
   prim.push(hatch(L.ACHURADO, [[-B / 2 - 0.05, yb - solado], [B / 2 + 0.05, yb - solado], [B / 2 + 0.05, yb], [-B / 2 - 0.05, yb]], {patron: "AR-CONC", escala: 0.008}));
   // Columna y su refuerzo, con la pata apoyada en la parrilla.
@@ -209,7 +224,7 @@ export function detalleZapata({hz = 0.6, df = 1.5, solado = 0.1} = {}) {
   cotaV(xd, yb, yt, `h=${hz.toFixed(2)}`);
   cotaV(xd + 0.22, yb, 0, `Df=${df.toFixed(2)}`);
   const xl = xd + 0.5;
-  const leyendas = [[yt + (0 - yt) * 0.55, CRITERIOS.terreno.relleno.toUpperCase().replace(/Ó/g, "O")], [yb + hz * 0.6, "ZAPATA: VER MEDIDAS Y ACERO EN EL CUADRO DE ZAPATAS"], [yb + 0.04, "RECUBRIMIENTO 7.5 cm"], [yb - solado / 2, `SOLADO f'c=100 kg/cm², e=${solado.toFixed(2)} m`]];
+  const leyendas = [[yt + (0 - yt) * 0.55, CRITERIOS.terreno.relleno.toUpperCase().replace(/Ó/g, "O")], [yb + hz * 0.6, "ZAPATA: VER MEDIDAS Y ACERO EN EL CUADRO DE ZAPATAS"], [yb + 0.04, `RECUBRIMIENTO ${cm(rec)} cm`], [yb - solado / 2, `SOLADO f'c=100 kg/cm², e=${solado.toFixed(2)} m`]];
   for (const [y, t] of leyendas) prim.push(text(L.TEXTO, [xl, y], t, h * 0.85, 0, "izq"));
   return {titulo: "DETALLE TÍPICO DE ZAPATA", primitivas: prim, marco: {x0: xi - 0.4, y0: yb - solado - 0.1, x1: xl + 2.6, y1: npt + 0.45}};
 }

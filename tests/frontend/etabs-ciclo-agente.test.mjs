@@ -89,7 +89,7 @@ test('an unsupported detail is investigated with OpenAI and references without e
   let requests = 0, reads = 0, writes = 0;
   const bodies = [];
   const replies = [{tool_calls: [call('proponer_estructura')]}, {content: 'Hace falta un detalle verificado.'}];
-  const out = await runAgent({text: 'Agrega barras superiores con longitudes', context: {memoria: {}}, skills: [
+  const out = await runAgent({text: 'Agrega la planilla de acero de las vigas', context: {memoria: {}}, skills: [
     skill('proponer_estructura', async () => { reads++; return {ok: true, mensaje: 'Consulté las referencias del módulo abierto.'}; }),
     skill('plano_estructuras', async () => { writes++; return {ok: true}; }),
   ], fetchImpl: async (_u, init) => { requests++; bodies.push(JSON.parse(init.body)); return response(replies.shift()); }});
