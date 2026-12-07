@@ -213,3 +213,27 @@ export function detalleZapata({hz = 0.6, df = 1.5, solado = 0.1} = {}) {
   for (const [y, t] of leyendas) prim.push(text(L.TEXTO, [xl, y], t, h * 0.85, 0, "izq"));
   return {titulo: "DETALLE TÍPICO DE ZAPATA", primitivas: prim, marco: {x0: xi - 0.4, y0: yb - solado - 0.1, x1: xl + 2.6, y1: npt + 0.45}};
 }
+
+// Cuadro de revisiones: cada cambio que pidió el ingeniero o el cliente (cambiar_elemento) con su número,
+// fecha y descripción, como el historial de revisiones de un expediente. cambios: [{fecha?, texto}].
+// Sin escala; a lo más 8 renglones (el resto se resume en el último).
+export function cuadroRevisiones(cambios = []) {
+  if (!cambios.length) return null;
+  const h = 0.1, fila = 0.22, cols = [0.45, 1.05, 4.2], X = [0, cols[0], cols[0] + cols[1], cols[0] + cols[1] + cols[2]];
+  const max = 8, lista = cambios.length > max ? [...cambios.slice(0, max - 1), {fecha: "", texto: `y ${cambios.length - max + 1} cambio(s) más (ver «cambios hechos» en el chat)`}] : cambios;
+  const prim = [], n = lista.length + 1, alto = n * fila;
+  for (let i = 0; i <= n; i++) prim.push(line(L.TEXTO, [0, -i * fila], [X[3], -i * fila]));
+  for (const x of X) prim.push(line(L.TEXTO, [x, 0], [x, -alto]));
+  // Centrado: al medio de la celda; a la izquierda: apoyado en su base, centrado en el alto de la fila.
+  const celda = (c, i, t, centrado = false) => prim.push(centrado
+    ? text(L.TEXTO, [(X[c] + X[c + 1]) / 2, -(i + 0.5) * fila], t, h * 0.85)
+    : text(L.TEXTO, [X[c] + 0.06, -(i + 1) * fila + (fila - h * 0.85) / 2], t, h * 0.85, 0, "izq"));
+  ["REV.", "FECHA", "DESCRIPCIÓN"].forEach((t, c) => celda(c, 0, t, true));
+  lista.forEach((r, i) => {
+    celda(0, i + 1, r.fecha ? String(i + 1) : "", true);
+    celda(1, i + 1, r.fecha ?? "", true);
+    // La descripción se recorta al ancho de su columna (unos 48 caracteres a esta altura).
+    celda(2, i + 1, r.texto.length > 48 ? `${r.texto.slice(0, 47)}…` : r.texto);
+  });
+  return {titulo: "CUADRO DE REVISIONES", sinEscala: true, primitivas: prim, marco: {x0: -0.05, y0: -alto - 0.05, x1: X[3] + 0.05, y1: 0.05}};
+}

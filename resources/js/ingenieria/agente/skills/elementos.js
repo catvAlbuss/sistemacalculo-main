@@ -5,6 +5,37 @@ import {orientacionColumna} from "../../analisis/orientacionColumna.js";
 import {aumentosDe} from "../../analisis/holguraPlacas.js";
 import {leerEstructura, rehacerLaminas} from "./estructuraPlano.js";
 import {firmaRigidez, holgurasDelPlano} from "./analisisEstructural.js";
+import {registrarEvento} from "../../aprendizaje/registro.js";
+
+const hoy = () => new Date().toISOString().slice(0, 10);
+const r3 = (v) => Math.round(v * 1000) / 1000;
+const secc = (b, h) => `${b.toFixed(2)}x${h.toFixed(2)}`;
+
+// Lo que el agente había propuesto para el elemento antes del cambio ({b, h, luz?}) o null.
+export function propuestaDelElemento(c, modelo) {
+  if (!modelo) return null;
+  if (c.elemento === "viga") {
+    const v = (modelo.plantas ?? []).flatMap((p) => p.vigas ?? []).find((q) => !q.fija && q.b && q.h && nombreEje(q.eje) === nombreEje(c.eje)
+      && (!c.entre || c.entre.every((n) => (q.entre ?? []).map(nombreEje).includes(nombreEje(n)))));
+    return v ? {b: v.b, h: v.h, ...(v.largo ? {luz: r3(v.largo)} : {})} : null;
+  }
+  if (c.elemento === "viga_cimentacion") { const v = (modelo.cimentacion?.vigas ?? [])[0]; return v?.b && v?.h ? {b: v.b, h: v.h} : null; }
+  if (c.elemento === "zapata") {
+    const z = (modelo.cimentacion?.zapatas ?? []).find((q) => (q.ejes ?? []).some((x) => (c.cruces ?? []).some((y) => mismoCruce(x, y))));
+    return z?.B && z?.L ? {b: z.B, h: z.L} : null;
+  }
+  const col = (modelo.columnas ?? []).find((q) => (c.cruces ?? []).some((x) => mismoCruce(x, q.eje)));
+  return col?.b && col?.h ? {b: col.b, h: col.h} : null;
+}
+
+// Evento de aprendizaje de un cambio de medida (registro.js → AgenteAprendizajeController, clave "elemento").
+export function eventoDeCambio(c, modeloAntes, rasgos = {}) {
+  const p = propuestaDelElemento(c, modeloAntes);
+  return {tipo: "correccion", clave: "elemento", tipoElemento: c.elemento, valor: secc(c.b, c.h), propuesto: p ? secc(p.b, p.h) : null,
+    contexto: {b: c.b, h: c.h, ...(p ? {bPropuesto: p.b, hPropuesto: p.h, ...(p.luz ? {luz: p.luz} : {})} : {}),
+      ...(Number(modeloAntes?.niveles) > 0 ? {niveles: Number(modeloAntes.niveles)} : {}), ...(c.cruces?.length ? {cruces: c.cruces.length} : {})},
+    rasgos: rasgos ?? {}};
+}
 
 const RANGO = {viga: [0.1, 1.5], columna: [0.15, 6], zapata: [0.4, 12], viga_cimentacion: [0.15, 2]};
 const enEje = (c, n) => String(c.eje ?? "").split("/").map(nombreEje).includes(nombreEje(n));
@@ -123,9 +154,15 @@ export const ELEMENTOS_SKILLS = [
       if (!estructura?.columnas?.length) { try { estructura = leerEstructura(ctx, "", null); } catch (error) { return {ok: false, error: `No pude leer la planta: ${error?.message ?? error}`}; } }
       const r = resolverCambio(args, ctx, estructura);
       if (r.error) return {ok: false, error: r.error.replace(/\.$/, "")};
-      const c = r.cambio;
-      return rehacer(agregarCambio(lista, c), `Cambié la ${textoCambio(c)}.`.replace("Cambié la vigas", "Cambié las vigas").replace(/Cambié la (columnas|zapatas)/, "Cambié las $1"),
+      // Con la fecha: va al cuadro de revisiones de las láminas.
+      const c = {...r.cambio, fecha: hoy()};
+      const modeloAntes = ctx.memoria?.modeloEstructural ?? null;
+      const hecho = await rehacer(agregarCambio(lista, c), `Cambié la ${textoCambio(c)}.`.replace("Cambié la vigas", "Cambié las vigas").replace(/Cambié la (columnas|zapatas)/, "Cambié las $1"),
         {invalida: ["viga", "columna"].includes(c.elemento), texto: () => verificacion(c, ctx.memoria.modeloEstructural)});
+      // La corrección es un dato para aprender a dimensionar (pendiente hasta que la apruebe un revisor):
+      // lo que había propuesto el agente, lo que puso el ingeniero y el contexto numérico del elemento.
+      if (hecho.ok && !hecho.sinCambios) void registrarEvento(eventoDeCambio(c, modeloAntes, ctx.memoria?.propuesta?.rasgos)).catch(() => {});
+      return hecho;
     },
   },
   {

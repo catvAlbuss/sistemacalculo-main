@@ -28,7 +28,15 @@ class AgenteAprendizajeController extends Controller
         // Corrección de una fila del metrado en la vista previa (partida, fila y campo) y nombre que
         // el despacho le da a un tipo de elemento en la planilla (terminología).
         'metrado', 'termino',
+        // Medida de un elemento puntual que el ingeniero cambió en el chat (cambiar_elemento): lo propuesto
+        // por el agente y lo que puso él, con el contexto numérico del elemento. Datos para entrenar el dibujo.
+        'elemento',
     ];
+
+    private const TIPOS_ELEMENTO = ['viga', 'columna', 'zapata', 'viga_cimentacion'];
+
+    // Contexto numérico de un elemento corregido (luces, niveles, cargas): nada que identifique el proyecto.
+    private const CONTEXTO_ELEMENTO = ['luz', 'luzLibre', 'niveles', 'cruces', 'tramos', 'areaTributaria', 'bPropuesto', 'hPropuesto', 'b', 'h', 'zona', 'cumple'];
 
     // Tipos de elemento con nombre en la planilla (resources/js/ingenieria/metrado/terminologia.js).
     private const TERMINOS = ['platea', 'zapata', 'cimientoEje', 'cimiento', 'sobrecimientoEje', 'sobrecimiento', 'columna', 'areaInterior'];
@@ -52,6 +60,8 @@ class AgenteAprendizajeController extends Controller
             'fila' => 'required_if:clave,metrado|nullable|string|max:140',
             'campo' => 'required_if:clave,metrado|nullable|in:'.implode(',', self::CAMPOS_METRADO),
             'termino' => 'required_if:clave,termino|nullable|in:'.implode(',', self::TERMINOS),
+            'tipoElemento' => 'required_if:clave,elemento|nullable|in:'.implode(',', self::TIPOS_ELEMENTO),
+            'contexto' => 'nullable|array',
         ]);
         if ($data['clave'] === 'termino' && ! (is_string($data['valor']) && trim($data['valor']) !== '' && mb_strlen($data['valor']) <= 140)) {
             return response()->json(['ok' => false, 'error' => 'nombre no válido'], 422);
@@ -90,6 +100,16 @@ class AgenteAprendizajeController extends Controller
         }
         if ($data['clave'] === 'termino') {
             $evento['termino'] = $data['termino'];
+        }
+        if ($data['clave'] === 'elemento') {
+            $contexto = [];
+            foreach (self::CONTEXTO_ELEMENTO as $c) {
+                $v = $data['contexto'][$c] ?? null;
+                if (is_bool($v) || is_int($v) || is_float($v)) {
+                    $contexto[$c] = $v;
+                }
+            }
+            $evento += ['tipoElemento' => $data['tipoElemento'], 'contexto' => $contexto];
         }
         Storage::disk('local')->append(self::ARCHIVO, json_encode($evento, JSON_UNESCAPED_UNICODE));
 
