@@ -8,6 +8,7 @@ import {ESTRUCTURA_SKILLS} from "./estructuraPlano.js";
 import {INTERACCION_SKILLS} from "./interaccion.js";
 import {EDICION_SKILLS} from "./edicion.js";
 import {EDICION_DIRECTA_SKILLS} from "./edicionDirecta.js";
+import {ANOTACION_SKILLS} from "./anotaciones.js";
 import {ELEMENTOS_SKILLS} from "./elementos.js";
 import {COLUMNETAS_SKILLS} from "./columnetas.js";
 import {ALBANILERIA_SKILLS} from "./albanileria.js";
@@ -132,6 +133,7 @@ export const SKILLS = [
   ...INTERACCION_SKILLS,
   ...EDICION_SKILLS,
   ...EDICION_DIRECTA_SKILLS,
+  ...ANOTACION_SKILLS,
   ...ELEMENTOS_SKILLS,
   ...COLUMNETAS_SKILLS,
   ...ALBANILERIA_SKILLS,

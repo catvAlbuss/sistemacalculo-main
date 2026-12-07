@@ -12,6 +12,28 @@ const textoDe = (e) => textoLimpio(e.textString ?? e.contents ?? "");
 const puntoDe = (e) => e.location ?? e.position ?? e.center ?? e.startPoint ?? null;
 const escaparRegex = (t) => String(t).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
+// Colores ACI por nombre, como los dice el ingeniero.
+export const COLORES = {rojo: 1, amarillo: 2, verde: 3, cian: 4, celeste: 4, azul: 5, magenta: 6, blanco: 7, negro: 7, gris: 8, "gris claro": 9, naranja: 30, anaranjado: 30, marron: 34, "por capa": 256, bylayer: 256};
+export function colorACI(v) {
+  if (Number.isInteger(v) && v >= 1 && v <= 256) return v;
+  const t = sinTildes(v).trim();
+  if (/^\d+$/.test(t) && +t >= 1 && +t <= 256) return +t;
+  return COLORES[t] ?? null;
+}
+
+// Caja de un conjunto de entidades (textos por su caja real; el resto por su extensión).
+export function cajaDeConjunto(lista) {
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (const e of lista) {
+    const c = esTexto(e) ? cajaTexto(e) : null;
+    const ext = c ? {min: {x: c.x0, y: c.y0}, max: {x: c.x1, y: c.y1}} : (() => { try { return e.geometricExtents; } catch { return null; } })();
+    const p = ext?.min && Number.isFinite(ext.min.x) ? ext : (() => { const q = puntoDe(e); return q ? {min: q, max: q} : null; })();
+    if (!p) continue;
+    x0 = Math.min(x0, p.min.x); y0 = Math.min(y0, p.min.y); x1 = Math.max(x1, p.max.x); y1 = Math.max(y1, p.max.y);
+  }
+  return Number.isFinite(x0) ? {x0, y0, x1, y1, centro: {x: (x0 + x1) / 2, y: (y0 + y1) / 2}} : null;
+}
+
 // Entidades del agente que cumplen el pedido, o {error} con el motivo para decírselo al ingeniero.
 export function elegirEntidades(args, ctx) {
   const propias = ctx.entidadesDelAgente?.() ?? [];
@@ -44,17 +66,21 @@ export function elegirEntidades(args, ctx) {
 export const EDICION_DIRECTA_SKILLS = [
   {
     name: "editar_laminas",
-    description: "Cambia DIRECTAMENTE lo ya dibujado en las láminas del agente, sin rehacerlas: borrar, mover, reescribir un texto o cambiar su tamaño. Elige los elementos por el texto que llevan ('V(0.30x0.60)', 'Z3', 'CORTE 2-2'), por el plano donde están ('cimentación', 'pórtico eje B', 'cuadro de columnas') y/o por lo que el ingeniero seleccionó en el dibujo (seleccion: true para 'esto', 'lo seleccionado', 'lo que marqué'). Úsalo para 'borra ese rótulo', 'mueve el cuadro 2 m a la derecha', 'cambia el texto X por Y', 'agranda las letras'. Para cambiar la estructura (cimentación, losa, espesores, Hz, Df) usa corregir_estructura o datos_proyecto, que redibujan.",
+    description: "Cambia DIRECTAMENTE lo ya dibujado en las láminas del agente, sin rehacerlas: borrar, mover, copiar (también en serie), girar, escalar, reescribir un texto, cambiar su tamaño, su capa o su color. Elige los elementos por el texto que llevan ('V(0.30x0.60)', 'Z3', 'CORTE 2-2'), por el plano donde están ('cimentación', 'pórtico eje B', 'cuadro de columnas') y/o por lo que el ingeniero seleccionó en el dibujo (seleccion: true para 'esto', 'lo seleccionado', 'lo que marqué'). Úsalo para 'borra ese rótulo', 'mueve el cuadro 2 m a la derecha', 'copia esto 3 veces cada 0.50 m hacia arriba', 'gira el texto 90°', 'agranda el detalle al doble', 'cambia el texto X por Y', 'agranda las letras', 'ponlo en rojo', 'pásalo a la capa E-TEXTO'. Para AGREGAR cotas, notas, llamadas o líneas usa anotar_lamina. Para cambiar la estructura (cimentación, losa, espesores, Hz, Df) usa corregir_estructura o datos_proyecto, que redibujan.",
     parameters: {type: "object", properties: {
-      accion: {type: "string", enum: ["borrar", "mover", "reescribir", "tamano_texto"], description: "Qué hacer"},
+      accion: {type: "string", enum: ["borrar", "mover", "copiar", "girar", "escalar", "reescribir", "tamano_texto", "capa", "color"], description: "Qué hacer"},
       seleccion: {type: "boolean", description: "true: actuar sobre lo que el ingeniero tiene seleccionado en el dibujo"},
       texto: {type: "string", description: "Texto (o parte) que llevan los rótulos a cambiar"},
       exacto: {type: "boolean", description: "true: el texto debe coincidir completo"},
       plano: {type: "string", description: "Parte del título del plano o detalle donde está (ej. 'cimentación', 'losa aligerada techo', 'pórtico eje B')"},
-      dx: {type: "number", description: "mover: metros a la derecha (+) o a la izquierda (−)"},
-      dy: {type: "number", description: "mover: metros hacia arriba (+) o hacia abajo (−)"},
+      dx: {type: "number", description: "mover o copiar: metros a la derecha (+) o a la izquierda (−)"},
+      dy: {type: "number", description: "mover o copiar: metros hacia arriba (+) o hacia abajo (−)"},
+      veces: {type: "integer", description: "copiar: cuántas copias en serie (cada una dx, dy más allá); por defecto 1"},
+      grados: {type: "number", description: "girar: grados, antihorario (+) u horario (−), alrededor del centro de lo elegido"},
+      capa: {type: "string", description: "capa: nombre de la capa destino (se crea si no existe)"},
+      color: {type: "string", description: "color: rojo, amarillo, verde, cian, azul, magenta, blanco, gris, naranja, 'por capa' o un número ACI 1–255"},
       nuevo_texto: {type: "string", description: "reescribir: el texto nuevo"},
-      factor: {type: "number", description: "tamano_texto: 1.25 agranda 25 %, 0.8 achica 20 %"},
+      factor: {type: "number", description: "tamano_texto o escalar: 1.25 agranda 25 %, 0.8 achica 20 %, 2 al doble"},
     }, required: ["accion"]},
     async run(args, ctx) {
       const r = elegirEntidades(args, ctx);
@@ -79,8 +105,35 @@ export const EDICION_DIRECTA_SKILLS = [
         const cuanto = [dx ? `${Math.abs(dx)} m a la ${dx > 0 ? "derecha" : "izquierda"}` : "", dy ? `${Math.abs(dy)} m hacia ${dy > 0 ? "arriba" : "abajo"}` : ""].filter(Boolean).join(" y ");
         return k ? {ok: true, mensaje: `Moví ${k} elemento(s) ${cuanto}.${nota}`, movidos: k} : {ok: false, error: "No pude mover esos elementos; el dibujo sigue igual."};
       }
+      if (args.accion === "copiar") {
+        const dx = Number(args.dx) || 0, dy = Number(args.dy) || 0, veces = Math.max(1, Math.min(50, Math.round(Number(args.veces) || 1)));
+        if (!dx && !dy) return {ok: false, error: "Dime dónde va la copia: metros a la derecha o izquierda (dx) y arriba o abajo (dy)."};
+        if (!ctx.copiarEntidades) return {ok: false, error: "Este visor no me deja copiar entidades."};
+        const nuevos = ctx.copiarEntidades("Agente: copiar en la lámina", ids, dx, dy, veces);
+        return nuevos.length ? {ok: true, mensaje: `Copié ${n} elemento(s) ${veces > 1 ? `${veces} veces en serie ` : ""}(${nuevos.length} nuevo(s)).${nota}`, copiados: nuevos.length}
+          : {ok: false, error: "No pude copiar esos elementos; el dibujo sigue igual."};
+      }
+      if (args.accion === "girar" || args.accion === "escalar") {
+        const caja = cajaDeConjunto(lista);
+        if (!caja) return {ok: false, error: "No ubiqué dónde está lo elegido para girarlo o escalarlo."};
+        const grados = args.accion === "girar" ? Number(args.grados) : 0, factor = args.accion === "escalar" ? Number(args.factor) : 1;
+        if (args.accion === "girar" && !(Number.isFinite(grados) && grados % 360 !== 0)) return {ok: false, error: "Dime cuántos grados girar (90, −90, 45…)."};
+        if (args.accion === "escalar" && !(factor >= 0.1 && factor <= 10 && factor !== 1)) return {ok: false, error: "El factor de escala va entre 0.1 y 10 (2 al doble, 0.5 a la mitad)."};
+        const k = ctx.transformarEntidades(`Agente: ${args.accion} en la lámina`, ids, {centro: caja.centro, grados, factor});
+        return k ? {ok: true, mensaje: `${args.accion === "girar" ? `Giré ${k} elemento(s) ${Math.abs(grados)}° ${grados > 0 ? "antihorario" : "horario"}` : `Escalé ${k} elemento(s) ×${factor}`} alrededor de su centro.${nota}`, cambiados: k}
+          : {ok: false, error: "No pude transformar esos elementos; el dibujo sigue igual."};
+      }
+      if (args.accion === "capa" || args.accion === "color") {
+        const capa = args.accion === "capa" ? String(args.capa ?? "").trim() : null;
+        const color = args.accion === "color" ? colorACI(args.color) : null;
+        if (args.accion === "capa" && !capa) return {ok: false, error: "Dime el nombre de la capa."};
+        if (args.accion === "color" && color === null) return {ok: false, error: `No reconozco el color «${args.color ?? ""}»: dime rojo, amarillo, verde, cian, azul, magenta, blanco, gris, naranja, 'por capa' o un número ACI.`};
+        const k = ctx.estiloEntidades(`Agente: ${args.accion} en la lámina`, ids, {capa, color});
+        return k ? {ok: true, mensaje: `${capa ? `Pasé ${k} elemento(s) a la capa ${capa}` : `Puse ${k} elemento(s) en color ${args.color}`}.${nota}`, cambiados: k}
+          : {ok: false, error: "No pude cambiar esos elementos; el dibujo sigue igual."};
+      }
       const textos = lista.filter(esTexto);
-      if (!textos.length) return {ok: false, error: "Lo elegido no tiene textos: eso solo lo puedo mover o borrar."};
+      if (!textos.length) return {ok: false, error: "Lo elegido no tiene textos: eso lo puedo mover, copiar, girar, escalar, borrar o cambiarle capa o color."};
       if (args.accion === "reescribir") {
         const nuevo = String(args.nuevo_texto ?? "").trim();
         if (!nuevo) return {ok: false, error: "Dime el texto nuevo."};

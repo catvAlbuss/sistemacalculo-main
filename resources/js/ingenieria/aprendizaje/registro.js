@@ -27,6 +27,19 @@ export async function registrarEvento(evento) {
   }
 }
 
+// Pedido de dibujo que el agente no supo hacer (la lámina quedó igual): queda en el servidor como
+// pendiente de implementar. Solo el texto del pedido y las herramientas que intentó.
+export async function registrarPedido({texto, herramientas = [], errores = []}) {
+  if (!navegador() || !String(texto ?? "").trim()) return {ok: false, guardado: false};
+  try {
+    const r = await fetch("/software/etabs/agente/pedidos", {method: "POST", headers: {"Content-Type": "application/json", Accept: "application/json", "X-CSRF-TOKEN": token(), "X-Requested-With": "XMLHttpRequest"}, credentials: "same-origin",
+      body: JSON.stringify({texto: String(texto).slice(0, 500), herramientas: herramientas.slice(0, 10), errores: errores.slice(0, 3)})});
+    return {ok: r.ok, guardado: r.ok};
+  } catch {
+    return {ok: false, guardado: false};
+  }
+}
+
 function errorRevision(response, accion) {
   if (response.status === 403) return "No tienes permiso para revisar correcciones.";
   return `No se pudo ${accion} las correcciones (HTTP ${response.status}).`;

@@ -13,6 +13,7 @@ import {datosDelTexto} from "../criterios/ubicacion.js";
 import {reconocerPedido} from "./preferenciasCliente.js";
 import {limitacionDelPedido} from './contratoDibujo.js';
 import {cambioDelTexto} from './cambiosElementos.js';
+import {registrarPedido} from '../aprendizaje/registro.js';
 import {aceroDeTexto} from './skills/estructuraPlano.js';
 import {REVISION_TRAS_ACCION, controlDeEscrituras} from './cicloEjecucion.js';
 
@@ -60,7 +61,7 @@ export function promptDelSistema(settings = DEFAULT_AGENT_SETTINGS) {
   const base = SYSTEM_PROMPT.replace("\n/no_think", "");
   const qwen = /qwen/i.test(settings.model ?? "") || settings.sinRazonar === true;
   const instrucciones = usaServidor(settings) ? [
-    "Eres un agente de DIBUJO: un pedido de cambio se ejecuta en el dibujo, no se contesta. corregir_estructura y datos_proyecto rehacen las láminas solos, no hace falta pedir plano_estructuras después. La medida de un elemento puntual (viga de un eje o tramo, columna, placa, zapata): cambiar_elemento, nunca reescribir su rótulo. Para lo ya dibujado (borrar, mover, reescribir, tamaño de texto; por texto, por plano o por lo que el ingeniero seleccionó en el dibujo): editar_laminas. Si una herramienta dice que la lámina quedó igual, dilo así y ofrece lo que sí puedes cambiar.",
+    "Eres un agente de DIBUJO: un pedido de cambio se ejecuta en el dibujo, no se contesta. corregir_estructura y datos_proyecto rehacen las láminas solos, no hace falta pedir plano_estructuras después. La medida de un elemento puntual (viga de un eje o tramo, columna, placa, zapata): cambiar_elemento, nunca reescribir su rótulo. Para lo ya dibujado (borrar, mover, copiar, girar, escalar, reescribir, tamaño de texto, capa o color; por texto, por plano o por lo que el ingeniero seleccionó en el dibujo): editar_laminas. Para AGREGAR una cota (entre ejes o de lo seleccionado), una nota, una llamada con flecha o una línea: anotar_lamina. Nunca contestes «no puedo» ni «no es posible» sin intentarlo antes con estas herramientas: un pedido de dibujo casi siempre se resuelve agregando (anotar_lamina) o editando (editar_laminas). Si de verdad ninguna sirve, di qué hiciste en su lugar y ofrece la alternativa más cercana; el pedido queda registrado para enseñártelo. Si una herramienta dice que la lámina quedó igual, dilo así y ofrece lo que sí puedes cambiar.",
     "Analiza el pedido y las capturas con la memoria del despacho. Después de generar o metrar, el ejecutor comprueba el resultado y te devuelve la evidencia: examina los pendientes, corrige los problemas que las herramientas permiten resolver y vuelve a comprobar. Un éxito terminal de generación no omite la revisión. Una cancelación, datos faltantes o una decisión humana sí detienen el pedido.",
     "No tienes acceso a ventanas externas de AutoCAD: solo al documento abierto en NovaCad y a las capturas adjuntas. resumen_plano cuenta entidades; no compara visualmente planos. El generador no implementa despiece de barras superiores con longitudes de corte, anclajes o traslapes. No prometas añadirlo regenerando láminas. No borres antes de regenerar: plano_estructuras reemplaza sus láminas tras validar los datos.",
     "revisar_laminas comprueba encimados, rótulo y datos faltantes; NO es una revisión completa de detalles ni un cálculo estructural. Compara las capturas legibles con los criterios y casos aprendidos. Si faltan medidas o detalles, usa preguntar_ingeniero; no inventes medidas, armados ni verificaciones que las herramientas no hicieron.",
@@ -125,7 +126,7 @@ async function chatConReintento(opciones) {
   }
 }
 
-const NOMBRES = {plano_estructuras: "las láminas de estructuras", datos_proyecto: "los datos del proyecto", quitar_laminas: "quitar las láminas", editar_laminas: "el cambio en la lámina", cambiar_elemento: "el cambio del elemento", columnetas: "las columnetas", aplicar_rigidez: "el cambio de la propuesta", aplicar_diseno: "el diseño en las láminas", corregir_estructura: "la corrección", vistas_plano: "las vistas del plano", leer_estructura: "las columnas y ejes"};
+const NOMBRES = {plano_estructuras: "las láminas de estructuras", datos_proyecto: "los datos del proyecto", quitar_laminas: "quitar las láminas", editar_laminas: "el cambio en la lámina", anotar_lamina: "lo que pediste agregar a la lámina", cambiar_elemento: "el cambio del elemento", columnetas: "las columnetas", aplicar_rigidez: "el cambio de la propuesta", aplicar_diseno: "el diseño en las láminas", corregir_estructura: "la corrección", vistas_plano: "las vistas del plano", leer_estructura: "las columnas y ejes"};
 
 // La respuesta final sale de lo que realmente pasó, no de lo que el modelo diga: un modelo
 // chico puede decir "Se generaron las láminas" aunque la herramienta haya fallado.
@@ -368,13 +369,13 @@ function esperaRespuesta(resultado, context, revisionDisponible = false) {
 // imagenes: fotos del ingeniero como data URL (observaciones). Si el motor ve imágenes van al
 // modelo; si no, solo se avisa que las adjuntó (quedan guardadas como observación).
 // ¿El ingeniero pide CAMBIAR el dibujo? (no una pregunta ni un pedido de explicación).
-const VERBO_DE_CAMBIO = /\b(cambi\w+|corrig\w+|correg\w+|muev\w+|mover|quit\w+|borr\w+|elimin\w+|agreg\w+|anad\w+|pon|ponle|ponlo|pone\w*|coloc\w+|reemplaz\w+|modific\w+|ajust\w+|arregl\w+|rehaz\w*|rehac\w+|actualiz\w+|sub[ei]\w*|baj[ae]\w*|aument\w+|reduc\w+|agrand\w+|achic\w+|gir[ae]\w*|alarg\w+|acort\w+|dibuj\w+|redibuj\w+)\b|\besta (mal|equivocad\w+|errad\w+)\b|\bse (confundio|equivoco)\b|\bno es asi\b|\b(debe|deberia|tiene que) (ser|ir|estar|llevar)\b|\b(va|van) con\b|\ben vez de\b/;
+const VERBO_DE_CAMBIO = /\b(acot\w+|copi\w+|duplic\w+|escal(ar|alo|ala|alos|alas)\b|anot\w+|senal\w+|rotul\w+|cambi\w+|corrig\w+|correg\w+|muev\w+|mover|quit\w+|borr\w+|elimin\w+|agreg\w+|anad\w+|pon|ponle|ponlo|pone\w*|coloc\w+|reemplaz\w+|modific\w+|ajust\w+|arregl\w+|rehaz\w*|rehac\w+|actualiz\w+|sub[ei]\w*|baj[ae]\w*|aument\w+|reduc\w+|agrand\w+|achic\w+|gir[ae]\w*|alarg\w+|acort\w+|dibuj\w+|redibuj\w+)\b|\besta (mal|equivocad\w+|errad\w+)\b|\bse (confundio|equivoco)\b|\bno es asi\b|\b(debe|deberia|tiene que) (ser|ir|estar|llevar)\b|\b(va|van) con\b|\ben vez de\b/;
 export function pideCambio(texto) {
   const t = sinTildes(texto).trim();
   if (!t || /^[¿]?\s*(por que|porque|como|que|cual|cuanto|cuando|donde|explica\w*|puedes|podrias|sabes)\b/.test(t) && !/\b(cambia|corrige|quita|borra|mueve|agrega|pon)\b/.test(t)) return false;
   return VERBO_DE_CAMBIO.test(t);
 }
-const SIN_CAMBIO = "⚠ La lámina NO cambió con este pedido: no encontré cómo dibujarlo con mis herramientas. Dime el elemento y el valor (ej. «la losa es maciza», «usa zapatas», «Hz 0.80», «aligerado de 20»), o selecciona en el dibujo lo que quieres mover, borrar o reescribir y pídemelo («borra lo seleccionado», «muévelo 0.50 a la derecha»).";
+const SIN_CAMBIO = "⚠ La lámina NO cambió con este pedido: todavía no sé dibujarlo así. Lo dejé registrado para que me lo enseñen (no se pierde). Mientras tanto puedo: agregar cotas, notas o llamadas («acota entre A y C en cimentación», «pon la nota VER DETALLE 1 junto a B/2»); mover, copiar, girar, escalar, borrar o reescribir lo dibujado (selecciónalo y dime qué hacer); o cambiar medidas y decisiones («la viga del eje B es de 30x60», «la losa es maciza», «Hz 0.80»).";
 
 // El agente actúa sobre el dibujo: si el pedido era un cambio y la lámina quedó igual, se dice sin
 // rodeos (nunca una respuesta de chat que parezca un cambio hecho).
@@ -390,7 +391,13 @@ export async function runAgent(opciones) {
   const pendiente = r.steps.some((s) => s.result?.cancelado || s.result?.opciones?.length) || Boolean(context?.memoria?.construccion?.pendiente);
   // Si la herramienta ya dijo por qué no se hizo, el consejo general confunde.
   const explicado = r.directa && r.steps.some((s) => s.result?.ok === false && s.result.error);
-  if (medible && pideCambio(text) && !cambio && !pendiente && !explicado && !r.reply.includes(SIN_CAMBIO)) r.reply = `${r.reply}\n\n${SIN_CAMBIO}`.trim();
+  if (medible && pideCambio(text) && !cambio && !pendiente && !explicado && !r.reply.includes(SIN_CAMBIO)) {
+    r.reply = `${r.reply}\n\n${SIN_CAMBIO}`.trim();
+    // Lo que el agente no supo dibujar queda registrado: es la lista real de lo que le falta aprender.
+    const pedido = {texto: String(text ?? "").slice(0, 500), herramientas: [...new Set(r.steps.map((s) => s.tool))].slice(0, 10),
+      errores: r.steps.map((s) => s.result?.error).filter(Boolean).slice(0, 3).map((e) => String(e).slice(0, 200))};
+    try { void Promise.resolve((context.registrarPedido ?? registrarPedido)(pedido)).catch(() => {}); } catch { /* sin servidor */ }
+  }
   return medible ? {...r, dibujoCambiado: cambio} : r;
 }
 
@@ -402,7 +409,7 @@ export const DIBUJAN = {
   corregir_estructura: "Aplicando tu corrección y redibujando las láminas", datos_proyecto: "Guardando los datos y redibujando las láminas",
   cambiar_elemento: "Rediseñando el elemento y redibujando", aplicar_rigidez: "Aplicando la propuesta y redibujando", aplicar_diseno: "Aplicando el diseño a las láminas",
   columnetas: "Ubicando las columnetas y redibujando", verificar_albanileria: "Verificando los muros (E.070)", metrar_estructura: "Sacando el metrado",
-  editar_laminas: "Editando la lámina", quitar_laminas: "Quitando las láminas", revisar_laminas: "Revisando las láminas", modelo_analisis: "Armando el modelo de análisis",
+  editar_laminas: "Editando la lámina", anotar_lamina: "Agregando a la lámina", quitar_laminas: "Quitando las láminas", revisar_laminas: "Revisando las láminas", modelo_analisis: "Armando el modelo de análisis",
 };
 export const cederAlNavegador = () => new Promise((r) => (typeof requestAnimationFrame === "function" ? requestAnimationFrame(() => setTimeout(r, 0)) : setTimeout(r, 0)));
 export async function correrHerramienta(skill, args, context, onProgress = () => {}) {
@@ -413,7 +420,7 @@ export async function correrHerramienta(skill, args, context, onProgress = () =>
   try { return await skill.run(args, context); } finally { onProgress({fase: "dibujado", herramienta: skill.name}); }
 }
 
-const CAMBIOS_DIRECTOS = new Set(["cambiar_elemento", "editar_laminas", "aplicar_rigidez"]);
+const CAMBIOS_DIRECTOS = new Set(["cambiar_elemento", "editar_laminas", "anotar_lamina", "aplicar_rigidez"]);
 async function ejecutarPedido({text, imagenes = [], history = [], accionSolicitada, settings = DEFAULT_AGENT_SETTINGS, context, skills = SKILLS, fetchImpl = globalThis.fetch?.bind(globalThis), onStep = () => {}, onProgress = () => {}, signal}) {
   const limitacion = limitacionDelPedido(text, history, context?.memoria ?? {});
   if (limitacion && !usaServidor(settings)) return {reply: limitacion, steps: [], usage: {prompt: 0, completion: 0}};
@@ -510,7 +517,7 @@ Análisis: ${analisis}` : hechos, steps: [step], usage: {prompt: 0, completion: 
         && !steps.some((s) => s.result?.cancelado || s.result?.opciones?.length)) {
       insistido = true; obligar = true;
       messages.push({role: "assistant", content: message.content ?? ""},
-        {role: "system", content: "El ingeniero pidió un CAMBIO en su lámina y el dibujo sigue igual. No respondas con texto: ejecuta AHORA la herramienta que lo cambia. cambiar_elemento (medida de una viga, columna, placa, zapata o viga de cimentación: rediseña y redibuja), corregir_estructura (cimentación, acero de la platea o zapatas, losa, espesores: rehace las láminas sola), datos_proyecto (Hz, Df, zona, suelo, categoría, niveles: rehace las láminas), editar_laminas (borrar, mover, reescribir o cambiar el tamaño de lo ya dibujado, por texto o por lo seleccionado), preferencia_laminas (quitar u ocultar partes) u ordenar_lamina. Si de verdad ninguna herramienta puede hacerlo, usa preguntar_ingeniero con opciones concretas de lo que SÍ puedes cambiar."});
+        {role: "system", content: "El ingeniero pidió un CAMBIO en su lámina y el dibujo sigue igual. No respondas con texto: ejecuta AHORA la herramienta que lo cambia. cambiar_elemento (medida de una viga, columna, placa, zapata o viga de cimentación: rediseña y redibuja), corregir_estructura (cimentación, acero de la platea o zapatas, losa, espesores: rehace las láminas sola), datos_proyecto (Hz, Df, zona, suelo, categoría, niveles: rehace las láminas), editar_laminas (borrar, mover, copiar, girar, escalar, reescribir, cambiar el tamaño, la capa o el color de lo ya dibujado, por texto o por lo seleccionado), anotar_lamina (agregar una cota entre ejes o de lo seleccionado, una nota, una llamada o una línea), preferencia_laminas (quitar u ocultar partes) u ordenar_lamina. Si de verdad ninguna herramienta puede hacerlo, usa preguntar_ingeniero con opciones concretas de lo que SÍ puedes cambiar."});
       continue;
     }
     if (!calls.length) return {reply: limitacion ? `${steps.length ? `${respuestaHonesta('', steps)}\n\n` : ''}${limitacion}` : respuestaConAnalisis(message.content, steps, analizar), steps, usage};

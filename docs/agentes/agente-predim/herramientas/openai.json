@@ -753,7 +753,7 @@
     "type": "function",
     "function": {
       "name": "editar_laminas",
-      "description": "Cambia DIRECTAMENTE lo ya dibujado en las láminas del agente, sin rehacerlas: borrar, mover, reescribir un texto o cambiar su tamaño. Elige los elementos por el texto que llevan ('V(0.30x0.60)', 'Z3', 'CORTE 2-2'), por el plano donde están ('cimentación', 'pórtico eje B', 'cuadro de columnas') y/o por lo que el ingeniero seleccionó en el dibujo (seleccion: true para 'esto', 'lo seleccionado', 'lo que marqué'). Úsalo para 'borra ese rótulo', 'mueve el cuadro 2 m a la derecha', 'cambia el texto X por Y', 'agranda las letras'. Para cambiar la estructura (cimentación, losa, espesores, Hz, Df) usa corregir_estructura o datos_proyecto, que redibujan.",
+      "description": "Cambia DIRECTAMENTE lo ya dibujado en las láminas del agente, sin rehacerlas: borrar, mover, copiar (también en serie), girar, escalar, reescribir un texto, cambiar su tamaño, su capa o su color. Elige los elementos por el texto que llevan ('V(0.30x0.60)', 'Z3', 'CORTE 2-2'), por el plano donde están ('cimentación', 'pórtico eje B', 'cuadro de columnas') y/o por lo que el ingeniero seleccionó en el dibujo (seleccion: true para 'esto', 'lo seleccionado', 'lo que marqué'). Úsalo para 'borra ese rótulo', 'mueve el cuadro 2 m a la derecha', 'copia esto 3 veces cada 0.50 m hacia arriba', 'gira el texto 90°', 'agranda el detalle al doble', 'cambia el texto X por Y', 'agranda las letras', 'ponlo en rojo', 'pásalo a la capa E-TEXTO'. Para AGREGAR cotas, notas, llamadas o líneas usa anotar_lamina. Para cambiar la estructura (cimentación, losa, espesores, Hz, Df) usa corregir_estructura o datos_proyecto, que redibujan.",
       "parameters": {
         "type": "object",
         "properties": {
@@ -762,8 +762,13 @@
             "enum": [
               "borrar",
               "mover",
+              "copiar",
+              "girar",
+              "escalar",
               "reescribir",
-              "tamano_texto"
+              "tamano_texto",
+              "capa",
+              "color"
             ],
             "description": "Qué hacer"
           },
@@ -785,11 +790,27 @@
           },
           "dx": {
             "type": "number",
-            "description": "mover: metros a la derecha (+) o a la izquierda (−)"
+            "description": "mover o copiar: metros a la derecha (+) o a la izquierda (−)"
           },
           "dy": {
             "type": "number",
-            "description": "mover: metros hacia arriba (+) o hacia abajo (−)"
+            "description": "mover o copiar: metros hacia arriba (+) o hacia abajo (−)"
+          },
+          "veces": {
+            "type": "integer",
+            "description": "copiar: cuántas copias en serie (cada una dx, dy más allá); por defecto 1"
+          },
+          "grados": {
+            "type": "number",
+            "description": "girar: grados, antihorario (+) u horario (−), alrededor del centro de lo elegido"
+          },
+          "capa": {
+            "type": "string",
+            "description": "capa: nombre de la capa destino (se crea si no existe)"
+          },
+          "color": {
+            "type": "string",
+            "description": "color: rojo, amarillo, verde, cian, azul, magenta, blanco, gris, naranja, 'por capa' o un número ACI 1–255"
           },
           "nuevo_texto": {
             "type": "string",
@@ -797,12 +818,98 @@
           },
           "factor": {
             "type": "number",
-            "description": "tamano_texto: 1.25 agranda 25 %, 0.8 achica 20 %"
+            "description": "tamano_texto o escalar: 1.25 agranda 25 %, 0.8 achica 20 %, 2 al doble"
           }
         },
         "required": [
           "accion"
         ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "anotar_lamina",
+      "description": "AGREGA a las láminas del agente lo que pide el ingeniero: una COTA entre dos ejes paralelos ('acota entre A y C en el plano de cimentación') o de lo seleccionado ('acota esto'), una NOTA o texto ('pon la nota «ver detalle 1» junto a B/2'), una LLAMADA con flecha a un cruce o a lo seleccionado ('señala la zapata de A/1 con «Z-1 ver cuadro»') o una LÍNEA entre dos cruces. Busca un hueco libre (no pisa cotas, textos ni burbujas), usa la capa y la letra de las cotas de ese plano, y queda guardado: al rehacer las láminas vuelve a su sitio. accion 'listar' muestra las anotaciones y 'quitar' borra las indicadas. Para mover, borrar o reescribir lo que ya está dibujado usa editar_laminas.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "accion": {
+            "type": "string",
+            "enum": [
+              "agregar",
+              "listar",
+              "quitar"
+            ],
+            "description": "agregar (por defecto), listar o quitar"
+          },
+          "tipo": {
+            "type": "string",
+            "enum": [
+              "cota",
+              "texto",
+              "llamada",
+              "linea"
+            ],
+            "description": "Qué agregar"
+          },
+          "plano": {
+            "type": "string",
+            "description": "Parte del título del plano donde va (ej. 'cimentación', 'aligerado', 'cimiento corrido'). Con seleccion no hace falta."
+          },
+          "ejes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "cota: los dos ejes paralelos (['A','C'] o ['1','4'])"
+          },
+          "cruces": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "texto o llamada: un cruce ('B/2'); linea: dos cruces"
+          },
+          "seleccion": {
+            "type": "boolean",
+            "description": "true: sobre lo que el ingeniero tiene seleccionado en el dibujo"
+          },
+          "direccion": {
+            "type": "string",
+            "enum": [
+              "horizontal",
+              "vertical"
+            ],
+            "description": "cota de lo seleccionado: qué medida"
+          },
+          "lado": {
+            "type": "string",
+            "enum": [
+              "abajo",
+              "arriba",
+              "izquierda",
+              "derecha"
+            ],
+            "description": "Dónde va la cota respecto a lo medido"
+          },
+          "texto": {
+            "type": "string",
+            "description": "texto o llamada: lo que dice"
+          },
+          "etiqueta": {
+            "type": "string",
+            "description": "cota: texto en lugar de la medida (ej. 'VAR.')"
+          },
+          "numeros": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            },
+            "description": "quitar: los números de la lista (vacío = todas)"
+          }
+        }
       }
     }
   },
