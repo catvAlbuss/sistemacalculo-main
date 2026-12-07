@@ -504,7 +504,7 @@ async function consultarMotor() {
 // Cada plano guarda sus datos (Hz, Df, zona, rótulo…): abrir otro DWG no hereda los del anterior.
 // Solo especialista y CIP, que son del despacho, pasan de un proyecto a otro.
 const PROYECTO_KEY = "predim-agente.proyecto";
-const DEL_DESPACHO = ["especialista", "cip"];
+const DEL_DESPACHO = ["especialista", "cip", "revisor", "cipRevisor", "dibujante"];
 const leerGuardado = (clave) => { try { return JSON.parse(localStorage.getItem(clave) || "{}"); } catch { return {}; } };
 const planActual = ref(null); // null: aún no se cargó ningún plano
 const claveDelPlan = () => `${PROYECTO_KEY}:${planActual.value || "sin-nombre"}`;

@@ -103,21 +103,26 @@ export function rotuloDespacho(marco) {
   const w = marco.x1 - marco.x, h = marco.y1 - marco.y, f = Math.min(w / 41, h / 28.7);
   const W = 8.6 * f, g = 0.2 * f;
   const X1 = marco.x1 - g, X0 = X1 - W, Y0 = marco.y + g;
+  // Rótulo de un expediente técnico: entidad, proyecto y ubicación; los responsables con su cargo
+  // (proyectista, revisor y dibujante, con su CIP); plano y especialidad; escala, fecha, revisión y lámina.
   const filas = [
-    {alto: 0.75, celdas: [{ancho: 1, etiqueta: "ENTIDAD", campos: [["entidad", 0.15, 1]]}]},
-    {alto: 1.05, celdas: [{ancho: 1, etiqueta: "PROYECTO", campos: [["proyecto", 0.1, 3]]}]},
-    {alto: 0.85, celdas: [
-      {ancho: 0.5, etiqueta: "ESPECIALISTA", campos: [["especialista", 0.09, 1], ["cip", 0.09, 1]]},
-      {ancho: 0.5, etiqueta: "UBICACIÓN", campos: [["ubicacion", 0.08, 2], ["codigos", 0.07, 1]]},
+    {alto: 0.65, celdas: [{ancho: 1, etiqueta: "ENTIDAD / PROPIETARIO", campos: [["entidad", 0.13, 1]]}]},
+    {alto: 0.95, celdas: [{ancho: 1, etiqueta: "PROYECTO", campos: [["proyecto", 0.1, 3]]}]},
+    {alto: 0.6, celdas: [{ancho: 1, etiqueta: "UBICACIÓN", campos: [["ubicacion", 0.08, 1], ["codigos", 0.07, 1]]}]},
+    {alto: 0.8, celdas: [
+      {ancho: 0.36, etiqueta: "PROYECTISTA", campos: [["especialista", 0.08, 1], ["cip", 0.08, 1]]},
+      {ancho: 0.36, etiqueta: "REVISÓ", campos: [["revisor", 0.08, 1], ["cipRevisor", 0.08, 1]]},
+      {ancho: 0.28, etiqueta: "DIBUJÓ", campos: [["dibujante", 0.08, 2]]},
     ]},
     {alto: 0.85, celdas: [
       {ancho: 0.62, etiqueta: "PLANO", campos: [["plano", 0.085, 3]]},
       {ancho: 0.38, etiqueta: "ESPECIALIDAD", campos: [["especialidad", 0.1, 1]]},
     ]},
     {alto: 0.9, celdas: [
-      {ancho: 0.27, etiqueta: "ESCALA", campos: [["escala", 0.09, 1]]},
-      {ancho: 0.33, etiqueta: "FECHA", campos: [["fecha", 0.09, 1]]},
-      {ancho: 0.4, etiqueta: "LÁMINA", campos: [["lamina", 0.3, 1]]},
+      {ancho: 0.22, etiqueta: "ESCALA", campos: [["escala", 0.085, 1]]},
+      {ancho: 0.28, etiqueta: "FECHA", campos: [["fecha", 0.085, 1]]},
+      {ancho: 0.14, etiqueta: "REV.", campos: [["revision", 0.12, 1]]},
+      {ancho: 0.36, etiqueta: "LÁMINA", campos: [["lamina", 0.3, 1]]},
     ]},
   ];
   const H = filas.reduce((s, r) => s + r.alto, 0) * f;
@@ -138,7 +143,7 @@ export function rotuloDespacho(marco) {
         const a = alto * f;
         // Lámina: el código grande, centrado en su casilla.
         const yCampo = campo === "lamina" ? (top + bot) / 2 - he / 2 : y - a * 0.6;
-        campos.push({campo, x: x + pad + (campo === "lamina" ? cw * 0.18 : 0), y: yCampo, alto: a, ancho: cw - 2 * pad, lineas: lineasCampo, interlineado: a * 1.45, capa: L.LAMINA});
+        campos.push({campo, x: x + pad + (campo === "lamina" ? cw * 0.18 : 0), y: yCampo, alto: a, ancho: cw - 2 * pad - (campo === "lamina" ? cw * 0.18 : 0), lineas: lineasCampo, interlineado: a * 1.45, capa: L.LAMINA});
         y -= a * 1.45 * lineasCampo + 0.03 * f;
       }
       x += cw;

@@ -131,6 +131,18 @@ export function disenarVigas(tramos, {fc = 210, fy = 4200, base = {n: 3, barra: 
     let s0 = Math.min(d / 4, 8 * V(corr.barra).db, 24 * ESTRIBO.db, 0.3), s1 = d / 2, zona = 2 * h;
     for (const t of lista) {
       const avisos = [...avisosTipo];
+      // Luz libre menor que 4 veces el peralte (E.060 21.5.1.2): no es una viga del pórtico sino la unión de
+      // dos apoyos casi pegados (en la lectura, dos columnas a pocos centímetros). Con ℓn chica, la cortante
+      // por capacidad (ΣMpr/ℓn) se dispara y arrastraba a toda la sección (peralte y estribos). Va confinado en
+      // todo su largo, no manda en el tipo y queda como observación: unir los apoyos o diseñarlo como viga de
+      // gran peralte (E.060 10.7 y 11.8).
+      if (t.libre < 4 * h) {
+        salida.set(t, {corridas: corr, sup: {izq: {n: 0, barra: corr.barra, As: corr.n * V(corr.barra).area, largo: 0}, der: {n: 0, barra: corr.barra, As: corr.n * V(corr.barra).area, largo: 0}},
+          inf: {izq: {n: 0, barra: corr.barra, As: corr.n * V(corr.barra).area, largo: 0}, med: {n: 0, barra: corr.barra, As: corr.n * V(corr.barra).area, largo: 0}, der: {n: 0, barra: corr.barra, As: corr.n * V(corr.barra).area, largo: 0}},
+          Vu: Math.max(0, ...t.demanda.V), fuente: t.demanda.fuente, avisos, cumple: !avisos.length, corto: true,
+          observaciones: [`luz libre ${t.libre.toFixed(2)} m menor que 4h = ${(4 * h).toFixed(2)} m (E.060 21.5.1.2): une los dos apoyos o revísalo como viga de gran peralte (E.060 10.7 y 11.8)`]});
+        continue;
+      }
       const cara = (M) => { const As = pide(M, corr), x = Number.isFinite(As) ? bastonesPara(As, corr, b) : null; if (!x) avisos.push("el acero no entra en la sección"); return x ?? {n: 0, barra: corr.barra, As: corr.n * V(corr.barra).area}; };
       const sup = {izq: cara(t.demanda.neg[0]), der: cara(t.demanda.neg[2])};
       // El positivo en cada cara: la demanda y la mitad del negativo puesto ahí (21.5.2.2).
@@ -160,8 +172,9 @@ export function disenarVigas(tramos, {fc = 210, fy = 4200, base = {n: 3, barra: 
     if (s0c < 0.05 - 1e-9) for (const t of lista) { const a = salida.get(t); a.cumple = false; a.avisos.push("los estribos salen a menos de 5 cm"); }
     const sEst = Math.max(0.05, s0c), n0 = Math.max(1, Math.ceil((zona - 0.05) / sEst - 1e-6));
     const distribucion = `1@0.05, ${n0}@${sEst.toFixed(3).replace(/0$/, "")}, Rto.@${Math.max(sEst, r2(paso1)).toFixed(2)} C/E`;
-    tipos[clave] = {b, h, corridas: corr, estribo: ESTRIBO.d, distribucion, cumple: lista.every((t) => salida.get(t).cumple), fuente: lista.every((t) => t.demanda.fuente === "análisis") ? "análisis" : "gravedad", tramos: lista.length};
-    for (const t of lista) Object.assign(salida.get(t), {estribo: ESTRIBO.d, distribucion});
+    tipos[clave] = {b, h, corridas: corr, estribo: ESTRIBO.d, distribucion, cumple: lista.every((t) => salida.get(t).cumple), fuente: lista.every((t) => t.demanda.fuente === "análisis") ? "análisis" : "gravedad", tramos: lista.length, cortos: lista.filter((t) => salida.get(t).corto).length};
+    // El tramo corto va confinado en todo su largo (con la separación del confinamiento del tipo).
+    for (const t of lista) Object.assign(salida.get(t), {estribo: ESTRIBO.d, distribucion: salida.get(t).corto ? `1@0.05, Rto.@${sEst.toFixed(3).replace(/0$/, "")}` : distribucion});
   }
   return {tramos: tramos.map((t) => salida.get(t)), tipos};
 }

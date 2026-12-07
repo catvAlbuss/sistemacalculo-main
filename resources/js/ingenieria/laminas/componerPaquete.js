@@ -17,6 +17,13 @@ const DENOMINADORES = [10, 20, 25, 30, 35, 40, 50, 75, 100, 125, 150, 200, 250, 
 const AUXILIARES = /^(cuadro|notas$|corte$|detalle)/;
 const PLANTAS = new Set(["cimentacion", "cimiento", "tabiqueria", "losa", "losaTecho"]);
 // La mayor escala estándar (50/den: x2 = 1/25, x1 = 1/50) ≤ nominal con la que entra el contenido.
+// Título de un dibujo en la lámina: "MÓDULO XIV - PLANO DE CIMENTACIÓN" cuando el proyecto nombra la parte
+// de la obra (módulo, bloque…), como en los expedientes del despacho. El nombre de una vista o de un nivel
+// ("PLANTA", "1ER NIVEL", "PLANTA TÍPICA") no dice nada en el título: el título va solo.
+const NOMBRE_DE_VISTA = /^(PLANTA|PRIMER|SEGUNDO|TERCER|CUARTO|QUINTO|SEXTO|\d+\s*(°|ER|DO|RO|TO|VO|NO|MO)?\s*(NIVEL|PISO)|NIVEL|PISO|TECHO|AZOTEA|ARQUITECTURA|DISTRIBUCI[OÓ]N|PROYECTO|S[OÓ]TANO|SEMIS[OÓ]TANO|MODEL|LAYOUT)\b/i;
+export const prefijoDeTitulo = (proyecto) => { const p = String(proyecto ?? "").trim(); return p && !NOMBRE_DE_VISTA.test(p) ? p : ""; };
+export const tituloDeLamina = (proyecto, titulo) => (prefijoDeTitulo(proyecto) ? `${prefijoDeTitulo(proyecto)} - ${titulo}` : titulo);
+
 export function escalaEstandar(nominal, maxima) {
   const den = DENOMINADORES.find((d) => 50 / d <= Math.min(nominal, maxima) + 1e-9);
   return den ? 50 / den : Math.min(nominal, maxima);
@@ -74,7 +81,7 @@ export function componerPaqueteLaminas({contenidos, marco, escalaPlanos = 1, rep
   const items = contenidos.filter((c) => c?.contenido && c.caja && c.caja.x1 > c.caja.x0 && c.caja.y1 > c.caja.y0).map((c) => {
     const cw = c.caja.x1 - c.caja.x0, ch = c.caja.y1 - c.caja.y0;
     const conTitulo = Boolean(c.titulado && c.contenido.titulo);
-    return {...c, cw, ch, conTitulo, banda: conTitulo ? bandaTitulo : 0, ancho: conTitulo ? anchoTexto(`${proyecto} - ${c.contenido.titulo}`, altoTitulo) * 1.3 : 0};
+    return {...c, cw, ch, conTitulo, banda: conTitulo ? bandaTitulo : 0, ancho: conTitulo ? anchoTexto(tituloDeLamina(proyecto, c.contenido.titulo), altoTitulo) * 1.3 : 0};
   });
   // Una escala por grupo: plantas juntas, pórticos juntos; lo demás por separado.
   const grupo = (it) => (PLANTAS.has(it.tipo) ? "plantas" : it.tipo === "portico" ? "porticos" : it.tipo === "corte" ? "cortes" : it.id);

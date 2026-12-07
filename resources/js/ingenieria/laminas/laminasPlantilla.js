@@ -38,7 +38,7 @@ import {predecirModelo} from "../aprendizaje/modelos.js";
 const decidirMuroAprendido = MODELO_MUROS_CIMENTACION
   ? (rasgos) => predecirModelo(MODELO_MUROS_CIMENTACION.modelo, rasgos) >= MODELO_MUROS_CIMENTACION.umbral : undefined;
 import {CRITERIOS, posicionesEstribos} from "../criterios/criteriosEstructurales.js";
-import {componerPaqueteLaminas} from "./componerPaquete.js";
+import {componerPaqueteLaminas, prefijoDeTitulo, tituloDeLamina} from "./componerPaquete.js";
 import {notasTecnicas} from "./formatoDespacho.js";
 import {corteCimientoCorrido} from "./corteCimiento.js";
 import {detallesEstandar} from "./detallesEstandar.js";
@@ -47,14 +47,20 @@ import {cuadroZapatas, detalleVigaCimentacion, detalleZapata, detalleTipicoAlige
 const r4 = (v) => Math.round(v * 10000) / 10000;
 const MESES = ["ENERO", "FEBRERO", "MARZO", "ABRIL", "MAYO", "JUNIO", "JULIO", "AGOSTO", "SETIEMBRE", "OCTUBRE", "NOVIEMBRE", "DICIEMBRE"];
 
-// Transforma primitivas con una función de punto y un factor para radios y textos.
-function transformar(primitivas, f, escala) {
+// Letra mínima impresa en una lámina A1 (841 mm de ancho de marco): 1.1 mm, el 10 % más chico de los textos
+// de las láminas del ingeniero (medido en 5 expedientes del despacho: entre 1.09 y 1.22 mm). Un texto que al
+// encajarse a escala queda más chico se lleva a ese alto (antes, notas de pórtico de 0.7 mm).
+export const LETRA_MINIMA_MM = 1.1;
+export const letraMinima = (anchoMarco) => (LETRA_MINIMA_MM * anchoMarco) / 841;
+
+// Transforma primitivas con una función de punto y un factor para radios y textos. hMin: alto mínimo de letra.
+function transformar(primitivas, f, escala, hMin = 0) {
   const P = ([x, y]) => { const q = f(x, y); return [r4(q[0]), r4(q[1])]; };
   return primitivas.map((p) => {
     if (p.type === "line") return {...p, a: P(p.a), b: P(p.b)};
     if (p.type === "pline") return {...p, points: p.points.map(P)};
     if (p.type === "circle" || p.type === "arc") return {...p, c: P(p.c), r: p.r * escala};
-    if (p.type === "text") return {...p, at: P(p.at), h: p.h * escala};
+    if (p.type === "text") return {...p, at: P(p.at), h: Math.max(p.h * escala, hMin)};
     if (p.type === "hatch") return {...p, points: p.points.map(P), escala: (p.escala ?? 1) * escala};
     return p;
   });
@@ -534,9 +540,15 @@ function* pasosLaminas({lectura, items, caja, k = 1, config, cimentacion, datos 
   const armadoTramo = (eje, nivel, A, B) => plantaDelNivel(nivel)?.modelo?.vigas?.find((q) => q.armado && q.eje === eje && q.entre.includes(A.eje) && q.entre.includes(B.eje))?.armado ?? null;
   // Sección que el ingeniero fijó en un tramo: el pórtico la dibuja en ese vano.
   const seccionFija = (eje, nivel, A, B) => plantaDelNivel(nivel)?.modelo?.vigas?.find((q) => q.fija && q.eje === eje && q.entre.includes(A.eje) && q.entre.includes(B.eje)) ?? null;
+  // Nombre de cada viga en los pórticos: el que tiene esa sección en la planta de losa del nivel (V-101,
+  // V-102… por sección, aligeradoPlano), o el de otra planta con la misma sección.
+  const nombreSeccion = (nivel, b, h) => {
+    const igual = (v) => /^V-\d/.test(v.tipo ?? "") && Math.abs(v.b - b) < 1e-3 && Math.abs(v.h - h) < 1e-3;
+    return (plantaDelNivel(nivel)?.modelo?.vigas ?? []).find(igual)?.tipo ?? plantasLosa.flatMap((x) => x.modelo?.vigas ?? []).find(igual)?.tipo ?? "V";
+  };
   yield "pórticos";
   const porticos = ejesPortico.map(({eje, columnas, bloque}) => {
-    const p = planoPortico({armados: (nivel, A, B) => armadoTramo(eje.nombre, nivel, A, B), seccionDe: (nivel, A, B) => seccionFija(eje.nombre, nivel, A, B), eje, columnas, altura, espesorLosa: ali.espesor, viga: vigaDelEje(eje.nombre), cimentacion: {tipo: cim.tipo, peralte: cim.peralte, df: cim.df}, columnetas: lectura.columnetas ?? [], cumbrera, pendiente, vanos, entrepisos, losaTecho, nivelCumbrera: dosAguas ? cumbreraDesdeArquitectura(items, altura) : null, techo: dosAguas ? techoPortico : null});
+    const p = planoPortico({nombreViga: nombreSeccion, armados: (nivel, A, B) => armadoTramo(eje.nombre, nivel, A, B), seccionDe: (nivel, A, B) => seccionFija(eje.nombre, nivel, A, B), eje, columnas, altura, espesorLosa: ali.espesor, viga: vigaDelEje(eje.nombre), cimentacion: {tipo: cim.tipo, peralte: cim.peralte, df: cim.df}, columnetas: lectura.columnetas ?? [], cumbrera, pendiente, vanos, entrepisos, losaTecho, nivelCumbrera: dosAguas ? cumbreraDesdeArquitectura(items, altura) : null, techo: dosAguas ? techoPortico : null});
     if (bloque > 0 && ejesPortico.some((x) => x.eje === eje && x.bloque !== bloque)) p.contenido.titulo += ` (BLOQUE ${bloque + 1})`;
     // Con las vigas diseñadas se usa el generado: el de la biblioteca trae el acero de otro edificio.
     return bibliotecaPorticos && !ali.tiposArmado ? porticoDesdeBiblioteca(p, bibliotecaPorticos) : p;
@@ -707,7 +719,7 @@ function* pasosLaminas({lectura, items, caja, k = 1, config, cimentacion, datos 
         const contenido = planos?.[espacio.id];
         if (!contenido) continue;
         const e = espacio.extension, s = espacio.escala, c = espacio.caja;
-        const primitivas = transformar(contenido.primitivas, (x, y) => [c.x + (x - e.x0) * s, c.y + (y - e.y0) * s], s);
+        const primitivas = transformar(contenido.primitivas, (x, y) => [c.x + (x - e.x0) * s, c.y + (y - e.y0) * s], s, letraMinima(m.x1 - m.x));
         // Nada fuera del marco de su lámina (con 2 cm de holgura por el ancho estimado de los textos).
         const cd = cajaDibujo(primitivas), mf = lamina.marco, tol = 0.02 * Math.min(mf.x1 - mf.x, mf.y1 - mf.y);
         if (cd && (cd.x0 < mf.x - tol || cd.x1 > mf.x1 + tol || cd.y0 < mf.y - tol || cd.y1 > mf.y1 + tol)) fueraDeLamina.push(`${contenido.titulo ?? espacio.id} (${codigo})`);
@@ -723,7 +735,7 @@ function* pasosLaminas({lectura, items, caja, k = 1, config, cimentacion, datos 
         const esc = contenido.sinEscala ? "SIN ESCALA" : `1/${Math.round(50 / s)}`;
         if (!contenido.sinEscala) escalas.add(esc);
         const pos = espacio.titulo;
-        const titulo = `${proyecto} - ${contenido.titulo}`;
+        const titulo = tituloDeLamina(proyecto, contenido.titulo);
         const largo = anchoTexto(titulo, pos.alto);
         prim.push(...mover(aplicarEstilo([
           text(L.TITULO, [pos.x, pos.y], titulo, pos.alto, 0, "izq"),
@@ -755,7 +767,7 @@ function* pasosLaminas({lectura, items, caja, k = 1, config, cimentacion, datos 
       const cerca = titulosLibres.map((t, j) => ({t, j, d: Math.hypot(t.x - espacio.caja.x, (t.y - espacio.caja.y) * 2)})).sort((a, b) => a.d - b.d)[0];
       const pos = cerca ? cerca.t : {x: espacio.caja.x, y: espacio.caja.y - 0.6, alto: 0.25};
       if (cerca) titulosLibres.splice(cerca.j, 1);
-      const titulo = `${proyecto} - ${contenido.titulo}`;
+      const titulo = tituloDeLamina(proyecto, contenido.titulo);
       const largo = anchoTexto(titulo, pos.alto);
       prim.push(...mover(aplicarEstilo([
         text(L.TITULO, [pos.x, pos.y], titulo, pos.alto, 0, "izq"),
@@ -767,11 +779,15 @@ function* pasosLaminas({lectura, items, caja, k = 1, config, cimentacion, datos 
     const valores = {
       ...datosRotulo,
       lamina: codigo, especialidad: "ESTRUCTURAS", escala: "INDICADA", fecha: `${MESES[fecha.getMonth()]} ${fecha.getFullYear()}`,
-      plano: `PLANO DE ${nombrePlano} - ${proyecto}`,
+      plano: `PLANO DE ${nombrePlano}${prefijoDeTitulo(proyecto) ? ` - ${prefijoDeTitulo(proyecto)}` : ""}`,
       ubicacion: [datosRotulo.region, datosRotulo.provincia, datosRotulo.distrito, datosRotulo.localidad].filter(Boolean).join(' / '),
       // El CUI va como último renglón del proyecto (su casilla original cae sobre el código de lámina).
       proyecto: `${datosRotulo.proyecto || proyecto}${datosRotulo.cui ? ` · CUI N° ${String(datosRotulo.cui).replace(/^CUI\s*N?°?\s*/i, "")}` : ""}`,
       cip: datosRotulo.cip ? `CIP N° ${String(datosRotulo.cip).replace(/^CIP\s*N?°?\s*/i, "")}` : "",
+      cipRevisor: datosRotulo.cipRevisor ? `CIP N° ${String(datosRotulo.cipRevisor).replace(/^CIP\s*N?°?\s*/i, "")}` : "",
+      // Lo dibujó el agente (propuesta) salvo que el despacho diga quién; la revisión, la que indiquen.
+      dibujante: datosRotulo.dibujante || "AGENTE NOVACAD (PROPUESTA)",
+      revision: datosRotulo.revision || "",
       cui: "",
       codigos: [datosRotulo.codigoLocal && `CÓD. LOCAL ${datosRotulo.codigoLocal}`, datosRotulo.codigoModular && `CÓD. MODULAR ${datosRotulo.codigoModular}`].filter(Boolean).join(" · "),
     };
@@ -810,6 +826,16 @@ function* pasosLaminas({lectura, items, caja, k = 1, config, cimentacion, datos 
   const vigasMal = [...new Set(plantasLosa.flatMap((x) => x.modelo?.vigas ?? []).filter((v) => v.armado && !v.armado.cumple).map((v) => `eje ${v.eje} ${v.entre.join("–")} (${v.b.toFixed(2)}x${v.h.toFixed(2)}): ${v.armado.avisos.join(", ")}`))];
   for (const [k2, extra] of Object.entries(peralteExtra)) avisosVigas.push(`V(${k2}) a ${(Number(k2.split("x")[1]) + extra).toFixed(2)} m`);
   if (avisosVigas.length) avisos.push(`Peralté vigas que no cumplían con la sección de la regla: ${avisosVigas.join(", ")}. Confírmalo con la arquitectura (altura libre).`);
+  // Columnas por debajo del mínimo de un pórtico (E.060 21.6.1.2: lado menor ≥ 250 mm): si son columnas de
+  // confinamiento de albañilería, su mínimo es otro (E.070 20.5: peralte ≥ 15 cm). El ingeniero decide.
+  const chicasCol = new Map();
+  for (const c of lectura.columnas ?? []) {
+    if (c.clase === "placa" || !c.tipo || !(Math.min(c.b, c.h) < 0.25 - 1e-9)) continue;
+    if (!chicasCol.has(c.tipo)) chicasCol.set(c.tipo, `${c.tipo} ${Math.max(c.b, c.h).toFixed(2)}×${Math.min(c.b, c.h).toFixed(2)}`);
+  }
+  if (chicasCol.size) avisos.push(`Columnas con lado menor de 0.25 m (${[...chicasCol.values()].slice(0, 5).join(", ")}${chicasCol.size > 5 ? "…" : ""}): no sirven como columnas de pórtico (E.060 21.6.1.2). Si son de confinamiento de albañilería, el mínimo es 15 cm de peralte (E.070 20.5): confírmame cuál es.`);
+  const vigasCortas = [...new Set(plantasLosa.flatMap((x) => x.modelo?.vigas ?? []).filter((v) => v.armado?.corto).map((v) => `eje ${v.eje} ${v.entre.join("–")}: ${v.armado.observaciones.join(", ")}`))];
+  if (vigasCortas.length) avisos.push(`Tramos de viga demasiado cortos para el pórtico (revísalos): ${vigasCortas.slice(0, 3).join("; ")}${vigasCortas.length > 3 ? `; y ${vigasCortas.length - 3} más` : ""}.`);
   if (vigasMal.length) avisos.push(`Vigas que NO cumplen: ${vigasMal.slice(0, 4).join("; ")}${vigasMal.length > 4 ? `; y ${vigasMal.length - 4} tramo(s) más` : ""}. Cambia la sección antes de usarla.`);
   if (sinArmado.length) avisos.push(`Viguetas sin armado posible con ese espesor (${sinArmado.join("; ")}): aumenta el espesor de la losa o agrega una viga; en el plano dice «ACERO POR DEFINIR».`);
   if (!sinLosa && nNiveles > 1 && !CARGA_VIVA[categoriaUso]) avisos.push(`Sin la categoría de uso diseñé las viguetas con CV = ${CARGA_VIVA.C} kg/m² (vivienda): indícala en ▤ Datos del proyecto.`);
