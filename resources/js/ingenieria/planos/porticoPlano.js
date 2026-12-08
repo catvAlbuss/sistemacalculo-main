@@ -26,6 +26,10 @@ import {cajaTexto as cajaTextoSeparar} from "../laminas/separarTextos.js";
 
 const r4 = (v) => Math.round(v * 10000) / 10000;
 const pt = (x, y) => [r4(x), r4(y)];
+// Achurado de ladrillo de los muros del pórtico: AR-BRSTD (ladrillo en elevación, aparejo de soga).
+// El ingeniero usa BRICK, pero el visor de NovaCad lo pinta como relleno sólido; AR-BRSTD se ve
+// como hiladas en el visor y en AutoCAD. Escala calibrada en el visor real: hiladas de ~15 cm.
+const LADRILLO_PATRON = "AR-BRSTD", LADRILLO_ESCALA = 0.002;
 const rect = (layer, x0, y0, x1, y1) => pline(layer, [pt(x0, y0), pt(x1, y0), pt(x1, y1), pt(x0, y1)], true);
 
 // Niveles escritos en la arquitectura, con cuántas veces aparece cada valor: N.P.T. (piso
@@ -295,7 +299,7 @@ export function planoPortico({nombreViga = () => "V", seccionDe = null, eje, col
 
   // ---- Muros entre postes, con sus vanos, sobrecimiento y cimiento corrido ----
   const sc = CRITERIOS.cimientoCorrido.sobrecimientoAlto;
-  let muroRotulado = false;
+  const rotulosMuro = [];
   const vanosDibujados = [];
   for (let i = 0; i < postes.length - 1; i++) {
     const a = postes[i].b, b = postes[i + 1].a;
@@ -315,7 +319,33 @@ export function planoPortico({nombreViga = () => "V", seccionDe = null, eje, col
     prim.push(rect(L.CIMIENTO, a, nfc, b, 0));
     prim.push(hatch(L.CIMIENTO, [pt(a, nfc), pt(b, nfc), pt(b, 0), pt(a, 0)], {patron: "AR-CONC", escala: 0.04}));
     const tramosSC = puerta ? [[a, o0], [o1, b]].filter(([p, q]) => q - p > 0.05) : [[a, b]];
-    for (const [p, q] of tramosSC) prim.push(rect(L.CIMIENTO, p, 0, q, sc));
+    for (const [p, q] of tramosSC) {
+      prim.push(rect(L.CIMIENTO, p, 0, q, sc));
+      // Sobrecimiento achurado como el concreto (así lo dibuja el ingeniero en sus pórticos).
+      prim.push(hatch(L.CIMIENTO, [pt(p, 0), pt(q, 0), pt(q, sc), pt(p, sc)], {patron: "AR-CONC", escala: 0.04}));
+    }
+    // Muro de ladrillo achurado (aparejo de soga), sin los vanos: observación del ingeniero 08/12/2026
+    // «detalles de ladrillos en paredes»; en sus pórticos cada paño va achurado y rotulado.
+    const ladrillo = (x0, x1, y0, techo) => {
+      if (x1 - x0 < 0.05) return;
+      const arriba = typeof techo === "number" ? [pt(x1, techo), pt(x0, techo)] : perfil(x0, x1, -vh).reverse();
+      // Gris (color 8): las hiladas no tapan los rótulos que van sobre el muro.
+      prim.push({...hatch(L.MUROS_E, [pt(x0, y0), pt(x1, y0), ...arriba], {patron: LADRILLO_PATRON, escala: LADRILLO_ESCALA}), color: 8});
+    };
+    {
+      const base = puerta ? 0 : sc, techo1 = pisos.length > 1 ? pisos[1] - vh : null;
+      if (puerta) {
+        const hp = VN.alturaPuerta + VN.dintel, d0 = Math.max(a, o0 - 0.15), d1 = Math.min(b, o1 + 0.15);
+        ladrillo(a, d0, sc, techo1); ladrillo(d1, b, sc, techo1);
+        if (o0 - d0 > 0.05) ladrillo(d0, o0, sc, VN.alturaPuerta);
+        if (d1 - o1 > 0.05) ladrillo(o1, d1, sc, VN.alturaPuerta);
+        ladrillo(d0, d1, hp, techo1);
+      } else if (ventana) {
+        ladrillo(a, b, base, VN.alfeizar);
+        ladrillo(a, b, VN.alturaVentana + VN.dintel, techo1);
+      } else ladrillo(a, b, base, techo1);
+      for (let n = 1; n < pisos.length; n++) ladrillo(a, b, pisos[n], n + 1 < pisos.length ? pisos[n + 1] - vh : null);
+    }
     // Muro: del sobrecimiento al fondo de la viga, siguiendo la pendiente; con entrepisos, un
     // muro por nivel (de cada losa al fondo de la viga siguiente).
     if (pisos.length > 1) {
@@ -350,12 +380,17 @@ export function planoPortico({nombreViga = () => "V", seccionDe = null, eje, col
       if (nombre) prim.push(text(L.LAMINA, pt((a + b) / 2, (VN.alfeizar + hv) / 2 + h * 0.6), nombre, h * 0.45));
       vanosDibujados.push(nombre || "ventana");
     }
-    if (!muroRotulado && b - a > 0.8) {
-      const techoMuro = pisos.length > 1 ? pisos[1] - vh : y((a + b) / 2) - vh;
-      const ym = puerta || ventana ? (puerta ? (VN.alturaPuerta + VN.dintel + techoMuro) / 2 : (sc + VN.alfeizar) / 2) : (sc + techoMuro) / 2;
-      prim.push(text(L.MUROS_E, pt((a + b) / 2, ym), CRITERIOS.muro, Math.min(h * 0.32, ((b - a) * 0.95) / (CRITERIOS.muro.length * 0.6))));
-      muroRotulado = true;
-    }
+    // Rótulo del muro: se elige al final (ver abajo).
+    const techoMuro = pisos.length > 1 ? pisos[1] - vh : y((a + b) / 2) - vh;
+    const [f0, f1] = puerta ? [VN.alturaPuerta + VN.dintel, techoMuro] : ventana ? [sc, VN.alfeizar] : [sc, techoMuro];
+    if (b - a > 0.8) rotulosMuro.push({a, b, f0, f1, puerta: !!puerta});
+  }
+  // El ingeniero rotula los muros del pórtico: cada paño ancho sin puerta con franja libre de 0.60 m o
+  // más (sobre una puerta la franja bajo la viga es angosta y choca con los textos de la viga). Si no
+  // hay ninguno, el primer paño ancho, como antes: al menos un rótulo por pórtico.
+  const buenos = rotulosMuro.filter((r) => !r.puerta && r.f1 - r.f0 >= 0.6);
+  for (const r of buenos.length ? buenos : rotulosMuro.slice(0, 1)) {
+    prim.push(text(L.MUROS_E, pt((r.a + r.b) / 2, (r.f0 + r.f1) / 2), CRITERIOS.muro, Math.min(h * 0.32, ((r.b - r.a) * 0.95) / (CRITERIOS.muro.length * 0.6))));
   }
   // Rótulos de CC y SC en el primer paño ancho.
   const ancho = postes.slice(0, -1).map((p, i) => ({a: p.b, b: postes[i + 1].a})).sort((p, q) => (q.b - q.a) - (p.b - p.a))[0];
