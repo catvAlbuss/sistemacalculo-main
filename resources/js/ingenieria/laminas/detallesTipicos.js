@@ -204,29 +204,134 @@ export function detalleVigaCimentacion(v) {
   return {titulo: `VIGA DE CIMENTACIÓN VC ${v.b.toFixed(2)}x${v.h.toFixed(2)}`, primitivas: prim, marco: {x0: -0.1, y0: -0.16, x1: Math.max(1.4, x + 0.95), y1: v.h + 0.05}};
 }
 
-// Corte típico de zapata con los niveles de ESTE proyecto (metros, a 1/25).
-export function detalleZapata({hz = 0.6, df = 1.5, solado = 0.1} = {}) {
-  const h = 0.045, B = 1.4, c = 0.3, prim = [], yb = -df, yt = -df + hz, npt = CRITERIOS.terreno.npt, rec = CRITERIOS.cimentacion.recubrimiento;
+// Diámetro (m) de una barra en pulgadas ("5/8\"") y "Ø5/8\" @0.20" → {barra, db, sep}.
+const DB = {'3/8"': 0.00952, '1/2"': 0.0127, '5/8"': 0.01588, '3/4"': 0.01905, '1"': 0.0254};
+export function leerAcero(texto) {
+  const m = /Ø?\s*([\d/]+")\s*@\s*([\d.]+)/.exec(String(texto ?? ""));
+  return m ? {barra: m[1], db: DB[m[1]] ?? 0.016, sep: Number(m[2])} : null;
+}
+// Gancho de 90°: extensión de 12 db (E.060 7.1), redondeada a 5 cm hacia arriba.
+const gancho90 = (db) => Math.ceil((12 * db) / 0.05 - 1e-9) * 0.05;
+const nivelCon = (prim, h) => (x, y, t) => prim.push(line(L.NIVELES, [x - 0.3, y], [x + 0.3, y]), {type: "pline", layer: L.NIVELES, points: [[x - 0.06, y + 0.08], [x + 0.06, y + 0.08], [x, y]], closed: true}, text(L.NIVELES, [x - 0.32, y + 0.13], t, h, 0, "izq"));
+const cotaVCon = (prim, h) => (x, y0, y1, t) => prim.push(line(L.COTAS_E, [x, y0], [x, y1]), line(L.COTAS_E, [x - 0.05, y0], [x + 0.05, y0]), line(L.COTAS_E, [x - 0.05, y1], [x + 0.05, y1]), text(L.COTAS_E, [x - h * 0.8, (y0 + y1) / 2], t, h, 90));
+const cotaHCon = (prim, h) => (x0, x1, y, t) => prim.push(line(L.COTAS_E, [x0, y], [x1, y]), line(L.COTAS_E, [x0, y - 0.05], [x0, y + 0.05]), line(L.COTAS_E, [x1, y - 0.05], [x1, y + 0.05]), text(L.COTAS_E, [(x0 + x1) / 2, y - h * 1.1], t, h));
+// Posiciones de las barras a separación s dentro de [a, b] (centradas, primera a s/2 del borde como máximo).
+function posiciones(a, b, s) {
+  const n = Math.max(2, Math.floor((b - a) / s + 1e-9) + 1), libre = b - a - (n - 1) * s;
+  return Array.from({length: n}, (_, i) => a + libre / 2 + i * s);
+}
+// Llamada: línea de la barra al texto.
+const llamada = (prim, h, desde, hasta, t) => prim.push(line(L.COTAS_E, desde, hasta), line(L.COTAS_E, hasta, [hasta[0] + 0.25, hasta[1]]), text(L.COTAS_E, [hasta[0] + 0.28, hasta[1]], t, h, 0, "izq"));
+
+// Detalle de una zapata de ESTE proyecto (metros, a 1/25): corte A-A con su parrilla (acero del diseño,
+// diseno/zapata.js) y la planta con la malla en las dos direcciones, como el ingeniero en su cuadro de
+// zapatas. tipo: {tipo, B, L, h, x: "Ø5/8\" @0.20", y, superior?}; columna: {b, h} (la que apoya).
+// Sin tipo: el corte típico de siempre (zapata de 1.40) con los niveles del proyecto.
+export function detalleZapata({hz = 0.6, df = 1.5, solado = 0.1, tipo = null, columna = null, barraColumna = '5/8"'} = {}) {
+  const h = 0.045, prim = [], npt = CRITERIOS.terreno.npt, rec = CRITERIOS.cimentacion.recubrimiento;
+  const B = tipo?.B ?? 1.4, Lz = tipo?.L ?? B, hzz = tipo?.h ?? hz, yb = -df, yt = -df + hzz;
+  const c = Math.min(B - 0.2, columna?.b ?? 0.3);
+  const ax = leerAcero(tipo?.x) ?? {barra: '5/8"', db: DB['5/8"'], sep: 0.15}, ay = leerAcero(tipo?.y) ?? ax;
+  const sup = /en x/.test(tipo?.superior ?? "") ? leerAcero(tipo.superior) : null;
+  const nivel = nivelCon(prim, h), cotaV = cotaVCon(prim, h), cotaH = cotaHCon(prim, h);
+  // --- Corte A-A (a lo largo de B) ---
   prim.push(rect(L.ZAPATAS, -B / 2, yb, B / 2, yt), rect(L.ACHURADO, -B / 2 - 0.05, yb - solado, B / 2 + 0.05, yb));
   prim.push(hatch(L.ACHURADO, [[-B / 2 - 0.05, yb - solado], [B / 2 + 0.05, yb - solado], [B / 2 + 0.05, yb], [-B / 2 - 0.05, yb]], {patron: "AR-CONC", escala: 0.008}));
-  // Columna y su refuerzo, con la pata apoyada en la parrilla.
-  prim.push(line(L.COLUMNAS, [-c / 2, yt], [-c / 2, npt + 0.35]), line(L.COLUMNAS, [c / 2, yt], [c / 2, npt + 0.35]));
-  for (const s of [-1, 1]) prim.push({type: "pline", layer: L.ESTRIBOS, points: [[s * (c / 2 - 0.05), npt + 0.35], [s * (c / 2 - 0.05), yb + rec + 0.03], [s * (c / 2 + 0.25), yb + rec + 0.03]], closed: false});
-  // Parrilla: barra con ganchos en los extremos y las perpendiculares en punta.
-  prim.push({type: "pline", layer: L.ESTRIBOS, points: [[-B / 2 + rec, yb + rec + 0.2], [-B / 2 + rec, yb + rec], [B / 2 - rec, yb + rec], [B / 2 - rec, yb + rec + 0.2]], closed: false});
-  for (let x = -B / 2 + rec + 0.06; x < B / 2 - rec; x += 0.15) prim.push(circle(L.ESTRIBOS, [x, yb + rec + 0.014], 0.008));
-  // Niveles, cotas y leyendas.
-  const xi = -B / 2 - 0.55, xd = B / 2 + 0.25;
-  const nivel = (x, y, t) => prim.push(line(L.NIVELES, [x - 0.3, y], [x + 0.3, y]), {type: "pline", layer: L.NIVELES, points: [[x - 0.06, y + 0.08], [x + 0.06, y + 0.08], [x, y]], closed: true}, text(L.NIVELES, [x - 0.32, y + 0.13], t, h, 0, "izq"));
+  // Columna (cortada arriba) y sus barras hasta la parrilla con pata de 90°.
+  const yc = npt + 0.35, dbc = DB[barraColumna] ?? DB['5/8"'], pata = Math.max(0.25, gancho90(dbc));
+  prim.push(line(L.COLUMNAS, [-c / 2, yt], [-c / 2, yc]), line(L.COLUMNAS, [c / 2, yt], [c / 2, yc]), line(L.COLUMNAS, [-c / 2 - 0.05, yc], [c / 2 + 0.05, yc + 0.06]));
+  const yParrilla = yb + rec + ax.db / 2;
+  for (const s of [-1, 1]) prim.push({type: "pline", layer: L.ESTRIBOS, points: [[s * (c / 2 - 0.05), yc], [s * (c / 2 - 0.05), yParrilla + ax.db], [s * (c / 2 - 0.05 + pata), yParrilla + ax.db]], closed: false});
+  // Parrilla inferior: barra en B con ganchos de 90° y las de L en punta (a su separación real).
+  const gx = Math.min(hzz - 2 * rec, gancho90(ax.db));
+  prim.push({type: "pline", layer: L.ESTRIBOS, points: [[-B / 2 + rec, yParrilla + gx], [-B / 2 + rec, yParrilla], [B / 2 - rec, yParrilla], [B / 2 - rec, yParrilla + gx]], closed: false});
+  const puntos = posiciones(-B / 2 + rec + 0.03, B / 2 - rec - 0.03, ay.sep);
+  for (const x of puntos) prim.push(circle(L.ESTRIBOS, [x, yParrilla + ax.db / 2 + ay.db / 2], Math.max(0.007, ay.db / 2)));
+  if (sup) {
+    const ys = yt - rec - sup.db / 2;
+    prim.push({type: "pline", layer: L.ESTRIBOS, points: [[-B / 2 + rec, ys - Math.min(gx, hzz / 3)], [-B / 2 + rec, ys], [B / 2 - rec, ys], [B / 2 - rec, ys - Math.min(gx, hzz / 3)]], closed: false});
+    llamada(prim, 0.06, [B / 2 - rec, ys], [B / 2 + 0.15, ys], `Ø${sup.barra} @${sup.sep.toFixed(2)} SUPERIOR`);
+  }
+  // Llamadas del acero, niveles y cotas.
+  // Llamadas cortas y horizontales: del extremo de la barra a la derecha de la zapata.
+  const ht = 0.06;
+  llamada(prim, ht, [B / 2 - rec, yParrilla + gx * 0.6], [B / 2 + 0.15, yParrilla + gx * 0.6], `Ø${ax.barra} @${ax.sep.toFixed(2)} EN B (INFERIOR)`);
+  llamada(prim, ht, [puntos.at(-1) ?? 0, yParrilla + ax.db], [B / 2 + 0.15, yParrilla + gx * 0.6 + 0.12], `Ø${ay.barra} @${ay.sep.toFixed(2)} EN L (INFERIOR)`);
+  const xi = -B / 2 - 0.55;
   nivel(xi, npt, `N.P.T. +${npt.toFixed(2)}`);
   nivel(xi, yb, `N.F.Z. -${df.toFixed(2)}`);
-  const cotaV = (x, y0, y1, t) => prim.push(line(L.COTAS_E, [x, y0], [x, y1]), line(L.COTAS_E, [x - 0.05, y0], [x + 0.05, y0]), line(L.COTAS_E, [x - 0.05, y1], [x + 0.05, y1]), text(L.COTAS_E, [x + h, (y0 + y1) / 2], t, h, 90));
-  cotaV(xd, yb, yt, `h=${hz.toFixed(2)}`);
-  cotaV(xd + 0.22, yb, 0, `Df=${df.toFixed(2)}`);
-  const xl = xd + 0.5;
-  const leyendas = [[yt + (0 - yt) * 0.55, CRITERIOS.terreno.relleno.toUpperCase().replace(/Ó/g, "O")], [yb + hz * 0.6, "ZAPATA: VER MEDIDAS Y ACERO EN EL CUADRO DE ZAPATAS"], [yb + 0.04, `RECUBRIMIENTO ${cm(rec)} cm`], [yb - solado / 2, `SOLADO f'c=100 kg/cm², e=${solado.toFixed(2)} m`]];
-  for (const [y, t] of leyendas) prim.push(text(L.TEXTO, [xl, y], t, h * 0.85, 0, "izq"));
-  return {titulo: "DETALLE TÍPICO DE ZAPATA", primitivas: prim, marco: {x0: xi - 0.4, y0: yb - solado - 0.1, x1: xl + 2.6, y1: npt + 0.45}};
+  cotaV(-B / 2 - 0.12, yb, yt, `h=${hzz.toFixed(2)}`);
+  cotaV(-B / 2 - 0.85, yb, npt, `Df=${df.toFixed(2)}`);
+  cotaH(-B / 2, B / 2, yb - solado - 0.12, `B=${B.toFixed(2)}`);
+  const xl = B / 2 + 0.15;
+  const leyendas = [[yt + (npt - yt) * 0.5, "RELLENO COMPACTADO", c / 2 + 0.15], [yb - 0.03, `RECUBRIMIENTO ${cm(rec)} cm (E.060 7.7.1)`, xl],
+    [yb - solado / 2 - 0.05, `SOLADO f'c=100 kg/cm², e=${solado.toFixed(2)} m`, xl], [yb - solado - 0.3, `ZAPATA f'c=${CRITERIOS.concreto.cimentacion} kg/cm², fy=${CRITERIOS.acero.fy} kg/cm² · GANCHOS DE 90° CON EXTENSIÓN DE 12 db (E.060 7.1)`, -B / 2]];
+  for (const [y, t, x] of leyendas) prim.push(text(L.TEXTO, [x, y], t, 0.055, 0, "izq"));
+  prim.push(text(L.TEXTO, [0, yb - solado - 0.5], "CORTE A-A", h * 1.6));
+  let x1 = xl + 2.9;
+  // --- Planta con la malla ---
+  if (tipo) {
+    const ox = xl + 3.3 + B / 2, oy = (yb + npt) / 2 - 0.2;
+    const X0 = ox - B / 2, X1 = ox + B / 2, Y0 = oy - Lz / 2, Y1 = oy + Lz / 2;
+    prim.push(rect(L.ZAPATAS, X0, Y0, X1, Y1));
+    const cb = columna?.b ?? 0.3, ch = columna?.h ?? 0.3;
+    prim.push(rect(L.COLUMNAS, ox - cb / 2, oy - ch / 2, ox + cb / 2, oy + ch / 2));
+    prim.push(hatch(L.ACHURADO, [[ox - cb / 2, oy - ch / 2], [ox + cb / 2, oy - ch / 2], [ox + cb / 2, oy + ch / 2], [ox - cb / 2, oy + ch / 2]], {patron: "ANSI31", escala: 0.01}));
+    // Barras en B (horizontales) a la separación de ax, y en L (verticales) a la de ay.
+    // Con más de 15 barras por dirección se dibuja, como el ingeniero, una franja central a la separación
+    // real y las barras de borde; la llamada dice la separación de toda la malla.
+    const franja = (ps, centro, ancho) => (ps.length <= 15 ? ps : ps.filter((v, i) => i === 0 || i === ps.length - 1 || Math.abs(v - centro) <= ancho));
+    for (const y of franja(posiciones(Y0 + rec, Y1 - rec, ax.sep), oy, 3.5 * ax.sep)) prim.push(line(L.ESTRIBOS, [X0 + rec, y], [X1 - rec, y]));
+    for (const x of franja(posiciones(X0 + rec, X1 - rec, ay.sep), ox, 3.5 * ay.sep)) prim.push(line(L.ESTRIBOS, [x, Y0 + rec], [x, Y1 - rec]));
+    llamada(prim, h * 0.85, [X1 - rec - 0.05, posiciones(Y0 + rec, Y1 - rec, ax.sep).at(-1)], [X1 + 0.2, Y1 + 0.15], `Ø${ax.barra} @${ax.sep.toFixed(2)}`);
+    llamada(prim, h * 0.85, [posiciones(X0 + rec, X1 - rec, ay.sep).at(-1), Y0 + rec + 0.05], [X1 + 0.2, Y0 - 0.15], `Ø${ay.barra} @${ay.sep.toFixed(2)}`);
+    cotaH(X0, X1, Y0 - 0.35, B.toFixed(2));
+    cotaV(X0 - 0.15, Y0, Y1, Lz.toFixed(2));
+    // Marca del corte A-A.
+    prim.push(line(L.CORTE, [X0 - 0.35, oy], [X0 - 0.1, oy]), line(L.CORTE, [X1 + 0.1, oy], [X1 + 0.35, oy]), text(L.CORTE, [X0 - 0.42, oy + 0.08], "A", h * 1.2), text(L.CORTE, [X1 + 0.42, oy + 0.08], "A", h * 1.2));
+    prim.push(text(L.TEXTO, [ox, Y0 - 0.65], `PLANTA ${tipo.tipo}`, h * 1.6));
+    x1 = Math.max(x1, X1 + 2.0);
+  }
+  const titulo = tipo ? `DETALLE DE ZAPATA ${tipo.tipo} (${B.toFixed(2)}x${Lz.toFixed(2)}, h=${hzz.toFixed(2)})` : "DETALLE TÍPICO DE ZAPATA";
+  return {titulo, primitivas: prim, marco: {x0: -B / 2 - 1.3, y0: yb - solado - 0.65, x1, y1: npt + 0.5}};
+}
+
+// Detalle de la platea de cimentación con la malla de ESTE proyecto (metros, a 1/25): corte de un
+// paño con la malla superior e inferior en las dos direcciones, la columna con sus barras ancladas con
+// pata en la malla inferior, el solado y los niveles, como el "DETALLE DE LA CIMENTACIÓN" del ingeniero.
+export function detallePlatea({hz = 0.7, df = 2, solado = 0.1, malla = null, columna = null, barraColumna = '5/8"'} = {}) {
+  const h = 0.045, prim = [], npt = CRITERIOS.terreno.npt, rec = CRITERIOS.cimentacion.recubrimiento;
+  const m = malla?.barra ? {barra: malla.barra, db: DB[malla.barra] ?? 0.019, sep: Number(malla.sep) || 0.15} : {barra: '3/4"', db: DB['3/4"'], sep: 0.15};
+  const W = 3.0, yb = -df, yt = -df + hz, c = columna?.b ?? 0.3;
+  const nivel = nivelCon(prim, h), cotaV = cotaVCon(prim, h);
+  // Paño cortado a los lados (líneas de corte en zigzag).
+  const zig = (x) => ({type: "pline", layer: L.PLATEA, points: [[x, yb - 0.05], [x, yb + hz * 0.45], [x - 0.06, yb + hz * 0.5], [x + 0.06, yb + hz * 0.55], [x, yb + hz * 0.6], [x, yt + 0.05]], closed: false});
+  prim.push(line(L.PLATEA, [-W / 2, yb], [W / 2, yb]), line(L.PLATEA, [-W / 2, yt], [-c / 2, yt]), line(L.PLATEA, [c / 2, yt], [W / 2, yt]), zig(-W / 2), zig(W / 2));
+  prim.push(rect(L.ACHURADO, -W / 2, yb - solado, W / 2, yb), hatch(L.ACHURADO, [[-W / 2, yb - solado], [W / 2, yb - solado], [W / 2, yb], [-W / 2, yb]], {patron: "AR-CONC", escala: 0.008}));
+  // Mallas: barra corrida (una dirección) y puntos (la otra), arriba y abajo.
+  const yi = yb + rec + m.db / 2, ys = yt - rec - m.db / 2;
+  for (const y of [yi, ys]) {
+    prim.push(line(L.ESTRIBOS, [-W / 2 + 0.05, y], [W / 2 - 0.05, y]));
+    const d = y === yi ? m.db : -m.db;
+    for (const x of posiciones(-W / 2 + 0.1, W / 2 - 0.1, m.sep)) if (Math.abs(x) > c / 2) prim.push(circle(L.ESTRIBOS, [x, y + d], Math.max(0.007, m.db / 2)));
+  }
+  // Columna y sus barras con pata de 90° sobre la malla inferior.
+  const yc = npt + 0.35, dbc = DB[barraColumna] ?? DB['5/8"'], pata = Math.max(0.25, gancho90(dbc));
+  prim.push(line(L.COLUMNAS, [-c / 2, yt], [-c / 2, yc]), line(L.COLUMNAS, [c / 2, yt], [c / 2, yc]), line(L.COLUMNAS, [-c / 2 - 0.05, yc], [c / 2 + 0.05, yc + 0.06]));
+  for (const s of [-1, 1]) prim.push({type: "pline", layer: L.ESTRIBOS, points: [[s * (c / 2 - 0.05), yc], [s * (c / 2 - 0.05), yi + 2 * m.db], [s * (c / 2 - 0.05 + pata), yi + 2 * m.db]], closed: false});
+  // Llamadas, niveles y cotas.
+  llamada(prim, 0.06, [W / 2 - 0.05, ys], [W / 2 + 0.1, ys], `Ø${m.barra} @${m.sep.toFixed(2)} SUPERIOR, EN LAS DOS DIRECCIONES`);
+  llamada(prim, 0.06, [W / 2 - 0.05, yi], [W / 2 + 0.1, yi], `Ø${m.barra} @${m.sep.toFixed(2)} INFERIOR, EN LAS DOS DIRECCIONES`);
+  const xi = -W / 2 - 0.55;
+  nivel(xi, npt, `N.P.T. +${npt.toFixed(2)}`);
+  nivel(xi, yb, `N.F.Z. -${df.toFixed(2)}`);
+  cotaV(-W / 2 - 0.12, yb, yt, `Hz=${hz.toFixed(2)}`);
+  cotaV(-W / 2 - 0.85, yb, npt, `Df=${df.toFixed(2)}`);
+  const xl = W / 2 + 0.25;
+  const leyendas = [[yt + (npt - yt) * 0.5, "RELLENO COMPACTADO"], [yb + hz * 0.5, `PLATEA f'c=${CRITERIOS.concreto.cimentacion} kg/cm², fy=${CRITERIOS.acero.fy} kg/cm²`],
+    [yb - 0.04, `RECUBRIMIENTO ${cm(rec)} cm (E.060 7.7.1)`], [yb - solado / 2 - 0.06, `SOLADO f'c=100 kg/cm², e=${solado.toFixed(2)} m`]];
+  for (const [y, t] of leyendas) prim.push(text(L.TEXTO, [xl, y], t, 0.055, 0, "izq"));
+  return {titulo: `DETALLE DE LA CIMENTACIÓN: PLATEA Hz=${hz.toFixed(2)} m`, primitivas: prim, marco: {x0: -W / 2 - 1.3, y0: yb - solado - 0.15, x1: xl + 3.0, y1: npt + 0.5}};
 }
 
 // Cuadro de revisiones: cada cambio que pidió el ingeniero o el cliente (cambiar_elemento) con su número,

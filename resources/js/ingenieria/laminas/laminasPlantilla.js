@@ -15,7 +15,7 @@ import {planoCimentacion, planoCimientoCorrido, planoTabiqueria, escalerasEnPlan
 import {predimensionarEscalera, detalleEscalera, detallesEscaleraPorTramo} from "../planos/escaleraPlano.js";
 import {direccionPrincipal} from "../planos/aligeradoPlano.js";
 import {planoAligerado, seccionViga} from "../planos/aligeradoPlano.js";
-import {cuadroColumnas, cuadroColumnetas, cuadroVigas} from "./cuadroColumnas.js";
+import {cuadroColumnas, cuadroColumnetas, cuadroVigas, cortesVigas} from "./cuadroColumnas.js";
 import {ACABADOS, CARGA_VIVA, TABIQUERIA_EQUIVALENTE, pesoAligerado} from "../analisis/modeloE2k.js";
 import {criteriosMetrado} from "../metrado/metrado.js";
 import {datosDesdeArquitectura, textoEnCasilla, anchoTexto} from "./rotulo.js";
@@ -45,7 +45,7 @@ import {especificacionConMateriales} from "../criterios/materiales.js";
 import {corteCimientoCorrido} from "./corteCimiento.js";
 import {detallesEstandar} from "./detallesEstandar.js";
 import {anclajeConGancho, longitudDesarrollo, longitudTraslape} from "../diseno/viga.js";
-import {cuadroZapatas, detalleVigaCimentacion, detalleZapata, detalleTipicoAligerado, detalleEmpalmesGanchos, cuadroLongitudesDesarrollo, tablaDesencofrado, especificacionLadrillo, cuadroViguetas, cuadroRevisiones, EMPALMES_DESPACHO, DESARROLLO_DESPACHO} from "./detallesTipicos.js";
+import {cuadroZapatas, detalleVigaCimentacion, detalleZapata, detallePlatea, detalleTipicoAligerado, detalleEmpalmesGanchos, cuadroLongitudesDesarrollo, tablaDesencofrado, especificacionLadrillo, cuadroViguetas, cuadroRevisiones, EMPALMES_DESPACHO, DESARROLLO_DESPACHO} from "./detallesTipicos.js";
 
 const r4 = (v) => Math.round(v * 10000) / 10000;
 const MESES = ["ENERO", "FEBRERO", "MARZO", "ABRIL", "MAYO", "JUNIO", "JULIO", "AGOSTO", "SETIEMBRE", "OCTUBRE", "NOVIEMBRE", "DICIEMBRE"];
@@ -89,6 +89,22 @@ function filasEmpalmes() {
     return {...e, inf: longitudTraslape(e.barra, {superior: false}).largo, sup: longitudTraslape(e.barra, {superior: true}).largo,
       gancho: Math.max(e.gancho, Math.round(a.gancho * 100)), anclaje: a.ldg};
   });
+}
+
+// Columna que apoya la zapata de ese tipo (su caja en planta: b en B, h en L) y la más repetida del plano.
+function columnaDeZapata(cim, t) {
+  const c = (cim.zapatas ?? []).find((z) => z.tipo === t.tipo)?.columnas?.[0];
+  if (!c) return null;
+  const pts = c.contorno?.length ? c.contorno : [{x: c.x - c.b / 2, y: c.y - c.h / 2}, {x: c.x + c.b / 2, y: c.y + c.h / 2}];
+  const xs = pts.map((p) => p.x), ys = pts.map((p) => p.y);
+  const b = Math.max(...xs) - Math.min(...xs), h = Math.max(...ys) - Math.min(...ys);
+  return b > 0.1 && h > 0.1 && b < t.B && h < t.L ? {b, h} : null;
+}
+function columnaTipica(lectura) {
+  const veces = new Map();
+  for (const c of lectura?.columnas ?? []) if (c.b > 0.1 && c.b < 1.5) veces.set(c.b, (veces.get(c.b) ?? 0) + 1);
+  const b = [...veces].sort((p, q) => q[1] - p[1])[0]?.[0];
+  return b ? {b} : null;
 }
 
 export function cajaDibujo(primitivas) {
@@ -391,7 +407,7 @@ function* pasosLaminas({lectura, items, caja, k = 1, config, cimentacion, datos 
     return r;
   };
   yield "aligerado";
-  let ali = conPeralte(() => planoAligerado({...cambiosDePlanta(nivelesLosa > 1 ? "entrepiso" : "techo"), corridasVigas, barrasAnalisis: barrasDe(plantaEntrepiso?.lectura ?? lectura, nivelesLosa <= 1), cargas: cargasLosa(nivelesLosa <= 1), lectura: plantaEntrepiso?.lectura ?? lectura, items, k: plantaEntrepiso?.k ?? k, espesorFijo: estructura.espesorLosa ?? null, losaMaciza: estructura.losaMaciza ?? Number(estructura.niveles) >= 2, panosMacizos: estructura.panosMacizos ?? null, volados, alero: nivelesLosa > 1 ? 0 : alero, tipoCimentacion: cim.tipo, ...vigasProyecto, aleroParaleloA, columnetas: estiloOp.columnetasLosa === true, peralteExtra}));
+  let ali = conPeralte(() => planoAligerado({...cambiosDePlanta(nivelesLosa > 1 ? "entrepiso" : "techo"), corridasVigas, barrasAnalisis: barrasDe(plantaEntrepiso?.lectura ?? lectura, nivelesLosa <= 1), cargas: cargasLosa(nivelesLosa <= 1), lectura: plantaEntrepiso?.lectura ?? lectura, items, k: plantaEntrepiso?.k ?? k, espesorFijo: estructura.espesorLosa ?? null, losaMaciza: estructura.losaMaciza === true, panosMacizos: estructura.panosMacizos ?? null, volados, alero: nivelesLosa > 1 ? 0 : alero, tipoCimentacion: cim.tipo, ...vigasProyecto, aleroParaleloA, columnetas: estiloOp.columnetasLosa === true, peralteExtra}));
   const planoAligeradoTieneCumbrera = Boolean(ali.cumbrera);
   const cuadro = cuadroColumnas(lectura.columnas, {niveles: Math.max(1, Number(estructura.niveles) || 1), diseno: estructura.disenoColumnas ?? null}); // en NIVEL, los pisos que cubre
   // Con placas y columnas, el ingeniero hace dos cuadros: "CUADRO DE PLACAS" y "CUADRO DE COLUMNAS"
@@ -427,10 +443,10 @@ function* pasosLaminas({lectura, items, caja, k = 1, config, cimentacion, datos 
   if (nNiveles > 1 && losaTecho) {
     const plantaTecho = plantaNivel(nNiveles);
     const extraAntes = JSON.stringify(peralteExtra);
-    const aliT = conPeralte(() => planoAligerado({...cambiosDePlanta("techo"), corridasVigas, barrasAnalisis: barrasDe(plantaTecho?.lectura ?? lectura, true), cargas: cargasLosa(true), lectura: plantaTecho?.lectura ?? lectura, items, k: plantaTecho?.k ?? k, espesorFijo: estructura.espesorLosa ?? null, losaMaciza: estructura.losaMaciza ?? Number(estructura.niveles) >= 2, conVacios: false, volados, alero, tipoCimentacion: cim.tipo, ...vigasProyecto, aleroParaleloA, columnetas: estiloOp.columnetasLosa === true, peralteExtra}));
+    const aliT = conPeralte(() => planoAligerado({...cambiosDePlanta("techo"), corridasVigas, barrasAnalisis: barrasDe(plantaTecho?.lectura ?? lectura, true), cargas: cargasLosa(true), lectura: plantaTecho?.lectura ?? lectura, items, k: plantaTecho?.k ?? k, espesorFijo: estructura.espesorLosa ?? null, losaMaciza: estructura.losaMaciza === true, conVacios: false, volados, alero, tipoCimentacion: cim.tipo, ...vigasProyecto, aleroParaleloA, columnetas: estiloOp.columnetasLosa === true, peralteExtra}));
     // Una sección es la misma en todos los pisos: si el techo la peraltó, el entrepiso se redibuja.
     if (JSON.stringify(peralteExtra) !== extraAntes) {
-      ali = planoAligerado({...cambiosDePlanta(nivelesLosa > 1 ? "entrepiso" : "techo"), corridasVigas, barrasAnalisis: barrasDe(plantaEntrepiso?.lectura ?? lectura, nivelesLosa <= 1), cargas: cargasLosa(nivelesLosa <= 1), lectura: plantaEntrepiso?.lectura ?? lectura, items, k: plantaEntrepiso?.k ?? k, espesorFijo: estructura.espesorLosa ?? null, losaMaciza: estructura.losaMaciza ?? Number(estructura.niveles) >= 2, panosMacizos: estructura.panosMacizos ?? null, volados, alero: nivelesLosa > 1 ? 0 : alero, tipoCimentacion: cim.tipo, ...vigasProyecto, aleroParaleloA, columnetas: estiloOp.columnetasLosa === true, peralteExtra});
+      ali = planoAligerado({...cambiosDePlanta(nivelesLosa > 1 ? "entrepiso" : "techo"), corridasVigas, barrasAnalisis: barrasDe(plantaEntrepiso?.lectura ?? lectura, nivelesLosa <= 1), cargas: cargasLosa(nivelesLosa <= 1), lectura: plantaEntrepiso?.lectura ?? lectura, items, k: plantaEntrepiso?.k ?? k, espesorFijo: estructura.espesorLosa ?? null, losaMaciza: estructura.losaMaciza === true, panosMacizos: estructura.panosMacizos ?? null, volados, alero: nivelesLosa > 1 ? 0 : alero, tipoCimentacion: cim.tipo, ...vigasProyecto, aleroParaleloA, columnetas: estiloOp.columnetasLosa === true, peralteExtra});
       ali.contenido.titulo = `PLANO DE LOSA ALIGERADA ${rangoPisos(1, nNiveles - 1)} PISO`;
       plantasLosa[0].modelo = ali.modelo;
       if (losasDibujadas[0]) losasDibujadas[0] = {titulo: ali.contenido.titulo, espesor: ali.espesor, viguetas: ali.viguetas, macizas: ali.modelo?.losa?.macizas ?? {}};
@@ -663,9 +679,17 @@ function* pasosLaminas({lectura, items, caja, k = 1, config, cimentacion, datos 
       ...porticosDibujo.map((p, i) => ({id: `portico${i + 1}`, tipo: 'portico', contenido: p.contenido, nominal: 1, titulado: true})),
       // Cuadro de vigas (22 de 28 expedientes lo tienen): una columna por sección del modelo.
       {id: 'cuadroVigas', tipo: 'cuadroVigas', contenido: cuadroVigas(plantasLosa.flatMap((x) => x.modelo?.vigas ?? []), {diseno: tiposVigas, niveles: nNiveles, armado: criteriosMetrado(cim.tipo).vigas})?.contenido ?? null, nominal: 1},
+      // Cortes 1-1 (apoyo) y 2-2 (centro de luz) de cada sección de viga con su acero del despiece (observación del ingeniero, 08/12).
+      {id: 'cortesVigas', tipo: 'cuadroVigas', contenido: cortesVigas(plantasLosa.flatMap((x) => x.modelo?.vigas ?? []), {diseno: tiposVigas})?.contenido ?? null, nominal: 2, titulado: true},
       // Zapatas: cuadro con el acero de cada tipo y corte típico, como el ingeniero (en planta solo el contorno).
       ...(cim.tiposZapata?.length ? [{id: 'cuadroZapatas', tipo: 'cuadroColumnas', contenido: cuadroZapatas(cim.tiposZapata, {df: cim.df}), nominal: 1, titulado: true},
-        {id: 'detalleZapata', tipo: 'corte', contenido: detalleZapata({hz: cim.peralte, df: cim.df}), nominal: 2, titulado: true}] : []),
+        // Observación del ingeniero (08/12): el acero de las zapatas dibujado. Un detalle por tipo (corte A-A con la
+        // parrilla y planta con la malla a su separación), los 4 más grandes; el resto está en el cuadro.
+        ...[...cim.tiposZapata].sort((p, q) => q.B * q.L - p.B * p.L).slice(0, 4).map((t) => ({id: `detalleZapata${t.tipo}`, tipo: 'corte', nominal: 2, titulado: true,
+          contenido: detalleZapata({hz: cim.peralte, df: cim.df, tipo: t, columna: columnaDeZapata(cim, t)})}))] : []),
+      // Platea: el corte con su malla superior e inferior (la del diseño o la pedida), como el "DETALLE DE LA CIMENTACIÓN" del ingeniero.
+      ...(cim.tipo === 'platea' ? [{id: 'detallePlatea', tipo: 'corte', nominal: 2, titulado: true,
+        contenido: detallePlatea({hz: cim.peralte, df: cim.df, malla: cim.modelo?.platea?.acero, columna: columnaTipica(lectura)})}] : []),
       ...(cim.vigaCimentacion ? [{id: 'vigaCimentacion', tipo: 'corte', contenido: detalleVigaCimentacion(cim.vigaCimentacion), nominal: 5, titulado: true}] : []),
       {id: 'cuadroColumnas', tipo: 'cuadroColumnas', contenido: contenidos.cuadroColumnas, nominal: 1},
       {id: 'cuadroPlacas', tipo: 'cuadroColumnas', contenido: contenidos.cuadroPlacas, nominal: 1},
@@ -685,7 +709,7 @@ function* pasosLaminas({lectura, items, caja, k = 1, config, cimentacion, datos 
       // El cuadro de columnas también en las láminas de pórticos (si cabe), como el ingeniero.
       {id: 'cuadroColumnas', tipo: 'cuadroColumnas', contenido: contenidos.cuadroColumnas, nominal: 1, repetible: true},
       // Detalles estándar del despacho (biblioteca): llenan el hueco libre como en sus láminas.
-      ...estandar.map((d) => ({...d, nominal: 1, relleno: true})),
+      ...estandar.map((d) => ({...d, nominal: d.contenido?.nominal ?? 1, relleno: true})),
     ].filter((c) => c.contenido), [...(estructura.preferencias ?? []), ...(prefEstilo ? [prefEstilo] : [])]);
     for (const c of lista) c.caja = medir(c.contenido, c.titulado);
     paquete = componerPaqueteLaminas({marco: estructura.formatoReferencia ?? null, escalaPlanos: nominal, proyecto, contenidos: lista});

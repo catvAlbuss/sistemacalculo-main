@@ -145,7 +145,8 @@ test('module 14 from architecture: the agent metrado matches the engineer where 
   let descargada = null;
   ctx.descargarPlanilla = async (met, nombre) => { descargada = nombre; };
   const r = await SKILLS.find((s) => s.name === 'metrar_estructura').run({excel: true}, ctx);
-  assert.match(r.mensaje, /^Generé primero las láminas E-01, E-02\. Metrado de estructuras/);
+  // E-03 desde el 08/12: detalle de platea y cortes de vigas (observación del ingeniero).
+  assert.match(r.mensaje, /^Generé primero las láminas E-01, E-02(, E-03)?\. Metrado de estructuras/);
   assert.match(descargada, /^METRADOS_ESTRUCTURAS_.+\.xlsx$/);
   const total = (re) => ctx.memoria.metrado.partidas.filter((p) => !p.titulo && re.test(p.item)).reduce((s, p) => s + p.total, 0);
   const cerca = (re, ref, tol) => { const v = total(re); assert.ok(Math.abs(v - ref) / ref <= tol, `${re}: agente ${v.toFixed(2)} vs ingeniero ${ref} (±${tol * 100} %)`); };
