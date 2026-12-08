@@ -11,7 +11,7 @@ import {CAMPOS_PROYECTO} from '../../resources/js/ingenieria/laminas/rotulo.js';
 test('títulos: el módulo va delante; el nombre de una vista o nivel no', () => {
   assert.equal(tituloDeLamina('MÓDULO XIV', 'PLANO DE CIMENTACIÓN'), 'MÓDULO XIV - PLANO DE CIMENTACIÓN');
   assert.equal(tituloDeLamina('BLOQUE A', 'CORTE 1-1'), 'BLOQUE A - CORTE 1-1');
-  for (const vista of ['PLANTA', '1ER NIVEL', 'PRIMER NIVEL', 'PLANTA TÍPICA', '2° PISO', 'Planta Techo', 'ARQUITECTURA', '']) {
+  for (const vista of ['PLANTA', '1ER NIVEL', 'PRIMER NIVEL', 'PLANTA TÍPICA', '2° PISO', 'Planta Techo', 'ARQUITECTURA', 'PLANO- TABIQUERIA 1° NIVEL', '']) {
     assert.equal(tituloDeLamina(vista, 'PLANO DE CIMENTACIÓN'), 'PLANO DE CIMENTACIÓN', vista);
     assert.equal(prefijoDeTitulo(vista), '', vista);
   }

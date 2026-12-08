@@ -163,6 +163,58 @@ export function seEncima(a, b, minimo = 0.08) {
   return menor > 0 && (w * h) / menor > minimo;
 }
 
+// Texto en n renglones parejos, cortado en palabras (MTEXT: \P).
+export function enRenglones(texto, n) {
+  const palabras = String(texto).split(/\s+/).filter(Boolean);
+  if (n <= 1 || palabras.length < 2) return palabras.join(" ");
+  const meta = palabras.join(" ").length / n, salida = [];
+  let actual = "";
+  for (const p of palabras) {
+    if (actual && actual.length + 1 + p.length > meta * 1.15 && salida.length < n - 1) { salida.push(actual); actual = p; } else actual = actual ? `${actual} ${p}` : p;
+  }
+  salida.push(actual);
+  return salida.join("\\P");
+}
+
+// Notas largas en un renglón que pisan a otro texto: en el DWG del ingeniero son MTEXT con ancho de
+// párrafo (saltan de línea) y copiadas quedan en una línea (los rótulos "MURO DE LADRILLO King Kong
+// APAREJO DE SOGA" de un detalle de tabiquería, a 0.4 m entre sí). Antes de achicar la letra, la que
+// choca se parte en los renglones justos (2 a 4) para quedar libre, como la tenía el ingeniero.
+// Solo MTEXT sin formato, sin saltos ni ancho de párrafo y de 3 palabras o más. Devuelve los partidos.
+// entidades: las que tienen caja (desencimarTextos ya las filtró).
+function partirEncimados(entidades, factorDe) {
+  const partidos = [];
+  const simple = (e) => String(e.dxfTypeName ?? "").toUpperCase() === "MTEXT" && !(e.width > 0)
+    && !/\\[A-Za-z]|[{}]/.test(String(e.contents ?? "")) && String(e.contents ?? "").trim().split(/\s+/).length >= 3;
+  const cajas = entidades.map((e) => cajaTexto(e, factorDe(e)));
+  const margen = (c) => 0.3 * (c.h ?? 0);
+  const vecinos = new Map();
+  for (const [i, j] of paresCercanos(cajas, margen)) {
+    if (!cajas[i] || !cajas[j] || !seEncima(cajas[i], cajas[j])) continue;
+    (vecinos.get(i) ?? vecinos.set(i, new Set()).get(i)).add(j);
+    (vecinos.get(j) ?? vecinos.set(j, new Set()).get(j)).add(i);
+  }
+  // Con cuántos textos choca: contra todos (partida crece hacia arriba o abajo y puede caer sobre otro).
+  const choques = (i, c) => cajas.reduce((n, o, j) => n + (j !== i && o && seEncima(c, o) ? 1 : 0), 0);
+  // Los más largos primero: partir uno suele liberar también a su vecino.
+  for (const i of [...vecinos.keys()].sort((a, b) => String(entidades[b].contents).length - String(entidades[a].contents).length)) {
+    const e = entidades[i];
+    if (!simple(e)) continue;
+    const original = e.contents;
+    let mejor = {n: 1, choques: choques(i, cajas[i])};
+    for (let n = 2; n <= 4 && mejor.choques > 0; n++) {
+      e.contents = enRenglones(original, n);
+      const c = cajaTexto(e, factorDe(e)), k = c ? choques(i, c) : Infinity;
+      if (k < mejor.choques) mejor = {n, choques: k};
+    }
+    e.contents = mejor.n > 1 ? enRenglones(original, mejor.n) : original;
+    if (mejor.n === 1) continue;
+    cajas[i] = cajaTexto(e, factorDe(e));
+    partidos.push(e);
+  }
+  return partidos;
+}
+
 // Achica de a poco (hasta el 70 % de su tamaño) los textos que se enciman, hasta separarlos.
 // entidades: TEXT/MTEXT de un mismo espacio (un bloque o el modelo). factorDe(e): ancho de su
 // estilo. Devuelve cuántos textos se achicaron y cuántos pares quedaron encimados.
@@ -172,6 +224,7 @@ export function desencimarTextos(entidades, factorDe = () => 1, {minimo = 0.7, p
   // Pares candidatos por índice espacial (antes, todos contra todos en cada vuelta: minutos en un plano grande).
   // Se recorren en el mismo orden (i, luego j) que antes, así el resultado es idéntico.
   const margen = (c) => 0.3 * (c.h ?? 0);
+  for (const e of partirEncimados(textos.map((t) => t.e), factorDe)) achicados.add(e);
   for (let vuelta = 0; vuelta < 12; vuelta++) {
     const cajas = textos.map(({e}) => cajaTexto(e, factorDe(e)));
     let cambio = false;

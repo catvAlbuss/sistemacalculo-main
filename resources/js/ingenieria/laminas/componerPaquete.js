@@ -19,8 +19,9 @@ const PLANTAS = new Set(["cimentacion", "cimiento", "tabiqueria", "losa", "losaT
 // La mayor escala estándar (50/den: x2 = 1/25, x1 = 1/50) ≤ nominal con la que entra el contenido.
 // Título de un dibujo en la lámina: "MÓDULO XIV - PLANO DE CIMENTACIÓN" cuando el proyecto nombra la parte
 // de la obra (módulo, bloque…), como en los expedientes del despacho. El nombre de una vista o de un nivel
-// ("PLANTA", "1ER NIVEL", "PLANTA TÍPICA") no dice nada en el título: el título va solo.
-const NOMBRE_DE_VISTA = /^(PLANTA|PRIMER|SEGUNDO|TERCER|CUARTO|QUINTO|SEXTO|\d+\s*(°|ER|DO|RO|TO|VO|NO|MO)?\s*(NIVEL|PISO)|NIVEL|PISO|TECHO|AZOTEA|ARQUITECTURA|DISTRIBUCI[OÓ]N|PROYECTO|S[OÓ]TANO|SEMIS[OÓ]TANO|MODEL|LAYOUT)\b/i;
+// ("PLANTA", "1ER NIVEL", "PLANTA TÍPICA", "PLANO- TABIQUERIA 1° NIVEL" de un expediente) no dice nada en
+// el título: el título va solo.
+const NOMBRE_DE_VISTA = /^(PLANTA|PRIMER|SEGUNDO|TERCER|CUARTO|QUINTO|SEXTO|\d+\s*(°|ER|DO|RO|TO|VO|NO|MO)?\s*(NIVEL|PISO)|NIVEL|PISO|TECHO|AZOTEA|ARQUITECTURA|DISTRIBUCI[OÓ]N|PROYECTO|S[OÓ]TANO|SEMIS[OÓ]TANO|MODEL|LAYOUT|PLANOS?|TABIQUER[IÍ]A|CIMENTACI[OÓ]N|ESTRUCTURAS?)\b/i;
 export const prefijoDeTitulo = (proyecto) => { const p = String(proyecto ?? "").trim(); return p && !NOMBRE_DE_VISTA.test(p) ? p : ""; };
 export const tituloDeLamina = (proyecto, titulo) => (prefijoDeTitulo(proyecto) ? `${prefijoDeTitulo(proyecto)} - ${titulo}` : titulo);
 

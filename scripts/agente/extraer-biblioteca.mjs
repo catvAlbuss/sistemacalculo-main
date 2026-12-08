@@ -44,6 +44,13 @@ export const ESTANDAR = [
   ['aligerado', /^DETALLE\s+(TIPICO\s+)?(DE\s+)?ALIGERADO\b/],
   // "DETALLE DE CANALETA F'C=175KG/CM2": el f'c en el título no la vuelve una nota.
   ['canaleta', /^DETALLE\s+DE\s+CANALETA\b/],
+  // Albañilería (observación del ingeniero, 08/12/2026: «detalles de ladrillos en paredes»).
+  ['dintel', /^DETALLE\s+(DE\s+|DEL\s+)?DINTEL\b/],
+  ['columneta_losa', /^DETALLE\s+DE\s+INTERACCION\s+COLUMNETA\s*-?\s*LOSA$/],
+  ['tabiqueria', /^DETALLE\s+TIPICO\s+PARA\s+REFUERZO\s+DE\s+TABIQUERIA$/],
+  // La unidad de albañilería (isométrico del ladrillo y sus requisitos): "LADRILLO 18 HUECOS ESCALA 1/10".
+  ['ladrillo_unidad', /^LADRILLO\s+\d+\s+HUECOS$/],
+  ['pandereta', /^LADRILLO\s+PANDERETA$/],
 ];
 export const claveEstandar = (titulo) => { const t = sinAcentos(tituloLimpio(titulo)).toUpperCase().replace(/\s+/g, ' '); return ESTANDAR.find(([, re]) => re.test(t))?.[0] ?? null; };
 
@@ -421,6 +428,9 @@ const LIMITES = {
   cuadro_columnas: {ancho: 40, alto: 25}, cuadro_columnetas: {ancho: 40, alto: 25}, techo: {ancho: 10, alto: 8}, notas: {ancho: 25, alto: 30},
   estandar: {ancho: 14, alto: 12},
 };
+// Detalles estándar chicos: un "DETALLE DE DINTEL" del tamaño de un pórtico es la elevación del
+// muro donde va anotado (y le quitaba sus entidades al pórtico vecino).
+const LIMITES_ESTANDAR = {dintel: {ancho: 5, alto: 6}, columneta_losa: {ancho: 8, alto: 6}, tabiqueria: {ancho: 10, alto: 6}, ladrillo_unidad: {ancho: 10, alto: 5}, pandereta: {ancho: 10, alto: 5}};
 
 // Caja del pórtico: el dibujo conectado sobre el título, sus burbujas de eje encima y las
 // marcas de nivel a su izquierda.
@@ -453,7 +463,7 @@ function cajaDePortico(titulo, grupos, burbujas, textos, k, otrosTitulos) {
 
 // Caja de las demás piezas: la inserción del bloque que contiene al título, o el grupo junto al título.
 function cajaDeDetalle(tipo, titulo, items, grupos, k, otrosTitulos) {
-  const lim = LIMITES[tipo === 'corte_cimiento' || tipo === 'corte_otro' ? 'corte' : tipo] ?? {ancho: 30, alto: 30};
+  const lim = (tipo === 'estandar' && LIMITES_ESTANDAR[claveEstandar(titulo.texto)]) || LIMITES[tipo === 'corte_cimiento' || tipo === 'corte_otro' ? 'corte' : tipo] || {ancho: 30, alto: 30};
   const limite = {ancho: lim.ancho * k, alto: lim.alto * k};
   const pref = prefijoBloque(titulo);
   if (pref) {
@@ -619,7 +629,9 @@ export function extraerPiezas(items, {prohibidas = new Set(), achurados = []} = 
   for (const {t: titulo, tipo: tipoTitulo} of titulos) {
     const nombre = tituloLimpio(titulo.texto);
     const res = tipoTitulo === 'portico'
-      ? cajaDePortico(titulo, grupos, burbujas, textos, k, todosLosTitulos)
+      // El "DETALLE DE DINTEL" a veces se rotula dentro de la elevación del pórtico (vinchos 10):
+      // no es otra pieza que le corte la caja al pórtico.
+      ? cajaDePortico(titulo, grupos, burbujas, textos, k, todosLosTitulos.filter((o) => claveEstandar(o.texto) !== 'dintel'))
       : cajaDeDetalle(tipoTitulo, titulo, items, grupos, k, todosLosTitulos);
     if (!res.caja) { descartes.push({tipo: tipoTitulo, titulo: nombre, motivo: res.motivo}); continue; }
     const caja = res.caja;
