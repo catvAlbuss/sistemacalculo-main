@@ -44,6 +44,14 @@ const cargarPlantilla = cargarPlantillaAdaptativa;
 const datos = process.env.AGENTE_DATOS ? JSON.parse(process.env.AGENTE_DATOS) : {};
 let zona = null;
 const ctx = createDrawingContext({getDatabase: () => db, dm, loadTemplate: cargarPlantilla, getProjectData: () => datos, afterDraw: (z) => { if (z) zona = z; }});
+// Como el panel en producción: detalles estándar y cortes del despacho publicados
+// (AGENTE_SIN_ESTANDAR=1 para probar sin ellos).
+{
+  const {cargarDetallesEstandar, cargarCortesDespacho} = await import('./plantilla.mjs');
+  const estandar = cargarDetallesEstandar(), cortes = cargarCortesDespacho();
+  if (estandar?.length) ctx.detallesEstandar = estandar;
+  if (cortes) ctx.bibliotecaDetalles = cortes;
+}
 if (process.env.AGENTE_BIBLIOTECA) {
   const {readdirSync} = await import('node:fs');
   const BIB = 'storage/app/private/entrenamiento/biblioteca/portico';

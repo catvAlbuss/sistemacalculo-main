@@ -39,6 +39,16 @@ export const CONTENIDOS = [
   ['escalera', /ESCALERA/],
   ['canaleta', /CANALETA/],
   ['tabiquería', /TABIQUER/],
+  // Observación del ingeniero (08/12): cortes de placas, acero de zapatas y detalles de ladrillo.
+  ['cuadro de placas', /CUADRO\s+DE\s+(PLACAS?|PLACA\s+Y\s+COLUMNA)\b/],
+  // «ESTRIBOS DE COLUMNA O PLACA» es el detalle estándar de estribos, no un cuadro de placas.
+  ['estribos columna o placa', /COLUMNA\s+O\s+PLACA/],
+  ['secciones de vigas', /^(VIGA\s*\(|VIGA\s+(CHATA|BORDE)|CUADRO\s+DE\s+VIGAS?\b)/],
+  ['detalle de zapata', /DETALLE\s+DE\s+(LA\s+)?ZAPATA|ELEVACI[OÓ]N\s+T[IÍ]PICA\s+DE\s+LA\s+ZAPATA|DETALLE\s+DE\s+LA\s+CIMENTACI/],
+  ['cuadro de zapatas', /CUADRO\s+DE\s+(ZAPATAS?|CIMENTACI|CIMETANCI)/],
+  ['muros de ladrillo', /MURO\s+DE\s+(SOGA|CABEZA)|TABIQUES\s+(COMPLETOS|BAJOS)|LADRILLO\s+(\d+\s+HUECOS|PANDERETA)/],
+  ['columneta-losa', /INTERACCI[OÓ]N\s+COLUMNETA/],
+  ['dintel', /DETALLE\s+DE\s+DINTEL/],
 ];
 const norm = (t) => textoLimpio(t).normalize('NFC').toUpperCase().trim();
 // Solo títulos: textos de al menos la mitad del alto de los títulos de plano del mismo dibujo
