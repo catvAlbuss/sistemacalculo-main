@@ -173,9 +173,11 @@ const APOYO_MIN = 1.2, LUZ_MAX_VIGUETA = 7;
 // Celdas de la grilla entre ejes con vigas (paños del ingeniero). null si hay una sola celda.
 // Cada celda: {P (polígono con alero en los bordes), tipo: "aligerada" | "maciza" | "abertura", motivo,
 // dir: "u" | "v" | null (dirección de las viguetas que fija la grilla; null = la luz corta de cada paño)}.
-export function celdasDeGrilla({lectura, tramos, losa, u, v, items = [], k = 1, volados = [], muros = [], losaMaciza = true, panosMacizos = null}) {
+// losaMaciza: solo true si el ingeniero la pidió (criterio del despacho, 08/12/2026: «aligerado siempre
+// aligerado»); por defecto baños y tanques quedan aligerados.
+export function celdasDeGrilla({lectura, tramos, losa, u, v, items = [], k = 1, volados = [], muros = [], losaMaciza = false, panosMacizos = null}) {
   const clavePano = (ejes) => [...ejes].map((e) => String(e).replace(/\s+/g, "")).sort().join("|");
-  const pedidos = new Set((losaMaciza !== false ? panosMacizos ?? [] : []).map(clavePano));
+  const pedidos = new Set((losaMaciza === true ? panosMacizos ?? [] : []).map(clavePano));
   const conViga = new Set(tramos.map((t) => t.eje));
   const proy = (p, e) => p.x * e.x + p.y * e.y;
   const cortes = {u: [], v: []};
@@ -262,7 +264,7 @@ export function celdasDeGrilla({lectura, tramos, losa, u, v, items = [], k = 1, 
       // Sin losa maciza en los baños (decisión del ingeniero), el paño queda entero y aligerado:
       // partirlo al ambiente dejaba franjas de 0.5 m con sus propias viguetas (VINCHOS módulo 8).
       const pedido = cortarEn(P, cortesDeVigas.u, u).flatMap((Q) => cortarEn(Q, cortesDeVigas.v, v)).some(pedida) || pedidos.has(clavePano([`${nu[i].n}–${nu[i + 1].n}`, `${nv[j].n}–${nv[j + 1].n}`]));
-      const humedo = agua || pedido || (losaMaciza !== false && dentro.some(esHumedo));
+      const humedo = pedido || (losaMaciza === true && (agua || dentro.some(esHumedo)));
       const volado = nu[i].volado || nu[i + 1].volado || nv[j].volado || nv[j + 1].volado;
       if (volado) { celdas.push({P, tipo: "aligerada", motivo: "volado", dir, ejes: [`${nu[i].n}–${nu[i + 1].n}`, `${nv[j].n}–${nv[j + 1].n}`]}); continue; }
       // Solo si el paño no tiene el rótulo de otro ambiente (la franja entre apoyos puede juntar varios).
@@ -473,19 +475,20 @@ function ambientesDeBloque({lectura, items = [], k = 1}) {
   const alero = CRITERIOS.aligerado.alero;
   const losa = alero > 0 ? desplazarPoligono(pano, alero) : pano;
   const u = direccionPrincipal(lectura.ejes), v = {x: -u.y, y: u.x};
-  return (celdasDeGrilla({lectura, tramos, losa, u, v, items, k}) ?? []).filter((c) => c.tipo !== "aligerada")
+  // Con losaMaciza: true solo para reconocer baños y tanques (el agente los informa; la losa sigue aligerada).
+  return (celdasDeGrilla({lectura, tramos, losa, u, v, items, k, losaMaciza: true}) ?? []).filter((c) => c.tipo !== "aligerada")
     .map((c) => ({tipo: c.tipo, motivo: c.motivo, ejes: c.ejes, area: Math.round(areaDe(c.P) * 100) / 100}));
 }
 
 // espesorFijo: el que indicó el ingeniero (corrección en el chat); si no, por la luz.
-// losaMaciza: false si el ingeniero decidió aligerado también en los baños (por defecto, maciza).
+// losaMaciza: true solo si el ingeniero pidió maciza en baños o tanques (por defecto, aligerado en toda la planta).
 // conVacios: false en la losa de techo (la escalera no sube: la losa es continua).
 // volados: los de voladosDesdePlanta (pasillo en voladizo), en el marco de esta planta.
 // alero: m de losa fuera de las columnas; null = el del criterio (techo). Una losa de entrepiso
 // termina en la cara de la viga (alero 0), como la dibuja el ingeniero.
 // panosMacizos: paños [["33–37´", "H–E´"], …] donde el ingeniero confirmó losa maciza (los que nombró la
 // pregunta del agente): van macizos aunque esta planta no rotule el baño.
-function aligeradoDeBloque({lectura, items = [], k = 1, espesorFijo = null, losaMaciza = true, panosMacizos = null, conVacios = true, volados = [], alero: aleroPedido = null, tipoCimentacion = null, pisos = 1, vigaSecundaria = null, aleroParaleloA = null, columnetas = false, cargas = null, barrasAnalisis = null, corridasVigas = null, peralteExtra = null, deBloque = null, cambios = [], planta = null}) {
+function aligeradoDeBloque({lectura, items = [], k = 1, espesorFijo = null, losaMaciza = false, panosMacizos = null, conVacios = true, volados = [], alero: aleroPedido = null, tipoCimentacion = null, pisos = 1, vigaSecundaria = null, aleroParaleloA = null, columnetas = false, cargas = null, barrasAnalisis = null, corridasVigas = null, peralteExtra = null, deBloque = null, cambios = [], planta = null}) {
   const columnas = lectura.columnas;
   // Con volado los ejes pasan su borde (las burbujas quedan fuera de la losa).
   const bordeVolado = (() => {
@@ -624,7 +627,7 @@ function aligeradoDeBloque({lectura, items = [], k = 1, espesorFijo = null, losa
   // Caras de los muros (metros), para limitar la losa maciza al ambiente húmedo.
   const murosLosa = items.length ? murosDelEdificio({columnas, items, k}).geometria.flatMap((g) => g.pts.slice(1).map((q, i) => [g.pts[i], q]).concat(g.cerrada && g.pts.length > 2 ? [[g.pts.at(-1), g.pts[0]]] : [])) : [];
   const celdasBase = partirEscaleras(celdasDeGrilla({lectura, tramos, losa, u, v, items, k, volados, muros: murosLosa, losaMaciza, panosMacizos}), conVacios ? escalerasEnPlanta({columnas, items, k}, u) : [], u, v)
-    ?.map((c) => ((c.tipo === "maciza" && losaMaciza === false && c.motivo === "baños") || (c.tipo === "abertura" && conVacios === false) ? {...c, tipo: "aligerada", motivo: c.motivo === "vacío" ? null : c.motivo} : c)) ?? null;
+    ?.map((c) => ((c.tipo === "maciza" && losaMaciza !== true && ["baños", "cisterna"].includes(c.motivo)) || (c.tipo === "abertura" && conVacios === false) ? {...c, tipo: "aligerada", motivo: c.motivo === "vacío" ? null : c.motivo} : c)) ?? null;
   const celdas = celdasBase ? partirEnVigas(celdasBase, tramos, u, v) : null;
   // Muros interiores largos: la losa se divide en paños con una viga sobre cada uno.
   // La viga central es la de cumbrera (módulo XIV: "VCUMBRERA" sobre el muro central).

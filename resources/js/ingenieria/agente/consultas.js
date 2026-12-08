@@ -47,18 +47,12 @@ export function consultasDelPlano({rasgos = {}, propuesta = {}, ambientes = [], 
     });
   }
 
-  // Las cisternas van en maciza sin preguntar; los baños, según haya pisos encima.
-  const macizas = ambientes.filter((a) => a.tipo === "maciza" && a.motivo === "baños");
-  for (const a of ambientes.filter((x) => x.tipo === "maciza" && x.motivo === "cisterna")) informes.push(`Losa maciza en la cisterna o tanque entre ejes ${a.ejes.join(" / ")}.`);
-  if (macizas.length) {
-    consultas.push({
-      clave: "losaMaciza", ejes: macizas.map((a) => a.ejes), pregunta: `Encontré baños o SS.HH. entre ejes ${lista(macizas.map((a) => a.ejes.join(" / ")))}. ¿Losa maciza ahí?`,
-      opciones: [{valor: true, texto: "Sí, losa maciza en esos paños"}, {valor: false, texto: "No, aligerado en toda la planta"}],
-      recomendado: niveles >= 2,
-      porque: niveles >= 2
-        ? "Es losa de entrepiso: lleva encima los baños del piso de arriba y sus instalaciones sanitarias; así lo hizo el ingeniero en los edificios de varios niveles estudiados."
-        : "Es la losa del techo (no hay baños encima): el ingeniero usó aligerado en los edificios de un nivel con baños.",
-    });
+  // Criterio del despacho (observación del ingeniero, 08/12/2026): «aligerado siempre aligerado».
+  // No se pregunta: baños y tanques quedan aligerados y se informa dónde están por si piden maciza.
+  const humedos = ambientes.filter((a) => a.tipo === "maciza");
+  if (humedos.length) {
+    const donde = lista(humedos.map((a) => `${a.motivo === "cisterna" ? "tanque" : "baños"} entre ejes ${a.ejes.join(" / ")}`));
+    informes.push(`Losa aligerada en toda la planta, también en ${donde} (criterio del despacho: siempre aligerado). Si algún paño va macizo, pídelo en el chat, por ejemplo «losa maciza en los baños».`);
   }
   for (const a of ambientes.filter((x) => x.tipo === "abertura")) {
     informes.push(`Escalera entre ejes ${a.ejes.join(" / ")}: dejo su vacío en la losa y dibujo su detalle predimensionado (confírmalo).`);

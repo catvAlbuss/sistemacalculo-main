@@ -44,7 +44,7 @@ export function informeArquitectura({rasgos = {}, propuesta = null, estructura =
   if (rasgos.columnas !== undefined) ident.push(fila("Columnas", `${rasgos.columnas}${(rasgos.tipos ?? []).length ? `: ${(rasgos.tipos ?? []).map((t) => `${t.nombre || "C"} ${t.forma ? `${t.forma} ` : ""}${m2(t.b)}×${m2(t.h)}`).join(", ")}` : ""}`, "plano"));
   if (rasgos.placas) ident.push(fila("Placas o columnas alargadas", "sí (algún lado ≥ 0.90 m)", "plano"));
   if (rasgos.columnetas) ident.push(fila("Columnetas de confinamiento", String(rasgos.columnetas), "plano"));
-  const ambientes = [rasgos.banos && "baños o duchas (losa maciza)", rasgos.agua && "cisterna o tanque", rasgos.deportivo && "ambiente deportivo"].filter(Boolean);
+  const ambientes = [rasgos.banos && "baños o duchas (aligerado, criterio del despacho)", rasgos.agua && "cisterna o tanque", rasgos.deportivo && "ambiente deportivo"].filter(Boolean);
   if (ambientes.length) ident.push(fila("Ambientes que cambian la estructura", ambientes.join(", "), "plano"));
   if (techo?.linea) {
     ident.push(fila("Techo", `a dos aguas, cumbrera${techo.eje ? ` sobre el eje ${techo.eje}` : ""}${techo.H ? ` a +${m2(techo.H)} m` : ""}, faldones ${[...new Set([techo.pendientes.neg, techo.pendientes.pos])].map((p) => `${Math.round(p * 10000) / 100} %`).join(" y ")}`, "plano", {nota: "Del perfil de los cortes de la arquitectura."}));
@@ -96,7 +96,7 @@ export function informeArquitectura({rasgos = {}, propuesta = null, estructura =
   const cim = dec.cimentacion?.valor;
   if (cim) rec.push(fila("Cimentación", cim === "platea" ? "platea de cimentación con viga perimetral" : "zapatas con vigas de cimentación", "despacho",
     {nota: `${razon(dec.cimentacion)} Se confirma con el EMS (${VERIFICADAS.profundidad.norma}).`}));
-  rec.push(fila("Losa", `aligerada e=${m2(espesor)} m${rasgos.banos ? "; maciza en baños" : ""}`, dec.espesorLosa?.valor ? "despacho" : "predimensionamiento", {nota: `${razon(dec.espesorLosa)} ${VERIFICADAS.espesorAligerado.norma}.`}));
+  rec.push(fila("Losa", `aligerada e=${m2(espesor)} m${rasgos.banos ? ", también en baños (criterio del despacho)" : ""}`, dec.espesorLosa?.valor ? "despacho" : "predimensionamiento", {nota: `${razon(dec.espesorLosa)} ${VERIFICADAS.espesorAligerado.norma}.`}));
   if (luzMax) rec.push(fila("Vigas", `peralte ≈ ${m2(Math.max(0.4, Math.ceil((luzMax / 11) * 20) / 20))} m (luz/10 a luz/12), ancho 0.25–0.30 m`, "predimensionamiento",
     {nota: `Regla práctica de predimensionamiento, no es norma; cumple el mínimo de ${VERIFICADAS.espesorAligerado.norma} y ${VERIFICADAS.anchoVigas.norma}.`}));
   rec.push(fila("Columnas", "las de la arquitectura, verificadas con el análisis", "plano", {nota: "Se agrandan o se agregan placas si la deriva o el diseño no cumplen."}));

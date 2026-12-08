@@ -265,7 +265,13 @@ function valorDeDecision(clave, valor) {
     return clave === "espesorLosa" && n > 1 ? n / 100 : n; // "25 cm" → 0.25
   }
   if (clave === "cimentacion") return /zapat/.test(t) ? "zapatas" : /platea/.test(t) ? "platea" : /corrid/.test(t) ? "cimiento corrido" : null;
-  if (clave === "losa") return /maciz/.test(t) && /aligerad/.test(t) ? "aligerada y maciza" : /maciz/.test(t) ? "maciza" : /aligerad/.test(t) ? "aligerada" : null;
+  if (clave === "losa") {
+    // «Solo aligerado», «sin losa maciza», «no quiero maciza», «todo aligerado»: aligerada, aunque
+    // la frase nombre la maciza (antes «solo aligerado, sin maciza» se leía «aligerada y maciza»).
+    const sinMaciza = /\b(sin|ni|nada\s+de|ninguna|no\s+(?:\w+\s+){0,3})(?:losas?\s+)?maciz/.test(t) || /(?:^|[^\p{L}])(s[oó]lo|solamente|[uú]nicamente|todo|toda|siempre)\s+(?:\w+\s+){0,2}aligerad/u.test(t);
+    if (sinMaciza && /aligerad|maciz/.test(t)) return "aligerada";
+    return /maciz/.test(t) && /aligerad/.test(t) ? "aligerada y maciza" : /maciz/.test(t) ? "maciza" : /aligerad/.test(t) ? "aligerada" : null;
+  }
   return t || null;
 }
 
@@ -1135,7 +1141,9 @@ async function avanzarConstruccion(ctx) {
       const r = await plano.run(k.vista ? {vista: k.vista} : {}, ctx);
       k.etapa = ETAPAS_CONSTRUCCION.length;
       const decidido = k.hechas.length ? [`Con tus decisiones: ${k.hechas.join("; ")}.`] : [];
-      return r.ok === false ? r : {...r, mensaje: [`Paso ${ETAPAS_CONSTRUCCION.length}/${ETAPAS_CONSTRUCCION.length} · Dibujo`, ...informe, ...decidido, r.resumen ?? r.mensaje].filter(Boolean).join("\n"), resumen: undefined,
+      // Lo que se decidió sin preguntar (etapas sin dudas: con «siempre aligerado» la de losas
+      // puede no tener pregunta) va ANTES del paso de dibujo: se decidió antes de dibujar.
+      return r.ok === false ? r : {...r, mensaje: [...informe, `Paso ${ETAPAS_CONSTRUCCION.length}/${ETAPAS_CONSTRUCCION.length} · Dibujo`, ...decidido, r.resumen ?? r.mensaje].filter(Boolean).join("\n"), resumen: undefined,
         opciones: [{texto: "Sacar el metrado", herramienta: "metrar_estructura", args: {}}, {texto: "Revisar las láminas", herramienta: "revisar_laminas", args: {}}]};
     }
     k.etapa++;

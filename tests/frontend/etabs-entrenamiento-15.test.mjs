@@ -74,7 +74,7 @@ test('slab thickness by clear span, like the office (0.20 up to 5.65 m between a
   assert.equal(espesorPorLuz(7.0), 0.3);
 });
 
-test('the grid slab: one panel per cell, the stair cell open and the toilets cell solid', () => {
+test('the grid slab: one panel per cell, the stair cell open and the toilets cell aligerado unless asked', () => {
   const ejes = [['3', 0, -1, 0, 14], ['6', 7, -1, 7, 14], ['E', -1, 13, 8, 13], ['J', -1, 9, 8, 9], ['M', -1, 5, 8, 5], ['U', -1, 0, 8, 0]]
     .map(([nombre, x0, y0, x1, y1]) => ({nombre, p: {x: x0, y: y0}, q: {x: x1, y: y1}, inclinado: false}));
   const tramos = ['3', '6', 'E', 'J', 'M', 'U'].map((eje) => ({eje}));
@@ -82,9 +82,12 @@ test('the grid slab: one panel per cell, the stair cell open and the toilets cel
   const items = [texto(3, 11, 'AULA 1° PRIMARIA'), texto(3, 7, 'AULA 2° PRIMARIA'), texto(2, 3, 'SS.HH MUJERES'), texto(2, 1, 'ESCALERA')];
   // M–U con los baños arriba y la escalera abajo: se parte en dos celdas con un eje intermedio.
   const ejes2 = [...ejes, {nombre: 'O', p: {x: -1, y: 2}, q: {x: 8, y: 2}, inclinado: false}];
-  const celdas = celdasDeGrilla({lectura: {ejes: ejes2}, tramos: [...tramos, {eje: 'O'}], losa, u: {x: 1, y: 0}, v: {x: 0, y: 1}, items});
+  const celdas = celdasDeGrilla({lectura: {ejes: ejes2}, tramos: [...tramos, {eje: 'O'}], losa, u: {x: 1, y: 0}, v: {x: 0, y: 1}, items, losaMaciza: true});
   assert.equal(celdas.length, 4);
-  assert.deepEqual(celdas.map((c) => c.tipo).sort(), ['abertura', 'aligerada', 'aligerada', 'maciza']);
+  assert.deepEqual(celdas.map((c) => c.tipo).sort(), ['abertura', 'aligerada', 'aligerada', 'maciza'], 'maciza in the toilets only when the engineer asks for it');
+  // Criterio del despacho (08/12/2026): siempre aligerado, también en los baños.
+  const porDefecto = celdasDeGrilla({lectura: {ejes: ejes2}, tramos: [...tramos, {eje: 'O'}], losa, u: {x: 1, y: 0}, v: {x: 0, y: 1}, items});
+  assert.deepEqual(porDefecto.map((c) => c.tipo).sort(), ['abertura', 'aligerada', 'aligerada', 'aligerada']);
 });
 
 test('foundation from the 15 modules: several levels → raft; one level over 60 m² → footings; small → raft', () => {

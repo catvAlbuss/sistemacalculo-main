@@ -16,12 +16,12 @@ const propuesta = {decisiones: {
 test('only what the agent is not sure about is asked, with options, its recommendation and why', () => {
   const {consultas, informes} = consultasDelPlano({rasgos: {niveles: 1, luzLosa: 5.6}, propuesta,
     ambientes: [{tipo: 'maciza', motivo: 'baños', ejes: ['3–6', 'M–O´'], area: 20}, {tipo: 'abertura', motivo: 'escalera', ejes: ['3–6', 'O´–U'], area: 30}]});
-  assert.deepEqual(consultas.map((c) => c.clave), ['cimentacion', 'losaMaciza', 'espesorLosa'], 'one level: the roof slab is not asked');
+  assert.deepEqual(consultas.map((c) => c.clave), ['cimentacion', 'espesorLosa'], 'one level: the roof slab is not asked; the toilets slab is not asked either (always aligerado)');
   const cim = consultas[0];
   assert.equal(cim.recomendado, 'zapatas');
   assert.ok(cim.opciones.length === 2 && /estudio de suelos/.test(cim.porque));
-  assert.match(consultas[1].pregunta, /M–O´/);
-  assert.match(informes[0], /escalera entre ejes 3–6 \/ O´–U.*detalle/i);
+  assert.ok(informes.some((t) => /aligerada en toda la planta.*baños entre ejes 3–6 \/ M–O´.*siempre aligerado/i.test(t)), 'the toilets stay aligerado and the engineer is told where they are');
+  assert.ok(informes.some((t) => /escalera entre ejes 3–6 \/ O´–U.*detalle/i.test(t)));
   assert.match(textoConsultas({consultas, informes}), /^Confírmame/);
 });
 
@@ -34,11 +34,11 @@ test('small spans and sure decisions are not asked (no noise for the engineer)',
 test('answers: chosen values are used; a different choice is a correction, the same one a confirmation', () => {
   const {consultas} = consultasDelPlano({rasgos: {niveles: 1, luzLosa: 4.7}, propuesta: {decisiones: {...propuesta.decisiones, losaDeTecho: {valor: false, confianza: 0.6, ingeniero: 'x'}}},
     ambientes: [{tipo: 'maciza', motivo: 'baños', ejes: ['3–6', 'M–O´'], area: 20}]});
-  const {elegido, eventos} = aplicarRespuestas(consultas, {cimentacion: 'platea', losaMaciza: 'false', losaDeTecho: 'false'});
+  const {elegido, eventos} = aplicarRespuestas(consultas, {cimentacion: 'platea', losaDeTecho: 'false'});
   assert.equal(elegido.cimentacion, 'platea');
-  assert.equal(elegido.losaMaciza, false);
+  assert.equal(elegido.losaMaciza, undefined, 'not asked: the slab stays aligerado');
   assert.deepEqual(eventos.map((e) => `${e.tipo}:${e.clave}=${e.valor}`).sort(),
-    ['confirmacion:losa=aligerada', 'confirmacion:losaDeTecho=false', 'correccion:cimentacion=platea'], 'one level: aligerado in the toilets is what the agent recommends');
+    ['confirmacion:losaDeTecho=false', 'correccion:cimentacion=platea']);
   assert.equal(aplicarRespuestas(consultas, {}).eventos.length, 0, 'nothing answered, nothing learned');
 });
 
@@ -57,18 +57,18 @@ test('module 1: the engineer answers in the form and the sheets follow his decis
   const ctx = createDrawingContext({getDatabase: () => db, dm, loadTemplate: async () => plantilla, getProjectData: () => ({}), afterDraw: () => {}});
   let preguntado = null;
   const guardados = [];
-  ctx.pedirDatos = async (pedido) => { preguntado = pedido; return {hz: .7, df: 2, zona: 3, suelo: 'S2', categoria: 'A2', decisiones: {cimentacion: 'zapatas', losaMaciza: 'false'}}; };
+  ctx.pedirDatos = async (pedido) => { preguntado = pedido; return {hz: .7, df: 2, zona: 3, suelo: 'S2', categoria: 'A2', decisiones: {cimentacion: 'zapatas'}}; };
   ctx.registrarAprendizaje = async (e) => { guardados.push(e); return {ok: true}; };
   ctx.eventosDeUso = async () => [];
   const r = await SKILLS.find((s) => s.name === 'plano_estructuras').run({vista: 'primer nivel'}, ctx);
   assert.ok(r.ok, r.error);
-  assert.ok(preguntado.consultas.some((c) => c.clave === 'cimentacion') && preguntado.consultas.some((c) => c.clave === 'losaMaciza'));
+  assert.ok(preguntado.consultas.some((c) => c.clave === 'cimentacion') && !preguntado.consultas.some((c) => c.clave === 'losaMaciza'), 'always aligerado: the toilets slab is not asked');
   assert.equal(ctx.memoria.modeloEstructural.cimentacion.tipo, 'zapatas', 'the engineer chose footings');
   // Aligerado en los baños (≈ 7.4 x 2.4 m): solo queda maciza la losa alrededor de la escalera (descanso, hall).
   assert.ok(ctx.memoria.modeloEstructural.losa.maciza < 16, `and aligerado in the toilets (${ctx.memoria.modeloEstructural.losa.maciza} m² left around the stair)`);
   assert.ok(r.decidido.some((d) => /Zapatas/.test(d)));
   assert.ok(!r.paraElIngeniero, 'already answered: nothing left to ask');
-  assert.deepEqual(guardados.map((e) => `${e.tipo}:${e.clave}`).sort(), ['correccion:cimentacion', 'correccion:losa']);
+  assert.deepEqual(guardados.map((e) => `${e.tipo}:${e.clave}`).sort(), ['correccion:cimentacion']);
   assert.ok(guardados.every((e) => e.rasgos && !JSON.stringify(e).includes('VINCHOS')), 'only plan geometry is stored');
 });
 
