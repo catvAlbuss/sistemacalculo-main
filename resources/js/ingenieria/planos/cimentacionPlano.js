@@ -18,7 +18,8 @@ import {anchoTexto} from "../laminas/rotulo.js";
 import {mallaPedida, verificarPlatea} from "../diseno/platea.js";
 import {disenarVigaCimentacion} from "../diseno/viga.js";
 import {recortar, direccionPrincipal, desplazarPoligono} from "./aligeradoPlano.js";
-import {cajasDeTextos} from "../laminas/colocarTextos.js";
+import {cajasDeTextos, cajaComoVisor} from "../laminas/colocarTextos.js";
+import {seEncima} from "../laminas/cajasTexto.js";
 
 export const CAPAS_MURO = /muro|tabique|wall|albañ|alban|ladrillo/i;
 const CAPAS_MURO_NO = /bajo|elevaci|corte|proyecc|alfeiz|parapet|cerco|tarraj/i;
@@ -1042,13 +1043,19 @@ export function planoCimientoCorrido({lectura, items, caja, k = 1}, opciones = {
   }
   // 3. Rótulo "Cimiento corrido" dentro de cada ambiente, junto a su muro, y marcas de corte.
   const hr = MEDIDAS.rotulo;
+  // Dos tramos seguidos del mismo muro (partido por un vano o una columneta) daban dos rótulos montados
+  // uno sobre otro: el segundo se corre a lo largo de su tramo y, si ahí el muro ya está rotulado, no se repite.
+  const rotulosCimiento = [];
   for (const t of tramos) {
     let ang = (Math.atan2(t.d.y, t.d.x) * 180) / Math.PI;
     if (ang > 90) ang -= 180; else if (ang <= -90) ang += 180;
-    const m = {x: (t.a.x + t.b.x) / 2, y: (t.a.y + t.b.y) / 2};
     if (t.largo >= 0.9) {
       const sep = t.espesor / 2 + hr * 1.1;
-      prim.push(text(L.CIMIENTO, pt({x: m.x + t.adentro.x * sep, y: m.y + t.adentro.y * sep}), "Cimiento corrido", hr, Math.round(ang * 10) / 10));
+      const en = (f) => text(L.CIMIENTO, pt({x: t.a.x + (t.b.x - t.a.x) * f + t.adentro.x * sep, y: t.a.y + (t.b.y - t.a.y) * f + t.adentro.y * sep}), "Cimiento corrido", hr, Math.round(ang * 10) / 10);
+      const medio = cajaComoVisor(en(0.5)), mitad = medio ? Math.max(medio.x1 - medio.x0, medio.y1 - medio.y0) / 2 : 0;
+      const libre = [0.5, 0.65, 0.35, 0.8, 0.2].filter((f) => f === 0.5 || (f * t.largo >= mitad && (1 - f) * t.largo >= mitad))
+        .map(en).find((p) => { const c = cajaComoVisor(p); return !c || !rotulosCimiento.some((o) => seEncima(c, o)); });
+      if (libre) { prim.push(libre); const c = cajaComoVisor(libre); if (c) rotulosCimiento.push(c); }
     }
     // Marca a un tercio del tramo (el rótulo va al centro): trazo y número a cada lado.
     const p = {x: t.a.x + (t.b.x - t.a.x) * 0.3, y: t.a.y + (t.b.y - t.a.y) * 0.3};
