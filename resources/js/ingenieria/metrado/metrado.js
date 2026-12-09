@@ -153,7 +153,13 @@ function metrar(modelo, {terminos = {}} = {}) {
   const nombre = (termino, vars) => nombreElemento(termino, vars, terminos);
   const cim = modelo.cimentacion ?? {};
   const M = criteriosMetrado(cim.tipo);
-  const df = cim.df ?? CRITERIOS.platea.df, hz = cim.hz ?? CRITERIOS.platea.espesor;
+  const dfDato = cim.df ?? CRITERIOS.platea.df, hz = cim.hz ?? CRITERIOS.platea.espesor;
+  // Con sótano (lectura/nivelesBajoTierra.js) la excavación masiva llega al piso del nivel más profundo y la
+  // cimentación se excava desde ahí. Un Df mayor que esa profundidad es una cota absoluta (desde ±0.00, como el
+  // «Df = -5.75 m» del despacho con sótano a -4.55); uno menor, la profundidad bajo el piso del sótano.
+  const sotanos = modelo.sotanos ?? [];
+  const prof = Number.isFinite(sotanos[0]?.cota) ? -sotanos[0].cota : 0;
+  const df = prof > 0 && dfDato > prof ? Math.round((dfDato - prof) * 10000) / 10000 : dfDato;
   const platea = cim.tipo === "platea";
   // Platea: su área real (polígono; con ejes inclinados el rectángulo envolvente la infla) y un
   // ancho equivalente área/largo (módulo 14: 8.89 m² = 3.73 x 2.38; el ingeniero 3.73 x 2.39).
@@ -174,7 +180,7 @@ function metrar(modelo, {terminos = {}} = {}) {
   const areaInterior = Math.max(0, (platea ? areaPlatea : areaPlanta) - areaMuros - areaColumnas);
   const niveles = Math.max(1, modelo.niveles ?? 1);
   const nLosas = (niveles - 1) + (modelo.losaTecho === false ? 0 : 1);
-  const altoColumna = (df - hz) + (modelo.techo ?? 3); // de la cara superior de la cimentación al techo
+  const altoColumna = (df - hz) + prof + (modelo.techo ?? 3); // de la cara superior de la cimentación al techo (con sótano, desde su cimentación)
   const vh = modelo.vigaPeralte ?? CRITERIOS.vigas.peraltaMinimo;
   const altoMuros = Math.max(0.5, (modelo.techo ?? 3) - niveles * vh); // columnetas: muro de cada nivel
   const notas = [];
@@ -221,12 +227,23 @@ function metrar(modelo, {terminos = {}} = {}) {
   }
   const interior = `Área interior = ${platea ? "platea" : "planta"} ${m2(platea ? areaPlatea : areaPlanta)} − muros ${m2(areaMuros)} − columnas ${m2(areaColumnas)} m²`;
   const areaInt = (extra = {}) => fila(nombre("areaInterior"), {ancho: areaInterior, termino: "areaInterior", ...extra});
-  partidas.push(titulo("02.01.02", "EXCAVACIONES"), excavacion, ...excavaciones, titulo("02.01.03", "RELLENOS"), relleno,
+  // Excavación masiva del sótano: el rectángulo de sus ejes extremos (el muro va con su cara exterior al eje) por
+  // la profundidad hasta el piso del nivel más profundo más el falso piso. Sin cota legible no se inventa: fila en 0.
+  const masiva = [];
+  if (sotanos.length) {
+    const s0 = sotanos[0], per = s0.perimetro, fp = 0.1; // falso piso de 4" (partida 02.02.02.01)
+    masiva.push(partida("02.01.02.02", "EXCAVACION MASIVA PARA SOTANO C/MAQUINARIA", "m3", [prof > 0 && per
+      ? propuesta(fila(`${s0.nombre} (ejes extremos ${per.largo.toFixed(2)} x ${per.ancho.toFixed(2)})`, {largo: per.largo, ancho: per.ancho, alto: r4(prof + fp)}), "a los ejes extremos; súmale el sobreancho de trabajo y de la calzadura (E.050 art. 33) si lo usas")
+      : propuesta(fila(`${s0.nombre}: falta la cota del piso o la grilla de la planta`, {largo: 0, ancho: 0, alto: 0}), "dime el N.P.T. del sótano para metrar la excavación")],
+    `Profundidad = N.P.T. del ${s0.nombre.toLowerCase()} ${prof ? `-${m2(prof)}` : "(sin leer)"} (${s0.fuenteCota ?? "sin fuente"}) + falso piso ${m2(fp)}.`));
+    if (prof > 0) notas.push(`Con sótano: la excavación de la cimentación se mide desde el piso del ${s0.nombre.toLowerCase()} (-${m2(prof)}); Df ${m2(dfDato)} ${dfDato > prof ? `es cota absoluta, quedan ${m2(df)} bajo ese piso` : "se tomó bajo ese piso"}.`);
+  }
+  partidas.push(titulo("02.01.02", "EXCAVACIONES"), excavacion, ...excavaciones, ...masiva, titulo("02.01.03", "RELLENOS"), relleno,
     partida("02.01.03.05", "RELLENO CON MATERIAL PRESTAMO AFIRMADO Y COMPACTADO", "m3", [areaInt({alto: M.rellenoPrestamo})], `${interior}; espesor ${m2(M.rellenoPrestamo)} (planilla del despacho).`),
     titulo("02.01.04", "NIVELACION INTERIOR Y APISONADO"),
     partida("02.01.04.01", "NIVELACION INTERIOR Y APISONADO", "m2", [areaInt()], `${interior}.`),
     titulo("02.01.05", "ELIMINACION DE MATERIAL EXCEDENTE"));
-  const excavado = excavacion.total + excavaciones.reduce((s, p) => s + p.total, 0);
+  const excavado = excavacion.total + [...excavaciones, ...masiva].reduce((s, p) => s + p.total, 0);
   const excedente = Math.max(0, excavado - relleno.total);
   for (const [item, desc] of [["02.01.05.01", "ACARREO DE MATERIAL EXCEDENTE CON EQUIPO D= 30 M"], ["02.01.05.02", "ELIMINACION DE MATERIAL EXCEDENTE CON EQUIPO D=4,6 KM"]]) {
     partidas.push(partida(item, desc, "m3", [fila("(Excavación − relleno) × esponjamiento", {parcial: excedente * M.esponjamiento})],
@@ -324,6 +341,30 @@ function metrar(modelo, {terminos = {}} = {}) {
       }), `${obsC} Recubrimiento ${recC} (E.060 7.7.1).`),
       partida("02.03.20.04", `CURADO DEL CONCRETO EN TANQUE CISTERNA F´C=${fcC} KG/CM2`, "m2", cisternas.map((c, i) => fila(nc(i), dims(c))), obsC));
     notas.push("Cisterna: se metró solo la losa de fondo; los muros, el techo, la excavación y el solado esperan la altura de agua y el nivel de fondo (instalaciones sanitarias).");
+  }
+
+  // Muro de sótano (diseno/muroSotano.js): concreto, encofrado, acero y curado por nivel bajo tierra. Largo = lo
+  // libre entre las columnas y placas del borde (su concreto va con ellas); alto = del piso del nivel al de arriba
+  // (el más alto, hasta ±0.00). Acero: el mínimo dibujado en el detalle (POR VERIFICAR con el EMS).
+  const MS = modelo.muroSotano;
+  if (MS && sotanos.length) {
+    const tramos = sotanos.map((s, i) => ({s, largo: r4((s.perimetro?.lados ?? []).reduce((t, l) => t + l.libre, 0)), alto: MS.alturas?.[i] ?? null}));
+    const nombreMuro = (t) => `${t.s.nombre}: muro perimetral${t.s.perimetro?.lados?.length ? ` (ejes ${t.s.perimetro.lados.map((l) => l.eje).join(", ")})` : ""}`;
+    const filaMuro = (t, extra) => (t.alto > 0 && t.largo > 0 ? fila(nombreMuro(t), {largo: t.largo, alto: t.alto, ...extra})
+      : propuesta(fila(nombreMuro(t), {largo: 0, alto: 0, ...extra}), "falta la cota del piso de este nivel o su grilla: dímela para metrarlo"));
+    const obsMuro = `Largo libre entre columnas y placas del borde, medido en la planta de cada nivel bajo tierra; e = ${m2(MS.espesor)} m (${MS.fuentes?.espesor ?? "E.060 14.5.3.2"}).`;
+    const db = (d) => ({'3/8"': 0.0095, '1/2"': 0.0127, '5/8"': 0.0159}[d] ?? 0.0095);
+    const g90 = (d) => Math.ceil((12 * db(d)) / 0.05 - 1e-9) * 0.05; // gancho de 90°: 12 db (E.060 7.1)
+    const altoTotal = r4(tramos.reduce((t, x) => t + (x.alto ?? 0), 0)), largoAbajo = tramos[0].largo;
+    const acero = [
+      ...(MS.vertical && altoTotal > 0 && largoAbajo > 0 ? [filaAcero(`Vertical Ø${MS.vertical.barra} @${m2(MS.vertical.sep)}${MS.capas === 2 ? " (2 caras)" : ""}`, {simil: MS.capas, longitud: altoTotal, gancho: g90(MS.vertical.barra), varillas: Math.floor(largoAbajo / MS.vertical.sep) + 1, diametro: MS.vertical.barra})] : []),
+      ...(MS.horizontal ? tramos.filter((t) => t.alto > 0 && t.largo > 0).map((t) => filaAcero(`${t.s.nombre}: horizontal Ø${MS.horizontal.barra} @${m2(MS.horizontal.sep)}${MS.capas === 2 ? " (2 caras)" : ""}`, {simil: MS.capas, longitud: t.largo, varillas: Math.floor(t.alto / MS.horizontal.sep) + 1, diametro: MS.horizontal.barra})) : []),
+    ];
+    partidas.push(titulo("02.03.04", "MUROS DE SOTANO"),
+      partida("02.03.04.01", `CONCRETO EN MUROS DE SOTANO F'C=${CRITERIOS.concreto.columnas} KG/CM2`, "m3", tramos.map((t) => filaMuro(t, {ancho: MS.espesor})), obsMuro),
+      partida("02.03.04.02", "ENCOFRADO Y DESENCOFRADO EN MUROS DE SOTANO", "m2", tramos.map((t) => filaMuro(t, {veces: 2})), `${obsMuro} Dos caras (una sola si se vacía contra el terreno o la calzadura).`),
+      ...(acero.length ? [partida("02.03.04.03", `ACERO EN MUROS DE SOTANO CON F'Y=${FY} KG/CM2`, "kg", acero, "Acero mínimo de la E.060 14.3 del detalle del muro (vertical con gancho de 90° de 12 db en la cimentación, E.060 7.1); POR VERIFICAR por empuje con el EMS (E.050 art. 33.3).")] : []),
+      partida("02.03.04.04", "CURADO DEL CONCRETO EN MUROS DE SOTANO", "m2", tramos.map((t) => filaMuro(t, {veces: 2})), `${obsMuro} Dos caras.`));
   }
 
   // Columnas y placas: el despacho las metra en partidas separadas (02.03.06 columnas, 02.03.05.01
@@ -494,7 +535,7 @@ function metrar(modelo, {terminos = {}} = {}) {
     const areaVigas = (pl.vigas ?? []).reduce((t, v) => t + v.largo * v.b, 0);
     const conCeldas = (losa.maciza ?? 0) > 0 || (losa.vacios ?? 0) > 0;
     const area = losa.areaNeta > 0 ? losa.areaNeta : Math.max(0, (losa.areaPanos > 0 || conCeldas ? losa.areaPanos : losa.areaBruta) - (conCeldas && !(losa.areaPanos > 0) ? 0 : areaVigas + areaColumnas));
-    const nombreNivel = niveles > 1 ? `Nivel ${pl.losas > 1 ? `${desde} a ${desde + pl.losas - 1}` : desde}` : null;
+    const nombreNivel = pl.nombre ?? (niveles > 1 ? `Nivel ${pl.losas > 1 ? `${desde} a ${desde + pl.losas - 1}` : desde}` : null);
     return {losa, e, area, n: pl.losas, txt: nombreNivel ?? "Paño total", txtM: nombreNivel ?? "Losa maciza", factor: L.factor[e] ?? L.factor[0.2] * (e / 0.2),
       panos: losa.panos?.length ? losa.panos : [{luz: Math.sqrt(area), viguetas: Math.round(Math.sqrt(area) / 0.4), area, ancho: Math.sqrt(area)}]};
   });

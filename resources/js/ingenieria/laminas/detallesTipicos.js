@@ -1,7 +1,7 @@
 // Detalles típicos que dependen solo de datos de ESTE proyecto (espesor de losa leído o
 // decidido; f'c, fy y recubrimientos del proyecto o, sin corrección, del despacho: criterios/materiales.js). No copian piezas de otro proyecto. Unidades: metros.
 
-import {L, line, rect, text, hatch, circle} from "../cad/primitives.js";
+import {L, line, pline, rect, text, hatch, circle} from "../cad/primitives.js";
 import {CRITERIOS} from "../criterios/criteriosEstructurales.js";
 
 const cm = (m) => String(Math.round(Number(m) * 1000) / 10);
@@ -400,6 +400,74 @@ export function detallePlatea({hz = 0.7, df = 2, solado = 0.1, malla = null, col
     [yb - 0.04, `RECUBRIMIENTO ${cm(rec)} cm (E.060 7.7.1)`], [yb - solado / 2 - 0.06, `SOLADO f'c=100 kg/cm², e=${solado.toFixed(2)} m`]];
   for (const [y, t] of leyendas) prim.push(text(L.TEXTO, [xl, y], t, 0.055, 0, "izq"));
   return {titulo: `DETALLE DE LA CIMENTACIÓN: PLATEA Hz=${hz.toFixed(2)} m`, primitivas: prim, marco: {x0: -W / 2 - 1.3, y0: yb - solado - 0.15, x1: xl + 3.0, y1: npt + 0.5}};
+}
+
+// Detalle típico del muro de sótano de ESTE proyecto (metros, a 1/50): corte vertical del muro perimetral con
+// el terreno afuera, las losas de cada nivel bajo tierra adentro, sus N.P.T. leídos de la arquitectura y el acero
+// de muro/diseno/muroSotano.js (mínimo de la E.060, en dos caras si e ≥ 0.25). La cimentación del muro no se
+// inventa aquí: el corte termina con línea de corte y remite al plano de cimentación.
+// sotanos: [{nombre, cota, porConfirmar?}] del más profundo al más alto; muro: el de muroDeSotano; losa: espesor.
+export function detalleMuroSotano({sotanos = [], muro, losa = 0.2, fc = CRITERIOS.concreto.columnas} = {}) {
+  const conCota = sotanos.filter((s) => Number.isFinite(s.cota));
+  if (!muro || !conCota.length) return null;
+  const h = 0.09, prim = [], e = muro.espesor;
+  const yFondo = conCota[0].cota, yInf = yFondo - 0.45, yTop = 0.45;
+  const cotaH = (x0, x1, y, t) => prim.push(line(L.COTAS_E, [x0, y], [x1, y]), line(L.COTAS_E, [x0, y - 0.06], [x0, y + 0.06]), line(L.COTAS_E, [x1, y - 0.06], [x1, y + 0.06]), text(L.COTAS_E, [(x0 + x1) / 2, y + h * 1.1], t, h * 0.9));
+  const cotaV = (x, y0, y1, t) => prim.push(line(L.COTAS_E, [x, y0], [x, y1]), line(L.COTAS_E, [x - 0.06, y0], [x + 0.06, y0]), line(L.COTAS_E, [x - 0.06, y1], [x + 0.06, y1]), text(L.COTAS_E, [x - h * 0.9, (y0 + y1) / 2], t, h * 0.9, 90));
+  const nivel = (x, y, t) => prim.push(line(L.NIVELES, [x, y], [x + 0.5, y]), pline(L.NIVELES, [[x + 0.1, y + 0.13], [x + 0.26, y + 0.13], [x + 0.18, y]], true), text(L.NIVELES, [x + 0.32, y + 0.05], t, h, 0, "izq"));
+  const zig = (x0, x1, y) => pline(L.LAMINA, [[x0 - 0.1, y], [x0 + (x1 - x0) * 0.4, y], [x0 + (x1 - x0) * 0.47, y + 0.1], [x0 + (x1 - x0) * 0.53, y - 0.1], [x0 + (x1 - x0) * 0.6, y], [x1 + 0.1, y]]);
+  // Muro cortado arriba y abajo.
+  prim.push(line(L.MUROS_E, [0, yInf], [0, yTop]), line(L.MUROS_E, [e, yInf], [e, yTop]), zig(0, e, yInf), zig(0, e, yTop));
+  prim.push(hatch(L.ACHURADO, [[0, yInf], [e, yInf], [e, yTop], [0, yTop]], {patron: "AR-CONC", escala: 0.012}));
+  // Losas adentro: la de cada nivel bajo tierra va en el piso del nivel de arriba (la del más alto, en el
+  // 1er nivel, a ±0.00 en el dibujo: su cota sale del plano de losas). Falso piso en el nivel más profundo.
+  const largoLosa = 1.4, xL = e + largoLosa;
+  const losas = [...conCota.slice(1).map((s) => s.cota), 0];
+  // Losa sobre cada nivel bajo tierra con su tipo (aligerada por regla; maciza si el ingeniero la pidió ahí).
+  conCota.forEach((s, i) => { if (s.losa) prim.push(text(L.TEXTO, [e + 0.15, losas[i] - (s.losa.espesor ?? losa) - 0.16], `LOSA ${String(s.losa.tipo).toUpperCase()} e=${Number(s.losa.espesor ?? losa).toFixed(2)} (TECHO DEL ${s.nombre})`, h * 0.85, 0, "izq")); });
+  for (const y of losas) {
+    prim.push(pline(L.ALIGERADO, [[e, y], [xL, y], [xL, y - losa], [e, y - losa]], false), line(L.ALIGERADO, [xL, y + 0.05], [xL, y - losa - 0.05]));
+    prim.push(hatch(L.ACHURADO, [[e, y - losa], [xL, y - losa], [xL, y], [e, y]], {patron: "AR-CONC", escala: 0.012}));
+  }
+  prim.push(rect(L.LAMINA, e, yFondo - 0.1, xL, yFondo), hatch(L.ACHURADO, [[e, yFondo - 0.1], [xL, yFondo - 0.1], [xL, yFondo], [e, yFondo]], {patron: "AR-CONC", escala: 0.012}));
+  // Niveles: el piso de cada nivel bajo tierra y el terreno.
+  for (const s of conCota) nivel(e + 0.15, s.cota, `N.P.T. ${s.cota.toFixed(2)} ${s.nombre}${s.porConfirmar ? " *" : ""}`);
+  nivel(-1.7, 0, "N.T.N. ±0.00");
+  // Terreno afuera: línea del terreno y marcas junto a la cara del muro; el empuje, con flechas.
+  prim.push(line(L.LAMINA, [-1.7, 0], [0, 0]));
+  for (let y = -0.2; y > yInf + 0.2; y -= 0.5) prim.push(line(L.LAMINA, [0, y], [-0.15, y - 0.15]), line(L.LAMINA, [-0.12, y], [-0.27, y - 0.15]));
+  const yE = [0.3, 0.55, 0.8].map((f) => yFondo * f);
+  for (const y of yE) prim.push(line(L.COTAS_E, [-1.0, y], [-0.35, y]), pline(L.COTAS_E, [[-0.47, y + 0.05], [-0.35, y], [-0.47, y - 0.05]], true));
+  prim.push(text(L.TEXTO, [-1.7, yE[1] + 0.1], "EMPUJE DEL TERRENO", h * 0.9, 0, "izq"));
+  // Acero: vertical en cada cara (corrido) y horizontal en puntos a su separación.
+  const v = muro.vertical, hz = muro.horizontal, db = (DB[v?.barra] ?? 0.0095), dbh = DB[hz?.barra] ?? 0.0095;
+  const caras = muro.capas === 2 ? [muro.recubrimiento.exterior + dbh + db / 2, e - muro.recubrimiento.interior - dbh - db / 2] : [e / 2];
+  for (const x of caras) prim.push(line(L.ESTRIBOS, [x, yInf + 0.05], [x, yTop - 0.05]));
+  const caraH = muro.capas === 2 ? [muro.recubrimiento.exterior + dbh / 2, e - muro.recubrimiento.interior - dbh / 2] : [e / 2 + db];
+  const sep = hz?.sep ?? 0.25;
+  for (const x of caraH) for (const y of posiciones(yInf + 0.1, yTop - 0.1, sep)) prim.push(circle(L.ESTRIBOS, [x, y], Math.max(dbh / 2, 0.014)));
+  const dosCaras = muro.capas === 2 ? " EN LAS 2 CARAS" : "";
+  const xT = xL + 0.35, yA = (yFondo + (conCota[1]?.cota ?? 0)) / 2;
+  const llamar = (desde, y, t) => prim.push(line(L.COTAS_E, desde, [xT, y]), line(L.COTAS_E, [xT, y], [xT + 0.25, y]), text(L.COTAS_E, [xT + 0.3, y - h / 2], t, h, 0, "izq"));
+  if (v) llamar([caras.at(-1), yA + 0.35], yA + 0.35, `Ø${v.barra} @${v.sep.toFixed(2)} VERTICAL${dosCaras}`);
+  if (hz) llamar([caraH.at(-1), yA - 0.05], yA - 0.15, `Ø${hz.barra} @${hz.sep.toFixed(2)} HORIZONTAL${dosCaras}`);
+  // Cotas: espesor arriba; alto de cada nivel bajo tierra a la izquierda.
+  cotaH(0, e, yTop + 0.25, `e=${e.toFixed(2)}`);
+  const ys = [...conCota.map((s) => s.cota), 0];
+  for (let i = 0; i + 1 < ys.length; i++) cotaV(-1.95, ys[i], ys[i + 1], `h=${(ys[i + 1] - ys[i]).toFixed(2)}`);
+  prim.push(text(L.TEXTO, [e + 0.15, yInf + 0.12], "CIMENTACIÓN DEL MURO: VER PLANO DE CIMENTACIÓN", h * 0.85, 0, "izq"));
+  const notas = [
+    `MURO DE SÓTANO e=${e.toFixed(2)} m, f'c=${fc} kg/cm², fy=${CRITERIOS.acero.fy} kg/cm² (E.060 14.5.3.2: e ≥ 0.20 m).`,
+    `ACERO MÍNIMO E.060 14.3: horizontal 0.002, vertical 0.0015; separación ≤ 3e y ≤ 0.40 m (14.3.3).`,
+    `RECUBRIMIENTO: ${cm(muro.recubrimiento.exterior)} cm cara del terreno, ${cm(muro.recubrimiento.interior)} cm cara interior (E.060 7.7.1).`,
+    "EMPUJE (E.060 9.2.5, U = 1.4CM + 1.7CV + 1.7CE) CON γ, c y φ DEL EMS (E.050 art. 33.3): POR VERIFICAR.",
+    ...(conCota.some((s) => s.porConfirmar) ? ["* Cota leída de los N.P.T. del plano por orden de profundidad: confírmala."] : []),
+  ];
+  const yN = yInf - 0.4;
+  notas.forEach((t, i) => prim.push(text(L.TEXTO, [-2.1, yN - i * 0.17], t, h * 0.85, 0, "izq")));
+  const anchoTexto = (t, hh) => t.length * 0.62 * hh;
+  const x1 = Math.max(xT + 0.3 + anchoTexto(`Ø1/2" @0.25 HORIZONTAL${dosCaras}`, h), e + 0.47 + Math.max(...conCota.map((s) => anchoTexto(`N.P.T. -0.00 ${s.nombre} *`, h))), -2.1 + Math.max(...notas.map((t) => anchoTexto(t, h * 0.85))));
+  return {titulo: "DETALLE TÍPICO DE MURO DE SÓTANO", primitivas: prim, marco: {x0: -2.25, y0: yN - (notas.length - 1) * 0.17 - 0.12, x1: x1 + 0.05, y1: yTop + 0.5}};
 }
 
 // Cuadro de revisiones: cada cambio que pidió el ingeniero o el cliente (cambiar_elemento) con su número,

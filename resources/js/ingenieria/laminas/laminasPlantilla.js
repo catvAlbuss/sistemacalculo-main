@@ -46,7 +46,10 @@ import {especificacionConMateriales} from "../criterios/materiales.js";
 import {corteCimientoCorrido} from "./corteCimiento.js";
 import {detallesEstandar} from "./detallesEstandar.js";
 import {anclajeConGancho, longitudDesarrollo, longitudTraslape} from "../diseno/viga.js";
-import {cuadroZapatas, detalleVigaCimentacion, detalleZapata, detallePlatea, detalleTipicoAligerado, detalleEmpalmesGanchos, detalleEmpalmesVigas, cuadroLongitudesDesarrollo, tablaDesencofrado, especificacionLadrillo, cuadroViguetas, cuadroRevisiones, EMPALMES_DESPACHO, DESARROLLO_DESPACHO} from "./detallesTipicos.js";
+import {cuadroZapatas, detalleVigaCimentacion, detalleZapata, detallePlatea, detalleTipicoAligerado, detalleEmpalmesGanchos, detalleEmpalmesVigas, cuadroLongitudesDesarrollo, tablaDesencofrado, especificacionLadrillo, cuadroViguetas, cuadroRevisiones, detalleMuroSotano, EMPALMES_DESPACHO, DESARROLLO_DESPACHO} from "./detallesTipicos.js";
+import {muroDeSotano} from "../diseno/muroSotano.js";
+import {losaFondoCisterna} from "../diseno/cisterna.js";
+const areaPoligono = (pts) => Math.abs(pts.reduce((s, p, i) => s + p.x * pts[(i + 1) % pts.length].y - pts[(i + 1) % pts.length].x * p.y, 0)) / 2;
 
 const r4 = (v) => Math.round(v * 10000) / 10000;
 const MESES = ["ENERO", "FEBRERO", "MARZO", "ABRIL", "MAYO", "JUNIO", "JULIO", "AGOSTO", "SETIEMBRE", "OCTUBRE", "NOVIEMBRE", "DICIEMBRE"];
@@ -467,6 +470,45 @@ function* pasosLaminas({lectura, items, caja, k = 1, config, cimentacion, datos 
     if (aliT.sinSolucion?.length) sinArmado.push(`${aliT.contenido.titulo}: paño(s) ${aliT.sinSolucion.join(", ")}`);
     losasDibujadas.push({titulo: aliT.contenido.titulo, espesor: aliT.espesor, viguetas: aliT.viguetas, macizas: aliT.modelo?.losa?.macizas ?? {}});
   }
+  // Sótano y semisótano (lectura/nivelesBajoTierra.js): muro perimetral de contención (diseno/muroSotano.js) y la
+  // losa sobre cada nivel bajo tierra, con la planta del entrepiso. La losa es aligerada (regla vigente: «aligerado
+  // siempre aligerado») salvo que el ingeniero pida maciza en ese nivel («maciza en el semisótano»).
+  const sotanos = estructura.sotanos ?? [];
+  const muroS = sotanos.length ? muroDeSotano(sotanos, {espesor: Number(estructura.espesorMuroSotano) || null}) : null;
+  const plantasSotano = [], avisosSotano = [];
+  if (muroS) {
+    avisosSotano.push(...muroS.avisos);
+    // Cisterna de la planta de sótano (la de la cimentación no la ve): con zapatas, su losa de fondo
+    // (diseno/cisterna.js, igual que la rotulada en la planta) entra al metrado; con platea apoya en ella.
+    const cisternasSotano = sotanos.flatMap((s) => (s.cisternas ?? []).map((c) => ({...c, nivel: s.nombre})));
+    if (cisternasSotano.length) {
+      const i = cim.avisos.findIndex((a) => /rotula CISTERNA fuera de esta planta/.test(a));
+      if (i >= 0) cim.avisos.splice(i, 1);
+      for (const c of cisternasSotano) {
+        if (cim.tipo === "platea") { avisosSotano.push(`La cisterna del ${c.nivel.toLowerCase()} (${areaPoligono(c.contorno).toFixed(2)} m²) apoya en la platea: su fondo es la platea; verifica el nivel de fondo con instalaciones sanitarias.`); continue; }
+        const L0 = losaFondoCisterna(c.contorno);
+        (cim.modelo.cisternas ??= []).push({area: L0.area, espesor: L0.espesor, fc: L0.fc, acero: L0.acero, caja: L0.caja, cumple: L0.cumple});
+        avisosSotano.push(`Losa de fondo de la cisterna del ${c.nivel.toLowerCase()} (${L0.area.toFixed(2)} m²): e = ${L0.espesor.toFixed(2)} m, Ø${L0.acero.barra} @${L0.acero.sep.toFixed(2)} en ${L0.acero.capas} capas (criterio del despacho; E.060 Tabla 4.2, 9.7.2 y 9.7.3)${L0.cumple ? "" : `; ${L0.avisos.join("; ")}`}. Falta la altura de agua y el nivel de fondo (instalaciones sanitarias).`);
+      }
+    }
+    const L0 = ali.modelo?.losa ?? null;
+    for (const s of sotanos) {
+      if (!L0) break;
+      const tipo = estructura.losaSotanos?.[s.tipo] === "maciza" ? "maciza" : "aligerada";
+      const nombre = `Techo del ${s.nombre.toLowerCase()}`;
+      if (tipo === "aligerada") { plantasSotano.push({niveles: 1, losas: 1, modelo: ali.modelo, nombre}); continue; }
+      // Maciza: el paño neto del entrepiso (sin vigas ni columnas). Espesor: el del aligerado de la planta (criterio
+      // del despacho medido en su proyecto de referencia: maciza del semisótano e=0.25 con aligerado e=0.25), y no
+      // menos que ln/24 de la E.060 Tabla 9.1 (losa maciza en una dirección con un extremo continuo).
+      const areaVigas = (ali.modelo.vigas ?? []).reduce((t, v) => t + v.largo * v.b, 0);
+      const areaCols = (lectura.columnas ?? []).reduce((t, c) => t + (c.area ?? 0), 0);
+      const area = Math.round(Math.max(0, (L0.areaBruta ?? 0) - areaVigas - areaCols) * 100) / 100;
+      const ln = Math.max(0, (ali.luz ?? 0) - CRITERIOS.aligerado.anchoViga);
+      const e = Math.ceil(Math.max(ali.espesor ?? 0.2, ln / 24) / 0.05 - 1e-9) * 0.05;
+      plantasSotano.push({niveles: 1, losas: 1, nombre, modelo: {vigas: ali.modelo.vigas ?? [], losa: {espesor: Math.round(e * 100) / 100, areaBruta: L0.areaBruta, areaPanos: 0, panos: [], maciza: area, panosMacizos: [], vacios: 0, macizas: {sotano: area}}}});
+      avisosSotano.push(`${nombre}: losa maciza e=${e.toFixed(2)} m como lo pediste (E.060 Tabla 9.1: ln/24 = ${(ln / 24).toFixed(2)} m); va en el detalle del muro de sótano y en el metrado (sus vigas, las del entrepiso); el plano de losa propio de ese nivel todavía no se dibuja.`);
+    }
+  }
   yield "tabiquería";
   const columnetasExtra = [];
   const plantas = (estructura.plantasNiveles ?? []).filter((p) => p.nivel >= 2 && p.nivel <= nNiveles && p.lectura?.columnas?.length >= 2);
@@ -704,6 +746,8 @@ function* pasosLaminas({lectura, items, caja, k = 1, config, cimentacion, datos 
       ...(cim.tipo === 'platea' ? [{id: 'detallePlatea', tipo: 'corte', nominal: 2, titulado: true,
         contenido: detallePlatea({hz: cim.peralte, df: cim.df, malla: cim.modelo?.platea?.acero, columna: columnaTipica(lectura)})}] : []),
       ...(cim.vigaCimentacion ? [{id: 'vigaCimentacion', tipo: 'corte', contenido: detalleVigaCimentacion(cim.vigaCimentacion), nominal: 5, titulado: true}] : []),
+      // Muro de sótano (solo con sótano o semisótano): corte típico con su acero, niveles y lo que falta del EMS.
+      ...(muroS ? [{id: 'muroSotano', tipo: 'corte', nominal: 1, titulado: true, contenido: detalleMuroSotano({sotanos: sotanos.map((s) => { const pl = plantasSotano.find((x) => x.nombre === `Techo del ${s.nombre.toLowerCase()}`); return {...s, losa: pl ? {tipo: pl.modelo.losa?.maciza > 0 ? "maciza" : "aligerada", espesor: pl.modelo.losa?.espesor ?? ali.espesor} : null}; }), muro: muroS, losa: ali.espesor ?? 0.2})}] : []),
       {id: 'cuadroColumnas', tipo: 'cuadroColumnas', contenido: contenidos.cuadroColumnas, nominal: 1},
       {id: 'cuadroPlacas', tipo: 'cuadroColumnas', contenido: contenidos.cuadroPlacas, nominal: 1},
       {id: 'cuadroColumnetas', tipo: 'cuadroColumnetas', contenido: contenidos.cuadroColumnetas, nominal: 1},
@@ -881,7 +925,7 @@ function* pasosLaminas({lectura, items, caja, k = 1, config, cimentacion, datos 
 
   // Cortes adaptados en el lugar de los de la plantilla (que ya no se copian).
   if (!adaptativa) for (const c of cortesColocados) { prim.push(...mover(c.primitivas)); excluirPlantilla.push(c.lugar.zona); }
-  const avisos = [...dp.avisos, ...cim.avisos, ...(paquete?.avisos ?? [])];
+  const avisos = [...dp.avisos, ...cim.avisos, ...(paquete?.avisos ?? []), ...avisosSotano];
   // Despiece de vigas (anclaje que la columna no da, bastones más largos que la varilla, sin zona de empalme).
   const avisosDespiece = [...new Set(porticos.flatMap((p) => p.despiece?.avisos ?? []))];
   if (avisosDespiece.length) avisos.push(`Despiece de vigas (revísalo): ${avisosDespiece.slice(0, 4).join(" ")}${avisosDespiece.length > 4 ? ` Hay ${avisosDespiece.length - 4} aviso(s) más.` : ""}`);
@@ -972,7 +1016,11 @@ function* pasosLaminas({lectura, items, caja, k = 1, config, cimentacion, datos 
         ...(dosAguas && techoPortico ? {linea: techoPortico.linea, pendientes: techoPortico.pendientes, ejeCumbrera: techoPortico.eje, nivelCumbrera: techoPortico.H, fuente: "cortes de la arquitectura"} : techoDePorticos(porticos, cumbrera))} : null,
       vigas: ali.modelo?.vigas ?? [],
       losa: ali.modelo?.losa ?? null,
-      plantas: plantasLosa.filter((x) => x.modelo).map((x) => ({niveles: x.niveles, losas: x.losas, vigas: x.modelo.vigas ?? [], losa: x.modelo.losa ?? null})),
+      plantas: [...plantasLosa, ...plantasSotano].filter((x) => x.modelo).map((x) => ({niveles: x.niveles, losas: x.losas, vigas: x.modelo.vigas ?? [], losa: x.modelo.losa ?? null, ...(x.nombre ? {nombre: x.nombre} : {})})),
+      // Niveles bajo tierra con su cota y perímetro, y el muro de sótano: el metrado los usa.
+      ...(muroS ? {sotanos: sotanos.map((s) => ({nombre: s.nombre, tipo: s.tipo, nivel: s.nivel, cota: s.cota, fuenteCota: s.fuenteCota, ...(s.porConfirmar ? {porConfirmar: true} : {}), perimetro: s.perimetro ?? null,
+        losa: plantasSotano.find((x) => x.nombre === `Techo del ${s.nombre.toLowerCase()}`)?.modelo?.losa?.maciza > 0 ? "maciza" : "aligerada"})),
+        muroSotano: {espesor: muroS.espesor, capas: muroS.capas, vertical: muroS.vertical, horizontal: muroS.horizontal, alturas: muroS.alturas, alto: muroS.alto, porVerificar: true, fuentes: muroS.fuentes}} : {}),
       vigaPeralte: vigaTipo.h,
     },
   };

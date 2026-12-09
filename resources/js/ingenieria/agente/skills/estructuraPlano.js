@@ -6,6 +6,8 @@ import {L, line, circle, text, rect} from "../../cad/primitives.js";
 import {detectarColumnas, areasTributarias, deducirEjes, predimensionarZapatas, CARGAS_POR_DEFECTO} from "../../diseno/estructura.js";
 import {ejesDesdeColumnas} from "../../lectura/ejesDeducidos.js";
 import {ejesSinLeer, leerVista, textoPlano, columnasDesdePostes} from "../../lectura/lectorPlano.js";
+import {nivelesBajoTierra, perimetroBajoTierra} from "../../lectura/nivelesBajoTierra.js";
+import {cisternasEnPlanta} from "../../planos/cimentacionPlano.js";
 import {laminaEstructuras} from "../../laminas/laminaEstructuras.js";
 import {laminasConPlantillaPorTramos} from "../../laminas/laminasPlantilla.js";
 import {CAMPOS_TECNICOS, datosTecnicos, parametrosSismicos} from "../../criterios/datosProyecto.js";
@@ -89,7 +91,9 @@ export function correccionesDeSesion(decisiones = []) {
   if (["zapatas", "platea"].includes(ultimo.cimentacion)) o.cimentacion = ultimo.cimentacion;
   if (Number(ultimo.espesorLosa) > 0) o.espesorLosa = Number(ultimo.espesorLosa);
   for (const k of ["losaDeTecho", "techoDosAguas", "mallaCimentacion"]) if (typeof ultimo[k] === "boolean") o[k] = ultimo[k];
-  if (typeof ultimo.losa === "string") o.losaMaciza = /maciz/.test(ultimo.losa);
+  // «Maciza en el semisótano» es solo la losa de ese nivel; lo demás sigue la regla (aligerado salvo pedido).
+  if (typeof ultimo.losa === "string" && /s[oó]tano/.test(ultimo.losa)) o.losaSotanos = {[/semi/.test(ultimo.losa) ? "semisotano" : "sotano"]: /maciz/.test(ultimo.losa) ? "maciza" : "aligerada"};
+  else if (typeof ultimo.losa === "string") o.losaMaciza = /maciz/.test(ultimo.losa);
   if (aceroComoOpcion(ultimo.aceroCimentacion)) o.aceroCimentacion = aceroComoOpcion(ultimo.aceroCimentacion);
   if (Number(ultimo.espesorMuro) > 0) o.espesorMuro = Number(ultimo.espesorMuro);
   // f'c, fy y recubrimientos que fijó el ingeniero (criterios/materiales.js).
@@ -268,7 +272,12 @@ function valorDeDecision(clave, valor) {
   if (clave === "losa") {
     // «Solo aligerado», «sin losa maciza», «no quiero maciza», «todo aligerado»: aligerada, aunque
     // la frase nombre la maciza (antes «solo aligerado, sin maciza» se leía «aligerada y maciza»).
-    const sinMaciza = /\b(sin|ni|nada\s+de|ninguna|no\s+(?:\w+\s+){0,3})(?:losas?\s+)?maciz/.test(t) || /(?:^|[^\p{L}])(s[oó]lo|solamente|[uú]nicamente|todo|toda|siempre)\s+(?:\w+\s+){0,2}aligerad/u.test(t);
+    const sinMaciza = /\b(?:(?:sin|ni|nada\s+de|ninguna)\s+|no\s+(?:\w+\s+){0,3})(?:losas?\s+)?maciz/.test(t) || /(?:^|[^\p{L}])(s[oó]lo|solamente|[uú]nicamente|todo|toda|siempre)\s+(?:\w+\s+){0,2}aligerad/u.test(t);
+    // «Maciza en el semisótano» (o «el sótano lleva losa maciza»): solo esa losa, no los baños ni el resto. Va
+    // antes que «solo aligerado»: «solo aligerado salvo maciza en el semisótano» pide la maciza ahí.
+    const sotano = /maciz\S*\s+(?:\S+\s+){0,3}?(semi\s*-?\s*)?s[oó]tano/.exec(t) ?? /(semi\s*-?\s*)?s[oó]tano\S*\s+(?:\S+\s+){0,3}?maciz/.exec(t);
+    const sinMacizaSotano = /\b(sin|ni|no)\s+(?:\S+\s+){0,3}maciz\S*\s+(?:\S+\s+){0,3}(semi\s*-?\s*)?s[oó]tano/.test(t);
+    if (sotano && !sinMacizaSotano) return `maciza en ${sotano[1] ? "semisótano" : "sótano"}`;
     if (sinMaciza && /aligerad|maciz/.test(t)) return "aligerada";
     return /maciz/.test(t) && /aligerad/.test(t) ? "aligerada y maciza" : /maciz/.test(t) ? "maciza" : /aligerad/.test(t) ? "aligerada" : null;
   }
@@ -685,7 +694,7 @@ export const ESTRUCTURA_SKILLS = [
   },
   {
     name: "corregir_estructura",
-    description: "Anota una corrección del ingeniero a una decisión de la estructura propuesta (cimentación, tipo o espesor de losa, losa en el último nivel, f'c, estribos, Hz, Df, acero de la cimentación, espesor de los muros de tabiquería…) y rehace las láminas. El agente la aprende para este plano y los parecidos. Úsalo cuando el ingeniero diga que algo de la propuesta o de las láminas es distinto (ej. 'la losa es maciza', 'usa zapatas', 'el aligerado es de 20'). Diámetro o separación del acero (fierro, varilla) de la platea o las zapatas ('cambia el acero a 5/8', 'Ø1/2 @0.20'): decision=aceroCimentacion con el valor tal cual (no para vigas de cimentación, columnas ni losas: su armado sale del diseño). mallaCimentacion es SOLO si se dibuja la malla completa o solo bastones (sí/no), nunca un diámetro. Espesor de los muros de tabiquería o albañilería ('muros de 13 cm', 'de soga', 'de cabeza'): decision=espesorMuro. Materiales del proyecto (el valor tal cual, con su unidad): f'c de columnas o general ('f'c 280', 'el concreto es 280') → fcColumnas; de vigas, o de vigas y losa juntas ('vigas y losa f'c=280') → fcVigas; solo de la losa → fcLosa; de platea o zapatas → fcCimentacion; de columnetas → fcColumnetas; fluencia del acero ('fy 4200', 'grado 60') → fy; recubrimiento ('recubrimiento de zapatas 7.5 cm') → recubrimientoCimentacion, recubrimientoColumnas, recubrimientoVigas, recubrimientoLosa o recubrimientoColumnetas. Se validan contra la E.060/E.070 y, si están fuera de rango, se rechazan con el motivo. Agregar columnetas NO es una corrección: usa la herramienta columnetas.",
+    description: "Anota una corrección del ingeniero a una decisión de la estructura propuesta (cimentación, tipo o espesor de losa, losa en el último nivel, f'c, estribos, Hz, Df, acero de la cimentación, espesor de los muros de tabiquería…) y rehace las láminas. El agente la aprende para este plano y los parecidos. Úsalo cuando el ingeniero diga que algo de la propuesta o de las láminas es distinto (ej. 'la losa es maciza', 'usa zapatas', 'el aligerado es de 20'). Losa maciza solo en el sótano o el semisótano ('maciza en el semisótano'): decision=losa con el valor tal cual (el resto sigue aligerado). Diámetro o separación del acero (fierro, varilla) de la platea o las zapatas ('cambia el acero a 5/8', 'Ø1/2 @0.20'): decision=aceroCimentacion con el valor tal cual (no para vigas de cimentación, columnas ni losas: su armado sale del diseño). mallaCimentacion es SOLO si se dibuja la malla completa o solo bastones (sí/no), nunca un diámetro. Espesor de los muros de tabiquería o albañilería ('muros de 13 cm', 'de soga', 'de cabeza'): decision=espesorMuro. Materiales del proyecto (el valor tal cual, con su unidad): f'c de columnas o general ('f'c 280', 'el concreto es 280') → fcColumnas; de vigas, o de vigas y losa juntas ('vigas y losa f'c=280') → fcVigas; solo de la losa → fcLosa; de platea o zapatas → fcCimentacion; de columnetas → fcColumnetas; fluencia del acero ('fy 4200', 'grado 60') → fy; recubrimiento ('recubrimiento de zapatas 7.5 cm') → recubrimientoCimentacion, recubrimientoColumnas, recubrimientoVigas, recubrimientoLosa o recubrimientoColumnetas. Se validan contra la E.060/E.070 y, si están fuera de rango, se rechazan con el motivo. Agregar columnetas NO es una corrección: usa la herramienta columnetas.",
     parameters: {type: "object", properties: {
       decision: {type: "string", enum: Object.keys(DECISIONES), description: "Qué decisión corrige"},
       valor: {type: "string", description: "El valor correcto, como lo dijo el ingeniero (ej. 'maciza', '0.20', 'zapatas', 'no', '280', '7.5 cm')"},
@@ -1249,6 +1258,12 @@ async function generarLaminas(args, ctx, {e, guardados, invalidos, quitadas, mat
             } catch { /* una vista ilegible no impide las láminas */ }
           }
         }
+        // Sótano y semisótano (lectura/nivelesBajoTierra.js): sus plantas, cota y perímetro, para el muro de
+        // sótano, su detalle y su metrado. Sin plantas bajo tierra la lista queda vacía y nada cambia.
+        const sotanos = nivelesBajoTierra({items, vistas: ctx.readPlan().vistas, leer: (v) => leerVista(items, v, escalaPorBurbuja(v.radio)), k: (v) => escalaPorBurbuja(v.radio)})
+          // La cisterna rotulada en la planta del sótano (con su contorno, en metros de esa planta): su losa de fondo.
+          .map(({lectura: l, k: kS, caja, ...s}) => ({...s, perimetro: perimetroBajoTierra(l),
+            cisternas: cisternasEnPlanta(items, caja, kS).filter((c) => c.contorno).map((c) => ({rotulo: c.rotulo, contorno: c.contorno}))}));
         // Pasillo en volado: las barandas del 2° nivel pasan más allá de las columnas.
         const planta2 = plantasNiveles.find((x) => x.nivel === 2);
         const volados = planta2 ? voladosDesdePlanta({lectura: planta2.lectura, items, k: planta2.k, caja: planta2.caja}) : [];
@@ -1259,6 +1274,7 @@ async function generarLaminas(args, ctx, {e, guardados, invalidos, quitadas, mat
           preferencias: preferenciasDe(ctx),
           cambios: cambiosDe(ctx),
           niveles, losaTecho, espesorLosa: espLosa, textosOcultos: ctx.readPlan().textosOcultos, plantasNiveles, plantaAzotea, volados,
+          ...(sotanos.length ? {sotanos, ...(elegido.losaSotanos ? {losaSotanos: elegido.losaSotanos} : {})} : {}),
           ...(respondido("techoDosAguas") ? {techoDosAguas: elegido.techoDosAguas} : {}),
           // Biblioteca de pórticos del despacho (opcional): si el contexto la trae, los pórticos se
           // adaptan del más parecido que dibujó el ingeniero (planos/porticoBiblioteca.js).
