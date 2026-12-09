@@ -47,6 +47,8 @@ import {detallesEstandar} from "./detallesEstandar.js";
 import {anclajeConGancho, longitudDesarrollo, longitudTraslape} from "../diseno/viga.js";
 import {cuadroZapatas, detalleVigaCimentacion, detalleZapata, detallePlatea, detalleTipicoAligerado, detalleEmpalmesGanchos, detalleEmpalmesVigas, cuadroLongitudesDesarrollo, tablaDesencofrado, especificacionLadrillo, cuadroViguetas, cuadroRevisiones, detalleMuroSotano, EMPALMES_DESPACHO, DESARROLLO_DESPACHO} from "./detallesTipicos.js";
 import {muroDeSotano} from "../diseno/muroSotano.js";
+import {losaFondoCisterna} from "../diseno/cisterna.js";
+const areaPoligono = (pts) => Math.abs(pts.reduce((s, p, i) => s + p.x * pts[(i + 1) % pts.length].y - pts[(i + 1) % pts.length].x * p.y, 0)) / 2;
 
 const r4 = (v) => Math.round(v * 10000) / 10000;
 const MESES = ["ENERO", "FEBRERO", "MARZO", "ABRIL", "MAYO", "JUNIO", "JULIO", "AGOSTO", "SETIEMBRE", "OCTUBRE", "NOVIEMBRE", "DICIEMBRE"];
@@ -475,6 +477,19 @@ function* pasosLaminas({lectura, items, caja, k = 1, config, cimentacion, datos 
   const plantasSotano = [], avisosSotano = [];
   if (muroS) {
     avisosSotano.push(...muroS.avisos);
+    // Cisterna de la planta de sótano (la de la cimentación no la ve): con zapatas, su losa de fondo
+    // (diseno/cisterna.js, igual que la rotulada en la planta) entra al metrado; con platea apoya en ella.
+    const cisternasSotano = sotanos.flatMap((s) => (s.cisternas ?? []).map((c) => ({...c, nivel: s.nombre})));
+    if (cisternasSotano.length) {
+      const i = cim.avisos.findIndex((a) => /rotula CISTERNA fuera de esta planta/.test(a));
+      if (i >= 0) cim.avisos.splice(i, 1);
+      for (const c of cisternasSotano) {
+        if (cim.tipo === "platea") { avisosSotano.push(`La cisterna del ${c.nivel.toLowerCase()} (${areaPoligono(c.contorno).toFixed(2)} m²) apoya en la platea: su fondo es la platea; verifica el nivel de fondo con instalaciones sanitarias.`); continue; }
+        const L0 = losaFondoCisterna(c.contorno);
+        (cim.modelo.cisternas ??= []).push({area: L0.area, espesor: L0.espesor, fc: L0.fc, acero: L0.acero, caja: L0.caja, cumple: L0.cumple});
+        avisosSotano.push(`Losa de fondo de la cisterna del ${c.nivel.toLowerCase()} (${L0.area.toFixed(2)} m²): e = ${L0.espesor.toFixed(2)} m, Ø${L0.acero.barra} @${L0.acero.sep.toFixed(2)} en ${L0.acero.capas} capas (criterio del despacho; E.060 Tabla 4.2, 9.7.2 y 9.7.3)${L0.cumple ? "" : `; ${L0.avisos.join("; ")}`}. Falta la altura de agua y el nivel de fondo (instalaciones sanitarias).`);
+      }
+    }
     const L0 = ali.modelo?.losa ?? null;
     for (const s of sotanos) {
       if (!L0) break;

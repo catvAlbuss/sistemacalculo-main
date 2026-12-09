@@ -7,6 +7,7 @@ import {detectarColumnas, areasTributarias, deducirEjes, predimensionarZapatas, 
 import {ejesDesdeColumnas} from "../../lectura/ejesDeducidos.js";
 import {ejesSinLeer, leerVista, textoPlano, columnasDesdePostes} from "../../lectura/lectorPlano.js";
 import {nivelesBajoTierra, perimetroBajoTierra} from "../../lectura/nivelesBajoTierra.js";
+import {cisternasEnPlanta} from "../../planos/cimentacionPlano.js";
 import {laminaEstructuras} from "../../laminas/laminaEstructuras.js";
 import {laminasConPlantillaPorTramos} from "../../laminas/laminasPlantilla.js";
 import {CAMPOS_TECNICOS, datosTecnicos, parametrosSismicos} from "../../criterios/datosProyecto.js";
@@ -1260,7 +1261,9 @@ async function generarLaminas(args, ctx, {e, guardados, invalidos, quitadas, mat
         // Sótano y semisótano (lectura/nivelesBajoTierra.js): sus plantas, cota y perímetro, para el muro de
         // sótano, su detalle y su metrado. Sin plantas bajo tierra la lista queda vacía y nada cambia.
         const sotanos = nivelesBajoTierra({items, vistas: ctx.readPlan().vistas, leer: (v) => leerVista(items, v, escalaPorBurbuja(v.radio)), k: (v) => escalaPorBurbuja(v.radio)})
-          .map(({lectura: l, k: _k, ...s}) => ({...s, perimetro: perimetroBajoTierra(l)}));
+          // La cisterna rotulada en la planta del sótano (con su contorno, en metros de esa planta): su losa de fondo.
+          .map(({lectura: l, k: kS, caja, ...s}) => ({...s, perimetro: perimetroBajoTierra(l),
+            cisternas: cisternasEnPlanta(items, caja, kS).filter((c) => c.contorno).map((c) => ({rotulo: c.rotulo, contorno: c.contorno}))}));
         // Pasillo en volado: las barandas del 2° nivel pasan más allá de las columnas.
         const planta2 = plantasNiveles.find((x) => x.nivel === 2);
         const volados = planta2 ? voladosDesdePlanta({lectura: planta2.lectura, items, k: planta2.k, caja: planta2.caja}) : [];

@@ -132,7 +132,7 @@ export function nivelesBajoTierra({items = [], vistas = [], leer, k = () => 1} =
     nombre: n.tipo === "semisotano" ? "SEMISÓTANO" : n.orden > 1 ? `SÓTANO ${n.orden}` : (lista.filter((x) => x.tipo === "sotano").length > 1 ? "SÓTANO 1" : "SÓTANO"),
     tipo: n.tipo, orden: n.orden, nivel: -(total - i), cota: n.cota ?? null, fuenteCota: n.fuenteCota ?? null,
     ...(n.porConfirmar ? {porConfirmar: true} : {}),
-    titulo: n.vista.titulo, k: k(n.vista), lectura: n.lectura,
+    titulo: n.vista.titulo, caja: n.vista.caja, k: k(n.vista), lectura: n.lectura,
   }));
 }
 
