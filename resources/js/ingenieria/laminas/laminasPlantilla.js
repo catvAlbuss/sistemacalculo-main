@@ -43,7 +43,7 @@ import {CRITERIOS, posicionesEstribos} from "../criterios/criteriosEstructurales
 import {componerPaqueteLaminas, prefijoDeTitulo, tituloDeLamina} from "./componerPaquete.js";
 import {notasTecnicas} from "./formatoDespacho.js";
 import {especificacionConMateriales} from "../criterios/materiales.js";
-import {corteCimientoCorrido} from "./corteCimiento.js";
+import {corteCimientoCorrido, anchoSobrecimiento} from "./corteCimiento.js";
 import {detallesEstandar} from "./detallesEstandar.js";
 import {anclajeConGancho, longitudDesarrollo, longitudTraslape} from "../diseno/viga.js";
 import {cuadroZapatas, detalleVigaCimentacion, detalleZapata, detallePlatea, detalleTipicoAligerado, detalleEmpalmesGanchos, detalleEmpalmesVigas, cuadroLongitudesDesarrollo, tablaDesencofrado, especificacionLadrillo, cuadroViguetas, cuadroRevisiones, detalleMuroSotano, EMPALMES_DESPACHO, DESARROLLO_DESPACHO} from "./detallesTipicos.js";
@@ -696,10 +696,10 @@ function* pasosLaminas({lectura, items, caja, k = 1, config, cimentacion, datos 
   const cortesColocados = [];
   const cortesAdaptados = [];
   for (const numero of cc.cortes ?? []) {
-    const destinoCorte = {numero, interior: numero === 3, ancho: cc.ancho, peralte: CRITERIOS.cimientoCorrido.alto, cotaFondo: -CRITERIOS.cimientoCorrido.alto, npt: CRITERIOS.terreno.npt};
+    const dato = (cc.cortesDetalle ?? []).find((c) => c.numero === numero) ?? {};
+    const destinoCorte = {numero, interior: numero === 3, ancho: cc.ancho, peralte: CRITERIOS.cimientoCorrido.alto, cotaFondo: -CRITERIOS.cimientoCorrido.alto, npt: CRITERIOS.terreno.npt, espesorMuro: estructura.espesorMuro ?? anchoSobrecimiento(dato.espesorMuro)};
     const b = bibliotecaDetalles ? detalleDesdeBiblioteca("corte_cimiento", destinoCorte, bibliotecaDetalles) : null;
     // Sin pieza del despacho (modo adaptativo): el corte se dibuja con los datos de este proyecto.
-    const dato = (cc.cortesDetalle ?? []).find((c) => c.numero === numero) ?? {};
     const g = adaptativa ? corteCimientoCorrido({numero, ancho: cc.ancho, alto: CRITERIOS.cimientoCorrido.alto, espesorMuro: dato.espesorMuro, exterior: dato.exterior ?? numero !== 3, conPuerta: dato.conPuerta ?? numero === 1, npt: CRITERIOS.terreno.npt}) : null;
     // El corte del despacho ya trae su título ("CORTE 1-1 / ESC: 1/25"): no se le pone otro.
     if (b) cortesAdaptados.push({...b.contenido, tituloPropio: true}); else if (g) cortesAdaptados.push(g);

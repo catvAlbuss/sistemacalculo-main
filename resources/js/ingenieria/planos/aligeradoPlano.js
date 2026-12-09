@@ -6,7 +6,7 @@
 import {lecturasPorBloque} from "../lectura/bloques.js";
 import {cambioDeViga} from "../agente/cambiosElementos.js";
 import {L, line, pline, text, hatch} from "../cad/primitives.js";
-import {primitivasBase, tramosEntreColumnas, envolvente, huellaColumnas, banda, rotularTramos, murosDelEdificio, escalerasEnPlanta} from "./cimentacionPlano.js";
+import {primitivasBase, tramosEntreColumnas, envolvente, huellaColumnas, banda, murosDelEdificio, escalerasEnPlanta} from "./cimentacionPlano.js";
 import {CRITERIOS, espesorPorLuz} from "../criterios/criteriosEstructurales.js";
 import {ubicarSinEncimar, cajasDeTextos, segmentosDeLineas} from "../laminas/colocarTextos.js";
 import {receta} from "../aprendizaje/recetas.js";
@@ -493,6 +493,42 @@ function ambientesDeBloque({lectura, items = [], k = 1}) {
     .map((c) => ({tipo: c.tipo, motivo: c.motivo, ejes: c.ejes, area: Math.round(areaDe(c.P) * 100) / 100}));
 }
 
+// Rótulo de la viga dentro de su propia banda y en cada tramo (criterio del especialista, observación
+// del 09/12/2026: «el nombre de la viga debe estar en el interior de la propia viga» y «debe ir en todos
+// los tramos»). Centrado en la luz libre entre las caras de las columnas, a lo largo de la viga y con
+// la altura que entra en su ancho; en un tramo corto la letra se achica para no salir de la luz libre.
+// Si la línea del eje pasa por la viga, el rótulo va en la mitad más ancha (el eje no lo tacha).
+export function rotularVigasDentro(lista, layer, etiqueta, ancho, h, ejes = []) {
+  const prim = [];
+  for (const t of lista) {
+    const l = Math.hypot(t.b.x - t.a.x, t.b.y - t.a.y);
+    if (!(l > 0.1)) continue;
+    const d = {x: (t.b.x - t.a.x) / l, y: (t.b.y - t.a.y) / l};
+    const s = (p) => (p.x - t.a.x) * d.x + (p.y - t.a.y) * d.y;
+    const cara0 = t.desde?.contorno?.length ? Math.max(0, ...t.desde.contorno.map(s)) : 0;
+    const cara1 = t.hasta?.contorno?.length ? Math.min(l, ...t.hasta.contorno.map(s)) : l;
+    const [s0, s1] = cara1 - cara0 > 0.3 ? [cara0, cara1] : [0, l];
+    const m = (s0 + s1) / 2, n = {x: -d.y, y: d.x}, centro = {x: t.a.x + d.x * m, y: t.a.y + d.y * m};
+    // Franja libre de la viga a lo ancho: toda, o la mitad más ancha si un eje paralelo la cruza.
+    let f0 = -ancho / 2, f1 = ancho / 2;
+    for (const e of ejes) {
+      const ve = {x: e.q.x - e.p.x, y: e.q.y - e.p.y}, le = Math.hypot(ve.x, ve.y) || 1;
+      if (Math.abs((ve.x * d.y - ve.y * d.x) / le) > 0.05) continue;
+      const o = ((e.p.x - centro.x) * n.x + (e.p.y - centro.y) * n.y);
+      if (o <= f0 || o >= f1) continue;
+      if (o - f0 >= f1 - o) f1 = o; else f0 = o;
+    }
+    // Ancho de letra ~0.8 de su altura (la que usa la revisión de encimados, con margen).
+    const alto = Math.min(h * 0.45, (f1 - f0) * 0.6, ((s1 - s0) * 0.9) / (0.8 * etiqueta.length));
+    if (alto < 0.04) continue;
+    const off = (f0 + f1) / 2;
+    let ang = (Math.atan2(d.y, d.x) * 180) / Math.PI;
+    if (ang > 90) ang -= 180; else if (ang <= -90) ang += 180;
+    prim.push(text(layer, pt({x: centro.x + n.x * off, y: centro.y + n.y * off}), etiqueta, Math.round(alto * 1000) / 1000, Math.round(ang * 10) / 10));
+  }
+  return prim;
+}
+
 // espesorFijo: el que indicó el ingeniero (corrección en el chat); si no, por la luz.
 // losaMaciza: true solo si el ingeniero pidió maciza en baños o tanques (por defecto, aligerado en toda la planta).
 // conVacios: false en la losa de techo (la escalera no sube: la losa es continua).
@@ -579,8 +615,9 @@ function aligeradoDeBloque({lectura, items = [], k = 1, espesorFijo = null, losa
   }
   for (const medida of medidas) {
     const lista = tramos.filter((t) => t.medida === medida);
-    // Como el expediente: "V(0.25x0.40)".
-    prim.push(...rotularTramos(lista, L.VIGAS, `V(${medida})`, lista[0].seccion.b, h));
+    // Como el expediente: "V(0.25x0.40)", dentro de la propia viga y en todos sus tramos (criterio del
+    // especialista, observación del 09/12/2026).
+    prim.push(...rotularVigasDentro(lista, L.VIGAS, `V(${medida})`, lista[0].seccion.b, h, lectura.ejes ?? []));
   }
 
   // Losa: la envolvente de las columnas, con alero alrededor.
@@ -733,7 +770,13 @@ function aligeradoDeBloque({lectura, items = [], k = 1, espesorFijo = null, losa
     for (let j = vecino(i, 1); j >= 0 && !fila.includes(j) && fila.length < 8; j = vecino(j, 1)) fila.push(j);
     const r = disenarVigueta(fila.map((j) => { const luz = Math.max(0.6, fichas[j].d1 - fichas[j].d0); return {luz, libre: Math.max(0.4, luz - bApoyo)}; }), {h: espesorLosa, cm: cargas.cm(espesorLosa), cv: cargas.cv, fc: CRITERIOS.concreto.losa});
     const t = r.tramos[pos];
-    return {inferior: t.inferior, izq: r.apoyos[pos], der: r.apoyos[pos + 1], extremoIzq: pos === 0, extremoDer: pos === fila.length - 1, ensanche: t.ensanche};
+    // Bastón de cada apoyo, criterio del especialista (observación del 09/12/2026): un tercio de la luz
+    // libre y el mismo largo a los dos lados del apoyo (con la mayor de las dos luces), también en el
+    // apoyo extremo. Se dibuja y rotula desde el eje: ln/3 desde la cara + medio apoyo.
+    const libreDe = (j) => Math.max(0.4, Math.max(0.6, fichas[j].d1 - fichas[j].d0) - bApoyo);
+    const tercio = (...js) => Math.ceil((Math.max(...js.map(libreDe)) / 3 + bApoyo / 2) / 0.05 - 1e-6) * 0.05;
+    const bastonIzq = pos > 0 ? tercio(fila[pos - 1], i) : tercio(i), bastonDer = pos < fila.length - 1 ? tercio(i, fila[pos + 1]) : tercio(i);
+    return {inferior: t.inferior, izq: r.apoyos[pos], der: r.apoyos[pos + 1], extremoIzq: pos === 0, extremoDer: pos === fila.length - 1, ensanche: t.ensanche, bastonIzq, bastonDer};
   });
   const sinSolucion = [];
   const datosPanos = panos.map((P, i) => {
@@ -776,7 +819,7 @@ function aligeradoDeBloque({lectura, items = [], k = 1, espesorFijo = null, losa
       prim.push(text(L.VIGUETAS, pt({x: (a.x + b.x) / 2 + reparto.x * hp, y: (a.y + b.y) / 2 + reparto.y * hp}), dz ? "ACERO POR DEFINIR" : "1Ø3/8\"", hp * 0.8));
     } else if (eje) {
       const [p0, p1] = proy(eje[0], dir) <= proy(eje[1], dir) ? eje : [eje[1], eje[0]];
-      const L0 = Math.hypot(p1.x - p0.x, p1.y - p0.y), libre = Math.max(0.4, L0 - bApoyo);
+      const L0 = Math.hypot(p1.x - p0.x, p1.y - p0.y);
       const en = (s, r) => pt({x: p0.x + dir.x * s + reparto.x * r, y: p0.y + dir.y * s + reparto.y * r});
       const barra = (puntos) => prim.push({type: "pline", layer: L.ACERO_LONG, points: puntos, closed: false});
       const g = 0.16, sep = hAcero * 0.85;
@@ -784,8 +827,10 @@ function aligeradoDeBloque({lectura, items = [], k = 1, espesorFijo = null, losa
       if (giro > 90) giro -= 180; else if (giro <= -90) giro += 180;
       giro = Math.round(giro * 10) / 10;
       barra([en(0.06, g), en(0.06, 0), en(L0 - 0.06, 0), en(L0 - 0.06, g)]);
-      const largoBaston = (extremo) => Math.round((libre * (extremo ? 0.25 : 0.3) + bApoyo / 2) / 0.05) * 0.05;
-      const li = largoBaston(dz.extremoIzq), ld = largoBaston(dz.extremoDer);
+      // ln/3 a cada lado del apoyo (disenos), igual a los dos lados; solo si los dos bastones del paño se
+      // juntan (paño corto entre luces largas) se acortan a la par para no encimarse.
+      const junta = dz.bastonIzq + dz.bastonDer > L0 - 0.1 ? (L0 - 0.1) / (dz.bastonIzq + dz.bastonDer) : 1;
+      const li = Math.floor((dz.bastonIzq * junta) / 0.05 + 1e-6) * 0.05, ld = Math.floor((dz.bastonDer * junta) / 0.05 + 1e-6) * 0.05;
       barra(dz.extremoIzq ? [en(0.06, g * 2 - 0.1), en(0.06, g * 2), en(li, g * 2)] : [en(0, g * 2), en(li, g * 2)]);
       barra(dz.extremoDer ? [en(L0 - 0.06, g * 2 - 0.1), en(L0 - 0.06, g * 2), en(L0 - ld, g * 2)] : [en(L0, g * 2), en(L0 - ld, g * 2)]);
       const largoTxt = Math.max(textoBarras(dz.izq.barras).length, textoBarras(dz.der.barras).length);
@@ -1038,7 +1083,7 @@ function aligeradoDeBloque({lectura, items = [], k = 1, espesorFijo = null, losa
   const notas = [
     `Losa aligerada e=${espesor.toFixed(2)} m en ${datosPanos.length} ${datosPanos.length === 1 ? "paño" : "paños"}, luz corta ${luz.toFixed(2)} m, viguetas @0.40 m, aleros ${alero.toFixed(2)} m`,
     `Acero de temperatura ${CRITERIOS.aligerado.aceroTemperatura}`,
-    ...(cargas ? [`Viguetas diseñadas con CM = ${Math.round(cargas.cm(espesor) * 1000)} y CV = ${Math.round(cargas.cv * 1000)} kg/m² (U = 1.4 CM + 1.7 CV); bastones con su longitud desde el eje del apoyo`] : []),
+    ...(cargas ? [`Viguetas diseñadas con CM = ${Math.round(cargas.cm(espesor) * 1000)} y CV = ${Math.round(cargas.cv * 1000)} kg/m² (U = 1.4 CM + 1.7 CV); bastones de ln/3 a cada lado del apoyo, rotulados desde su eje`] : []),
     ...medidas.map((m) => {
       const lista = tramos.filter((t) => t.medida === m);
       return `${lista[0].tipo}: viga ${m} m (${lista.length} ${lista.length === 1 ? "tramo" : "tramos"})`;

@@ -266,7 +266,7 @@ function bastonesPara(As, corr, b, opciones = ['5/8"', '3/4"', '1"'], recubrimie
 // tramos: [{b, h, libre, wcm, wcv, demanda: {neg[3], pos[3], V[2], fuente}}]. Las corridas y los estribos se
 // uniforman por sección (como el cuadro de vigas); los bastones son de cada apoyo y tramo.
 // fc, fy (kg/cm²) y recubrimiento (m): los del proyecto; por defecto, los del despacho.
-export function disenarVigas(tramos, {fc = fcVigas(), fy = fyProyecto(), recubrimiento = recVigas(), base = {n: 3, barra: '5/8"'}} = {}) {
+export function disenarVigas(tramos, {fc = fcVigas(), fy = fyProyecto(), recubrimiento = recVigas(), base = {n: 3, barra: '5/8"'}, soloCorridas = CRITERIOS.vigas?.soloCorridas === true} = {}) {
   const op = {fc, fy}, rec = recubrimiento, capa = (b, barra) => barrasPorCapa(b, barra, rec);
   const porSeccion = new Map();
   for (const t of tramos) { const k = `${t.b.toFixed(2)}x${t.h.toFixed(2)}`; (porSeccion.get(k) ?? porSeccion.set(k, []).get(k)).push(t); }
@@ -290,6 +290,18 @@ export function disenarVigas(tramos, {fc = fcVigas(), fy = fyProyecto(), recubri
     }
     const avisosTipo = [];
     if (!corr) { avisosTipo.push("el acero corrido no entra en una capa"); corr = {n: Math.max(2, capa(b, '1"')), barra: '1"'}; }
+    // Solo corridas (criterio del despacho): las corridas cubren el mayor momento de la sección, arriba y
+    // abajo, en una capa; si no entran así, quedan las corridas de arriba y los bastones que falten.
+    if (soloCorridas && corr) {
+      const todas = lista.flatMap((t) => (t.libre < 4 * h ? [] : [...t.demanda.neg, ...t.demanda.pos])).map((M) => Math.max(min, aceroFlexion(M, b, d, op) ?? Infinity));
+      const necesitaTodo = Math.max(min, ...todas);
+      if (Number.isFinite(necesitaTodo)) {
+        for (const barra of ['5/8"', '3/4"', '1"'].filter((x) => V(x).area >= V(corr.barra).area - 1e-9)) {
+          const n = Math.max(corr.n, Math.ceil(necesitaTodo / V(barra).area - 1e-6));
+          if (n <= capa(b, barra)) { corr = {n, barra}; break; }
+        }
+      }
+    }
     let s0 = Math.min(d / 4, 8 * V(corr.barra).db, 24 * ESTRIBO.db, 0.3), s1 = d / 2, zona = 2 * h;
     for (const t of lista) {
       const avisos = [...avisosTipo];

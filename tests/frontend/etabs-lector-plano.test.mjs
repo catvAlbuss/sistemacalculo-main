@@ -98,7 +98,7 @@ test('without the template, plano_estructuras draws a simple sheet below the arc
   // Dos plantas con sus ejes: 4 ejes x 2 burbujas x 2 planos.
   assert.equal(capa('E-EJES').filter((e) => e instanceof dm.AcDbCircle).length, 16);
   const textos = [...capa('E-LAMINA'), ...capa('E-TEXTO-LOSA')].map((e) => e.contents).join(' | ');
-  for (const t of [/PLANO DE CIMENTACIÓN - MODULO XIV PRIMER NIVEL   ESC: 1\/25/, /PLANO DE ALIGERADO - MODULO XIV PRIMER NIVEL/, /CUADRO DE COLUMNAS/, /LÁMINA: E-01/, /E=20CM \(12 VIG/]) {
+  for (const t of [/PLANO DE CIMENTACIÓN - MODULO XIV PRIMER NIVEL   ESC: 1\/25/, /PLANO DE ALIGERADO - MODULO XIV PRIMER NIVEL/, /CUADRO DE COLUMNAS/, /LÁMINA: E-01/, /E=20CM(\\P| )\(12 VIG/]) {
     assert.match(textos, t);
   }
   assert.doesNotMatch(textos, /piso\(s\)|Cimentación 2\.0/);

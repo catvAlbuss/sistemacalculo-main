@@ -45,13 +45,27 @@ test('punto donde el negativo baja a un valor: parábola con las caras empotrada
   assert.equal(corteNegativo(10, 10, 6, 0), null, 'negativo en todo el tramo');
 });
 
-// Viga continua de 4 tramos (5.2, 3.4, 6.0, 4.5) con gravedad.
-function vigaContinua(luces = [5.2, 3.4, 6.0, 4.5]) {
+// Viga continua de 4 tramos (5.2, 3.4, 6.0, 4.5) con gravedad. Con bastones (soloCorridas: false): así se
+// prueba el despiece de bastones, que sigue para las vigas cuyo acero no entra solo en corridas.
+function vigaContinua(luces = [5.2, 3.4, 6.0, 4.5], {soloCorridas = false} = {}) {
   const tr = luces.map((l) => ({luz: l, libre: l - 0.25, wcm: 2.6, wcv: 1.0}));
   const dem = demandaGravedad(tr);
   for (let i = 1; i < dem.length; i++) { const M = Math.max(dem[i - 1].neg[2], dem[i].neg[0]); dem[i - 1].neg[2] = M; dem[i].neg[0] = M; }
-  return {tr, r: disenarVigas(tr.map((t, i) => ({...t, b: 0.25, h: 0.5, demanda: dem[i]})))};
+  return {tr, r: disenarVigas(tr.map((t, i) => ({...t, b: 0.25, h: 0.5, demanda: dem[i]})), {soloCorridas})};
 }
+
+// Criterio del despacho (especialista, 09/12/2026): «bastones no van, solamente aceros largos».
+test("solo corridas: las corridas cubren el mayor momento de la sección y no quedan bastones", () => {
+  const {r} = vigaContinua(undefined, {soloCorridas: true});
+  const {r: conBastones} = vigaContinua();
+  for (const a of r.tramos) {
+    for (const q of [a.sup.izq, a.sup.der, a.inf.izq, a.inf.med, a.inf.der]) assert.equal(q.n, 0, "sin bastones");
+    assert.ok(a.cumple, a.avisos.join("; "));
+  }
+  const As = (c) => c.n * ({"5/8\"": 1.99, "3/4\"": 2.84, "1\"": 5.1}[c.barra] ?? 0);
+  const mayor = Math.max(...conBastones.tramos.flatMap((a) => [a.sup.izq.As, a.sup.der.As, a.inf.izq.As, a.inf.med.As, a.inf.der.As]));
+  assert.ok(As(r.tramos[0].corridas) >= mayor - 0.05, `corridas ${As(r.tramos[0].corridas)} cm² cubren ${mayor} cm²`);
+});
 
 test('cada bastón lleva su largo desde la cara y la regla de la norma que lo fija', () => {
   const {tr, r} = vigaContinua();

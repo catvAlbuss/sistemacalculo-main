@@ -500,7 +500,31 @@ export function planoPortico({nombreViga = () => "V", seccionDe = null, eje, col
     
   };
   let rotulos = []; // rótulo de la viga del nivel que se está despiezando: las marcas de corte no lo cruzan
+  const rotulosDeNivel = new Map(); // el del nivel, para el despiece que se dibuja después
+  // El traslape de abajo va donde manda la norma (fuera de 2h, E.060 21.5.2.3): si su cota cae bajo el rótulo
+  // de la viga, el rótulo se corre a un lado del traslape dentro de su tramo (las marcas de corte lo siguen).
+  const bajarRotulo = (lista, p0, p1, textosCota) => {
+    const piso = Math.min(...textosCota.map((t) => t.at[1] - t.h * (String(t.value).split("\\P").length + 0.4)));
+    if (!Number.isFinite(piso)) return;
+    for (const r of lista) {
+      if (!r.textos || ![p0, p1].some((x) => Math.abs(x - r.x) < r.medio + 0.1)) continue;
+      const tope = Math.max(...r.textos.map(([t]) => t.at[1] + t.h / 2));
+      if (tope <= piso) continue;
+      for (const [t] of r.textos) t.at = pt(t.at[0], t.at[1] - (tope - piso));
+    }
+  };
+  const correrRotulo = (lista, p0, p1) => {
+    for (const r of lista) {
+      if (!r.textos || ![p0, p1].some((x) => Math.abs(x - r.x) < r.medio + 0.1)) continue;
+      const lo = r.a + 2 * vh + 0.1 + r.medio, hi = r.b - 0.15 - r.medio;
+      const x = [p1 + r.medio + 0.15, p0 - r.medio - 0.15].find((v) => v >= lo && v <= hi);
+      if (x === undefined) continue;
+      for (const [t, yDe] of r.textos) t.at = pt(x, yDe(x));
+      r.x = x;
+    }
+  };
   const despieceViga = (yTop, nivel = ultimoNivel) => {
+    rotulosDeNivel.set(yTop, [...rotulos]);
     for (const xe of [xa + rec + 0.03, xb - rec - 0.03]) {
       const yt = yTop(xe);
       prim.push(line(L.ACERO_LONG, pt(xe, yt - rec), pt(xe, yt - rec - gancho)), line(L.ACERO_LONG, pt(xe, yt - vh + rec), pt(xe, yt - vh + rec + gancho)));
@@ -772,7 +796,9 @@ export function planoPortico({nombreViga = () => "V", seccionDe = null, eje, col
       for (let vuelta = 0; vuelta < 20 && largoDe(s, xe, f) + gancho > cap + 1e-6; vuelta++) {
         const hasta = alcance(s, cap);
         // Zonas sin bastón primero; si ninguna alcanza, cualquiera de las permitidas.
-        const libres = zonas.flatMap(([z0, z1]) => conBaston[arriba ? "sup" : "inf"].reduce((partes, [b0, b1]) => partes.flatMap(([p, q]) => [[p, Math.min(q, b0 - 0.25)], [Math.max(p, b1 + 0.25), q]]).filter(([p, q]) => q - p >= Ls - 1e-6), [[z0, z1]]));
+        // Ni bajo el rótulo de la viga (abajo): su cota lo cruzaba al ir solo con corridas (sin bastones).
+        const evitar = [...conBaston[arriba ? "sup" : "inf"], ...(arriba ? [] : (rotulosDeNivel.get(yTop) ?? []).map((r) => [r.x - r.medio, r.x + r.medio]))];
+        const libres = zonas.flatMap(([z0, z1]) => evitar.reduce((partes, [b0, b1]) => partes.flatMap(([p, q]) => [[p, Math.min(q, b0 - 0.25)], [Math.max(p, b1 + 0.25), q]]).filter(([p, q]) => q - p >= Ls - 1e-6), [[z0, z1]]));
         // Cada zona da su traslape más lejano (la varilla rinde más) y otros corridos hacia atrás de 0.25 en 0.25.
         const en = (lista) => lista.flatMap(([z0, z1]) => {
           const p1 = Math.min(z1, hasta), out = [];
@@ -796,15 +822,24 @@ export function planoPortico({nombreViga = () => "V", seccionDe = null, eje, col
         };
         // El más lejano (la varilla rinde: menos empalmes) cuyo texto nadie cruza ni pisa (choques < 10: a lo más
         // su cota pasa por una columneta); si todos chocan, el de menos choques.
-        let elegido = null;
+        // Abajo, las líneas de la cota no bajan por el rótulo de la viga: esas opciones quedan de reserva.
+        const rotulosAqui = arriba ? [] : rotulosDeNivel.get(yTop) ?? [];
+        const cruzaRotulo = (p0, p1) => rotulosAqui.some((r) => [p0, p1].some((x) => Math.abs(x - r.x) < r.medio + 0.1));
+        let elegido = null, reserva = null;
         for (const [p0, p1] of opciones) {
           const t = grupoTraslape(p0, p1), m = elegir(t.g, arriba, 0.14);
+          if (cruzaRotulo(p0, p1)) { if (!reserva || m.n < reserva.m.n) reserva = {p0, p1, t, m}; continue; }
           if (!elegido || m.n < elegido.m.n) elegido = {p0, p1, t, m};
           if (m.n < 10) { elegido = {p0, p1, t, m}; break; }
         }
+        elegido ??= reserva;
+        if (elegido && cruzaRotulo(elegido.p0, elegido.p1)) correrRotulo(rotulosAqui, elegido.p0, elegido.p1);
         const {p0, p1, t: {est}} = elegido;
         prim.push(barraEn(p0, p1, f, arriba ? -0.03 : 0.03));
+        const antes = prim.length;
         colocar(null, arriba, 0.14, elegido.m);
+        // Sin lugar a los lados del traslape dentro del tramo: el rótulo baja bajo el texto del traslape.
+        if (cruzaRotulo(p0, p1)) bajarRotulo(rotulosAqui, p0, p1, prim.slice(antes).filter((q) => q.type === "text"));
         barrasDespiece.push({nivel, cara: arriba ? "superior" : "inferior", tipo: "empalme", n: corr.n, barra: corr.barra, desde: r4(p0), hasta: r4(p1), largo: Ls, llamada: `TRASLAPE ${f2(Ls)}`,
           estribos: {s: est.s, d: r4(est.d), texto: est.texto, regla: "E.060 21.5.2.3"}});
         s = p0; cap = LARGO_VARILLA;
@@ -827,9 +862,12 @@ export function planoPortico({nombreViga = () => "V", seccionDe = null, eje, col
   const xl = dosAguas ? (tramo0.a + xr) / 2 : (tramo0.a + tramo0.b) / 2;
   const enXl = {b: viga.b, h: vh, ...(fijaEn(ultimoNivel, vanoDe(xl)) ?? {})};
   rotularFijas(ultimoNivel, y, vanoDe(xl));
-  prim.push(text(L.VIGAS, pt(xl, y(xl) - enXl.h - h * 0.55), `${nombreViga(ultimoNivel, enXl.b, enXl.h)} (${enXl.b.toFixed(2)}x${enXl.h.toFixed(2)})`, h * 0.45));
-  prim.push(text(L.ESTRIBOS, pt(xl, y(xl) - enXl.h - h * 1.15), textoEstribos(V.estribo, distribucionViga), h * 0.3));
-  rotulos = [...rotulosFijas.splice(0), {x: xl, medio: Math.max(`${nombreViga(ultimoNivel, enXl.b, enXl.h)} (${enXl.b.toFixed(2)}x${enXl.h.toFixed(2)})`.length * h * 0.45, textoEstribos(V.estribo, distribucionViga).length * h * 0.3) * 0.62 / 2}];
+  const tNombre = text(L.VIGAS, pt(xl, y(xl) - enXl.h - h * 0.55), `${nombreViga(ultimoNivel, enXl.b, enXl.h)} (${enXl.b.toFixed(2)}x${enXl.h.toFixed(2)})`, h * 0.45);
+  const tEstribos = text(L.ESTRIBOS, pt(xl, y(xl) - enXl.h - h * 1.15), textoEstribos(V.estribo, distribucionViga), h * 0.3);
+  prim.push(tNombre, tEstribos);
+  // Con sus textos y su tramo: si el traslape de abajo cae bajo el rótulo, el rótulo se corre (correrRotulo).
+  rotulos = [...rotulosFijas.splice(0), {x: xl, medio: Math.max(tNombre.value.length * h * 0.45, tEstribos.value.length * h * 0.3) * 0.62 / 2,
+    textos: [[tNombre, (x) => y(x) - enXl.h - h * 0.55], [tEstribos, (x) => y(x) - enXl.h - h * 1.15]], a: tramo0.a, b: tramo0.b}];
   despieceViga(y, ultimoNivel);
   despieces.push([pisos.length - 1, y]);
 
@@ -851,10 +889,13 @@ export function planoPortico({nombreViga = () => "V", seccionDe = null, eje, col
     const enXm = {b: viga.b, h: vh, ...(fijaEn(n, vanoDe(xm)) ?? {})};
     rotularFijas(n, () => z, vanoDe(xm));
     const rotuloXm = `${nombreDe(enXm)} (${enXm.b.toFixed(2)}x${enXm.h.toFixed(2)}) · LOSA E=${Math.round(e * 100)}CM`;
-    prim.push(text(L.VIGAS, pt(xm, z - enXm.h - h * 0.55), rotuloXm, h * 0.4));
-    rotulos = [...rotulosFijas.splice(0), {x: xm, medio: (rotuloXm.length * h * 0.4 * 0.62) / 2}];
-    despieceViga(() => z, n);
-    despieces.push([n, () => z]);
+    const tNombre = text(L.VIGAS, pt(xm, z - enXm.h - h * 0.55), rotuloXm, h * 0.4);
+    prim.push(tNombre);
+    const tramoXm = ancho ?? {a: lista[0].s1, b: lista[1]?.s0 ?? xb};
+    rotulos = [...rotulosFijas.splice(0), {x: xm, medio: (rotuloXm.length * h * 0.4 * 0.62) / 2, textos: [[tNombre, () => z - enXm.h - h * 0.55]], a: tramoXm.a, b: tramoXm.b}];
+    const yz = () => z;
+    despieceViga(yz, n);
+    despieces.push([n, yz]);
   });
 
   // ---- Losa aligerada (inclinada si hay cumbrera), cobertura TR4 y canaletas ----

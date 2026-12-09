@@ -10,7 +10,7 @@ import {CRITERIOS} from "../criterios/criteriosEstructurales.js";
 const f2 = (v) => v.toFixed(2);
 
 // Cota horizontal o vertical con su texto.
-function cota(a, b, valor, h, lado = 1) {
+export function cota(a, b, valor, h, lado = 1) {
   const horizontal = Math.abs(b[1] - a[1]) < 1e-9;
   const off = 0.12 * lado;
   const p = horizontal ? [[a[0], a[1] + off], [b[0], b[1] + off]] : [[a[0] + off, a[1]], [b[0] + off, b[1]]];
@@ -18,6 +18,14 @@ function cota(a, b, valor, h, lado = 1) {
   return [line(L.COTAS_E, p[0], p[1]), line(L.COTAS_E, a, p[0]), line(L.COTAS_E, b, p[1]),
     line(L.COTAS_E, [p[0][0] - 0.03, p[0][1] - 0.03], [p[0][0] + 0.03, p[0][1] + 0.03]), line(L.COTAS_E, [p[1][0] - 0.03, p[1][1] - 0.03], [p[1][0] + 0.03, p[1][1] + 0.03]),
     text(L.COTAS_E, t, valor, h, horizontal ? 0 : 90)];
+}
+
+// Ancho del sobrecimiento: el del ladrillo del muro, como lo metra el despacho (anchos 0.13 de soga y
+// 0.24 de cabeza en sus planillas; muro "King Kong Tipo IV 9x13x24"). La arquitectura dibuja el muro
+// tarrajeado (0.15, 0.25 o más): de 0.20 m para arriba es de cabeza.
+export function anchoSobrecimiento(espesorMuro) {
+  if (!(espesorMuro > 0.05)) return null;
+  return espesorMuro >= 0.2 ? 0.24 : 0.13;
 }
 
 // Nivel (triángulo y texto) a la izquierda del corte.

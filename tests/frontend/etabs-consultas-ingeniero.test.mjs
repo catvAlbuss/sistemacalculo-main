@@ -68,7 +68,8 @@ test('module 1: the engineer answers in the form and the sheets follow his decis
   assert.ok(ctx.memoria.modeloEstructural.losa.maciza < 16, `and aligerado in the toilets (${ctx.memoria.modeloEstructural.losa.maciza} m² left around the stair)`);
   assert.ok(r.decidido.some((d) => /Zapatas/.test(d)));
   assert.ok(!r.paraElIngeniero, 'already answered: nothing left to ask');
-  assert.deepEqual(guardados.map((e) => `${e.tipo}:${e.clave}`).sort(), ['correccion:cimentacion']);
+  // En suelo S2 el agente ya recomienda zapatas (observación del especialista del 09/12/2026): elegirlas confirma.
+  assert.deepEqual(guardados.map((e) => `${e.tipo}:${e.clave}`).sort(), ['confirmacion:cimentacion']);
   assert.ok(guardados.every((e) => e.rasgos && !JSON.stringify(e).includes('VINCHOS')), 'only plan geometry is stored');
 });
 

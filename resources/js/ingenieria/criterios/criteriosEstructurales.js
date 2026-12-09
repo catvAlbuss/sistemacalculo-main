@@ -143,6 +143,9 @@ export const CRITERIOS = {
     estribo: '3/8"',
     distribucion: "1@0.05, 8@0.10, Rto.@0.20 C/E",
     recubrimiento: 0.04,        // "Recubrimiento: 4cm"
+    // Especialista, observación del 09/12/2026 (pórtico V-101): «bastones no van, solamente aceros
+    // largos». Las corridas cubren el mayor momento de cada sección; bastones solo si así no entran.
+    soloCorridas: true,
   },
 
   aligerado: {

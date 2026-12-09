@@ -145,6 +145,7 @@ export function datosParaLaminas(datos = {}, sugeridos = {}) {
       ...(t.df !== null ? {dfPlatea: t.df, df: t.df} : {}),
       ...(t.niveles ? {pisos: t.niveles} : {}),
       ...(t.qadm !== null ? {qadm: Math.round(t.qadm * 10 * 100) / 100} : {}), // kg/cm² → t/m²
+      ...(t.suelo ? {suelo: t.suelo} : {}), // perfil (S1–S4): la platea del despacho es para suelo blando
     },
     qadmDelEms: t.qadm !== null,
     sismo, textos: textosSismicos(sismo, {df: t.df}), niveles: t.niveles ?? 1, avisos,

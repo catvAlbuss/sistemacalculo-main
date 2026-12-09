@@ -32,6 +32,15 @@ quita la limpieza final en PLANTAS GENERALES con zapatas; altura de agua de la c
 marca A-A de la cisterna en planta; restos («3», «A», «V») en el isométrico del aligerado de la biblioteca; ver
 edificio9 en el visor real (DXF de 171 MB); rol de la cuenta del especialista (sin rol «cliente» no ve detalles).
 
+**Noche del 09/12 (segunda ronda del especialista, PLANTAS GENERALES en producción):** pórticos solo con acero
+corrido (`CRITERIOS.vigas.soloCorridas`; bastones solo si la sección no lo toma en una capa) y el rótulo de la viga
+no queda cruzado por la cota del traslape; bastones de vigueta ln/3 iguales a ambos lados del apoyo (también en
+el extremo); nombre de la viga dentro de la viga, en cada tramo y fuera de la línea del eje; tabiquería lineal
+(muros continuos, sin ventanas ni puertas: `murosLineales`); zapata aislada antes que platea fuera de suelo S3/S4
+(la recomendación ya no toma un «confírmalo» como corrección del ingeniero); cortes de cimiento de la biblioteca con
+cotas (cimiento, sobrecimiento y muro) y el ancho del ladrillo de este proyecto (0.13 soga / 0.24 cabeza).
+Pruebas en `tests/agente/observaciones-especialista-0912.test.mjs`.
+
 Las ramas de los agentes están en `.claude/worktrees/agent-*` (junctions a `node_modules` y `storage/app/private`:
 borrar SOLO con `cmd /c rmdir`, nunca `rm -rf`). Se integran a `Emes` revisando cada diff, pruebas y flujo completo.
 

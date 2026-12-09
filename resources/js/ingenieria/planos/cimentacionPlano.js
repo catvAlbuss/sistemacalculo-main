@@ -550,8 +550,10 @@ export function planoCimentacion({lectura, items, caja, k = 1, titulo = ""}, opc
     const chico = areaHuella < 30;
     // Con placas (muros de concreto) la cimentación es corrida: platea, como en los módulos 3 y 09.
     const placas = columnas.filter((c) => c.clase === "placa").map((c) => c.tipo);
-    // Criterio del despacho (3 de 3 expedientes en suelo S3): platea, salvo que se pidan zapatas.
-    const preferida = CRITERIOS.platea.preferida;
+    // Criterio del despacho (3 de 3 expedientes en suelo S3): platea, salvo que se pidan zapatas. Solo en
+    // suelo blando (S3/S4), de donde sale: en los demás se busca primero zapata aislada (observación del
+    // especialista del 09/12/2026) y la platea queda si las zapatas se traslapan o cubren media planta.
+    const preferida = CRITERIOS.platea.preferida && /^S[34]$/i.test(String(o.suelo ?? "").trim());
     tipo = traslapes.length || areaZapatas > 0.5 * areaHuella || chico || placas.length || preferida ? "platea" : "zapatas";
     if (tipo === "platea") avisos.push(traslapes.length ? `Las zapatas se traslapan (${traslapes.slice(0, 4).join(", ")}): se propone platea.`
       : chico ? `Módulo de ${areaHuella.toFixed(1)} m²: se propone platea (pide "con zapatas" si prefieres zapatas aisladas).`
@@ -1176,8 +1178,11 @@ export function planoTabiqueria({lectura, items, k = 1}, {titulo = "PLANO DE TAB
   const base = primitivasBase(lectura.ejes, lectura.columnas, {achurado: "solido"});
   const {h} = base;
   const prim = [];
-  const {geometria, centroide, tramos} = murosDelEdificio({columnas: lectura.columnas, items, k, cerrarPuertas: false});
-  for (const g of geometria) prim.push(pline(L.MUROS_E, g.pts.map(pt), g.cerrada === true));
+  const {centroide, tramos} = murosDelEdificio({columnas: lectura.columnas, items, k, cerrarPuertas: false});
+  // Muros lineales y continuos, sin ventanas ni puertas (criterio del especialista, observación del
+  // 09/12/2026): no se calca la arquitectura, se dibuja cada muro con sus dos caras.
+  const lineales = murosLineales(tramos);
+  prim.push(...dibujarMurosLineales(lineales, lectura.columnas));
   // Columnetas que agregó el ingeniero en otra planta: aquí solo donde este nivel tiene muro.
   const conMuro = agregadas.filter((a) => tramos.some((t) => distSeg(a, t.a, t.b) <= (t.espesor ?? 0.15) / 2 + 0.1));
   const columnetas = conAgregadas(lectura.columnetas ?? [], conMuro).map((c) => ({...c}));
@@ -1193,9 +1198,59 @@ export function planoTabiqueria({lectura, items, k = 1}, {titulo = "PLANO DE TAB
     prim.push(text(L.CODIGOS, pt({x: c.x + (haciaAdentro.x / lh) * sep, y: c.y + (haciaAdentro.y / lh) * sep}), c.codigo, hr));
   }
   return {
-    columnetas: tabla, columnetasCodificadas: columnetas, muros: geometria.length,
+    columnetas: tabla, columnetasCodificadas: columnetas, muros: lineales.length,
     contenido: {titulo, primitivas: [...base.primitivas, ...prim], marco: base.marco, ejes: base.ejes, h, notas: []},
   };
+}
+
+// Muros como bandas continuas: los tramos de muro de una misma recta (ventanas, puertas y vanos de
+// hasta HUECO_MURO m entre ellos) se unen en uno solo, con el espesor de su tramo más largo.
+const HUECO_MURO = 3.0;
+export function murosLineales(tramos) {
+  const canon = (d) => (d.x < -1e-9 || (Math.abs(d.x) <= 1e-9 && d.y < 0) ? {x: -d.x, y: -d.y} : d);
+  // La dirección se toma de los extremos (no todos los tramos traen d unitario).
+  const piezas = tramos.filter((t) => len(sub(t.b, t.a)) > 0.05).map((t) => {
+    const l = len(sub(t.b, t.a)), d = canon({x: (t.b.x - t.a.x) / l, y: (t.b.y - t.a.y) / l}), n = {x: -d.y, y: d.x}, sa = dot(t.a, d), sb = dot(t.b, d);
+    return {d, n, c: (dot(t.a, n) + dot(t.b, n)) / 2, s0: Math.min(sa, sb), s1: Math.max(sa, sb), e: t.espesor ?? 0.15};
+  }).sort((p, q) => (q.s1 - q.s0) - (p.s1 - p.s0));
+  const grupos = [];
+  for (const p of piezas) {
+    const g = grupos.find((x) => dot(x.d, p.d) > 0.999 && Math.abs(x.c - p.c) < Math.max(x.e, p.e) / 2 + 0.02);
+    if (g) g.piezas.push(p); else grupos.push({d: p.d, n: p.n, c: p.c, e: p.e, piezas: [p]});
+  }
+  const muros = [];
+  for (const g of grupos) {
+    const orden = g.piezas.sort((p, q) => p.s0 - q.s0);
+    let actual = null;
+    for (const p of orden) {
+      if (actual && p.s0 - actual.s1 <= HUECO_MURO) { actual.s1 = Math.max(actual.s1, p.s1); continue; }
+      if (actual) muros.push(actual);
+      actual = {d: g.d, n: g.n, c: g.c, e: g.e, s0: p.s0, s1: p.s1};
+    }
+    if (actual) muros.push(actual);
+  }
+  return muros.map((m) => {
+    const P = (s, o = 0) => ({x: m.d.x * s + m.n.x * (m.c + o), y: m.d.y * s + m.n.y * (m.c + o)});
+    return {a: P(m.s0), b: P(m.s1), d: m.d, espesor: m.e, largo: m.s1 - m.s0, cara: (s, lado) => P(m.s0 + s, (lado * m.e) / 2)};
+  });
+}
+
+// Las dos caras de cada muro lineal, fuera de las columnas, y su remate donde no llega a otro muro.
+function dibujarMurosLineales(muros, columnas = []) {
+  const prim = [];
+  const contornos = columnas.map((c) => c.contorno).filter((P) => P?.length >= 3);
+  for (const m of muros) {
+    for (const lado of [1, -1]) {
+      for (const [p, q] of tramosFuera(m.cara(0, lado), m.cara(m.largo, lado), contornos)) prim.push(line(L.MUROS_E, pt(p), pt(q)));
+    }
+    for (const s of [0, m.largo]) {
+      const fin = m.cara(s, 0);
+      const llega = muros.some((o) => o !== m && distSeg(fin, o.a, o.b) <= o.espesor / 2 + 0.05);
+      if (llega) continue;
+      for (const [p, q] of tramosFuera(m.cara(s, 1), m.cara(s, -1), contornos)) prim.push(line(L.MUROS_E, pt(p), pt(q)));
+    }
+  }
+  return prim;
 }
 
 // Rasgos de cada tramo de muro (cara) para decidir si el ingeniero lo dibuja en la planta de

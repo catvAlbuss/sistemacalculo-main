@@ -24,6 +24,7 @@
 import {CAPAS_DESPACHO} from "../criterios/estiloLaminas.js";
 import {porTramos, excluida} from "../planos/porticoBiblioteca.js";
 import {CRITERIOS_ESCALERA} from "../planos/escaleraPlano.js";
+import {cota as cotaCorte} from "./corteCimiento.js";
 
 const r4 = (v) => Math.round(v * 10000) / 10000;
 const CAPA_CANONICA = new Map(Object.keys(CAPAS_DESPACHO).map((c) => [c.toLowerCase(), c]));
@@ -191,6 +192,33 @@ export function analizarCorte(pieza) {
 
 const desvio = (a, b) => Math.abs(Math.log(b / a));
 
+// Cotas del cimiento adaptado: ancho abajo y peralte a la izquierda; con muro, su ancho (el del
+// sobrecimiento) en la cadena de abajo y el alto del sobrecimiento sobre el peralte (la cara de arriba
+// del sobrecimiento es la horizontal más baja que cruza todo el muro sobre la tapa del cimiento).
+function cotasDelCorte(a, segs, fx, fy) {
+  const h = 0.06, f = (v) => (v < 1 ? `.${String(Math.round(v * 100)).padStart(2, "0")}` : v.toFixed(2));
+  const xa = fx(a.xa), xb = fx(a.xb), yF = fy(a.yFondo), yT = fy(a.yTapa);
+  const prim = [...cotaCorte([xa, yF], [xb, yF], f(xb - xa), h, -1)];
+  if (a.muro) {
+    const m0 = fx(a.muro.x0), m1 = fx(a.muro.x1), w = a.muro.x1 - a.muro.x0;
+    const tapaSc = segs.map(([p, q]) => ({y: (p.y + q.y) / 2, x0: Math.min(p.x, q.x), x1: Math.max(p.x, q.x), hz: Math.abs(p.y - q.y) < 0.004}))
+      .filter((s) => s.hz && s.y > a.yTapa + 0.05 && s.y < a.yTapa + 1.2 && Math.min(s.x1, a.muro.x1) - Math.max(s.x0, a.muro.x0) >= 0.8 * w)
+      .sort((p, q) => p.y - q.y)[0];
+    // Cadena de abajo, un escalón más afuera: lo que queda a cada lado del muro y el muro.
+    if (m0 - xa > 0.02 || xb - m1 > 0.02) {
+      const yc = yF - 0.22;
+      for (const [p, q] of [[xa, m0], [m0, m1], [m1, xb]]) if (q - p > 0.02) prim.push(...cotaCorte([p, yc], [q, yc], f(q - p), h, -1));
+    }
+    if (tapaSc) {
+      const ySc = fy(tapaSc.y);
+      prim.push(...cotaCorte([Math.min(xa, m0), yT], [Math.min(xa, m0), ySc], f(ySc - yT), h, -1));
+      if (!(m0 - xa > 0.02 || xb - m1 > 0.02)) prim.push(...cotaCorte([m0, ySc], [m1, ySc], f(m1 - m0), h, 1));
+    }
+  }
+  prim.push(...cotaCorte([xa, yF], [xa, yT], f(yT - yF), h, -1));
+  return prim;
+}
+
 // destino: {numero, interior, ancho, peralte, cotaFondo, npt}
 export function parecidoCorte(destino, pieza) {
   if (pieza.tipo && pieza.tipo !== "corte_cimiento") return null;
@@ -219,13 +247,17 @@ export function adaptarCorte(pieza, destino) {
   // x: el cuerpo se ensancha por igual a los dos lados (el muro sigue al centro).
   // El muro queda donde está y el ancho que falta (o sobra) se reparte entre los dos lados libres
   // del cuerpo, en proporción a lo que ya tenían (un muro al borde crece hacia un solo lado).
-  const extra = ancho - a.ancho;
   const m = a.muro ?? {x0: (a.xa + a.xb) / 2, x1: (a.xa + a.xb) / 2};
-  const libreI = Math.max(0, m.x0 - a.xa), libreD = Math.max(0, a.xb - m.x1), libre = libreI + libreD || 1;
+  // El muro (y su sobrecimiento) toma el espesor del muro de ESTE proyecto (observación del especialista
+  // del 09/12/2026: el corte del despacho traía el muro de 0.13 de su proyecto).
+  const e = a.muro && destino.espesorMuro > 0.05 ? Math.min(destino.espesorMuro, ancho - 0.05) : m.x1 - m.x0;
+  const libreI = Math.max(0, m.x0 - a.xa), libreD = Math.max(0, a.xb - m.x1), libre = libreI + libreD;
+  const libreNuevo = Math.max(0, ancho - e), fI = libre > 0.01 ? libreI / libre : 0.5;
   const anclas = [];
-  if (libreI > 0.01) anclas.push({p: a.xa, d: a.xa - (extra * libreI) / libre});
-  anclas.push({p: m.x0, d: m.x0, r: m.x1 - m.x0});
-  if (libreD > 0.01) anclas.push({p: a.xb, d: a.xb + (extra * libreD) / libre});
+  if (libreI > 0.01) anclas.push({p: a.xa, d: m.x0 - libreNuevo * fI});
+  anclas.push({p: m.x0, d: m.x0});
+  if (a.muro && m.x1 - m.x0 > 0.01) anclas.push({p: m.x1, d: m.x0 + e});
+  if (libreD > 0.01) anclas.push({p: a.xb, d: m.x0 + e + libreNuevo * (1 - fI)});
   anclas.forEach((u, i) => { u.l = i === 0 ? Infinity : 0; u.r = i === anclas.length - 1 ? Infinity : u.r ?? 0; });
   const fx = porTramos(anclas);
   // y: bajo el fondo y sobre la tapa, traslación; entre ambos, el peralte del destino.
@@ -253,6 +285,9 @@ export function adaptarCorte(pieza, destino) {
     return t;
   };
   const primitivas = aPrimitivas(pieza.entidades, fx, fy, {texto});
+  // Cotas de la sección (observación del especialista del 09/12/2026, «verificar secciones de
+  // sobrecimiento»): los cortes del despacho se guardan sin cotas; se ponen las de ESTE proyecto.
+  if (!reemplazos.cotas) primitivas.push(...cotasDelCorte(a, segs, fx, fy));
   return {
     contenido: {titulo: destino.numero != null ? `CORTE ${destino.numero}-${destino.numero}` : pieza.titulo, primitivas, marco: cajaPrimitivas(primitivas), h: 0.1, notas: []},
     reemplazos,

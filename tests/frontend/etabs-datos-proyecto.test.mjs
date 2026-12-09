@@ -57,7 +57,7 @@ test('missing soil data falls back to the office criterion with a warning; given
   assert.ok(sin.avisos.some((a) => /Falta Hz y Df/.test(a) && a.includes(CRITERIOS.platea.espesor.toFixed(2))));
   assert.ok(sin.avisos.some((a) => /parámetros sísmicos de la lámina son los de la plantilla/.test(a)));
   const con = datosParaLaminas({hz: '0.60', df: '2.50', zona: '2', suelo: 'S3', categoria: 'A2', niveles: '2'});
-  assert.deepEqual(con.cimentacion, {espesorPlatea: 0.6, peralteZapata: 0.6, dfPlatea: 2.5, df: 2.5, pisos: 2});
+  assert.deepEqual(con.cimentacion, {espesorPlatea: 0.6, peralteZapata: 0.6, dfPlatea: 2.5, df: 2.5, pisos: 2, suelo: 'S3'}, 'el perfil decide si la platea del despacho aplica');
   assert.ok(!con.avisos.some((a) => /Falta/.test(a)));
   assert.ok(!con.avisos.some((a) => /2 niveles/.test(a)), 'two levels are drawn now: no warning');
   // Sin estudio de suelos, los Hz/Df de los proyectos parecidos (con aviso), no el criterio fijo.

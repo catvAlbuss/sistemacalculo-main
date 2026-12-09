@@ -1224,8 +1224,10 @@ async function generarLaminas(args, ctx, {e, guardados, invalidos, quitadas, mat
         const geometriaAprendida = propuesta.geometriaAprendida ?? {};
         // Lo aprendido se dibuja si los casos coinciden (confianza ≥ 60 %), aunque quede para que el
         // ingeniero lo confirme; lo que él corrigió en otro plano parecido ya viene en la propuesta.
-        const cimentacionAprendida = (cimDecision?.confianza ?? 0) >= 0.6 || datos.suelo
-          ? cimentacionRecomendada(cimDecision, datos.suelo).valor : undefined;
+        // Zapatas recomendadas (no corregidas por el ingeniero): en automático, para que planoCimentacion
+        // pase a platea si las zapatas se traslapan o cubren media planta.
+        const recomendada = (cimDecision?.confianza ?? 0) >= 0.6 || datos.suelo ? cimentacionRecomendada(cimDecision, datos.suelo).valor : undefined;
+        const cimentacionAprendida = recomendada === "zapatas" && !/^lo corregiste/.test(cimDecision?.regla ?? "") ? undefined : recomendada;
         const cimentacionElegida = respondido("cimentacion") ? elegido.cimentacion : undefined;
         // Plantas de los niveles de arriba (tabiquería por nivel): la vista de cada nivel con más columnas.
         const plantasNiveles = [];

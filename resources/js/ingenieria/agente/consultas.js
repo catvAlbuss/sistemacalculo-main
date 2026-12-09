@@ -28,7 +28,11 @@ const necesitaExperto = (d) => !d || Boolean(d.ingeniero) || (d.confianza ?? 0) 
 export const sueloBlando = (suelo) => /^S[34]$/i.test(String(suelo ?? "").trim());
 export function cimentacionRecomendada(decision, suelo) {
   if (sueloBlando(suelo)) return {valor: "platea", porque: `Suelo ${String(suelo).toUpperCase()} (blando): la platea reparte la carga y controla los asentamientos diferenciales.`};
-  return {valor: ["platea", "zapatas"].includes(decision?.valor) ? decision.valor : "platea", porque: porque(decision)};
+  // Lo que corrigió el ingeniero manda. Si no, se busca primero zapata aislada (observación del
+  // especialista del 09/12/2026): la platea del despacho sale de expedientes en suelo S3, y en los
+  // demás suelos solo va si las zapatas se traslapan o cubren media planta (planoCimentacion).
+  if (/^lo corregiste/.test(decision?.regla ?? "") && ["platea", "zapatas"].includes(decision.valor)) return {valor: decision.valor, porque: porque(decision)};
+  return {valor: "zapatas", porque: `${suelo ? `Suelo ${String(suelo).toUpperCase()}` : "Sin perfil de suelo"}: zapatas aisladas con cimiento corrido; si se traslapan o cubren más de la mitad de la planta, platea.`};
 }
 
 // pendienteAnotada: la arquitectura escribe la pendiente del techo (PTE=33 %…): entonces no se pregunta.
