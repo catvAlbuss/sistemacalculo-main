@@ -106,7 +106,10 @@ export function componerPaqueteLaminas({contenidos, marco, escalaPlanos = 1, rep
   const deCimentacion = familiaDe("cimentacion") ?? familias[0];
   for (const it of items) {
     if (it.repetible || it.relleno) continue;
-    const fm = familiaDe(it.tipo) ?? (it.tipo === "corte" ? familiaDe("cimiento") ?? deCimentacion : it.tipo === "detalleLosa" ? familiaDe("losa") ?? deCimentacion : it.tipo === "cuadroVigas" ? familiaDe("portico") ?? deCimentacion : /^cuadro|^notas$/.test(it.tipo) ? deCimentacion : null);
+    // El cuadro de columnetas, con la tabiquería (donde se ven las columnetas), como el ingeniero en
+    // sus expedientes; sin lámina de tabiquería, con la cimentación.
+    const fm = familiaDe(it.tipo) ?? (it.tipo === "corte" ? familiaDe("cimiento") ?? deCimentacion : it.tipo === "detalleLosa" ? familiaDe("losa") ?? deCimentacion : it.tipo === "cuadroVigas" ? familiaDe("portico") ?? deCimentacion
+      : it.tipo === "cuadroColumnetas" && contenidos.some((c) => c?.tipo === "tabiqueria" && c.contenido) ? familiaDe("tabiqueria") ?? deCimentacion : /^cuadro|^notas$/.test(it.tipo) ? deCimentacion : null);
     if (fm) fm.items.push(it); else familias.push({tipos: [it.tipo], items: [it]});
   }
   const rango = (it) => { const i = reparto.orden.indexOf(it.tipo); return i < 0 ? reparto.orden.length : i; };
@@ -185,16 +188,34 @@ export function componerPaqueteLaminas({contenidos, marco, escalaPlanos = 1, rep
   }
 
   // Detalles estándar del despacho (relleno): en el hueco que quede, primero en la lámina de su
-  // familia (los de columna con la cimentación, los de losa con el aligerado) y si no en otra.
-  // Nunca abren una lámina: si no caben, no van (como el ingeniero, que llena lo que sobra).
-  // Una lámina ya cargada (≥ 55 %) cede el detalle a la más vacía, para no dejar una casi en blanco.
+  // familia (los de columna con la cimentación, los de losa con el aligerado) y si no en la más
+  // vacía. Nunca abren una lámina: si no caben, no van (como el ingeniero, que llena lo que sobra).
+  // La familia puede ser una lista en orden de preferencia (["tabiqueria", "cimiento"]). Orden de
+  // colocación, como en las láminas del ingeniero: primero lo propio de cada plano (detalles de UNA
+  // familia: los de losa con el aligerado), después una vez cada tabla general (a la lámina más
+  // vacía) y al final los de varias familias; las copias de las generales llenan lo que sobre.
+  // (Antes una lámina cargada al 55 % cedía sus detalles a la más vacía para no dejar una casi en
+  // blanco; las tablas generales repetidas ya llenan esas láminas y el detalle se queda con su plano.)
   const ocupacion = ocupacionHoja;
-  for (const it of items.filter((x) => x.relleno)) {
-    const orden = [...hojas].sort((a, b) => {
-      const pa = it.familia && a.tipos.has(it.familia) && ocupacion(a) < 0.55 ? 0 : 1, pb = it.familia && b.tipos.has(it.familia) && ocupacion(b) < 0.55 ? 0 : 1;
-      return pa - pb || ocupacion(a) - ocupacion(b);
-    });
+  const grupoRelleno = (it) => (it.general ? 1 : typeof it.familia === "string" ? 0 : 2);
+  for (const it of items.filter((x) => x.relleno).sort((a, b) => grupoRelleno(a) - grupoRelleno(b))) {
+    const fams = [].concat(it.familia ?? []);
+    const pref = (hoja) => { const i = fams.findIndex((t) => hoja.tipos.has(t)); return i < 0 ? fams.length : i; };
+    const orden = [...hojas].sort((a, b) => pref(a) - pref(b) || ocupacion(a) - ocupacion(b));
     for (const hoja of orden) if (colocar(hoja, it)) break;
+  }
+  // Tablas generales (desarrollo, traslapes, ganchos, ubicación de empalmes, desencofrado,
+  // encuentros): el ingeniero las repite en cada lámina para que cada una se lea sola en obra
+  // (medido en todas las láminas de sus expedientes). Van al final, en el hueco que quede, por
+  // prioridad; nunca desplazan otra cosa ni abren lámina. generalEn: solo en las láminas con esos
+  // tipos (el cuadro de viguetas, en cada lámina de pórticos).
+  const generales = items.filter((x) => x.general && x.relleno).sort((a, b) => a.general - b.general);
+  for (const hoja of hojas) {
+    for (const it of generales) {
+      if (hoja.colocados.some((c) => c.it.id === it.id)) continue;
+      if (it.generalEn && !it.generalEn.some((t) => hoja.tipos.has(t))) continue;
+      if (lugar(hoja.libres, it.w, it.h)) colocar(hoja, {...it});
+    }
   }
 
   const resultado = hojas.map((hoja, i) => {

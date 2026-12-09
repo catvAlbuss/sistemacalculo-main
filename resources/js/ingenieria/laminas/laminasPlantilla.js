@@ -720,7 +720,11 @@ function* pasosLaminas({lectura, items, caja, k = 1, config, cimentacion, datos 
       pedidosCliente: (estructura.preferencias ?? []).map((p) => p.nota).filter(Boolean)});
     // Especificaciones con los materiales del proyecto: f'c por elemento, fy y recubrimientos (criterios/materiales.js).
     for (const p of notas.primitivas) if (p.type === "text") p.value = especificacionConMateriales(p.value);
-    const estandar = detallesEstandar(estructura.detallesEstandar ?? [], {espesor: ali.espesor}, {conLosa: !sinLosa, conCanaleta: Boolean(cumbrera) || items.some((it) => it.tipo === "texto" && /canaleta/i.test(it.texto ?? ""))});
+    // Losa maciza en alguna planta (paños macizos del aligerado o el techo macizo de un sótano): sus
+    // detalles (isométrico y encuentro viga-losa maciza) van con el espesor de esa losa.
+    const sotanoMacizo = plantasSotano.find((p) => p.modelo?.losa?.maciza > 0);
+    const conMaciza = !sinLosa && (losasDibujadas.some((l) => Object.values(l.macizas ?? {}).some((n) => n > 0)) || Boolean(sotanoMacizo));
+    const estandar = detallesEstandar(estructura.detallesEstandar ?? [], {espesor: ali.espesor, espesorMaciza: sotanoMacizo?.modelo.losa.espesor ?? ali.espesor}, {conLosa: !sinLosa, conMaciza, conCanaleta: Boolean(cumbrera) || items.some((it) => it.tipo === "texto" && /canaleta/i.test(it.texto ?? ""))});
     const estandarDe = (clave) => estandar.some((d) => d.clave === clave);
     const lista = aplicarPreferencias([
       {id: 'cimentacion', tipo: 'cimentacion', contenido: contenidos.cimentacion, titulado: true},
@@ -755,16 +759,18 @@ function* pasosLaminas({lectura, items, caja, k = 1, config, cimentacion, datos 
       // Cambios pedidos en el chat (cambiar_elemento), con su fecha: el historial de revisiones de las láminas.
       {id: 'revisiones', tipo: 'cuadroEmpalmes', contenido: cuadroRevisiones(revisiones), nominal: 1, titulado: true},
       // Empalmes y ganchos estándar del despacho (E.060), como en sus especificaciones técnicas.
-      {id: 'empalmes', tipo: 'cuadroEmpalmes', contenido: detalleEmpalmesGanchos(filasEmpalmes()), nominal: 1, titulado: true, relleno: true},
+      {id: 'empalmes', tipo: 'cuadroEmpalmes', contenido: detalleEmpalmesGanchos(filasEmpalmes()), nominal: 1, titulado: true, relleno: true, general: 3},
       // Ubicación y longitud de empalmes en vigas («VALORES DE "M"» del despacho), con los mismos traslapes.
       {id: 'empalmesVigas', tipo: 'cuadroEmpalmes', contenido: detalleEmpalmesVigas(filasEmpalmes()), nominal: 1, titulado: true, relleno: true},
       // Tablas y detalles estándar que el despacho pone en toda lámina (criterio E.060/E.070, no
       // dependen del proyecto): longitudes de desarrollo, desencofrado, ladrillo-mortero y viguetas.
-      // Las tablas van de relleno: a la lámina con más espacio (las viguetas, con la losa).
-      {id: 'desarrollo', tipo: 'cuadroEmpalmes', contenido: cuadroLongitudesDesarrollo(filasDesarrollo(), {fc: CRITERIOS.concreto.vigas, fy: CRITERIOS.acero.fy}), nominal: 1, titulado: true, relleno: true},
-      {id: 'desencofrado', tipo: 'notas', contenido: tablaDesencofrado(), nominal: 1, titulado: true, relleno: true},
+      // Las tablas van de relleno; las generales (general: prioridad) se copian además en cada lámina
+      // con hueco, como el ingeniero. El cuadro de viguetas, con los pórticos (en cada lámina de
+      // pórticos donde quepa; sin pórticos, con la losa).
+      {id: 'desarrollo', tipo: 'cuadroEmpalmes', contenido: cuadroLongitudesDesarrollo(filasDesarrollo(), {fc: CRITERIOS.concreto.vigas, fy: CRITERIOS.acero.fy}), nominal: 1, titulado: true, relleno: true, general: 2},
+      {id: 'desencofrado', tipo: 'notas', contenido: tablaDesencofrado(), nominal: 1, titulado: true, relleno: true, general: 5},
       ...(estandarDe("ladrillo") ? [] : [{id: 'ladrillo', tipo: 'detalleLosa', contenido: especificacionLadrillo(), nominal: 1, titulado: true}]),
-      ...(sinLosa ? [] : [{id: 'cuadroViguetas', tipo: 'cuadroColumnetas', contenido: cuadroViguetas(ali.espesor), nominal: 1, titulado: true, relleno: true, familia: 'losa'}]),
+      ...(sinLosa ? [] : [{id: 'cuadroViguetas', tipo: 'cuadroColumnetas', contenido: cuadroViguetas(ali.espesor), nominal: 1, titulado: true, relleno: true, familia: ['portico', 'losa'], general: 7, generalEn: ['portico']}]),
       // El cuadro de columnas también en las láminas de pórticos (si cabe), como el ingeniero.
       {id: 'cuadroColumnas', tipo: 'cuadroColumnas', contenido: contenidos.cuadroColumnas, nominal: 1, repetible: true},
       // Detalles estándar del despacho (biblioteca): llenan el hueco libre como en sus láminas.
