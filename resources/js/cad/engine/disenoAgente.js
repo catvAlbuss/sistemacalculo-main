@@ -100,6 +100,39 @@ export function resultadosSismicos(revision) {
   return out.Tx || out.Ty ? out : null;
 }
 
+// Cortante de diseño de las columnas por tipo y por piso (envolvente ± sismo, el mayor de V2 y V3 en t),
+// para que el agente abra el resto de estribos solo donde el análisis lo permite (E.060 21.4.5.4 / 21.6.4.5).
+// resultados: frameForceResults (kN); seccionDe(barra): {b, h} en m. Sin envolvente, la columna no cuenta.
+export function cortantesColumnasParaAgente({shapes, resultados, seccionDe}) {
+  const T = 1 / 9.80665, env = new Map();
+  for (const f of resultados?.frameForces ?? []) {
+    const cual = /^env\s*max$/i.test(String(f.comboId ?? "")) ? "max" : /^env\s*min$/i.test(String(f.comboId ?? "")) ? "min" : null;
+    if (!cual) continue;
+    const k = String(f.frameId ?? f.id);
+    (env.get(k) ?? env.set(k, {}).get(k))[cual] = f;
+  }
+  const porTipo = {};
+  for (const f of shapes ?? []) {
+    const a = f?.node1?.position, b = f?.node2?.position;
+    if (!a || !b) continue;
+    const horizontal = Math.hypot(b.x - a.x, b.y - a.y);
+    if (Math.abs(b.z - a.z) <= 1.2 * horizontal) continue; // solo verticales
+    const tipo = tipoDeSeccion(f.frameSection?.name || f.sectionName);
+    const e = env.get(String(f.id)), sec = seccionDe?.(f);
+    if (!tipo || !e?.max || !e?.min || !(sec?.b > 0 && sec?.h > 0)) continue;
+    // V2 actúa a lo largo del peralte h (eje local 2) y V3 a lo largo del ancho b, como en ETABS.
+    const maxDe = (c) => Math.max(...[e.max, e.min].flatMap((r) => (r.stations ?? []).map((x) => Math.abs(Number(x[c]) || 0)))) * T;
+    const V2 = maxDe("V2"), V3 = maxDe("V3");
+    if (!Number.isFinite(V2) || !Number.isFinite(V3)) continue;
+    const z = redondea(Math.min(a.z, b.z), 2), lista = (porTipo[tipo] ??= []);
+    const piso = lista.find((p) => Math.abs(p.z - z) < 0.3);
+    if (piso) { piso.V2 = Math.max(piso.V2, redondea(V2, 2)); piso.V3 = Math.max(piso.V3, redondea(V3, 2)); piso.Vu = Math.max(piso.V2, piso.V3); piso.b = Math.min(piso.b, sec.b); piso.h = Math.min(piso.h, sec.h); }
+    else lista.push({z, V2: redondea(V2, 2), V3: redondea(V3, 2), Vu: redondea(Math.max(V2, V3), 2), b: redondea(sec.b, 3), h: redondea(sec.h, 3)});
+  }
+  for (const l of Object.values(porTipo)) l.sort((p, q) => p.z - q.z);
+  return porTipo;
+}
+
 // Envolventes de diseño (E.060, ± sismo) de las vigas, en t y m y coordenadas del modelo, para que el
 // agente las diseñe tramo por tramo. resultados: frameForceResults (kN, kN·m). Una viga sin su registro
 // de envolvente no se manda: el agente no la da por diseñada.
@@ -139,7 +172,7 @@ export function vigasParaAgente({shapes, resultados, seccionDe, estaciones = 11}
 
 // Lo que viaja al agente: diseño por tipo y el resumen de la revisión E.030 (sin datos del cliente).
 // reacciones: [{x, y, pd, pl, ps}] por apoyo, en t y en las coordenadas del modelo (metros).
-export function paqueteParaAgente({columnas, revision = null, modelo = "", reacciones = [], vigas = [], propuestaRigidez = null, plan = null, fecha = new Date().toISOString()}) {
+export function paqueteParaAgente({columnas, revision = null, modelo = "", reacciones = [], vigas = [], cortantesColumnas = null, propuestaRigidez = null, plan = null, fecha = new Date().toISOString()}) {
   const tipos = disenoPorTipo(columnas);
   const r = revision?.resumen;
   return {
@@ -154,6 +187,7 @@ export function paqueteParaAgente({columnas, revision = null, modelo = "", reacc
       ...(revision.irregularidad ? {Ia: revision.irregularidad.Ia, Ip: revision.irregularidad.Ip} : {})} : null,
     reacciones: (reacciones || []).map((r) => ({x: redondea(r.x, 3), y: redondea(r.y, 3), pd: redondea(r.pd, 2), pl: redondea(r.pl, 2), ps: redondea(r.ps, 2)})),
     vigas,
+    ...(cortantesColumnas && Object.keys(cortantesColumnas).length ? {cortantesColumnas} : {}),
     sismo: resultadosSismicos(revision),
     // De qué plano es (ingenieria/agente/identidadPlano.js): el agente no lo aplica a otro.
     ...(plan ? {plan} : {}),

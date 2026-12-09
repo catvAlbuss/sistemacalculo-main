@@ -322,7 +322,36 @@ function dibujarPlaca(c, a, {S, fs, out, x0, wTipo, xm, y, hT, C}) {
 // `diseno` (opcional): por tipo, el armado que dejó verificado Análisis Estructural
 // ({n, ratio, aumentado}, ver cad/engine/disenoAgente.js). Un tipo con más acero se dibuja con ese
 // número de varillas; uno que cumplió con el mínimo conserva el del cuadro y queda marcado verificado.
-export function cuadroColumnas(columnas, {escala = 2, niveles = 1, diseno = null} = {}) {
+// Separación del resto de estribos por piso, solo con el cortante del análisis (cortantes: [{z, Vu (t), b, h}]
+// del tipo, de abajo hacia arriba). E.060: no mayor que la requerida por cortante (Vs = Vu/φ − Vc, φ = 0.85
+// 9.3.2.3; Vc = 0.17√f'c·bw·d = 0.53√f'c en kg/cm², 11.3.1.1, sin el beneficio de la compresión: lado seguro;
+// s = Av·fy·d/Vs, 11.5.7.2) y, en el resto: con muros o dual tipo I (hay placas) ≤ 0.30 m, 16 db, 48 de, la
+// menor dimensión y d/2 (21.4.5.4, 7.10.5.2, 11.5.5.1); en pórticos o dual tipo II ≤ 10 db y 0.25 m (21.6.4.5).
+// Tope del despacho: 0.25 m (lo más abierto de su cuadro en pisos altos). Sin análisis: null (queda 0.20).
+export function restoPorPiso(cortantes, {conPlacas = false, barra = CRITERIOS.columnas.barra, estribo = CRITERIOS.columnas.estribo, fc = CRITERIOS.concreto?.columnas ?? 210, fy = CRITERIOS.acero?.fy ?? 4200} = {}) {
+  if (!cortantes?.length) return null;
+  const db = diametro(barra), de = diametro(estribo), Av = 2 * Math.PI * (de * 100) ** 2 / 4; // cm², dos ramas
+  const valores = cortantes.map(({Vu, V2 = Vu, V3 = Vu, b, h}) => {
+    // Cada dirección con su cortante: V2 a lo largo del peralte h (bw = b) y V3 a lo largo del ancho b
+    // (bw = h), como los ejes locales de ETABS; sin separar, el mayor en las dos (lado seguro). d/2 solo
+    // donde hace falta refuerzo por cortante (Vu > 0.5·φVc, 11.5.6.1).
+    const sDir = [[b, h, V2], [h, b, V3]].map(([ancho, alto, Vu]) => {
+      const bw = ancho * 100, d = (alto - CRITERIOS.columnas.recubrimiento - de - db / 2) * 100, Vc = 0.53 * Math.sqrt(fc) * bw * d;
+      const Vs = Math.max(0, (Vu * 1000) / 0.85 - Vc);
+      return Math.min(Vs > 0 ? (Av * fy * d) / Vs / 100 : Infinity, conPlacas && Vu * 1000 > 0.5 * 0.85 * Vc ? d / 200 : Infinity);
+    });
+    const lim = conPlacas ? Math.min(0.3, 16 * db, 48 * de, Math.min(b, h)) : Math.min(10 * db, 0.25);
+    return Math.round(Math.floor(Math.min(...sDir, lim, 0.25) / 0.025 + 1e-9) * 25) / 1000;
+  });
+  const tramos = [];
+  valores.forEach((v, i) => { const u = tramos.at(-1); if (u && Math.abs(u.v - v) < 1e-6) u.hasta = i + 1; else tramos.push({v, desde: i + 1, hasta: i + 1}); });
+  const fmt = (v) => (Math.round(v * 1000) / 1000).toFixed(Math.round(v * 1000) % 10 ? 3 : 2);
+  const texto = tramos.length === 1 ? `Rto.@${fmt(tramos[0].v)} C/E`
+    : `Rto.@${tramos.map((t) => `${fmt(t.v)} (${t.desde === t.hasta ? `${t.desde}°` : `${t.desde}°-${t.hasta}°`} P)`).join(", @")} C/E`;
+  return {valores, tramos, texto};
+}
+
+export function cuadroColumnas(columnas, {escala = 2, niveles = 1, diseno = null, cortantes = null, conPlacas = false} = {}) {
   const tipos = [];
   for (const c of columnas) {
     const t = tipos.find((x) => x.tipo === c.tipo);
@@ -408,7 +437,9 @@ export function cuadroColumnas(columnas, {escala = 2, niveles = 1, diseno = null
     // Refuerzo y estribaje.
     const n = alas.length;
     const dims = medidasDeSeccion(c);
-    const estribaje = textoEstribos(C.estribo, C.distribucionPorSeccion ? C.distribucionPorSeccion(c) : C.distribucion, n);
+    // El resto por piso, solo si el análisis lo justifica (restoPorPiso); si no, el del despacho en todos.
+    const porPiso = restoPorPiso(cortantes?.[t.tipo], {conPlacas});
+    const estribaje = textoEstribos(C.estribo, C.distribucionPorSeccion ? C.distribucionPorSeccion(c) : C.distribucion, n).replace(/Rto\.@[\d.]+ C\/E/, (x) => porPiso?.texto ?? x);
     const [e1, e2] = estribaje.split(/,\s*(?=Rto)/);
     out.push(...renglones([dims, ref.texto, e2 ? `${e1},` : e1, e2 ?? ""], xm, (y[3] + y[4]) / 2, wTipo * 0.9, hT * 0.15));
     // Despiece: cada estribo suelto, uno al lado del otro.

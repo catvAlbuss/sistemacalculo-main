@@ -202,4 +202,4 @@ export const ELEMENTOS_SKILLS = [
     },
   },
 ];
-const DEL_ANALISIS = ["disenoColumnas", "reaccionesColumnas", "vigasAnalisis", "revisionAnalisis", "resultadosSismicos"];
+const DEL_ANALISIS = ["disenoColumnas", "reaccionesColumnas", "vigasAnalisis", "revisionAnalisis", "resultadosSismicos", "cortantesColumnas"];

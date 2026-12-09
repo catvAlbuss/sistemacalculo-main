@@ -180,6 +180,7 @@ export const ANALISIS_SKILLS = [
       ctx.memoria.reaccionesColumnas = Array.isArray(paquete.reacciones) && paquete.reacciones.length ? paquete.reacciones : null;
       ctx.memoria.vigasAnalisis = Array.isArray(paquete.vigas) && paquete.vigas.length ? paquete.vigas : null;
       ctx.memoria.revisionAnalisis = paquete.revision ?? null;
+      ctx.memoria.cortantesColumnas = paquete.cortantesColumnas ?? null;
       ctx.memoria.resultadosSismicos = paquete.sismo ?? null;
       const lineas = textoDiseno(paquete.columnas);
       if (ctx.memoria.reaccionesColumnas) {

@@ -938,7 +938,7 @@ export const ESTRUCTURA_SKILLS = [
         datos: {...(ctx.datosProyecto?.() ?? {}), decisionesAgente: undefined, cambiosElementos: undefined, identidadPlano: undefined}, cimentacion: args.cimentacion ?? 'auto',
         decisiones: ctx.memoria.consultas?.elegido ?? {}, decisionesSesion: ctx.memoria.decisionesSesion ?? [],
         disenoColumnas: ctx.memoria.disenoColumnas ?? null, reaccionesColumnas: ctx.memoria.reaccionesColumnas ?? null, vigasAnalisis: ctx.memoria.vigasAnalisis ?? null,
-        resultadosSismicos: ctx.memoria.resultadosSismicos ?? null,
+        resultadosSismicos: ctx.memoria.resultadosSismicos ?? null, cortantesColumnas: ctx.memoria.cortantesColumnas ?? null,
         // Irregularidades de la revisión E.030 del análisis aplicado (CUADRO DE IRREGULARIDAD de las láminas).
         irregularidades: ctx.memoria.revisionAnalisis?.irregularidades?.length ? {lista: ctx.memoria.revisionAnalisis.irregularidades, Ia: ctx.memoria.revisionAnalisis.Ia, Ip: ctx.memoria.revisionAnalisis.Ip} : null,
         // Un pedido del cliente ("sin columnas en el aligerado") cambia el dibujo: entra en la firma.
@@ -1274,6 +1274,8 @@ async function generarLaminas(args, ctx, {e, guardados, invalidos, quitadas, mat
           ...(ctx.memoria.vigasAnalisis?.length ? {vigasAnalisis: ctx.memoria.vigasAnalisis} : {}),
           // T, cortante basal y deriva del análisis (E.030-2026 art. 9.2), para las notas técnicas.
           ...(ctx.memoria.resultadosSismicos ? {resultadosSismicos: ctx.memoria.resultadosSismicos} : {}),
+          // Cortante de columnas por piso: el resto de estribos se abre solo donde el análisis lo permite.
+          ...(ctx.memoria.cortantesColumnas ? {cortantesColumnas: ctx.memoria.cortantesColumnas} : {}),
           ...(ctx.memoria.revisionAnalisis?.irregularidades?.length ? {irregularidades: {lista: ctx.memoria.revisionAnalisis.irregularidades, Ia: ctx.memoria.revisionAnalisis.Ia, Ip: ctx.memoria.revisionAnalisis.Ip}} : {}),
           // Muros de la cimentación con el criterio aprendido del cliente, si ya le gana a la regla.
           ...(decidirMuroDeContexto(ctx) ? {decidirMuro: decidirMuroDeContexto(ctx)} : {}),
