@@ -19,6 +19,19 @@
 | B.10 Encimados previos | En un agente (rama de worktree), por integrar | — |
 | B.11 pressure-chart | **Hecho**: la prueba usa CDP (browserFixture) en vez de --dump-dom; el gráfico estaba bien | `127283ad` |
 
+**Tarde del 09/12 (Emes `3ed38985`, en producción tras `git pull` + `optimize:clear`):** B.5 zapata corrida y
+cisterna, B.6/B.8 sótano y muros de sótano, B.10 encimados en 0; observaciones del ingeniero del cliente (reunión
+09/12): cortes de vigas numerados por tramo «1·2·1» (columnas y placas sin marca: su nombre remite al cuadro),
+cada zapata con su Hz («no siempre son máximas»); aceros en planos nuevos: bastones de vigas con sismo aproximado
+(E.030 estático + portal, solo pórticos sin placas y sin análisis; no agranda secciones), acero de columnas en el
+pórtico (llamada, empalmes en la mitad central E.060 21.6.3.2, gancho en la cimentación); cuadro de viga de
+cimentación, corte de cisterna, escalera completa; paquete de detalles como edificio9 (isométrico y recubrimiento
+de losa maciza, ganchos, tablas generales en cada lámina). La biblioteca publicable cambió (estándar 95 piezas):
+copiar `storage/app/private/agente/biblioteca-publicable/` al servidor. Pendiente: 1 par de traslapes que solo
+quita la limpieza final en PLANTAS GENERALES con zapatas; altura de agua de la cisterna como dato del proyecto;
+marca A-A de la cisterna en planta; restos («3», «A», «V») en el isométrico del aligerado de la biblioteca; ver
+edificio9 en el visor real (DXF de 171 MB); rol de la cuenta del especialista (sin rol «cliente» no ve detalles).
+
 Las ramas de los agentes están en `.claude/worktrees/agent-*` (junctions a `node_modules` y `storage/app/private`:
 borrar SOLO con `cmd /c rmdir`, nunca `rm -rf`). Se integran a `Emes` revisando cada diff, pruebas y flujo completo.
 
