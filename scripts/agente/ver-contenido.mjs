@@ -27,6 +27,6 @@ for (const p of P) {
   else if (p.type === 'text') { const a = p.align === 'izq' ? 'start' : p.align === 'der' ? 'end' : 'middle'; s += `<text x="${X(p.at[0])}" y="${Y(p.at[1])}" fill="${c}" font-family="Arial" font-size="${(p.h * k).toFixed(1)}" text-anchor="${a}" transform="rotate(${-(p.rot ?? 0)} ${X(p.at[0])} ${Y(p.at[1])})">${String(p.value).replace(/[<&>]/g, '')}</text>`; }
 }
 writeFileSync(out + '.svg', s + '</svg>');
-const edge = ['C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe', 'C:/Program Files/Microsoft/Edge/Application/msedge.exe'].find(existsSync);
-execFileSync(edge, ['--headless', '--disable-gpu', `--screenshot=${out}.png`, `--window-size=${W},${Math.min(H, 4000)}`, 'file:///' + out + '.svg'], {stdio: 'ignore', timeout: 60000});
+const edge = ['C:/Program Files/Google/Chrome/Application/chrome.exe', 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe', 'C:/Program Files/Microsoft/Edge/Application/msedge.exe'].find(existsSync);
+execFileSync(edge, ['--headless=new', '--disable-gpu', '--no-first-run', `--user-data-dir=${out}-perfil-${Date.now()}`, `--screenshot=${out}.png`, `--window-size=${W},${Math.min(H, 4000)}`, 'file:///' + out + '.svg'], {stdio: 'ignore', timeout: 60000});
 console.log(c.titulo ?? '', H);

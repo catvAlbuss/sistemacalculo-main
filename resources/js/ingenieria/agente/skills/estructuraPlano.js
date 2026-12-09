@@ -939,6 +939,8 @@ export const ESTRUCTURA_SKILLS = [
         decisiones: ctx.memoria.consultas?.elegido ?? {}, decisionesSesion: ctx.memoria.decisionesSesion ?? [],
         disenoColumnas: ctx.memoria.disenoColumnas ?? null, reaccionesColumnas: ctx.memoria.reaccionesColumnas ?? null, vigasAnalisis: ctx.memoria.vigasAnalisis ?? null,
         resultadosSismicos: ctx.memoria.resultadosSismicos ?? null,
+        // Irregularidades de la revisión E.030 del análisis aplicado (CUADRO DE IRREGULARIDAD de las láminas).
+        irregularidades: ctx.memoria.revisionAnalisis?.irregularidades?.length ? {lista: ctx.memoria.revisionAnalisis.irregularidades, Ia: ctx.memoria.revisionAnalisis.Ia, Ip: ctx.memoria.revisionAnalisis.Ip} : null,
         // Un pedido del cliente ("sin columnas en el aligerado") cambia el dibujo: entra en la firma.
         preferencias: preferenciasDe(ctx).map((p) => `${p.pedido}:${p.opcion}`),
         columnasEnCruces: ctx.memoria.columnasEnCruces ?? null,
@@ -1032,7 +1034,7 @@ const ETAPAS_CONSTRUCCION = [
   {id: "dibujo", titulo: "Dibujo de las láminas"},
 ];
 const CLAVES_ETAPA = {suelo: ["cimentacion", "mallaCimentacion"], losas: ["losaMaciza", "espesorLosa", "losaDeTecho", "techoDosAguas"]};
-const CORTAS = {techoDosAguas: "Techo a dos aguas", niveles: "Niveles", categoria: "Categoría", suelo: "Perfil de suelo", cimentacion: "Cimentación", mallaCimentacion: "Malla completa o bastones en la cimentación", aceroCimentacion: "Acero de cimentación", espesorMuro: "Espesor de muros", losaMaciza: "Losa maciza en baños", espesorLosa: "Espesor de aligerado", losaDeTecho: "Losa en el techo"};
+const CORTAS = {qadm: "Presión admisible", techoDosAguas: "Techo a dos aguas", niveles: "Niveles", categoria: "Categoría", suelo: "Perfil de suelo", cimentacion: "Cimentación", mallaCimentacion: "Malla completa o bastones en la cimentación", aceroCimentacion: "Acero de cimentación", espesorMuro: "Espesor de muros", losaMaciza: "Losa maciza en baños", espesorLosa: "Espesor de aligerado", losaDeTecho: "Losa en el techo"};
 
 function registrarRespuesta(ctx, p, valor) {
   const k = ctx.memoria.construccion;
@@ -1104,6 +1106,14 @@ async function avanzarConstruccion(ctx) {
         pregunta = {clave: "suelo", dato: true, pregunta: "¿Qué perfil de suelo da el estudio de suelos (E.030)?",
           porque: "Con suelo blando (S3) el despacho prefiere platea; con suelo firme, zapatas en módulos grandes.", recomendado: null,
           opciones: [{valor: "S1", texto: "S1 roca o suelo rígido"}, {valor: "S2", texto: "S2 suelo intermedio"}, {valor: "S3", texto: "S3 suelo blando"}, {valor: "", texto: "Aún no hay EMS (uso el criterio del despacho)"}]};
+      }
+      // La presión admisible manda el tamaño de las zapatas: se pide ANTES de dibujar la cimentación (E.050
+      // art. 17: la da el estudio de mecánica de suelos; el agente no la inventa). Sin EMS, 1.50 asumido y avisado.
+      if (!pregunta && !(Number(datos.qadm) > 0) && !("qadm" in k.datos)) {
+        const n = Number(k.datos.niveles ?? datos.niveles) || k.rasgos?.niveles || 1;
+        pregunta = {clave: "qadm", dato: true, pregunta: "¿Qué presión admisible del suelo (q adm) da el estudio de suelos?",
+          porque: `Define el tamaño de las zapatas${n >= 4 ? ` y, con ${n} niveles, si conviene platea` : ""}; la fija el EMS (E.050 art. 17).`, recomendado: null,
+          opciones: [{valor: "1", texto: "1.00 kg/cm²"}, {valor: "1.5", texto: "1.50 kg/cm²"}, {valor: "2", texto: "2.00 kg/cm²"}, {valor: "3", texto: "3.00 kg/cm²"}, {valor: "", texto: "Aún no hay EMS (asumo 1.50 y lo aviso)"}]};
       }
     }
     // Consultas de la etapa (las calcula consultas.js con lo ya respondido: niveles y suelo).
@@ -1264,6 +1274,7 @@ async function generarLaminas(args, ctx, {e, guardados, invalidos, quitadas, mat
           ...(ctx.memoria.vigasAnalisis?.length ? {vigasAnalisis: ctx.memoria.vigasAnalisis} : {}),
           // T, cortante basal y deriva del análisis (E.030-2026 art. 9.2), para las notas técnicas.
           ...(ctx.memoria.resultadosSismicos ? {resultadosSismicos: ctx.memoria.resultadosSismicos} : {}),
+          ...(ctx.memoria.revisionAnalisis?.irregularidades?.length ? {irregularidades: {lista: ctx.memoria.revisionAnalisis.irregularidades, Ia: ctx.memoria.revisionAnalisis.Ia, Ip: ctx.memoria.revisionAnalisis.Ip}} : {}),
           // Muros de la cimentación con el criterio aprendido del cliente, si ya le gana a la regla.
           ...(decidirMuroDeContexto(ctx) ? {decidirMuro: decidirMuroDeContexto(ctx)} : {}),
           // Estilo aprendido de los planos terminados del cliente (qué dibuja en cada planta y en qué capa).

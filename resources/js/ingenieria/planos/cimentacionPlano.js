@@ -418,6 +418,10 @@ export function planoCimentacion({lectura, items, caja, k = 1, titulo = ""}, opc
       : placas.length ? `Hay placas (${[...new Set(placas)].join(", ")}): se propone platea (pide "con zapatas" si prefieres zapatas aisladas).`
       : preferida && areaZapatas <= 0.5 * areaHuella ? `Criterio del despacho: platea (pide "con zapatas" si prefieres zapatas aisladas).`
       : `Las zapatas ocupan ${Math.round((100 * areaZapatas) / areaHuella)} % de la planta: se propone platea.`);
+  } else if (tipo === "zapatas" && areaZapatas > 0.5 * areaHuella) {
+    // Pidió zapatas, pero cubren más de la mitad de la planta (mismo criterio del despacho que el modo
+    // automático): se dibujan, y se propone la platea con su porqué.
+    avisos.push(`Las zapatas ocupan ${Math.round((100 * areaZapatas) / areaHuella)} % de la planta (más de la mitad): conviene platea${o.qadmDelEms ? "" : ", o confirma el qadm del EMS (con 1.50 kg/cm² asumido salen grandes)"}. Pide "con platea" para cambiarla.`);
   }
 
   // Zapatas del perímetro: excéntricas (medianeras y esquineras), con la cara exterior al ras de la

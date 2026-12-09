@@ -37,6 +37,13 @@ test('el rótulo del ingeniero suma la U fuera de los cruces, la L con 0.3 mm de
   assert.equal(l.clase, 'placa');
   assert.equal(c3?.clase, 'columna');
   assert.equal(cols.length, 6, 'tres columnas en sus cruces + U + L + C3, y la puerta no');
+  // El tipo lleva el nombre del ingeniero (PL1 = la U, como en su cuadro), no la numeración del agente;
+  // las columnas sin rótulo se numeran saltando los nombres ya usados (C3 es del ingeniero).
+  assert.equal(u.tipo, 'PL1');
+  assert.equal(l.tipo, 'PL2');
+  assert.equal(c3.tipo, 'C3');
+  const otras = cols.filter((c) => !c.rotulo).map((c) => c.tipo);
+  assert.ok(otras.length && !otras.includes('C3') && !otras.some((t) => /^PL/.test(t)), `sin rótulo: ${otras}`);
 });
 
 test('un rótulo junto a una columna ya leída no inventa otra', () => {

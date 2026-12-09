@@ -680,7 +680,9 @@ export function columnasEnVista(items, vista, k = 1) {
     for (const r of rotulosDeElementos(items, vista)) {
       const p = {x: r.centro.x, y: r.centro.y};
       const cerca = (caja, m) => p.x >= caja.x0 - m && p.x <= caja.x1 + m && p.y >= caja.y0 - m && p.y <= caja.y1 + m;
-      if (columnas.some((col) => cerca(col.contorno.caja, 0.15 * k))) continue;
+      // El rótulo de una columna ya leída le da su nombre (C2, PL1 como los escribió el ingeniero).
+      const yaLeida = columnas.find((col) => cerca(col.contorno.caja, 0.15 * k));
+      if (yaLeida) { yaLeida.rotulo ??= r.texto; continue; }
       largos ??= contornos(items, k, {largoMax: 8}).filter((c) => {
         const lado = Math.max(c.caja.x1 - c.caja.x0, c.caja.y1 - c.caja.y0), corto = Math.min(c.caja.x1 - c.caja.x0, c.caja.y1 - c.caja.y0);
         return !c.muro && lado >= 0.245 * k && !(lado <= 0.305 * k && corto < 0.195 * k)
@@ -701,7 +703,8 @@ export function columnasEnVista(items, vista, k = 1) {
       if (!opcion) continue;
       // El rótulo es del elemento más cercano: si una columna ya leída está más cerca, es su rótulo
       // (el ingeniero lo pone al lado, con o sin guía) y no el de otro contorno.
-      if (columnas.some((col) => (dentro(p, col.contorno.pts) ? 0 : distanciaAlContorno(p, col.contorno.pts)) <= opcion.d + 0.05 * k)) continue;
+      const vecina = columnas.find((col) => (dentro(p, col.contorno.pts) ? 0 : distanciaAlContorno(p, col.contorno.pts)) <= opcion.d + 0.05 * k);
+      if (vecina) { vecina.rotulo ??= r.texto; continue; }
       const elegido = opcion.c;
       const lejos = (n) => Math.min(...[n, ...(n.alternos ?? [])].map((q) => (dentro(q, elegido.pts) ? 0 : distanciaAlContorno(q, elegido.pts))));
       const nodo = vista.intersecciones.reduce((a, b) => (lejos(b) < lejos(a) ? b : a));
@@ -834,7 +837,21 @@ export function tiposDeColumna(columnas) {
   const lectura = (a, b) => (Math.abs(a.y - b.y) > 0.3 ? b.y - a.y : a.x - b.x);
   const lista = [...tipos.entries()].sort((a, b) => b[1].cantidad - a[1].cantidad || lectura(a[1], b[1]));
   const contador = {};
-  lista.forEach(([, t]) => { contador[t.prefijo] = (contador[t.prefijo] ?? 0) + 1; t.tipo = `${t.prefijo}${contador[t.prefijo]}`; });
+  // Si el ingeniero rotuló el tipo (PL 1, C2) y el rótulo es de su clase, se respeta su nombre; los demás
+  // se numeran sin repetir esos nombres.
+  const deSuClase = (r, t) => (t.clase === "placa" ? /^PL\d/.test(r) : /^(C|CT)\d/.test(r));
+  const rotuloDe = new Map();
+  for (const [key, t] of lista) {
+    const rs = new Set(columnas.filter((c) => firma(c) === key && c.rotulo).map((c) => c.rotulo));
+    const r = rs.size === 1 ? [...rs][0] : null;
+    if (r && deSuClase(r, t) && ![...rotuloDe.values()].includes(r)) rotuloDe.set(key, r);
+  }
+  const usados = new Set(rotuloDe.values());
+  lista.forEach(([key, t]) => {
+    if (rotuloDe.has(key)) { t.tipo = rotuloDe.get(key); return; }
+    do { contador[t.prefijo] = (contador[t.prefijo] ?? 0) + 1; } while (usados.has(`${t.prefijo}${contador[t.prefijo]}`));
+    t.tipo = `${t.prefijo}${contador[t.prefijo]}`;
+  });
   const porFirma = new Map(lista);
   columnas.forEach((c) => { c.tipo = porFirma.get(firma(c)).tipo; });
   return lista.map(([, t]) => t);

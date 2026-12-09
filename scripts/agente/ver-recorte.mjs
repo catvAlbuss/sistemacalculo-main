@@ -33,6 +33,6 @@ for (const e of items) {
 }
 s += '</svg>';
 writeFileSync(out + '.svg', s);
-const edge = ['C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe', 'C:/Program Files/Microsoft/Edge/Application/msedge.exe'].find(existsSync);
-execFileSync(edge, ['--headless', '--disable-gpu', `--screenshot=${out}.png`, `--window-size=1600,${H}`, `file:///${(out + '.svg').split(String.fromCharCode(92)).join('/')}`], {stdio: 'ignore', timeout: 60000});
+const edge = ['C:/Program Files/Google/Chrome/Application/chrome.exe', 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe', 'C:/Program Files/Microsoft/Edge/Application/msedge.exe'].find(existsSync);
+execFileSync(edge, ['--headless=new', '--disable-gpu', '--no-first-run', `--user-data-dir=${out}-perfil-${Date.now()}`, `--screenshot=${out}.png`, `--window-size=1600,${H}`, `file:///${(out + '.svg').split(String.fromCharCode(92)).join('/')}`], {stdio: 'ignore', timeout: 60000});
 console.log('ok', out + '.png');

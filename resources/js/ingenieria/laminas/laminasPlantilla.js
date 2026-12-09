@@ -45,7 +45,7 @@ import {especificacionConMateriales} from "../criterios/materiales.js";
 import {corteCimientoCorrido} from "./corteCimiento.js";
 import {detallesEstandar} from "./detallesEstandar.js";
 import {anclajeConGancho, longitudDesarrollo, longitudTraslape} from "../diseno/viga.js";
-import {cuadroZapatas, detalleVigaCimentacion, detalleZapata, detallePlatea, detalleTipicoAligerado, detalleEmpalmesGanchos, cuadroLongitudesDesarrollo, tablaDesencofrado, especificacionLadrillo, cuadroViguetas, cuadroRevisiones, EMPALMES_DESPACHO, DESARROLLO_DESPACHO} from "./detallesTipicos.js";
+import {cuadroZapatas, detalleVigaCimentacion, detalleZapata, detallePlatea, detalleTipicoAligerado, detalleEmpalmesGanchos, detalleEmpalmesVigas, cuadroLongitudesDesarrollo, tablaDesencofrado, especificacionLadrillo, cuadroViguetas, cuadroRevisiones, EMPALMES_DESPACHO, DESARROLLO_DESPACHO} from "./detallesTipicos.js";
 
 const r4 = (v) => Math.round(v * 10000) / 10000;
 const MESES = ["ENERO", "FEBRERO", "MARZO", "ABRIL", "MAYO", "JUNIO", "JULIO", "AGOSTO", "SETIEMBRE", "OCTUBRE", "NOVIEMBRE", "DICIEMBRE"];
@@ -660,7 +660,7 @@ function* pasosLaminas({lectura, items, caja, k = 1, config, cimentacion, datos 
     };
     const tipoExtra = (c) => (/TABIQUER/i.test(c.titulo) ? "tabiqueria" : /ESCALERA/i.test(c.titulo) ? "escalera" : /LOSA|ALIGERAD/i.test(c.titulo) ? "losaTecho" : "otro");
     const notas = notasTecnicas({sismo: dp.sismo, df: cim.df, hz: cim.peralte, altura: Math.max(altura, ...porticos.map((p) => p.cumbrera ?? 0)), losaTecho: !sinLosa, cimentacion: cim.tipo, conCimiento: Boolean(cc.tramos), conAlbanileria: Boolean(cc.tramos || (lectura.columnetas ?? []).length),
-      qadm: dp.cimentacion.qadm ?? null, resultados: estructura.resultadosSismicos ?? null,
+      qadm: dp.cimentacion.qadm ?? null, resultados: estructura.resultadosSismicos ?? null, irregularidades: estructura.irregularidades ?? null,
       // Pedidos del cliente aceptados (preferenciasCliente.js): quedan escritos en la lámina.
       pedidosCliente: (estructura.preferencias ?? []).map((p) => p.nota).filter(Boolean)});
     // Especificaciones con los materiales del proyecto: f'c por elemento, fy y recubrimientos (criterios/materiales.js).
@@ -699,6 +699,8 @@ function* pasosLaminas({lectura, items, caja, k = 1, config, cimentacion, datos 
       {id: 'revisiones', tipo: 'cuadroEmpalmes', contenido: cuadroRevisiones(revisiones), nominal: 1, titulado: true},
       // Empalmes y ganchos estándar del despacho (E.060), como en sus especificaciones técnicas.
       {id: 'empalmes', tipo: 'cuadroEmpalmes', contenido: detalleEmpalmesGanchos(filasEmpalmes()), nominal: 1, titulado: true, relleno: true},
+      // Ubicación y longitud de empalmes en vigas («VALORES DE "M"» del despacho), con los mismos traslapes.
+      {id: 'empalmesVigas', tipo: 'cuadroEmpalmes', contenido: detalleEmpalmesVigas(filasEmpalmes()), nominal: 1, titulado: true, relleno: true},
       // Tablas y detalles estándar que el despacho pone en toda lámina (criterio E.060/E.070, no
       // dependen del proyecto): longitudes de desarrollo, desencofrado, ladrillo-mortero y viguetas.
       // Las tablas van de relleno: a la lámina con más espacio (las viguetas, con la losa).

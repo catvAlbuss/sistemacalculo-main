@@ -1,12 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {existsSync,mkdtempSync,writeFileSync,rmSync} from 'node:fs';
+import {existsSync,mkdtempSync,writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {resolve,join} from 'node:path';
 import {pathToFileURL} from 'node:url';
-import {spawnSync} from 'node:child_process';
+import {runBrowserFixture,removeTempDir} from './browserFixture.mjs';
 import {build} from 'vite';
-const browser='C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe';
+// Chrome primero: Edge headless a veces sale sin volcar el DOM (visto en esta PC); el que exista.
+const browser=['C:/Program Files/Google/Chrome/Application/chrome.exe','C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe'].find(existsSync)??'';
 
 test('real pressure chart and PNG export render without WebGL with legible light/dark legends', {skip:!existsSync(browser),timeout:90000},async()=>{
   const entry=resolve('pressure-chart-fixture.js').replaceAll('\\','/');
@@ -40,9 +41,11 @@ test('real pressure chart and PNG export render without WebGL with legible light
   const dir=mkdtempSync(join(tmpdir(),'pressure-chart-'));
   try{
     const file=join(dir,'fixture.html');writeFileSync(file,'<!doctype html><meta charset="utf-8"><style>'+css+palette+'</style><body><div data-analysis-sheet style="width:480px"><div id="pressure"></div></div><script>'+js.replaceAll('</script','<\\/script')+'</script>');
-    for(const dark of [false,true]){
-      const run=spawnSync(browser,['--headless','--no-sandbox','--disable-gpu','--disable-gpu-sandbox','--disable-webgl','--no-first-run','--disable-background-networking',...(dark?['--force-dark-mode']:[]),'--user-data-dir='+join(dir,dark?'dark':'light'),'--dump-dom','--virtual-time-budget=5000',pathToFileURL(file).href],{encoding:'utf8',timeout:30000,windowsHide:true,maxBuffer:4*1024*1024});
-      assert.ifError(run.error);const text=run.stdout.match(/<pre id="result">([\s\S]*?)<\/pre>/)?.[1];assert.equal(text,'PASS '+(dark?'dark':'light'),text||run.stderr.slice(-1000));
+    // Por CDP (browserFixture), como las demás pruebas de interfaz: --dump-dom con tiempo virtual volcaba la
+    // página antes de que Plotly terminara (la prueba fallaba sin que el gráfico fallara).
+    for(const theme of ['light','dark']){
+      const status=await runBrowserFixture(browser,file,{profile:join(dir,theme),theme,width:520,height:420,timeoutMs:30000});
+      assert.equal(status,'PASS '+theme,status);
     }
-  }finally{rmSync(dir,{recursive:true,force:true});}
+  }finally{removeTempDir(dir);}
 });

@@ -100,6 +100,71 @@ export function detalleEmpalmesGanchos(filas0 = EMPALMES_DESPACHO) {
   return {titulo: "EMPALMES Y GANCHOS ESTÁNDAR (E.060)", sinEscala: true, primitivas: prim, marco: {x0: 0, y0: yG - 0.75, x1: W, y1: H}};
 }
 
+// Ubicación y longitud de empalmes traslapados para vigas, como el detalle del despacho: elevación de
+// una viga entre dos columnas (sin escala) con las zonas donde se permite empalmar y la tabla «VALORES
+// DE "M"». E.060 21.5.2.3: nada dentro del nudo ni a menos de 2h de su cara (el superior va en el tercio
+// central, donde no trabaja a tracción; el inferior, entre 2h y el tercio de la luz). M es el traslape
+// clase B (E.060 12.15) con el factor 1.3 de barra superior si hay más de 0.30 m de concreto debajo
+// (12.2.4, Tabla 12.2). filas: [{barra, inf, sup}] (m), las mismas del despiece de los pórticos.
+export function detalleEmpalmesVigas(filas = []) {
+  const h = 0.1, prim = [];
+  const L0 = 6, hc = 0.5, hv = 0.6, ys = 0, yi = -hv; // viga de 6 de luz libre entre columnas de 0.5
+  const xc = [-hc, L0]; // caras: columna izquierda [-hc, 0], derecha [L0, L0 + hc]
+  // Columnas con líneas de corte arriba y abajo.
+  for (const x0 of xc) {
+    for (const x of [x0, x0 + hc]) prim.push(line(L.LAMINA, [x, ys + 0.7], [x, ys]), line(L.LAMINA, [x, yi], [x, yi - 0.7]));
+    for (const y of [ys + 0.7, yi - 0.7]) prim.push({type: "pline", layer: L.LAMINA, closed: false,
+      points: [[x0 - 0.1, y], [x0 + hc * 0.4, y], [x0 + hc * 0.47, y + 0.08], [x0 + hc * 0.53, y - 0.08], [x0 + hc * 0.6, y], [x0 + hc + 0.1, y]]});
+  }
+  // Viga y su acero corrido (superior e inferior).
+  prim.push(line(L.LAMINA, [-hc - 0.3, ys], [L0 + hc + 0.3, ys]), line(L.LAMINA, [-hc - 0.3, yi], [L0 + hc + 0.3, yi]));
+  const r = 0.07;
+  prim.push(line(L.ESTRIBOS, [-hc - 0.3, ys - r], [L0 + hc + 0.3, ys - r]), line(L.ESTRIBOS, [-hc - 0.3, yi + r], [L0 + hc + 0.3, yi + r]));
+  // Zonas de empalme: superior en el tercio central; inferior entre 2h y L/3 de cada cara. La barra que
+  // traslapa va dentro de la viga, junto a la corrida; la cota M, por fuera.
+  const cotaH = (x0, x1, y, rotulo, arriba = true) => {
+    prim.push(line(L.COTAS_E, [x0, y], [x1, y]), line(L.COTAS_E, [x0, y - 0.05], [x0, y + 0.05]), line(L.COTAS_E, [x1, y - 0.05], [x1, y + 0.05]));
+    prim.push(text(L.COTAS_E, [(x0 + x1) / 2, y + (arriba ? 0.1 : -0.1)], rotulo, h * 0.9));
+  };
+  const zona = (x0, x1, yBarra, haciaAdentro, yCota, rotulo, arriba) => {
+    prim.push(line(L.ESTRIBOS, [x0, yBarra + haciaAdentro], [x1, yBarra + haciaAdentro]));
+    cotaH(x0, x1, yCota, rotulo, arriba);
+  };
+  const dosH = 2 * hv;
+  zona(L0 / 3, (2 * L0) / 3, ys - r, -0.05, ys + 0.18, "M SUPERIOR", true);
+  zona(dosH, L0 / 3, yi + r, 0.05, yi - 0.18, "M INF.", false);
+  zona((2 * L0) / 3, L0 - dosH, yi + r, 0.05, yi - 0.18, "M INF.", false);
+  cotaH(0, dosH, yi - 0.45, "2h", false);
+  cotaH(L0 - dosH, L0, yi - 0.45, "2h", false);
+  cotaH(0, L0, yi - 0.75, "L (LUZ LIBRE)", false);
+  for (let i = 0; i < 3; i++) cotaH((i * L0) / 3, ((i + 1) * L0) / 3, ys + 0.48, "L/3", true);
+  // Tabla «VALORES DE "M"» a la derecha.
+  const xT = L0 + hc + 0.8, fila = 0.26, cols = [["Ø", 0.6], ["M INF.", 1.0], ["M SUP. H≤0.30", 1.25], ["M SUP. H>0.30", 1.25]];
+  const W = cols.reduce((s, [, w]) => s + w, 0), nf = filas.length + 2, yT = ys + 0.7, H = nf * fila;
+  prim.push({type: "pline", layer: L.LAMINA, closed: true, points: [[xT, yT], [xT + W, yT], [xT + W, yT - H], [xT, yT - H]]});
+  for (let i = 1; i < nf; i++) prim.push(line(L.LAMINA, [xT, yT - i * fila], [xT + W, yT - i * fila]));
+  prim.push(text(L.TEXTO, [xT + W / 2, yT - fila / 2], 'VALORES DE "M" (m)', h));
+  let x = xT;
+  const xs = cols.map(([, w]) => { const c = x + w / 2; x += w; return c; });
+  x = xT;
+  for (const [, w] of cols.slice(0, -1)) { x += w; prim.push(line(L.LAMINA, [x, yT - fila], [x, yT - H])); }
+  cols.forEach(([t, w], j) => prim.push(text(L.TEXTO, [xs[j], yT - 1.5 * fila], t, Math.min(h * 0.8, (w * 0.9) / (t.length * 0.62)))));
+  filas.forEach((e, i) => {
+    const y = yT - (i + 2.5) * fila;
+    [e.barra, e.inf.toFixed(2), e.inf.toFixed(2), e.sup.toFixed(2)].forEach((v, j) => prim.push(text(L.TEXTO, [xs[j], y], v, h * 0.9)));
+  });
+  const notas = [
+    "No empalmar más del 50 % del área total en una misma sección (empalme clase B, E.060 12.15).",
+    "Sin empalmes dentro de los nudos ni a menos de 2h de su cara; en el empalme, estribos",
+    "a no más de d/4 ni de 0.15 m (E.060 21.5.2.3).",
+    "M SUP. con H > 0.30 m: factor 1.3 de barra superior (E.060 12.2.4, Tabla 12.2).",
+  ];
+  const yN = Math.min(yT - H, yi - 1.0) - 0.2;
+  notas.forEach((t, i) => prim.push(text(L.TEXTO, [-hc - 0.3, yN - i * 0.17], t, h * 0.85, 0, "izq")));
+  return {titulo: "DETALLE DE LA UBICACIÓN Y LONGITUD DE EMPALMES TRASLAPADOS PARA VIGAS", sinEscala: true, primitivas: prim,
+    marco: {x0: -hc - 0.4, y0: yN - notas.length * 0.17 - 0.05, x1: xT + W + 0.05, y1: yT + 0.05}};
+}
+
 // Tabla genérica con rejilla (en unidades de lámina, como el cuadro de empalmes).
 // cols: [[encabezado, ancho]]; filas: [[celda, ...]]. Devuelve primitivas, ancho y alto.
 function tablaLamina(cols, filas, {h = 0.1, fila = 0.26} = {}) {

@@ -168,6 +168,8 @@ const CIRCULACION = /^\s*(pasillo|hall|circulaci|corredor|vest[ií]bulo)\b/i;
 const esHumedo = (t) => HUMEDO.test(t) && !CIRCULACION.test(t);
 // Agua almacenada (cisterna, tanque, cuarto de bombas): losa maciza, como el módulo 15.
 const AGUA = /cisterna|tanque|reservorio|cuarto de bombas/i;
+// Ducto o caja del ascensor: la losa no pasa (vacío), aunque el paño tenga otros ambientes (hall, baños).
+const DUCTO = /\bductos?\b|asc?ensor|montacarga/i;
 
 const APOYO_MIN = 1.2, LUZ_MAX_VIGUETA = 7;
 // Celdas de la grilla entre ejes con vigas (paños del ingeniero). null si hay una sola celda.
@@ -289,7 +291,17 @@ export function celdasDeGrilla({lectura, tramos, losa, u, v, items = [], k = 1, 
   // La losa maciza va en el ambiente húmedo, no en todo el paño entre ejes (el ingeniero la
   // limita al baño): el resto del paño sigue aligerado.
   const partidas = celdas.flatMap((c) => (c.tipo === "maciza" && c.motivo === "baños" ? separarBanos(c, textos, cortesDeVigas, u, v, pedida, nombrePieza) : [c]));
-  return muros.length ? partidas.flatMap((c) => (c.tipo === "maciza" && c.motivo === "baños" ? ajustarAlAmbiente(c, textos, muros, u, v) : [c])) : partidas;
+  const ajustadas = muros.length ? partidas.flatMap((c) => (c.tipo === "maciza" && c.motivo === "baños" ? ajustarAlAmbiente(c, textos, muros, u, v) : [c])) : partidas;
+  if (!muros.length) return ajustadas;
+  // Ductos y caja del ascensor: el ambiente entre sus muros queda como vacío (el ingeniero lo dibuja con
+  // aspa y le pone vigas chatas alrededor). Si los muros no lo cierran (el «ambiente» saldría de medio paño
+  // o más), no se inventa el vacío.
+  return ajustadas.flatMap((c) => {
+    if (c.tipo === "abertura" || c.motivo === "volado" || !textos.some((x) => DUCTO.test(x.t) && dentroDe(x.p, c.P))) return [c];
+    const [hueco, ...resto] = ajustarAlAmbiente(c, textos, muros, u, v, {es: (t) => DUCTO.test(t), MIN: 0.6});
+    if (!resto.length || areaDe(hueco.P) > Math.min(12, 0.5 * areaDe(c.P))) return [c];
+    return [{...hueco, tipo: "abertura", motivo: "ducto"}, ...resto.map((r) => ({...r, tipo: c.tipo, motivo: c.motivo}))];
+  });
 }
 
 // Corta un polígono en las posiciones dadas de un eje.
@@ -342,11 +354,11 @@ function partirEnVigas(celdas, tramos, u, v) {
 // Rectángulo del ambiente húmedo dentro de la celda: desde cada rótulo de baño, el muro más
 // cercano en las cuatro direcciones (cara interior). Lo que queda del paño y tiene ancho útil
 // (≥ 0.60 m) sigue aligerado; las franjas más angostas se suman a la maciza.
-export function ajustarAlAmbiente(celda, textos, muros, u, v) {
+export function ajustarAlAmbiente(celda, textos, muros, u, v, {es = esHumedo, MIN = 1.2} = {}) {
   const pr = (p, e) => p.x * e.x + p.y * e.y;
   const ext = (e) => [Math.min(...celda.P.map((q) => pr(q, e))), Math.max(...celda.P.map((q) => pr(q, e)))];
   const [cu0, cu1] = ext(u), [cv0, cv1] = ext(v);
-  const rotulos = textos.filter((x) => esHumedo(x.t)).map((x) => ({a: pr(x.p, u), b: pr(x.p, v)}))
+  const rotulos = textos.filter((x) => es(x.t)).map((x) => ({a: pr(x.p, u), b: pr(x.p, v)}))
     .filter((r) => r.a > cu0 && r.a < cu1 && r.b > cv0 && r.b < cv1);
   if (!rotulos.length) return [celda];
   // Muros como segmentos en coordenadas (a, b); solo los paralelos a un eje.
@@ -363,7 +375,8 @@ export function ajustarAlAmbiente(celda, textos, muros, u, v) {
     ra0 = Math.min(ra0, menor(enU, r.a, cu0)); ra1 = Math.max(ra1, mayor(enU, r.a, cu1));
     rb0 = Math.min(rb0, menor(enV, r.b, cv0)); rb1 = Math.max(rb1, mayor(enV, r.b, cv1));
   }
-  const MIN = 1.2; // franja de paño más angosta: se suma a la maciza (no hay vigueta de 1 m)
+  // MIN: franja de paño más angosta que se suma al ambiente (en baños 1.2: no hay vigueta de 1 m; en ductos
+  // 0.6: una franja de losa más angosta entre el ducto y la viga no se construye).
   if (ra0 - cu0 < MIN) ra0 = cu0; if (cu1 - ra1 < MIN) ra1 = cu1;
   if (rb0 - cv0 < MIN) rb0 = cv0; if (cv1 - rb1 < MIN) rb1 = cv1;
   if (ra0 <= cu0 && ra1 >= cu1 && rb0 <= cv0 && rb1 >= cv1) return [celda];
@@ -861,9 +874,58 @@ function aligeradoDeBloque({lectura, items = [], k = 1, espesorFijo = null, losa
     } else {
       const [a, b, c2, d] = Pin.length === 4 ? Pin : [Pin[0], Pin[1], Pin[Math.floor(Pin.length / 2)], Pin.at(-1)];
       prim.push(line(L.ALIGERADO, pt(a), pt(c2)), line(L.ALIGERADO, pt(b), pt(d)));
-      prim.push(text(L.TEXTO_LOSA, pt({x: centro.x, y: centro.y + hp * 1.5}), c.motivo === "escalera" ? "ESCALERA" : "VACÍO", hp));
+      prim.push(text(L.TEXTO_LOSA, pt({x: centro.x, y: centro.y + hp * 1.5}), c.motivo === "escalera" ? "ESCALERA" : c.motivo === "ducto" ? "DUCTO" : "VACÍO", hp));
     }
     especialesModelo.push({tipo: c.tipo, area: areaDe(Pin), motivo: c.motivo, ...(c.diseno ? {ancho: rango(Pin, u)[1] - rango(Pin, u)[0], largo: rango(Pin, v)[1] - rango(Pin, v)[0], cumple: c.diseno.cumple, inferior: c.diseno.inferior, superior: c.diseno.superior} : {})});
+  }
+
+  // Vigas chatas (VCH) en los bordes libres de la losa interior, como el ingeniero (módulos 1–10 y edificio9:
+  // «VCH(20x20cm)» al borde del ducto, del vacío y entre el aligerado y la losa maciza): todo borde de un
+  // vacío o escalera que no cae sobre una viga de eje ni en el borde del edificio, y el borde de la maciza
+  // paralelo a las viguetas del paño vecino (la última vigueta no tiene dónde apoyar su lado libre). Ancho
+  // 0.20 (el del despacho) y peralte = espesor de la losa (por eso es chata); se diseña por gravedad abajo.
+  const chatas = [];
+  for (const c of especiales) {
+    const Pin = interseccionConvexa(c.P, pano);
+    if (!Pin || Pin.length < 3) continue;
+    const cx = Pin.reduce((a, p) => a + p.x / Pin.length, 0), cy = Pin.reduce((a, p) => a + p.y / Pin.length, 0);
+    for (let i = 0; i < Pin.length; i++) {
+      const p = Pin[i], q = Pin[(i + 1) % Pin.length], largo = Math.hypot(q.x - p.x, q.y - p.y);
+      if (largo < 0.6) continue;
+      const d = {x: (q.x - p.x) / largo, y: (q.y - p.y) / largo}, m = {x: (p.x + q.x) / 2, y: (p.y + q.y) / 2};
+      let n = {x: -d.y, y: d.x};
+      if ((m.x - cx) * n.x + (m.y - cy) * n.y < 0) n = {x: -n.x, y: -n.y}; // hacia afuera de la celda
+      const afuera = {x: m.x + n.x * 0.15, y: m.y + n.y * 0.15};
+      if (!dentroDe(afuera, losa)) continue; // borde del edificio
+      const sobreViga = tramos.some((t) => Math.abs(proy(t.d, d)) > 0.98 && Math.abs((m.x - t.a.x) * -t.d.y + (m.y - t.a.y) * t.d.x) < t.seccion.b / 2 + 0.12
+        && Math.min(proy(t.a, d), proy(t.b, d)) < Math.max(proy(p, d), proy(q, d)) - 0.3 * largo
+        && Math.max(proy(t.a, d), proy(t.b, d)) > Math.min(proy(p, d), proy(q, d)) + 0.3 * largo);
+      if (sobreViga) continue;
+      const vecina = especiales.find((o) => o !== c && dentroDe(afuera, o.P));
+      if (c.tipo === "maciza") {
+        if (vecina) continue; // maciza junto a vacío: la pone el vacío; maciza junto a maciza: es la misma losa
+        const iP = panos.findIndex((P) => dentroDe(afuera, P));
+        const dirVig = iP >= 0 ? (fichas[iP].corta === "u" ? u : v) : null;
+        if (!dirVig || Math.abs(proy(dirVig, d)) < 0.9) continue; // las viguetas llegan de frente: apoyan en la maciza
+      } else if (vecina?.tipo === "abertura") continue;
+      const clave = `${Math.round(m.x * 10)},${Math.round(m.y * 10)}`;
+      if (chatas.some((x) => x.clave === clave)) continue;
+      chatas.push({clave, p, q, n, largo, c, Pin});
+    }
+  }
+  const bChata = 0.2;
+  for (const x of chatas) {
+    const off = (r, t) => ({x: r.x + x.n.x * t, y: r.y + x.n.y * t});
+    prim.push(banda(L.VIGAS, off(x.p, bChata / 2), off(x.q, bChata / 2), bChata));
+    const rotulo = `VCH(${Math.round(bChata * 100)}x${Math.round(espesor * 100)}cm)`;
+    // Rótulo a lo largo del borde, dentro del vacío o de la maciza (como el ingeniero: «VCH(20x20cm)» girado
+    // junto a la viga); al medio del borde, donde no lo cruza el aspa del vacío.
+    const hv = Math.max(hp * 0.8, 0.08), mitad = {x: (x.p.x + x.q.x) / 2, y: (x.p.y + x.q.y) / 2};
+    let ang = (Math.atan2(x.q.y - x.p.y, x.q.x - x.p.x) * 180) / Math.PI;
+    if (ang > 90.001) ang -= 180; else if (ang <= -89.999) ang += 180;
+    const valor = rotulo.length * hv * 0.62 < x.largo * 0.8 ? rotulo : "VCH";
+    prim.push(text(L.VIGAS, pt(off(mitad, -(0.08 + hv * 0.7))), valor, hv, ang));
+    vigasVolado.push({tipo: "VCH", eje: "", b: bChata, h: espesor, largo: x.largo, luz: x.largo, simple: true});
   }
 
   // Vigas de los ejes: carga que reciben de sus paños, demanda (análisis o gravedad) y acero.
@@ -916,7 +978,9 @@ function aligeradoDeBloque({lectura, items = [], k = 1, espesorFijo = null, losa
         q.armado = disenar(q.h);
         while (!q.armado.cumple && q.h < 0.7 - 1e-6) { q.h = Math.round((q.h + 0.05) * 100) / 100; q.armado = disenar(q.h); }
       } else {
-        const w = uu(PARAPETO + 2.4 * q.b * q.h + 0.3 * cmLosa, 0.3 * cargas.cv), M = (w * q.luz ** 2) / 10;
+        // Borde de vacío o maciza (simple): entre las dos vigas que lo cruzan, M = wl²/8; el parapeto o
+        // baranda del vacío se deja igual que en el borde del volado (lado seguro).
+        const w = uu(PARAPETO + 2.4 * q.b * q.h + 0.3 * cmLosa, 0.3 * cargas.cv), M = (w * q.luz ** 2) / (q.simple ? 8 : 10);
         q.armado = disenarSecundaria({b: q.b, h: q.h, Msup: M, Minf: M, Vu: (w * q.luz) / 2, fc: fcV});
         while (!q.armado.cumple && q.b < 0.5 - 1e-6) { q.b = Math.round((q.b + 0.05) * 100) / 100; q.armado = disenarSecundaria({b: q.b, h: q.h, Msup: M, Minf: M, Vu: (w * q.luz) / 2, fc: fcV}); }
       }
@@ -977,7 +1041,7 @@ function aligeradoDeBloque({lectura, items = [], k = 1, espesorFijo = null, losa
         return {tipo: t.tipo, eje: t.eje, b: t.seccion.b, h: t.seccion.h, largo: t.largo, alero: paralela ? 2 * alero : 0, entre: [t.desde.eje, t.hasta.eje], ...(t.fija ? {fija: true} : {}), ...(t.armado ? {armado: t.armado} : {})};
       }),
         ...vigasInternas.map((v) => ({tipo: v.nombre, eje: "", b: v.sec.b, h: v.sec.h, largo: Math.hypot(v.tramo[1].x - v.tramo[0].x, v.tramo[1].y - v.tramo[0].y), ...(v.armado ? {secundaria: v.armado} : {})})),
-        ...vigasVolado.map(({trib, luz, armado, ...q}) => ({...q, ...(armado ? {secundaria: armado} : {})}))],
+        ...vigasVolado.map(({trib, luz, armado, simple, ...q}) => ({...q, ...(armado ? {secundaria: armado} : {})}))],
       losa: {espesor, areaBruta: areaDe(losa), areaPanos: datosPanos.reduce((s, p) => s + (p.area ?? 0), 0), panos: datosPanos.map((p) => ({luz: p.luz, viguetas: p.viguetas, area: p.area, ancho: p.ancho, ...(p.armado ? {armado: p.armado} : {})})),
         maciza: especialesModelo.filter((x) => x.tipo === "maciza").reduce((s, x) => s + x.area, 0) + (cisternaUnica ? areaDe(pano) : 0),
         panosMacizos: especialesModelo.filter((x) => x.tipo === "maciza"),

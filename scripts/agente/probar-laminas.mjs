@@ -86,7 +86,11 @@ if (salida && r.ok) {
   const partes = items.map((it) => {
     if (it.tipo === 'linea' || it.tipo === 'poli') return `<polyline points="${it.puntos.map((p) => `${X(p.x)},${Y(p.y)}`).join(' ')}${it.cerrada ? ` ${X(it.puntos[0].x)},${Y(it.puntos[0].y)}` : ''}"/>`;
     if (it.tipo === 'circulo') return `<circle cx="${X(it.centro.x)}" cy="${Y(it.centro.y)}" r="${(it.radio * f).toFixed(1)}"/>`;
-    if (it.tipo === 'texto' && it.texto) return `<text x="${X(it.centro.x)}" y="${Y(it.centro.y)}" font-size="${Math.max(1, it.alto * f).toFixed(1)}">${esc(it.texto)}</text>`;
+    // Con su giro y su punto de inserción (ancla del MTEXT: 1 arriba-izq … 5 centro … 9 abajo-der; TEXT: 7).
+    if (it.tipo === 'texto' && it.texto) {
+      const a = it.ancla ?? 5, h = ['start', 'middle', 'end'][(a - 1) % 3], v = ['hanging', 'central', 'alphabetic'][Math.floor((a - 1) / 3)];
+      return `<text x="${X(it.centro.x)}" y="${Y(it.centro.y)}" font-size="${Math.max(1, it.alto * f).toFixed(1)}" text-anchor="${h}" dominant-baseline="${v}"${it.rot ? ` transform="rotate(${-it.rot} ${X(it.centro.x)} ${Y(it.centro.y)})"` : ''}>${esc(it.texto)}</text>`;
+    }
     return '';
   });
   writeFileSync(salida, `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}"><rect width="100%" height="100%" fill="#fff"/><g fill="none" stroke="#000" stroke-width="0.6">${partes.filter((p) => !p.startsWith('<text')).join('')}</g><g font-family="Arial" fill="#000">${partes.filter((p) => p.startsWith('<text')).join('')}</g></svg>`);

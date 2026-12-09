@@ -147,7 +147,11 @@ export function paqueteParaAgente({columnas, revision = null, modelo = "", reacc
     // 3: el motor analiza bien las L de lados distintos (antes con los ejes fuerte y débil cambiados).
     version: 3, fecha, modelo,
     columnas: tipos,
-    revision: r ? {texto: r.texto, noCumple: r.noCumple ?? 0, acciones: r.acciones ?? []} : null,
+    revision: r ? {texto: r.texto, noCumple: r.noCumple ?? 0, acciones: r.acciones ?? [],
+      // Para el CUADRO DE IRREGULARIDAD de las láminas (E.030 Tablas 8 y 9): lo que se verificó, tal cual.
+      irregularidades: (revision.verificaciones ?? []).filter((x) => x.grupo === "Irregularidad" && x.titulo !== "R con irregularidades")
+        .map((x) => ({titulo: x.titulo, estado: x.estado, valor: x.valor ?? null, limite: x.limite ?? null, norma: x.norma ?? null})),
+      ...(revision.irregularidad ? {Ia: revision.irregularidad.Ia, Ip: revision.irregularidad.Ip} : {})} : null,
     reacciones: (reacciones || []).map((r) => ({x: redondea(r.x, 3), y: redondea(r.y, 3), pd: redondea(r.pd, 2), pl: redondea(r.pl, 2), ps: redondea(r.ps, 2)})),
     vigas,
     sismo: resultadosSismicos(revision),

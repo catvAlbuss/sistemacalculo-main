@@ -436,13 +436,35 @@ export function planoPortico({nombreViga = () => "V", seccionDe = null, eje, col
   // Pata del gancho de 90° en los apoyos extremos: 12 db (E.060 7.1) o la del cuadro del despacho, dentro de la viga.
   const anclaje = anclajeConGancho(armadoViga.barra, materiales);
   const gancho = Math.min(anclaje.gancho, vh - 2 * rec - 0.04); // el mismo tope que las barras del despiece (ganchoDe)
-  const despieceViga = (yTop) => {
+  let marcasDeCorte = false;
+  const despieceViga = (yTop, conMarcas = false) => {
     for (const xe of [xa + rec + 0.03, xb - rec - 0.03]) {
       const yt = yTop(xe);
       prim.push(line(L.ACERO_LONG, pt(xe, yt - rec), pt(xe, yt - rec - gancho)), line(L.ACERO_LONG, pt(xe, yt - vh + rec), pt(xe, yt - vh + rec + gancho)));
     }
     const cara = lista[0].s1;
     if ((lista[1]?.s0 ?? xb) - cara > 2 * vh + 0.3) prim.push(...cota(L.COTAS_E, pt(cara, yTop(cara) - vh), pt(cara + 2 * vh, yTop(cara + 2 * vh) - vh), -0.12, h * 0.3));
+    // Marcas de los CORTES DE VIGAS (cuadroColumnas.js → cortesVigas), una vez por pórtico y solo con diseño
+    // (sin diseño no hay cortes), en la viga del primer entrepiso (la típica; la de techo si no hay entrepisos):
+    // en el último vano, 1-1 a h de la cara del apoyo derecho (zona de bastones superiores) y 2-2 en la zona
+    // central de la luz (a 0.62 L, para no pisar el rótulo de la viga, que va al centro).
+    if (conMarcas && primero && !marcasDeCorte && lista.length >= 2) {
+      const ia = lista.length - 2, a = lista[ia].s1, b = lista[ia + 1].s0;
+      if (b - a > 2 * vh + 0.6) {
+        marcasDeCorte = true;
+        const marca = (xm, n) => {
+          const yt = yTop(xm), ext = 0.12;
+          prim.push(line(L.COTAS_E, pt(xm, yt + ext), pt(xm, yt - vh - ext)));
+          prim.push(text(L.COTAS_E, pt(xm, yt + ext + h * 0.2), n, h * 0.32), text(L.COTAS_E, pt(xm, yt - vh - ext - h * 0.2), n, h * 0.32));
+        };
+        // Lejos (0.15 m) de las columnetas que llegan a la viga en ese vano: la marca no cruza sus estribos.
+        const libre = (x) => postes.every((p) => x < p.a - 0.15 || x > p.b + 0.15);
+        const x1 = [vh, 1.5 * vh, 0.75 * vh].map((d) => b - d).find(libre) ?? b - vh;
+        const x2 = [0.62, 0.55, 0.7, 0.45, 0.38].map((f) => a + (b - a) * f).find((x) => libre(x) && Math.abs(x - x1) > vh) ?? a + (b - a) * 0.62;
+        marca(x1, "1");
+        marca(x2, "2");
+      }
+    }
     // La llamada del acero (corrido, ganchos, empalmes) va en el detalle de la sección: bajo la viga
     // chocaba con el texto de estribos y el del muro (visto en el visor real).
   };
@@ -759,7 +781,7 @@ export function planoPortico({nombreViga = () => "V", seccionDe = null, eje, col
   rotularFijas(ultimoNivel, y, vanoDe(xl));
   prim.push(text(L.VIGAS, pt(xl, y(xl) - enXl.h - h * 0.55), `${nombreViga(ultimoNivel, enXl.b, enXl.h)} (${enXl.b.toFixed(2)}x${enXl.h.toFixed(2)})`, h * 0.45));
   prim.push(text(L.ESTRIBOS, pt(xl, y(xl) - enXl.h - h * 1.15), textoEstribos(V.estribo, distribucionViga), h * 0.3));
-  despieceViga(y);
+  despieceViga(y, pisos.length === 1);
   despieces.push([pisos.length - 1, y]);
 
   // ---- Entrepisos: viga y losa en el piso de cada nivel superior ----
@@ -780,7 +802,7 @@ export function planoPortico({nombreViga = () => "V", seccionDe = null, eje, col
     const enXm = {b: viga.b, h: vh, ...(fijaEn(n, vanoDe(xm)) ?? {})};
     rotularFijas(n, () => z, vanoDe(xm));
     prim.push(text(L.VIGAS, pt(xm, z - enXm.h - h * 0.55), `${nombreDe(enXm)} (${enXm.b.toFixed(2)}x${enXm.h.toFixed(2)}) · LOSA E=${Math.round(e * 100)}CM`, h * 0.4));
-    despieceViga(() => z);
+    despieceViga(() => z, n === 0);
     despieces.push([n, () => z]);
   });
 
