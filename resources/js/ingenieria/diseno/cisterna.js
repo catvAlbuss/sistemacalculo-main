@@ -35,3 +35,42 @@ export function losaFondoCisterna(contorno, {espesor = CRITERIOS.cisterna.espeso
   if (columnasDentro.length) avisos.push(`apoyan ${columnasDentro.join(", ")} dentro de la cisterna: su carga llega a la losa de fondo, verifícala como cimentación (E.060 15.7, d ≥ 0.30 m)`);
   return {contorno, area, caja, espesor, fc, acero: {...acero}, asColocado, asMin, sepMax, recubrimiento: {abajo: recubrimiento, arriba}, avisos, cumple: !avisos.length};
 }
+
+// Cisterna completa para su CORTE A-A: losa de fondo (la de arriba), muros y techo con el espesor y la malla
+// del despacho (CRITERIOS.cisterna, medidos en el corte de edificio9) y sus comprobaciones mínimas:
+//   muros  E.060 14.3.3: ρh ≥ 0.002 y ρv ≥ 0.0015 del área bruta, s ≤ 3t y ≤ 400 mm;
+//   techo  E.060 9.7.2 y 9.7.3 (como losa);
+//   recubrimientos E.060 7.7.1: fondo contra el suelo (a) 70 mm (el despacho, 75); caras en contacto con el
+//   agua o con el suelo (b) 40 mm en barras de 5/8" y menores, 50 mm en las mayores.
+// La altura de agua es dato de instalaciones sanitarias: si no llega (alturaAgua = null) el corte se dibuja con
+// la altura interior del nivel y queda marcado «verificar altura de agua»; no se supone.
+// alturaInterior: libre entre fondo y techo (m); cotaTecho: nivel de la cara superior del techo (m).
+export function cisternaCompleta(contorno, {alturaInterior, alturaAgua = null, cotaTecho = 0, muro = CRITERIOS.cisterna.muro, techo = CRITERIOS.cisterna.techo, tapa = CRITERIOS.cisterna.tapa, ...opciones} = {}) {
+  const fondo = losaFondoCisterna(contorno, opciones);
+  const {acero, fc} = fondo;
+  const barra = VARILLAS.find((v) => v.d === acero.barra) ?? VARILLAS[1];
+  const errores = [...fondo.avisos], pendientes = [];
+  // Medidas interiores: la caja del contorno dibujado (la cara interior del muro en la planta de arquitectura).
+  const largo = fondo.caja.x1 - fondo.caja.x0, ancho = fondo.caja.y1 - fondo.caja.y0;
+  const L = Math.max(largo, ancho), A = Math.min(largo, ancho);
+  const H = Number(alturaInterior) > 0 ? Number(alturaInterior) : null;
+  if (!H) pendientes.push("sin altura interior: dime la altura de la cisterna o la del nivel");
+  const asCara = barra.area / acero.sep;                                     // cm²/m por capa
+  const asMuro = acero.capas * asCara;
+  const minH = 0.002 * 100 * muro * 100, minV = 0.0015 * 100 * muro * 100;  // cm²/m (14.3.3)
+  if (asMuro < minH - 1e-9) errores.push(`muros: Ø${acero.barra} @${acero.sep.toFixed(2)} en ${acero.capas} capa(s) da ${asMuro.toFixed(2)} cm²/m < 0.002·b·t = ${minH.toFixed(2)} (E.060 14.3.3 a)`);
+  if (acero.sep > Math.min(3 * muro, 0.4) + 1e-9) errores.push(`muros: separación ${acero.sep.toFixed(2)} > ${Math.min(3 * muro, 0.4).toFixed(2)} m (E.060 14.3.3)`);
+  const asTecho = asMuro, minTecho = cuantiaMinimaLosa(CRITERIOS.acero.fy) * 100 * techo * 100;
+  if (asTecho < minTecho - 1e-9) errores.push(`techo: ${asTecho.toFixed(2)} cm²/m < ${minTecho.toFixed(2)} (E.060 9.7.2)`);
+  if (tapa > A - 2 * 0.1) errores.push(`la tapa de ${tapa.toFixed(2)} m no entra en el ancho interior ${A.toFixed(2)} m`);
+  const recAgua = barra.db <= 0.0159 ? 0.04 : 0.05;                         // 7.7.1 b
+  const volumenUtil = alturaAgua > 0 ? fondo.area * alturaAgua : null;
+  if (!(alturaAgua > 0)) pendientes.push("verificar altura de agua (instalaciones sanitarias): el corte va con la altura interior del nivel y el diseño por empuje lo hace el ingeniero");
+  return {
+    ...fondo, L, A, H, alturaAgua: alturaAgua > 0 ? alturaAgua : null, volumenUtil, muro, techo, tapa, fc, acero,
+    recubrimiento: {fondo: fondo.recubrimiento.abajo, agua: recAgua, muroExterior: recAgua, techo: recAgua},
+    cotaTecho, cotaFondo: H ? cotaTecho - techo - H - fondo.espesor : null,
+    minimos: {muroH: minH, muroV: minV, techo: minTecho, colocado: asMuro},
+    avisos: [...errores, ...pendientes], pendientes, cumple: !errores.length,
+  };
+}

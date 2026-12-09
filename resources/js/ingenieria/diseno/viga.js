@@ -358,4 +358,15 @@ export function disenarVigaCimentacion({b, h, libre, entreColumnas, M0 = 0, M1 =
   return {...r, M, minima, recubrimiento};
 }
 
+// Acero lateral (superficial) de una viga peraltada: E.060 9.9.6 lo pide con h > 900 mm, repartido en las dos
+// caras laterales a s ≤ 300 mm; el despacho lo pone desde h = 0.90 a ≈0.20 m (CRITERIOS.vigaCimentacion.lateral,
+// edificio9: 0.40x0.90 con «+6Ø3/8"», 3 por cara). Devuelve {porCara, barra, separacion} o null si no lleva.
+export function aceroLateralViga(h, {recubrimiento = CRITERIOS.cimentacion?.recubrimiento ?? 0.075, barraPrincipal = '5/8"', criterio = CRITERIOS.vigaCimentacion?.lateral} = {}) {
+  if (!criterio || h < Math.min(criterio.desde, 0.9 + 1e-9) - 1e-9) return null;
+  const s = Math.min(criterio.separacion, 0.3);                       // 9.9.6: s ≤ 300 mm
+  const libre = h - 2 * (recubrimiento + ESTRIBO.db + V(barraPrincipal).db / 2);
+  const porCara = Math.max(1, Math.ceil(libre / s - 1e-9) - 1);
+  return {porCara, n: 2 * porCara, barra: criterio.barra, separacion: libre / (porCara + 1)};
+}
+
 export {FI_FLEXION};
