@@ -38,6 +38,12 @@ export const ESTANDAR = [
   ['refuerzo', /^DETALLE\s+DEL\s+REFUERZO$/],
   ['recubrimientos', /^DETALLE\s+DE\s+RECUBRIMIENTOS\s+EN\s+ENCUENTRO\s+VIGA\s+LOSA$/],
   ['isometrico', /^DETALLE\s+(TIPICO\s+)?ISOMETRICO\s+(DE\s+)?LOSA\s+ALIGERADA/],
+  // Losa maciza (solo cuando la planta la lleva): su isométrico y el encuentro viga-losa maciza.
+  ['isometrico_maciza', /^DETALLE\s+(TIPICO\s+)?ISOMETRICO\s+(DE\s+)?LOSA\s+MACIZA/],
+  ['recubrimientos_maciza', /^DETALLE\s+DE\s+RECUBRIMIENTOS\s+EN\s+ENCUENTRO\s+VIGA\s+LOSA\s+MACIZA$/],
+  // Tablas de ganchos estándar (180°, 90° y 135°, con D, A, C y longitud del gancho por Ø): la
+  // pieza se reconoce por la primera tabla; las otras dos van en el mismo bloque.
+  ['ganchos', /^(TABLA\s+DE\s+)?GANCHOS?\s+(A\s+180|ESTANDAR)/],
   ['estribos', /^DETALLE\s+DE\s+ESTRIBOS$/],
   ['leyenda', /^LEYENDA$/],
   ['ladrillo', /^ESPECIFICACION\s+(DE\s+)?LADRILLO\s*-?\s*MORTERO/],
@@ -52,6 +58,8 @@ export const ESTANDAR = [
   ['ladrillo_unidad', /^LADRILLO\s+\d+\s+HUECOS$/],
   ['pandereta', /^LADRILLO\s+PANDERETA$/],
 ];
+// Claves cuyo título es el encabezado de una tabla, dentro del dibujo (no un título bajo él).
+const ENCABEZADO_INTERNO = new Set(['ganchos']);
 export const claveEstandar = (titulo) => { const t = sinAcentos(tituloLimpio(titulo)).toUpperCase().replace(/\s+/g, ' '); return ESTANDAR.find(([, re]) => re.test(t))?.[0] ?? null; };
 
 const r3 = (v) => Math.round(v * 1000) / 1000;
@@ -618,7 +626,9 @@ export function extraerPiezas(items, {prohibidas = new Set(), achurados = []} = 
     if (!tipo || (t.alto ?? 0) < (claveEstandar(t.texto) === 'canaleta' ? 0.3 : 1) * minimoTitulo || enRotulo(t.centro)) continue;
     titulos.push({t, tipo});
   }
-  const todosLosTitulos = textos.filter((t) => (t.alto ?? 0) >= minimoTitulo && tipoDePieza(t.texto));
+  // Los encabezados que van DENTRO de su tabla (ganchos) no cortan la caja de otra pieza: antes no
+  // eran títulos y el pórtico vecino cuyo dibujo los rodea se perdía ("sin burbujas de eje").
+  const todosLosTitulos = textos.filter((t) => (t.alto ?? 0) >= minimoTitulo && tipoDePieza(t.texto) && !ENCABEZADO_INTERNO.has(claveEstandar(t.texto)));
   // Escala de la lámina: la más común entre pórticos y plantas del mismo plano.
   const escalasLamina = textos.filter((t) => /P[OÓ]RTICO|PLANO\s+DE|CIMENTACI|LOSA/i.test(limpiarTexto(t.texto)) && (t.alto ?? 0) >= 0.12 * k).map((t) => escalaDePieza(t, textos, k)).filter((e) => e > 0);
   const conteo = new Map(); for (const e of escalasLamina) conteo.set(e, (conteo.get(e) ?? 0) + 1);
