@@ -16,6 +16,8 @@ import {PLANOS} from './planos.mjs';
 import {paresDelManifiesto} from './pares-entrenamiento.mjs';
 import {createHash} from 'node:crypto';
 import {cargarPlantillaAdaptativa, cargarDetallesEstandar, cargarCortesDespacho} from './plantilla.mjs';
+import {cajaTexto, seEncima} from '../../resources/js/ingenieria/laminas/cajasTexto.js';
+import {paresCercanos} from '../../resources/js/ingenieria/laminas/indiceEspacial.js';
 
 const args = process.argv.slice(2);
 const filtro = args.find((a) => !a.startsWith('--'));
@@ -66,7 +68,7 @@ for (const p of planos) {
     fila.niveles = ctx.memoria.modeloEstructural?.niveles ?? null;
     const rev = await skill('revisar_laminas').run({}, ctx);
     fila.encimados = rev.encimados ?? null;
-    fila.encimadosDetalle = rev.pares ?? rev.detalle ?? rev.encimadosLista ?? null;
+    fila.encimadosDetalle = process.env.DETALLE && fila.encimados ? paresDetalle(ctx) : null;
     // Lo que haría el cliente con "ordena la lámina": cuántos rótulos mueve y cuántos pares quedan.
     const ord = await skill('ordenar_lamina').run({}, ctx);
     fila.ordenar = {movidos: ord.movidos ?? 0, achicados: ord.achicados ?? 0, quedan: ord.encimados ?? 0};
@@ -86,7 +88,18 @@ for (const p of planos) {
   filas.push({...fila, s: Math.round((Date.now() - t0) / 100) / 10});
   console.log(linea(filas.at(-1)));
   if (process.env.DETALLE && fila.raras.length) console.log('   raras:', fila.raras.join(' | '));
-  if (process.env.DETALLE && fila.encimadosDetalle) console.log('   encimados:', JSON.stringify(fila.encimadosDetalle).slice(0, 600));
+  if (process.env.DETALLE && fila.encimadosDetalle) for (const l of fila.encimadosDetalle) console.log(`   ${l}`);
+}
+
+// Pares encimados con su texto, capa y punto (DETALLE=1): para saber qué generador los dibuja.
+function paresDetalle(ctx) {
+  const textos = (ctx.entidadesDelAgente?.() ?? []).filter((e) => /^(M?TEXT)$/i.test(String(e.dxfTypeName)));
+  const cajas = textos.map((e) => cajaTexto(e));
+  const desc = (i) => { const e = textos[i], p = e.position ?? e.location ?? {}; return `"${String(e.textString ?? e.contents ?? '').slice(0, 40)}" [${e.layer}] h${(+e.height).toFixed(3)} (${(+p.x).toFixed(2)}, ${(+p.y).toFixed(2)})${Math.abs(e.rotation ?? 0) > 1e-3 ? ' girado' : ''}`; };
+  const idx = cajas.map((c, i) => c && i).filter((i) => i !== false && i !== null);
+  return paresCercanos(idx.map((i) => cajas[i]), (c) => 0.3 * (c.h ?? 0))
+    .filter(([a, b]) => seEncima(cajas[idx[a]], cajas[idx[b]]))
+    .map(([a, b]) => `${desc(idx[a])}  ×  ${desc(idx[b])}`);
 }
 
 function linea(f) {
