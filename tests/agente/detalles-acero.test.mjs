@@ -2,7 +2,7 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
 import {detalleZapata, detallePlatea, leerAcero} from "../../resources/js/ingenieria/laminas/detallesTipicos.js";
-import {cortesVigas} from "../../resources/js/ingenieria/laminas/cuadroColumnas.js";
+import {cortesVigas, numeracionCortes} from "../../resources/js/ingenieria/laminas/cuadroColumnas.js";
 import {L} from "../../resources/js/ingenieria/cad/primitives.js";
 
 const textos = (c) => c.primitivas.filter((p) => p.type === "text").map((p) => p.value);
@@ -62,8 +62,16 @@ test("cortes de vigas: 1-1 en el apoyo con bastones superiores y 2-2 al centro c
   assert.ok(t.includes("CORTE 1-1") && t.includes("CORTE 2-2"));
 });
 
-test("cortes de vigas: sin bastones no hay bloque (basta el cuadro de vigas)", () => {
+// Ingeniero del cliente (09/12): toda viga lleva su corte; si el acero no cambia a lo largo del tramo, es un
+// solo corte para todo el tramo y las marcas del pórtico son «1 · 1 · 1»; si cambia, «1 · 2 · 1».
+test("cortes de vigas: sin bastones, un solo corte para todo el tramo; con bastones, apoyo y centro", () => {
   const g0 = {n: 0, barra: '5/8"', As: 0, largo: 0};
-  const armado = {corridas: {n: 2, barra: '5/8"'}, sup: {izq: g0, der: g0}, inf: {izq: g0, med: g0, der: g0}};
-  assert.equal(cortesVigas([{b: 0.3, h: 0.6, armado}]), null);
+  const sin = {corridas: {n: 2, barra: '5/8"'}, sup: {izq: g0, der: g0}, inf: {izq: g0, med: g0, der: g0}};
+  const bast = {n: 2, barra: '3/4"', As: 5.7, largo: 1.5};
+  const con = {corridas: {n: 2, barra: '5/8"'}, sup: {izq: bast, der: g0}, inf: {izq: g0, med: bast, der: g0}};
+  const r = numeracionCortes([{b: 0.3, h: 0.6, armado: con}, {b: 0.25, h: 0.4, armado: sin}]);
+  assert.deepEqual(r.porSeccion.get("0.30x0.60"), {apoyo: "1", centro: "2"});
+  assert.deepEqual(r.porSeccion.get("0.25x0.40"), {apoyo: "3", centro: "3"});
+  const textos = cortesVigas([{b: 0.25, h: 0.4, armado: sin}]).contenido.primitivas.map((p) => p.text ?? p.texto ?? p.value);
+  assert.ok(textos.includes("CORTE 1-1") && textos.includes("TODO EL TRAMO") && !textos.includes("CORTE 2-2"));
 });

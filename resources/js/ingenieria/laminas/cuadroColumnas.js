@@ -670,7 +670,12 @@ export function cuadroVigas(vigas, {niveles = 1, armado = {barras: 6, barra: '5/
 // CORTE 1-1 en el apoyo (corridas + bastones superiores) y el CORTE 2-2 al centro de la luz (corridas
 // + bastones inferiores), con las barras del despiece (diseno/viga.js) de su tramo más armado. Sección a
 // 1/25 (metros, como los demás cortes). Las marcas 1-1 y 2-2 van en los pórticos.
-export function cortesVigas(vigas, {diseno = null} = {}) {
+// Cortes de vigas numerados como el ingeniero: cada corte es lo que se ve del acero en ese punto. En el
+// apoyo (corridas + bastones de arriba) no se ve lo mismo que al centro (corridas + bastones de abajo):
+// el tramo lleva «1 · 2 · 1»; si el acero no cambia a lo largo, un solo corte y «1 · 1 · 1». El número es
+// global (mismo acero, mismo número en todos los pórticos). Devuelve {tipos, porSeccion: Map "bxh" →
+// {apoyo, centro}} para que el pórtico ponga las marcas con el número de su corte.
+export function numeracionCortes(vigas, {diseno = null, maximo = 4} = {}) {
   const grupos = new Map();
   for (const q of vigas ?? []) {
     if (!(q?.b > 0 && q?.h > 0) || !q.armado?.corridas) continue;
@@ -682,24 +687,36 @@ export function cortesVigas(vigas, {diseno = null} = {}) {
   for (const [k, qs] of grupos) {
     const arm = qs.map((q) => q.armado);
     const corr = arm[0].corridas;
-    const apoyo = arm.map((a) => [a.sup.izq, a.sup.der].sort((p, r) => (r.n ?? 0) - (p.n ?? 0))[0]).sort((p, r) => (r.As ?? 0) - (p.As ?? 0))[0];
-    const apoyoInf = arm.map((a) => [a.inf.izq, a.inf.der].sort((p, r) => (r.n ?? 0) - (p.n ?? 0))[0]).sort((p, r) => (r.As ?? 0) - (p.As ?? 0))[0];
-    const centro = arm.map((a) => a.inf.med).sort((p, r) => (r.As ?? 0) - (p.As ?? 0))[0];
+    const apoyo = arm.map((a) => [a.sup?.izq, a.sup?.der].filter(Boolean).sort((p, r) => (r.n ?? 0) - (p.n ?? 0))[0]).filter(Boolean).sort((p, r) => (r.As ?? 0) - (p.As ?? 0))[0];
+    const apoyoInf = arm.map((a) => [a.inf?.izq, a.inf?.der].filter(Boolean).sort((p, r) => (r.n ?? 0) - (p.n ?? 0))[0]).filter(Boolean).sort((p, r) => (r.As ?? 0) - (p.As ?? 0))[0];
+    const centro = arm.map((a) => a.inf?.med).filter(Boolean).sort((p, r) => (r.As ?? 0) - (p.As ?? 0))[0];
     const bast = (g) => (g?.n > 0 && g.largo !== 0 ? g : null);
     const sup1 = suma([corr, bast(apoyo)].filter(Boolean)), inf1 = suma([corr, bast(apoyoInf)].filter(Boolean));
     const sup2 = suma([corr]), inf2 = suma([corr, bast(centro)].filter(Boolean));
-    if (!bast(apoyo) && !bast(centro) && !bast(apoyoInf)) continue;
     const d = diseno?.[k];
-    tipos.push({b: qs[0].b, h: qs[0].h, codigos: [...new Set(qs.map((q) => q.tipo).filter(Boolean))].slice(0, 3), cortes: [["1-1", "APOYO", sup1, inf1], ["2-2", "CENTRO DE LUZ", sup2, inf2]],
+    const igual = !bast(apoyo) && !bast(centro) && !bast(apoyoInf);
+    tipos.push({k, b: qs[0].b, h: qs[0].h, codigos: [...new Set(qs.map((q) => q.tipo).filter(Boolean))].slice(0, 3), igual, partes: igual ? [["TODO EL TRAMO", sup1, inf1]] : [["APOYO", sup1, inf1], ["CENTRO DE LUZ", sup2, inf2]],
       estribo: d?.estribo ?? CRITERIOS.vigas.estribo, distribucion: d?.distribucion ?? CRITERIOS.vigas.distribucion});
   }
-  if (!tipos.length) return null;
   tipos.sort((p, q) => q.h - p.h || q.b - p.b);
+  const dibujados = tipos.slice(0, maximo), porSeccion = new Map();
+  let n = 0;
+  for (const t of dibujados) {
+    t.cortes = t.partes.map(([donde, sup, inf]) => { n++; return [`${n}-${n}`, donde, sup, inf, String(n)]; });
+    porSeccion.set(t.k, {apoyo: t.cortes[0][4], centro: t.cortes.at(-1)[4]});
+  }
+  return {tipos: dibujados, porSeccion};
+}
+
+export function cortesVigas(vigas, {diseno = null} = {}) {
+  const {tipos} = numeracionCortes(vigas, {diseno});
+  if (!tipos.length) return null;
   const fs = 1, hc = 0.05, out = [], filas = [];
   const texto = (g) => g.map((x) => `${x.n}Ø${x.barra}`).join(" + ");
   let x = 0;
   for (const t of tipos.slice(0, 4)) {
-    const w = Math.max(0.85, t.b + 0.6), r = CRITERIOS.vigas.recubrimiento, de = diametro(t.estribo);
+    // Una sección de un solo corte lleva el título de la viga en un solo ancho: más ancho para que entre.
+    const w = Math.max(t.cortes.length === 1 ? 1.3 : 0.85, t.b + 0.6), r = CRITERIOS.vigas.recubrimiento, de = diametro(t.estribo);
     for (const [i, [nombre, donde, sup, inf]] of t.cortes.entries()) {
       const cx = x + w / 2 + i * w, cy = t.h / 2 + 0.58;
       const X = (u) => r4(cx + u * fs), Y = (v) => r4(cy + v * fs), SX = (p) => [X(p.x), Y(p.y)];
@@ -729,11 +746,11 @@ export function cortesVigas(vigas, {diseno = null} = {}) {
       out.push(text(L.COTAS_E, [cx, Y(-hh / 2) - hc * 3.4], texto(inf), hc));
       out.push(text(L.LAMINA, [cx, 0.2], `CORTE ${nombre}`, hc * 1.6), text(L.LAMINA, [cx, 0.09], donde, hc * 0.9));
     }
-    const xm = x + w;
+    const xm = x + (t.cortes.length * w) / 2;
     out.push(text(L.LAMINA, [xm, t.h + 0.96], `VIGA ${Math.round(t.b * 100)}x${Math.round(t.h * 100)} cm${t.codigos.length ? ` (${t.codigos.join(", ")})` : ""}`, hc * 1.4));
     out.push(text(L.COTAS_E, [xm, t.h + 0.83], `□ ${t.estribo}Ø: ${t.distribucion}`, hc));
     filas.push({seccion: `${Math.round(t.b * 100)}x${Math.round(t.h * 100)}`, cortes: t.cortes.map(([n, , s, i]) => `${n}: sup ${texto(s)}, inf ${texto(i)}`)});
-    x += 2 * w + 0.15;
+    x += t.cortes.length * w + 0.15;
   }
   const H = Math.max(...tipos.slice(0, 4).map((t) => t.h)) + 1.06;
   return {filas, contenido: {titulo: "CORTES DE VIGAS", primitivas: out, marco: {x0: -0.1, y0: 0, x1: r4(x), y1: r4(H)}}};

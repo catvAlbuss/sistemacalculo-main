@@ -15,7 +15,7 @@ import {planoCimentacion, planoCimientoCorrido, planoTabiqueria, escalerasEnPlan
 import {predimensionarEscalera, detalleEscalera, detallesEscaleraPorTramo} from "../planos/escaleraPlano.js";
 import {direccionPrincipal} from "../planos/aligeradoPlano.js";
 import {planoAligerado, seccionViga} from "../planos/aligeradoPlano.js";
-import {cuadroColumnas, cuadroColumnetas, cuadroVigas, cortesVigas} from "./cuadroColumnas.js";
+import {cuadroColumnas, cuadroColumnetas, cuadroVigas, cortesVigas, numeracionCortes} from "./cuadroColumnas.js";
 import {ACABADOS, CARGA_VIVA, TABIQUERIA_EQUIVALENTE, pesoAligerado} from "../analisis/modeloE2k.js";
 import {criteriosMetrado} from "../metrado/metrado.js";
 import {datosDesdeArquitectura, textoEnCasilla, anchoTexto} from "./rotulo.js";
@@ -598,8 +598,11 @@ function* pasosLaminas({lectura, items, caja, k = 1, config, cimentacion, datos 
     return (plantaDelNivel(nivel)?.modelo?.vigas ?? []).find(igual)?.tipo ?? plantasLosa.flatMap((x) => x.modelo?.vigas ?? []).find(igual)?.tipo ?? "V";
   };
   yield "pórticos";
+  // Números de los cortes de vigas (los mismos del cuadro CORTES DE VIGAS) para marcarlos en cada tramo.
+  const numerosCortes = numeracionCortes(plantasLosa.flatMap((x) => x.modelo?.vigas ?? []), {diseno: tiposVigas}).porSeccion;
+  const corteDe = (b, h) => numerosCortes.get(`${b.toFixed(2)}x${h.toFixed(2)}`) ?? null;
   const porticos = ejesPortico.map(({eje, columnas, bloque}) => {
-    const p = planoPortico({nombreViga: nombreSeccion, armados: (nivel, A, B) => armadoTramo(eje.nombre, nivel, A, B), seccionDe: (nivel, A, B) => seccionFija(eje.nombre, nivel, A, B), eje, columnas, altura, espesorLosa: ali.espesor, viga: vigaDelEje(eje.nombre), cimentacion: {tipo: cim.tipo, peralte: cim.peralte, df: cim.df}, columnetas: lectura.columnetas ?? [], cumbrera, pendiente, vanos, entrepisos, losaTecho, nivelCumbrera: dosAguas ? cumbreraDesdeArquitectura(items, altura) : null, techo: dosAguas ? techoPortico : null});
+    const p = planoPortico({nombreViga: nombreSeccion, cortes: numerosCortes.size ? corteDe : null, armados: (nivel, A, B) => armadoTramo(eje.nombre, nivel, A, B), seccionDe: (nivel, A, B) => seccionFija(eje.nombre, nivel, A, B), eje, columnas, altura, espesorLosa: ali.espesor, viga: vigaDelEje(eje.nombre), cimentacion: {tipo: cim.tipo, peralte: cim.peralte, df: cim.df}, columnetas: lectura.columnetas ?? [], cumbrera, pendiente, vanos, entrepisos, losaTecho, nivelCumbrera: dosAguas ? cumbreraDesdeArquitectura(items, altura) : null, techo: dosAguas ? techoPortico : null});
     if (bloque > 0 && ejesPortico.some((x) => x.eje === eje && x.bloque !== bloque)) p.contenido.titulo += ` (BLOQUE ${bloque + 1})`;
     // Con las vigas diseñadas se usa el generado: el de la biblioteca trae el acero de otro edificio.
     return bibliotecaPorticos && !ali.tiposArmado ? porticoDesdeBiblioteca(p, bibliotecaPorticos) : p;
@@ -669,7 +672,7 @@ function* pasosLaminas({lectura, items, caja, k = 1, config, cimentacion, datos 
       return d ?? (m ? {x0: m.x0, y0: m.y0, x1: m.x1, y1: m.y1} : null);
     };
     const tipoExtra = (c) => (/TABIQUER/i.test(c.titulo) ? "tabiqueria" : /ESCALERA/i.test(c.titulo) ? "escalera" : /LOSA|ALIGERAD/i.test(c.titulo) ? "losaTecho" : "otro");
-    const notas = notasTecnicas({sismo: dp.sismo, df: cim.df, hz: cim.peralte, altura: Math.max(altura, ...porticos.map((p) => p.cumbrera ?? 0)), losaTecho: !sinLosa, cimentacion: cim.tipo, conCimiento: Boolean(cc.tramos), conAlbanileria: Boolean(cc.tramos || (lectura.columnetas ?? []).length),
+    const notas = notasTecnicas({sismo: dp.sismo, df: cim.df, hz: cim.hzVariable ? null : cim.peralte, altura: Math.max(altura, ...porticos.map((p) => p.cumbrera ?? 0)), losaTecho: !sinLosa, cimentacion: cim.tipo, conCimiento: Boolean(cc.tramos), conAlbanileria: Boolean(cc.tramos || (lectura.columnetas ?? []).length),
       qadm: dp.cimentacion.qadm ?? null, resultados: estructura.resultadosSismicos ?? null, irregularidades: estructura.irregularidades ?? null,
       // Pedidos del cliente aceptados (preferenciasCliente.js): quedan escritos en la lámina.
       pedidosCliente: (estructura.preferencias ?? []).map((p) => p.nota).filter(Boolean)});
@@ -696,7 +699,7 @@ function* pasosLaminas({lectura, items, caja, k = 1, config, cimentacion, datos 
         // Observación del ingeniero (08/12): el acero de las zapatas dibujado. Un detalle por tipo (corte A-A con la
         // parrilla y planta con la malla a su separación), los 4 más grandes; el resto está en el cuadro.
         ...detallesDeZapata(cim.tiposZapata).map((t) => ({id: `detalleZapata${t.tipo}`, tipo: 'corte', nominal: 2, titulado: true,
-          contenido: detalleZapata({hz: cim.peralte, df: cim.df, tipo: t, columna: columnaDeZapata(cim, t)})}))] : []),
+          contenido: detalleZapata({hz: t.h ?? cim.peralte, df: cim.df, tipo: t, columna: columnaDeZapata(cim, t)})}))] : []),
       // Platea: el corte con su malla superior e inferior (la del diseño o la pedida), como el "DETALLE DE LA CIMENTACIÓN" del ingeniero.
       ...(cim.tipo === 'platea' ? [{id: 'detallePlatea', tipo: 'corte', nominal: 2, titulado: true,
         contenido: detallePlatea({hz: cim.peralte, df: cim.df, malla: cim.modelo?.platea?.acero, columna: columnaTipica(lectura)})}] : []),
