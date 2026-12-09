@@ -844,18 +844,27 @@ export function planoCimentacion({lectura, items, caja, k = 1, titulo = ""}, opc
   const disenarTodas = (hz) => zapatas.map((z) => disenarZapata(z, z.columnas.map(cajaColumna), {h: hz, fc: CRITERIOS.concreto.cimentacion, barra: o.acero?.barra ?? null}));
   if (tipo === "zapatas") {
     let disenos = disenarTodas(o.peralteZapata);
-    // Si el ingeniero no fijó Hz, el agente propone el peralte que hace cumplir a todas (hasta 1.20 m).
+    // Si el ingeniero no fijó Hz, cada zapata que no cumple sube SU peralte hasta cumplir (hasta 1.20 m); las
+    // demás se quedan con el de partida. Observación del ingeniero del cliente (09/12): «las zapatas no
+    // siempre son máximas» — en sus planos cada zapata lleva su H (0.40, 0.45, 0.50, 1.05 m en edificio9),
+    // no todas el peralte de la más cargada.
     if (!o.hzFijo && disenos.some((d) => !d.cumple)) {
-      const desde = o.peralteZapata;
-      for (let hz = Math.round((desde + 0.05) * 100) / 100; hz <= 1.2 + 1e-9; hz = Math.round((hz + 0.05) * 100) / 100) {
-        const prueba = disenarTodas(hz);
-        if (!prueba.every((d) => d.cumple)) continue;
-        o.peralteZapata = hz; disenos = prueba;
-        avisos.push(`Subí Hz de ${desde.toFixed(2)} a ${hz.toFixed(2)} m para que todas las zapatas cumplan flexión, cortante y punzonamiento: confírmalo.`);
-        break;
+      const desde = o.peralteZapata, subidas = [];
+      zapatas.forEach((z, i) => {
+        if (disenos[i].cumple) return;
+        for (let hz = Math.round((desde + 0.05) * 100) / 100; hz <= 1.2 + 1e-9; hz = Math.round((hz + 0.05) * 100) / 100) {
+          const d = disenarZapata(z, z.columnas.map(cajaColumna), {h: hz, fc: CRITERIOS.concreto.cimentacion, barra: o.acero?.barra ?? null});
+          if (!d.cumple) continue;
+          disenos[i] = d; z.hz = hz; subidas.push(z);
+          break;
+        }
+      });
+      if (subidas.length) {
+        const por = [...new Set(subidas.map((z) => z.hz))].sort((a, b) => a - b).map((hz) => `${subidas.filter((z) => z.hz === hz).length} a ${hz.toFixed(2)} m`).join(", ");
+        avisos.push(`Subí Hz solo en las zapatas que lo necesitan para cumplir flexión, cortante y punzonamiento (${por}); las demás quedan con ${desde.toFixed(2)} m: confírmalo.`);
       }
     }
-    zapatas.forEach((z, i) => { z.diseno = disenos[i]; });
+    zapatas.forEach((z, i) => { z.diseno = disenos[i]; z.hz ??= o.peralteZapata; });
     // Zapatas corridas: por metro lineal como zapata de muro (diseno/zapataCorrida.js); la zona de una
     // zapata absorbida, como aislada con su columna, y una sola malla (la más pesada) para toda la corrida.
     const fcC = CRITERIOS.concreto.cimentacion, barraC = o.acero?.barra ?? null;
@@ -891,9 +900,9 @@ export function planoCimentacion({lectura, items, caja, k = 1, titulo = ""}, opc
   }
   const aceroDe = (a) => (a ? `Ø${a.barra} @${a.sep.toFixed(2)}` : "—");
   const armado = (z) => ({x: aceroDe(z.diseno.x.inferior), y: aceroDe(z.diseno.y.inferior), superior: z.diseno.x.superior || z.diseno.y.superior ? [z.diseno.x.superior && `${aceroDe(z.diseno.x.superior)} en x`, z.diseno.y.superior && `${aceroDe(z.diseno.y.superior)} en y`].filter(Boolean).join(" · ") : null});
-  const tiposZapata = tipo === "zapatas" ? tiposPor(zapatas, (z) => `${z.medida}|${Object.values(armado(z)).join("|")}`, "Z").map((t) => {
+  const tiposZapata = tipo === "zapatas" ? tiposPor(zapatas, (z) => `${z.medida}|${(z.hz ?? o.peralteZapata).toFixed(2)}|${Object.values(armado(z)).join("|")}`, "Z").map((t) => {
     const z = zapatas.find((q) => q.tipo === t.tipo);
-    return {...t, medida: z.medida, B: z.B, L: z.L, h: o.peralteZapata, combinada: Boolean(z.combinada), ...armado(z)};
+    return {...t, medida: z.medida, B: z.B, L: z.L, h: z.hz ?? o.peralteZapata, combinada: Boolean(z.combinada), ...armado(z)};
   }) : [];
   // Corridas: su propio tipo (ZC1, ZC2…); B = ancho, L = largo equivalente (área / ancho).
   corridas.forEach((z) => { z.medida = `${z.B.toFixed(2)}x${z.L.toFixed(2)}`; });
@@ -978,7 +987,7 @@ export function planoCimentacion({lectura, items, caja, k = 1, titulo = ""}, opc
   const notas = [
     ...(tipo === "platea" ? [`PLATEA e=${o.espesorPlatea.toFixed(2)} m bajo ${columnas.length} columnas`] : tiposZapata.map((t) => (t.corrida
       ? `${t.tipo}: zapata corrida B=${t.B.toFixed(2)} m bajo ${t.placas.join("+")}, h=${t.h.toFixed(2)} m (${t.cantidad})`
-      : `${t.tipo}: ${t.medida} m, h=${o.peralteZapata.toFixed(2)} m (${t.cantidad})`))),
+      : `${t.tipo}: ${t.medida} m, h=${t.h.toFixed(2)} m (${t.cantidad})`))),
     ...cisternas.filter((c) => c.losa).map((c) => `Losa de fondo de cisterna e=${c.losa.espesor.toFixed(2)} m, f'c=${c.losa.fc} kg/cm², Ø${c.losa.acero.barra} @${c.losa.acero.sep.toFixed(2)} en ${c.losa.acero.capas} capas`),
     ...(cimientos.length ? [`CC: cimiento corrido ${anchoCimiento.toFixed(2)} m (${plural(cimientos.length, "tramo", "tramos")})`] : []),
     ...(vigas.length ? [`VC: viga de cimentación ${o.vigaB.toFixed(2)}x${o.vigaH.toFixed(2)} m (${plural(vigas.length, "tramo", "tramos")})`] : []),
@@ -991,10 +1000,12 @@ export function planoCimentacion({lectura, items, caja, k = 1, titulo = ""}, opc
     // Para el metrado: la platea (huella de las columnas) o las zapatas, y las vigas de cimentación.
     modelo: {huella, area: areaHuella, ...(platea ? {platea: {cumple: platea.cumple, avisos: platea.avisos, qneta: platea.qneta, punzonamiento: platea.punzonamiento, acero: {barra: malla.barra, sep: malla.sep}}} : {}), zapatas: tipo === "zapatas" ? [...zapatas, ...corridas].map((z) => ({tipo: z.tipo, B: z.B, L: z.L, ejes: z.columnas.map((c) => c.eje), avisos: z.diseno.avisos, acero: {x: z.diseno.x.inferior, y: z.diseno.y.inferior, supX: z.diseno.x.superior, supY: z.diseno.y.superior}, cumple: z.diseno.cumple, ...(z.fuente ? {fuente: z.fuente, pd: z.pd, pl: z.pl, ps: z.ps} : {}),
         // Zapata corrida: B = ancho, L = área / ancho (largo equivalente), su Hz y su área real.
-        ...(z.corrida ? {corrida: true, area: z.area, hz: z.hz, placas: z.placas.map((c) => c.tipo), largoPlaca: z.largo, volado: z.volado, rects: z.rects} : {})})) : [],
+        ...(z.corrida ? {corrida: true, area: z.area, hz: z.hz, placas: z.placas.map((c) => c.tipo), largoPlaca: z.largo, volado: z.volado, rects: z.rects} : {hz: z.hz ?? o.peralteZapata})})) : [],
       cisternas: cisternas.filter((c) => c.losa).map((c) => ({area: c.losa.area, espesor: c.losa.espesor, fc: c.losa.fc, acero: c.losa.acero, caja: c.losa.caja, cumple: c.losa.cumple})), vigas: vigas.map((t) => ({eje: t.eje, largo: t.largo, b: o.vigaB, h: o.vigaH, ...(t.armado ? {armado: t.armado} : {})})), pisos: cargas.pisos,
       ...(conReacciones ? {reacciones: {emparejadas: conReacciones.emparejadas, total: lectura.columnas.length, qadm: cargas.qadm, qadmDelEms: Boolean(o.qadmDelEms)}} : {})},
     df: tipo === "platea" ? o.dfPlatea : o.df, peralte: tipo === "platea" ? o.espesorPlatea : o.peralteZapata,
+    // Zapatas con Hz distintos: las especificaciones remiten al cuadro en vez de dar un solo Hz.
+    hzVariable: tipo === "zapatas" && new Set(zapatas.map((z) => (z.hz ?? o.peralteZapata).toFixed(2))).size > 1,
     cimientos: cimientos.length, vigas: vigas.length, muros: muros.length,
     contenido: {titulo: "PLANO DE CIMENTACIÓN", primitivas: [...base.primitivas, ...prim], marco: base.marco, ejes: base.ejes, h, notas},
   };

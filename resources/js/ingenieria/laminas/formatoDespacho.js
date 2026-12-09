@@ -215,7 +215,7 @@ export function notasTecnicas({sismo = {}, df = null, hz = null, cimentacion = "
     ]],
     ["2) ACERO DE REFUERZO", ["Acero ASTM A615 - G60, fy=4200 kg/cm²."]],
     ["3) SUELO", [
-      `Tipo de cimentación: ${cimentacion === "platea" ? "platea de cimentación" : "zapatas"}${conCimiento ? " y cimiento corrido" : ""}${hz ? `; ${cimentacion === "platea" ? "espesor" : "peralte"} Hz=${f2(hz)} m` : ""}.`,
+      `Tipo de cimentación: ${cimentacion === "platea" ? "platea de cimentación" : "zapatas"}${conCimiento ? " y cimiento corrido" : ""}${hz ? `; ${cimentacion === "platea" ? "espesor" : "peralte"} Hz=${f2(hz)} m` : cimentacion === "platea" ? "" : "; peralte Hz según el cuadro de zapatas"}.`,
       df !== null && df !== undefined ? `Profundidad de desplante Df=${f2(df)} m desde el nivel de terreno natural.` : "Profundidad de desplante Df = POR DEFINIR (estudio de suelos).",
       Number(qadm) > 0 ? `Presión admisible q adm=${(Number(qadm) / 10).toFixed(2)} kg/cm² (Estudio de Mecánica de Suelos).` : "Presión admisible: verificar el Estudio de Mecánica de Suelos.",
       sismicos.length ? `Parámetros sísmicos: ${sismicos.join(", ")}` : "Parámetros sísmicos: POR DEFINIR (zona, suelo y categoría).",
