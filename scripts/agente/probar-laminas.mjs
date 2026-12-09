@@ -61,11 +61,20 @@ if (process.env.AGENTE_BIBLIOTECA) {
   const excluir = proyecto === 'todo' ? null : {proyecto, ...(modulo ? {modulo} : {})};
   ctx.bibliotecaPorticos = {piezas, excluir};
 }
+// AGENTE_DECISIONES='[{"clave":"losa","valor":"maciza en los baños"}]': correcciones de la sesión,
+// como las deja el chat (p. ej. para ver los detalles de losa maciza).
+if (process.env.AGENTE_DECISIONES) ctx.memoria.decisionesSesion = JSON.parse(process.env.AGENTE_DECISIONES);
 const antes = db.tables.blockTable.modelSpace.newIterator().toArray().length;
 const t0 = Date.now();
 // AGENTE_ARGS='{"columnas_en_cruces":"0.25x0.25"}': argumentos extra del pedido, como los daría el chat.
 const r = await SKILLS.find((s) => s.name === 'plano_estructuras').run({vista, ...(cimentacion ? {cimentacion} : {}), ...(process.env.AGENTE_ARGS ? JSON.parse(process.env.AGENTE_ARGS) : {})}, ctx);
 console.log(`(${Date.now() - t0} ms)`, JSON.stringify(r, null, 1));
+// AGENTE_SECCIONES=1: qué va en cada lámina (planos, cuadros y detalles), para compararlo con el expediente.
+if (process.env.AGENTE_SECCIONES) {
+  const porLamina = new Map();
+  for (const s of ctx.memoria.paqueteLaminas?.secciones ?? []) (porLamina.get(s.lamina) ?? porLamina.set(s.lamina, []).get(s.lamina)).push(s.titulo ?? s.tipo);
+  for (const [l, ts] of porLamina) console.log(`${l}: ${ts.join(' · ')}`);
+}
 if (process.env.AGENTE_DXF) {
   // Dibujo completo y la zona de las láminas (unidades del dibujo) para ver-en-visor.mjs.
   // Como lo guarda la copia de recuperación del visor: letras en Windows-1252, no "\U+00D3".
