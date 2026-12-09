@@ -1,4 +1,131 @@
-# Plan para continuar (28/11, actualizado 02/12/2026)
+# Plan para continuar (28/11, actualizado 08/12/2026)
+
+> **Empieza por la sección «08/12».** Lo que sigue después (02/12 y anteriores) es historia: sirve
+> para entender por qué el código es como es, no para decidir qué hacer ahora.
+
+## 08/12 — DÓNDE ESTAMOS Y POR DÓNDE SEGUIR
+
+### A. Estado
+
+- **Rama única: `Emes`** (la de producción). `entrenamiento-90` está cerrada: no usarla. Todo se trabaja en
+  la carpeta principal del repo y va directo a `Emes`.
+- **Producción (ryaie.com) = `Emes` `4c3155aa`**, desplegado el 08/12 a las 19:05 (manifest comprobado).
+- **Qué pidió el ingeniero del cliente (observaciones del 08/12)** y cómo quedó:
+
+| Observación | Estado | Commit |
+|---|---|---|
+| «Aligerado siempre aligerado» (pidió solo aligerado y salió también maciza) | **Hecho**: la losa es aligerada salvo que el ingeniero pida maciza; el chat ya no lee «sin losa maciza» como «con maciza» | `fc7e1e2b` |
+| Acero en zapatas | **Hecho**: detalle por tipo de zapata (corte A-A con parrilla real, planta con malla, gancho 90° de 12db E.060 7.1, recubrimiento 7.5 cm E.060 7.7.1) y detalle de platea | `906582ae` |
+| Cortes de viga | **Hecho**: «CORTES DE VIGAS» 1-1 (apoyo) y 2-2 (centro de luz) por sección, con segunda capa cuando no entran (E.060 7.6.1) | `906582ae` |
+| Detalles de ladrillo en paredes | **Hecho**: muros achurados en los pórticos y detalles de albañilería del despacho legibles | `2abe01b1`, `db84a62e` |
+| Cortes de columna y placa | **Hecho para placas**: el lector suma placas/columnas rotuladas fuera de los cruces (núcleo en U, L de esquina, columna junto a la cisterna); cuadro de placas con núcleos Ø5/8" y alma Ø1/2" @0.15 en dos capas | `6157f0c6` |
+| Más presentación | **A medias**: ver la lista B | — |
+
+- **Proyecto de referencia: `edificio9`** (código anónimo del manifiesto `pares.json`; 9 pisos + sótano y
+  semisótano; arquitectura y estructuras del ingeniero en el mismo DWG). El usuario lo eligió como el
+  expediente más completo: **la meta es que el agente lo resuelva al 100 % y detallado**, pero con
+  reglas generales (cualquier plano de arquitectura que llegue), nunca tallado a ese proyecto.
+- **Métricas de hoy** (internas, NO son la nota del ingeniero, no venderlas como calidad):
+  - Lectura (27 módulos, `node scripts/agente/evaluar-lectura.mjs`): F1 de columnas 96.7 %, misma sección 91.4 %,
+    placa/columna como el ingeniero 96.0 %. `edificio9`: 15/15.
+  - Flujo completo (`node scripts/agente/probar-flujo-completo.mjs`): 37/39 planos llegan a láminas + metrado +
+    Excel. Los 2 restantes paran a propósito (módulo con postes metálicos → pregunta; `dc04` no es arquitectura).
+    `edificio9`: 11 láminas, 9 niveles, 0 encimados, 80 s.
+
+### B. Lo que falta (comparado contra las láminas del ingeniero en `edificio9`), en el orden a seguir
+
+Cada punto: qué falta → dónde se toca → con qué se sustenta → cómo se verifica.
+
+1. **Empalmes de vigas («VALORES DE "M"»)** — fácil, primero.
+   - El ingeniero pone DOS detalles de empalmes: el de columnas (ya sale) y el de vigas: tabla «VALORES DE "M"»
+     (M inferior / M superior según H < .30, H > .30, por diámetro) + «No empalmar más del 50 % del área total».
+   - La pieza ya está en la biblioteca del despacho (`storage/app/private/entrenamiento/biblioteca/estandar/`, clave
+     `empalmes`), pero `laminas/detallesEstandar.js` elige **una sola pieza por clave**. Separar la clave en
+     `empalmes_columnas` y `empalmes_vigas` (por el texto «PARA COLUMNAS» / «M Inferior») en `scripts/agente/extraer-biblioteca.mjs`
+     y en `ORDEN`/`FAMILIA_ESTANDAR` (vigas → familia `portico`), y republicar la biblioteca
+     (`php artisan agente:publicar-biblioteca` en el servidor).
+   - Verificar: `edificio9` muestra los dos detalles; `node --test tests/agente/*.test.mjs`.
+2. **Nombres de placas como el ingeniero.** Hoy el agente numera PL1 = la L y PL2 = la U; el ingeniero, al revés.
+   Cuando la lectura trae `rotulo` (campo nuevo en `lectura/lectorPlano.js`), `tiposDeColumna` debe usar ese
+   nombre para el tipo. Sin rótulo (arquitectura pura), se queda la numeración actual.
+3. **Marcas de corte 1-1 / 2-2 en los pórticos.** Los cortes de vigas ya existen (`laminas/cuadroColumnas.js` →
+   `cortesVigas`), pero el pórtico no dice dónde se cortó. Poner las marcas en `planos/porticoPlano.js`: 1-1 a
+   una distancia ~h del apoyo, 2-2 a media luz, en la viga de cada sección que tiene corte. Sin solapar
+   cotas ni textos (`revisar_laminas` debe dar 0 encimados).
+4. **Viga chata en el cuadro de vigas.** El ingeniero hace cuadro «VIGA CHATA» (h = espesor de losa) aparte.
+   El código ya la nombra (`cuadroVigas`: `VCH` → «VIGA CHATA»), pero solo si la planta trae vigas `VCH`: revisar
+   que las vigas chatas bajo tabiques (E.060 / criterio del despacho) se generen en edificios y entren al cuadro.
+5. **Cimentación de un edificio alto.** Con qadm = 1.50 kg/cm² ASUMIDO y 9 pisos, las zapatas salen enormes
+   (Z1 14.02x8.46, 86 % de la planta) y 5 no cumplen cortante/punzonamiento; 3 vigas de cimentación no cumplen.
+   - Pedir el qadm del EMS **antes** de dibujar (pregunta del agente, no aviso al final); con área de zapatas > 50 %
+     de la planta, proponer platea (y decirlo con su porqué).
+   - El ingeniero usa además **zapata corrida bajo placas** («ZAPATA CORRIDA Hz = 0.70 m Df = -5.75 m») y
+     **zapata de la cisterna**: hoy no se generan. Placa → zapata corrida a lo largo de la placa (mismo diseño de
+     `diseno/zapata.js` por metro lineal); cisterna → losa de fondo (leer «CISTERNA» en la planta de sótano).
+6. **Sótano y semisótano.** El agente lee la planta del 1er nivel; las plantas de sótano traen la cisterna, la C3 y
+   los muros perimetrales (muros de sótano / contención, 0.25 m). Falta: elegir esas vistas como niveles bajo
+   tierra, metrar muros de sótano y dibujar su detalle (empuje de tierra: E.050 / E.060, leer la norma antes).
+7. **Cuadro de irregularidad (E.030)** — el ingeniero lo pone en las especificaciones («VER CUADRO DE
+   IRREGULARIDAD»). Generarlo con las irregularidades que ya calcula el análisis; si no hubo análisis, marcar «por
+   verificar», no inventar valores.
+8. **Losa maciza donde el ingeniero la pone (semisótano, isométrico de maciza)** — SOLO si el cliente no pidió «solo
+   aligerado». La regla vigente: aligerada salvo pedido explícito (no romper `tests/agente/siempre-aligerado.test.mjs`).
+9. **Estribaje por nivel en columnas/placas.** El ingeniero abre el resto de 0.20 → 0.225 → 0.25 en pisos altos;
+   sale de SU análisis, no de la norma. No copiarlo a ciegas: hacerlo solo cuando el diseño de Análisis Estructural
+   lo justifique por piso. Mientras tanto, 0.20 en todos (lado seguro).
+10. **Encimados que ya existían**: dos planos sueltos del grupo `nuevo` dan 67 y 6 encimados en
+    `probar-flujo-completo` (las líneas con «encimados» distinto de 0). No los introdujo
+    el trabajo del 08/12 (medido antes y después), pero frente al cliente se ven igual.
+11. **Pruebas rojas previas**: la de `pressure-chart` (falla desde antes del 08/12, no es de estos cambios).
+
+Después (de la historia de abajo, siguen vigentes): sismo vertical U3, diferencia con ETABS (pedir «Mass Summary by
+Story» y «Story Stiffness» del MISMO modelo), análisis por bloque con junta sísmica.
+
+### C. Preparar la otra PC
+
+1. `git fetch origin && git checkout Emes && git pull` (comprobar `git log -1` = este commit o posterior).
+2. `composer install` y `npm install`. Copiar `.env` a mano (las claves de IA van solo en `.env`, nunca en Git ni en
+   mensajes).
+3. **Datos privados — NO están en Git, copiarlos a mano (USB/red), y nunca subirlos ni mandarlos a una IA:**
+   - `storage/app/private/entrenamiento/` completo: `estructuras/` (DWG y `pares.json`), `cache/` (JSON aplanados; sin
+     ella cada lectura tarda minutos: `node scripts/agente/volcar-planos.mjs` la regenera), `biblioteca/`, `casas3d/`.
+   - `storage/app/private/normas/` (textos de E.030, E.050, E.060, E.070, ACI 318-14, EC2): los números del agente se
+     comprueban contra estos textos.
+   - `storage/app/private/agente/` (biblioteca publicable).
+4. Comprobar:
+   - `node --test tests/agente/*.test.mjs tests/frontend/etabs-*.test.mjs` → 649 pruebas, todas en verde salvo las
+     previas que dependan del navegador local.
+   - `node --max-old-space-size=8000 scripts/agente/evaluar-lectura.mjs` → los números de la sección A.
+   - `php artisan test` (solo con SQLite en memoria; hay una barrera en `TestCase`, no quitarla).
+
+### D. Cómo se trabaja (reglas que el usuario fijó; la otra PC no tiene la memoria de esta sesión)
+
+- **Cada número de ingeniería sale de la norma leída** (`storage/app/private/normas/<norma>/norma.utf8.txt`, citar
+  artículo) **o de un criterio del despacho medido en sus planos** (decir de dónde). Nada «de memoria».
+- **General, no tallado**: cada regla debe servir para cualquier arquitectura. Probar siempre con todos los planos
+  (`evaluar-lectura`, `probar-flujo-completo`) y comparar antes/después (sin regresiones).
+- **Verificar lo que se dibuja mirándolo**: `node scripts/agente/ver-contenido.mjs` (un cuadro o detalle suelto a
+  PNG) y `node scripts/agente/ver-recorte.mjs` (el dibujo original del ingeniero alrededor de un texto) para comparar;
+  y el visor real antes de decirle al usuario que está listo. Cero encimados, cero símbolos rotos, rótulo completo.
+- **Git**: `git add` archivo por archivo (varias sesiones editan el repo), nunca por carpeta. Commits en español con
+  `Co-Authored-By`. Build (`npm run build`) + commit de `public/build` + push a `Emes` **una sola sesión, la última**.
+  Después del push, darle al usuario los comandos para el servidor:
+  `cd ~/domains/ryaie.com/public_html && git log -3 --oneline && php artisan optimize:clear` y Ctrl+F5 en `/software/predim2`.
+- **Sin nombres de clientes ni datos de proyectos en lo que se sube** (usar los códigos del manifiesto: `edificio9`, …).
+- **Pocos tokens, resultados profesionales**: el usuario lo pidió explícitamente. Un benchmark fijo (`edificio9`),
+  diagnósticos con scripts sobre la caché, nada de exploraciones largas sin resultado.
+- La calificación que vale es la del ingeniero del cliente, no las métricas internas.
+
+### E. Archivos clave del trabajo del 08/12
+
+- `resources/js/ingenieria/lectura/lectorPlano.js`: `columnasEnVista` (cruces + rotulados), `rotulosDeElementos`,
+  `formaDeContorno` (L/T/U), `espesorDeContorno`, `contornos` (cierre con 5 mm de luz).
+- `resources/js/ingenieria/laminas/cuadroColumnas.js`: `tramosDePlaca`, `armadoDePlaca`, `dibujarPlaca`, `cortesVigas`.
+- `resources/js/ingenieria/criterios/criteriosEstructurales.js`: `CRITERIOS.placas` (con sus fuentes).
+- `resources/js/ingenieria/laminas/detallesTipicos.js`: `detalleZapata`, `detallePlatea`, `leerAcero`.
+- `resources/js/ingenieria/laminas/laminasPlantilla.js`: lista de contenidos de las láminas (dónde entra cada detalle).
+- Pruebas: `tests/agente/placas-rotuladas.test.mjs`, `tests/agente/detalles-acero.test.mjs`,
+  `tests/agente/siempre-aligerado.test.mjs`.
 
 ## 0. Estado al 02/12 (lo de abajo es historia hasta el 30/11)
 
