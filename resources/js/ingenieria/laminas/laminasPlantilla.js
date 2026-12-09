@@ -93,12 +93,21 @@ function filasEmpalmes() {
 
 // Columna que apoya la zapata de ese tipo (su caja en planta: b en B, h en L) y la más repetida del plano.
 function columnaDeZapata(cim, t) {
+  // Zapata corrida: en su corte A-A la placa se ve con su espesor.
+  if (t.corrida) return t.espesorPlaca > 0 ? {b: t.espesorPlaca, h: t.espesorPlaca} : null;
   const c = (cim.zapatas ?? []).find((z) => z.tipo === t.tipo)?.columnas?.[0];
   if (!c) return null;
   const pts = c.contorno?.length ? c.contorno : [{x: c.x - c.b / 2, y: c.y - c.h / 2}, {x: c.x + c.b / 2, y: c.y + c.h / 2}];
   const xs = pts.map((p) => p.x), ys = pts.map((p) => p.y);
   const b = Math.max(...xs) - Math.min(...xs), h = Math.max(...ys) - Math.min(...ys);
   return b > 0.1 && h > 0.1 && b < t.B && h < t.L ? {b, h} : null;
+}
+// Detalles de zapata de la lámina: las corridas (hasta 2) y las aisladas más grandes, 4 en total; el
+// resto está en el cuadro de zapatas.
+function detallesDeZapata(tipos) {
+  const corridas = tipos.filter((t) => t.corrida).slice(0, 2);
+  const aisladas = tipos.filter((t) => !t.corrida).sort((p, q) => q.B * q.L - p.B * p.L);
+  return [...corridas, ...aisladas.slice(0, 4 - corridas.length)];
 }
 function columnaTipica(lectura) {
   const veces = new Map();
@@ -685,7 +694,7 @@ function* pasosLaminas({lectura, items, caja, k = 1, config, cimentacion, datos 
       ...(cim.tiposZapata?.length ? [{id: 'cuadroZapatas', tipo: 'cuadroColumnas', contenido: cuadroZapatas(cim.tiposZapata, {df: cim.df}), nominal: 1, titulado: true},
         // Observación del ingeniero (08/12): el acero de las zapatas dibujado. Un detalle por tipo (corte A-A con la
         // parrilla y planta con la malla a su separación), los 4 más grandes; el resto está en el cuadro.
-        ...[...cim.tiposZapata].sort((p, q) => q.B * q.L - p.B * p.L).slice(0, 4).map((t) => ({id: `detalleZapata${t.tipo}`, tipo: 'corte', nominal: 2, titulado: true,
+        ...detallesDeZapata(cim.tiposZapata).map((t) => ({id: `detalleZapata${t.tipo}`, tipo: 'corte', nominal: 2, titulado: true,
           contenido: detalleZapata({hz: cim.peralte, df: cim.df, tipo: t, columna: columnaDeZapata(cim, t)})}))] : []),
       // Platea: el corte con su malla superior e inferior (la del diseño o la pedida), como el "DETALLE DE LA CIMENTACIÓN" del ingeniero.
       ...(cim.tipo === 'platea' ? [{id: 'detallePlatea', tipo: 'corte', nominal: 2, titulado: true,

@@ -186,9 +186,15 @@ function metrar(modelo, {terminos = {}} = {}) {
   const cimF = (extra = {}) => (platea ? {termino: "platea", vars: {n: 1}, ...extra} : extra);
   const planta = platea ? `platea medida en la planta: área ${m2(areaPlatea)} m², largo ${m2(lp)} y ancho equivalente ${m2(ap)} (área / largo)` : "zapata medida en la planta";
   const zapataN = (i) => nombre("zapata", {n: i + 1});
+  // Zapata corrida bajo una placa (planos/cimentacionPlano.js): ancho B y largo equivalente L = área / B,
+  // así largo × ancho es su área real aunque siga una L, T o U.
+  const corridaObs = (z) => `Zapata corrida bajo ${(z.placas ?? []).join("+") || "la placa"}: ancho ${m2(z.B)}, área ${m2(z.area ?? z.B * z.L)} m² medida en la planta; largo equivalente = área / ancho.`;
+  const filaZapata = (z, i, extra = {}) => (z.corrida ? fila(`Zapata corrida ${z.tipo ?? i + 1}`, {largo: z.L, ancho: z.B, obs: corridaObs(z), ...extra})
+    : fila(zapataN(i), {largo: z.L, ancho: z.B, termino: "zapata", vars: {n: i + 1}, ...extra}));
+  const hzDe = (z) => z.hz ?? hz;
   const excavacion = partida(platea ? "02.01.02.01.03" : "02.01.02.01.01", platea ? "EXCAVACION PARA LOSA DE CIMENTACION C/MAQUINARIA" : "EXCAVACION DE ZANJAS PARA ZAPATA C/MAQUINARIA", "m3",
     platea ? [fila(nombreCim, {largo: lp, ancho: ap, alto: df + M.solado, ...cimF()})]
-      : (cim.zapatas ?? []).map((z, i) => fila(zapataN(i), {largo: z.L, ancho: z.B, alto: df + M.solado, termino: "zapata", vars: {n: i + 1}})),
+      : (cim.zapatas ?? []).map((z, i) => filaZapata(z, i, {alto: df + M.solado})),
     `Largo y ancho: ${planta}. Alto = Df ${m2(df)} (${F.df}) + solado ${m2(M.solado)}.`);
   const nombreTramo = (t, i, base) => (t.eje ? nombre(`${base}Eje`, {eje: t.eje, n: i + 1}) : nombre(base, {n: i + 1}));
   const terminoTramo = (t, i, base) => ({termino: t.eje ? `${base}Eje` : base, vars: {eje: t.eje ?? "", n: i + 1}});
@@ -198,7 +204,7 @@ function metrar(modelo, {terminos = {}} = {}) {
     ...(tramos.length ? [partida("02.01.02.01.04", "EXCAVACION DE ZANJAS PARA CIMIENTO CORRIDO", "m3", tramos.map((t, i) => fila(nombreTramo(t, i, "cimiento"), {largo: largoCim(t), ancho: cc.ancho, alto: cc.alto, ...terminoTramo(t, i, "cimiento")})), `Largo de los tramos × ${m2(cc.ancho)} × ${m2(cc.alto)} (cortes del expediente).`)] : []),
   ];
   const relleno = partida("02.01.03.02", "RELLENO CON MATERIAL PROPIO AFIRMADO Y COMPACTADO", "m3", [
-    fila(nombreCim, {largo: platea ? lp : null, ancho: platea ? ap : null, alto: df - hz, parcial: platea ? null : areaPlatea * (df - hz), ...cimF(),
+    fila(nombreCim, {largo: platea ? lp : null, ancho: platea ? ap : null, alto: df - hz, parcial: platea ? null : (cim.zapatas ?? []).reduce((s, z) => s + z.B * z.L * (df - hzDe(z)), 0), ...cimF(),
       obs: `Alto = Df − Hz = ${m2(df)} − ${m2(hz)} (Df: ${F.df}; Hz: ${F.hz}).`}),
     ...vigasCim.map((v) => fila(`Viga de cimentación${v.eje ? ` eje ${v.eje}` : ""}`, {largo: v.largo, ancho: vcB(v), alto: Math.max(0, df - vcH(v)), obs: `Alto = Df − peralte de la viga = ${m2(df)} − ${m2(vcH(v))}.`})),
     // Solo se descuenta lo que está dentro de la excavación: con zapatas la excavación es zapata por
@@ -230,7 +236,7 @@ function metrar(modelo, {terminos = {}} = {}) {
   // ---- 02.02 Concreto simple ----
   partidas.push(titulo("02.02", "OBRAS DE CONCRETO SIMPLE"), titulo("02.02.01", "SOLADOS"),
     partida(platea ? "02.02.01.02" : "02.02.01.01", `CONCRETO EN SOLADOS DE ${platea ? "LOSA DE CIMENTACION" : "ZAPATAS"} E=0.10m, F'C=100KG/CM2`, "m2",
-      platea ? [fila(nombreCim, {largo: lp, ancho: ap, ...cimF()})] : (cim.zapatas ?? []).map((z, i) => fila(zapataN(i), {largo: z.L, ancho: z.B, termino: "zapata", vars: {n: i + 1}})),
+      platea ? [fila(nombreCim, {largo: lp, ancho: ap, ...cimF()})] : (cim.zapatas ?? []).map((z, i) => filaZapata(z, i)),
       `Huella de la cimentación: ${planta}.`),
     titulo("02.02.02", "FALSO PISO"),
     partida("02.02.02.01", "FALSO PISO DE CONCRETO F'C=140KG/CM2; E=4\"", "m2", [areaInt()], `${interior}.`),
@@ -267,14 +273,14 @@ function metrar(modelo, {terminos = {}} = {}) {
       ], `Malla Ø${P.barra} @${m2(P.separacion)} del plano de platea, en ${P.capas} capas (superior e inferior), cada capa contada una vez; recubrimiento ${P.recubrimiento} y gancho ${m2(P.gancho[P.barra] ?? 0.5)} por varilla (los dos extremos); empalme de 0.60 donde la varilla pasa de 9 m.`),
       partida("02.03.01.03", "CURADO DEL CONCRETO EN LOSA DE CIMENTACION", "m2", [fila(nombreCim, {largo: lp, ancho: ap, ...cimF()})], `Cara superior de la platea: ${planta}.`));
   } else if (cim.zapatas?.length) {
-    const nombreZ = (z, i) => (z.tipo ? `Zapata ${i + 1} (${z.tipo})` : `Zapata ${i + 1}`);
+    const nombreZ = (z, i) => (z.corrida ? `Zapata corrida ${z.tipo ?? i + 1}${z.placas?.length ? ` (${z.placas.join("+")})` : ""}` : z.tipo ? `Zapata ${i + 1} (${z.tipo})` : `Zapata ${i + 1}`);
     const recZ = CRITERIOS.cimentacion.recubrimiento, ganchoZ = 0.3;
     // Acero de cada zapata: el del cuadro de zapatas (diseno/zapata.js), con gancho en los dos extremos.
     const barrasZ = (lado, a) => Math.floor((lado - 2 * recZ) / a.sep + 1e-9) + 1;
     const filasZ = cim.zapatas.flatMap((z, i) => [["x", "B", z.B, z.L, "inferior"], ["y", "L", z.L, z.B, "inferior"], ["supX", "B", z.B, z.L, "superior"], ["supY", "L", z.L, z.B, "superior"]]
       .filter(([k]) => z.acero?.[k]).map(([k, n, largo, otro, cara]) => filaAcero(`${nombreZ(z, i)}: ${cara} en ${n}, Ø${z.acero[k].barra} @${m2(z.acero[k].sep)}`, {longitud: largo - 2 * recZ, gancho: ganchoZ, varillas: barrasZ(otro, z.acero[k]), diametro: z.acero[k].barra})));
     partidas.push(titulo("02.03.02", "ZAPATAS"),
-      partida("02.03.02.01", `CONCRETO EN ZAPATAS F'C=${FC.cimentacion} KG/CM2`, "m3", cim.zapatas.map((z, i) => fila(nombreZ(z, i), {largo: z.L, ancho: z.B, alto: hz}))),
+      partida("02.03.02.01", `CONCRETO EN ZAPATAS F'C=${FC.cimentacion} KG/CM2`, "m3", cim.zapatas.map((z, i) => fila(nombreZ(z, i), {largo: z.L, ancho: z.B, alto: hzDe(z), ...(z.corrida ? {obs: corridaObs(z)} : {})}))),
       ...(filasZ.length ? [partida("02.03.02.02", `ACERO EN ZAPATAS CON F'Y=${FY} KG/CM2`, "kg", filasZ, `Acero del cuadro de zapatas; recubrimiento ${recZ} y gancho 0.30 por varilla (los dos extremos).`)] : []),
       partida("02.03.02.03", "CURADO DEL CONCRETO EN ZAPATAS", "m2", cim.zapatas.map((z, i) => fila(nombreZ(z, i), {largo: z.L, ancho: z.B}))));
     if (!filasZ.length) notas.push("Acero de zapatas: no se metra porque estas láminas no traen su armado.");
@@ -296,6 +302,28 @@ function metrar(modelo, {terminos = {}} = {}) {
         ]),
       ])),
       partida("02.03.03.04", "CURADO DE CONCRETO EN VIGAS DE CIMENTACION", "m2", vigasCim.map((v) => fila(nv(v), {largo: v.largo, alto: vcH(v), veces: 2}))));
+  }
+  // Losa de fondo de la cisterna rotulada en la planta (planos/cimentacionPlano.js → diseno/cisterna.js),
+  // con las partidas de «TANQUE CISTERNA» de las planillas del despacho (02.03.20). Contorno medido en la
+  // planta: largo = lado mayor de su caja y ancho equivalente = área / largo. Malla en dos direcciones y
+  // en sus capas, con gancho de 12 db en cada extremo (E.060 7.1). Sin encofrado: se vacía contra el suelo.
+  const cisternas = (cim.cisternas ?? []).filter((c) => c.area > 0 && c.caja);
+  if (cisternas.length) {
+    const recC = CRITERIOS.cimentacion.recubrimiento;
+    const DB = {'3/8"': 0.00952, '1/2"': 0.0127, '5/8"': 0.01588, '3/4"': 0.01905, '1"': 0.0254};
+    const dims = (c) => { const largo = Math.max(c.caja.x1 - c.caja.x0, c.caja.y1 - c.caja.y0); return {largo, ancho: c.area / largo}; };
+    const nc = (i) => `Losa de fondo de cisterna${cisternas.length > 1 ? ` ${i + 1}` : ""}`;
+    const fcC = Math.max(...cisternas.map((c) => c.fc ?? CRITERIOS.cisterna.fc));
+    const obsC = `Contorno de la cisterna medido en la planta (ancho equivalente = área / largo); e = ${cisternas.map((c) => m2(c.espesor)).join(", ")} m, criterio del despacho (edificio9 y VINCHOS 15).`;
+    partidas.push(titulo("02.03.20", "TANQUE CISTERNA"),
+      partida("02.03.20.01", `CONCRETO PARA TANQUE CISTERNA F'C=${fcC} KG/CM2`, "m3", cisternas.map((c, i) => fila(nc(i), {...dims(c), alto: c.espesor})), obsC),
+      partida("02.03.20.03", `ACERO DE REFUERZO FY=${FY} KG/CM2, GRADO 60`, "kg", cisternas.flatMap((c, i) => {
+        const {largo, ancho} = dims(c), a = c.acero, gancho = 2 * Math.ceil((12 * (DB[a.barra] ?? 0.0127)) / 0.05 - 1e-9) * 0.05;
+        return [[largo, ancho, "largo"], [ancho, largo, "ancho"]].map(([l, otro, dir]) => filaAcero(`${nc(i)}: Ø${a.barra} @${m2(a.sep)} a lo ${dir} (${a.capas} capas)`,
+          {simil: a.capas, longitud: l - 2 * recC, gancho, varillas: Math.floor((otro - 2 * recC) / a.sep + 1e-9) + 1, diametro: a.barra}));
+      }), `${obsC} Recubrimiento ${recC} (E.060 7.7.1).`),
+      partida("02.03.20.04", `CURADO DEL CONCRETO EN TANQUE CISTERNA F´C=${fcC} KG/CM2`, "m2", cisternas.map((c, i) => fila(nc(i), dims(c))), obsC));
+    notas.push("Cisterna: se metró solo la losa de fondo; los muros, el techo, la excavación y el solado esperan la altura de agua y el nivel de fondo (instalaciones sanitarias).");
   }
 
   // Columnas y placas: el despacho las metra en partidas separadas (02.03.06 columnas, 02.03.05.01

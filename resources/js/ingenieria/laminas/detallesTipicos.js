@@ -248,9 +248,11 @@ export function cuadroViguetas(espesor = 0.2, fc = null) {
 export function cuadroZapatas(tipos, {df = 1.5, fc = CRITERIOS.concreto.cimentacion} = {}) {
   const conSuperior = tipos.some((t) => t.superior);
   const cols = [["TIPO", 0.7], ["CANT.", 0.6], ["B x L (m)", 1.15], ["h (m)", 0.6], ["ACERO EN B", 1.35], ["ACERO EN L", 1.35], ...(conSuperior ? [["ACERO SUPERIOR", 2.6]] : []), ["N.F.Z.", 0.75]];
-  const filas = tipos.map((t) => [t.tipo, t.cantidad, `${t.B.toFixed(2)} x ${t.L.toFixed(2)}`, t.h.toFixed(2), t.x, t.y, ...(conSuperior ? [t.superior ?? "—"] : []), `-${df.toFixed(2)}`]);
+  // Zapata corrida (bajo placa): B es su ancho y no tiene un L único (sigue la placa).
+  const filas = tipos.map((t) => [t.tipo, t.cantidad, t.corrida ? `B=${t.B.toFixed(2)} corrida` : `${t.B.toFixed(2)} x ${t.L.toFixed(2)}`, t.h.toFixed(2), t.x, t.y, ...(conSuperior ? [t.superior ?? "—"] : []), `-${df.toFixed(2)}`]);
   const {prim, W, H} = tablaLamina(cols, filas);
-  const notas = [`Concreto f'c=${fc} kg/cm², acero fy=${CRITERIOS.acero.fy} kg/cm², recubrimiento ${cm(CRITERIOS.cimentacion.recubrimiento)} cm (E.060 7.7.1).`, "B: lado horizontal en la planta; L: lado vertical. Acero inferior, barras con gancho en los dos extremos."];
+  const notas = [`Concreto f'c=${fc} kg/cm², acero fy=${CRITERIOS.acero.fy} kg/cm², recubrimiento ${cm(CRITERIOS.cimentacion.recubrimiento)} cm (E.060 7.7.1).`, "B: lado horizontal en la planta; L: lado vertical. Acero inferior, barras con gancho en los dos extremos.",
+    ...(tipos.some((t) => t.corrida) ? ["ZC: zapata corrida bajo la placa, a lo largo de sus tramos; acero en B transversal, en L longitudinal."] : [])];
   notas.forEach((t, i) => prim.push(text(L.TEXTO, [0, -0.2 - i * 0.17], t, 0.085, 0, "izq")));
   return {titulo: "CUADRO DE ZAPATAS", sinEscala: true, primitivas: prim, marco: {x0: 0, y0: -0.2 - notas.length * 0.17, x1: W, y1: H}};
 }
@@ -320,8 +322,8 @@ export function detalleZapata({hz = 0.6, df = 1.5, solado = 0.1, tipo = null, co
   // Llamadas del acero, niveles y cotas.
   // Llamadas cortas y horizontales: del extremo de la barra a la derecha de la zapata.
   const ht = 0.06;
-  llamada(prim, ht, [B / 2 - rec, yParrilla + gx * 0.6], [B / 2 + 0.15, yParrilla + gx * 0.6], `Ø${ax.barra} @${ax.sep.toFixed(2)} EN B (INFERIOR)`);
-  llamada(prim, ht, [puntos.at(-1) ?? 0, yParrilla + ax.db], [B / 2 + 0.15, yParrilla + gx * 0.6 + 0.12], `Ø${ay.barra} @${ay.sep.toFixed(2)} EN L (INFERIOR)`);
+  llamada(prim, ht, [B / 2 - rec, yParrilla + gx * 0.6], [B / 2 + 0.15, yParrilla + gx * 0.6], `Ø${ax.barra} @${ax.sep.toFixed(2)} ${tipo?.corrida ? "TRANSVERSAL" : "EN B"} (INFERIOR)`);
+  llamada(prim, ht, [puntos.at(-1) ?? 0, yParrilla + ax.db], [B / 2 + 0.15, yParrilla + gx * 0.6 + 0.12], `Ø${ay.barra} @${ay.sep.toFixed(2)} ${tipo?.corrida ? "LONGITUDINAL" : "EN L"} (INFERIOR)`);
   const xi = -B / 2 - 0.55;
   nivel(xi, npt, `N.P.T. +${npt.toFixed(2)}`);
   nivel(xi, yb, `N.F.Z. -${df.toFixed(2)}`);
@@ -335,7 +337,8 @@ export function detalleZapata({hz = 0.6, df = 1.5, solado = 0.1, tipo = null, co
   prim.push(text(L.TEXTO, [0, yb - solado - 0.5], "CORTE A-A", h * 1.6));
   let x1 = xl + 2.9;
   // --- Planta con la malla ---
-  if (tipo) {
+  // (La zapata corrida no lleva planta: el corte A-A, transversal a la placa, es su detalle.)
+  if (tipo && !tipo.corrida) {
     const ox = xl + 3.3 + B / 2, oy = (yb + npt) / 2 - 0.2;
     const X0 = ox - B / 2, X1 = ox + B / 2, Y0 = oy - Lz / 2, Y1 = oy + Lz / 2;
     prim.push(rect(L.ZAPATAS, X0, Y0, X1, Y1));
@@ -357,7 +360,7 @@ export function detalleZapata({hz = 0.6, df = 1.5, solado = 0.1, tipo = null, co
     prim.push(text(L.TEXTO, [ox, Y0 - 0.65], `PLANTA ${tipo.tipo}`, h * 1.6));
     x1 = Math.max(x1, X1 + 2.0);
   }
-  const titulo = tipo ? `DETALLE DE ZAPATA ${tipo.tipo} (${B.toFixed(2)}x${Lz.toFixed(2)}, h=${hzz.toFixed(2)})` : "DETALLE TÍPICO DE ZAPATA";
+  const titulo = tipo?.corrida ? `DETALLE DE ZAPATA CORRIDA ${tipo.tipo} (B=${B.toFixed(2)}, h=${hzz.toFixed(2)}${tipo.placas?.length ? `, ${tipo.placas.join("+")}` : ""})` : tipo ? `DETALLE DE ZAPATA ${tipo.tipo} (${B.toFixed(2)}x${Lz.toFixed(2)}, h=${hzz.toFixed(2)})` : "DETALLE TÍPICO DE ZAPATA";
   return {titulo, primitivas: prim, marco: {x0: -B / 2 - 1.3, y0: yb - solado - 0.65, x1, y1: npt + 0.5}};
 }
 
