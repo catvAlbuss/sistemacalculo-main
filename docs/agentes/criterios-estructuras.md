@@ -116,6 +116,8 @@ Se probaron con `scripts/agente/leer-arquitectura.mjs` (qué entiende el agente)
 | Estribos de confinamiento | CT 12@0.10; placas y columnas ≥ 0.50 m 10@0.10; columnas menores 9@0.10 | — |
 | Cuadro | Título: "CUADRO DE PLACA Y COLUMNA", "CUADRO DE PLACA" o "CUADRO DE COLUMNAS". Medidas de L/T con espesor | 1.00x0.60x0.30m |
 | Cimentación | Platea con zapata corrida por defecto (los 3 módulos, suelo S3); siempre que haya placas | — |
+| Zapata corrida bajo placa (con zapatas) | Sigue cada tramo de la placa con volado igual a los lados y en los extremos; área con CM+CV ≤ qadm y CM+CV+0.8·PS ≤ 1.3·qadm (E.060 15.2), +10 % por peso propio; volado mínimo = recubrimiento + ℓdg (E.060 7.7.1, 15.6.3, 12.5.2: 0.45 m con Ø5/8"); no sale del lindero; diseño por metro como zapata de muro (15.4.2 a, 11.3.1.1, 15.7, 9.7.2); la zapata aislada que la toca queda dentro | edificio9 «ZAPATA CORRIDA Hz = 0.70 m Df = -5.75 m» · VINCHOS 14 «ZAPATA CORRIDA Hz = 0.70 m Df = -2.00 m» · módulos 01 y 06 «Zapata Corrida 01» |
+| Losa de fondo de cisterna | Dentro del contorno cerrado que encierra el rótulo «CISTERNA» (no «Cto. de cisterna»); e = 0.20, f'c = 280 (E.060 Tabla 4.2), Ø1/2" @0.20 en 2 capas (≥ 0.0018 b·h, s ≤ 3e y 400 mm: 9.7.2-3); con platea, el fondo es la platea; sin contorno, aviso | edificio9 «CORTE A-A DE CISTERNA» (0.20, Ø 1/2" @ 0.20, F'c=280) · VINCHOS 15 «LOSA MACIZA E=20CM Ø1/2"@0.20m», f'c=280 «cisterna y placas» |
 | Losa | El espesor lo da la luz entre ejes (vigas), no entre muros | Módulo 09 con 5.8–6.1 m → 25 cm |
 | Pórticos | Si hay más que espacios en la plantilla, la lámina de pórticos se copia a la derecha | Módulo 3 con 8 ejes → E-03 |
 

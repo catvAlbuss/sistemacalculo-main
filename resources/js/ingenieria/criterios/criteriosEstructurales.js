@@ -52,6 +52,22 @@ export const CRITERIOS = {
     preferida: true,
   },
 
+  // Zapata corrida bajo placas (con «zapatas»): el rótulo del despacho «ZAPATA CORRIDA Hz = 0.70 m
+  // Df = …» (edificio9, Df -5.75; VINCHOS 14, Df -2.00) y «Zapata Corrida 01» (módulos 01 y 06).
+  // El ancho no es un criterio: sale de la carga de la placa y del qadm (diseno/zapataCorrida.js).
+  zapataCorrida: {rotulo: "ZAPATA CORRIDA", prefijo: "ZC"},
+
+  // Losa de fondo de la cisterna rotulada en la planta. Medido en los planos del despacho:
+  // edificio9 «CORTE A-A DE CISTERNA»: fondo y muros de 0.20 m con «Ø 1/2" @ 0.20» en dos capas y
+  // «F'c=280kg/cm2»; VINCHOS 15 «PLANO DE LOSA MACIZA CISTERNA»: «E=20CM Ø1/2"@0.20m» y
+  // «f'c=280 Kg/cm², platea de cimentación, cisterna y placas». Norma: E.060 Tabla 4.2 (concreto de
+  // baja permeabilidad expuesto al agua: f'c ≥ 28 MPa), 9.7.2 (ρ ≥ 0.0018) y 9.7.3 (s ≤ 3e y 400 mm).
+  cisterna: {
+    espesor: 0.2,               // m
+    fc: 280,                    // kg/cm²
+    acero: {barra: '1/2"', sep: 0.2, capas: 2},
+  },
+
   columnas: {
     cuantiaMinima: 0.01,        // E.060: 1 % de Ag
     barra: '5/8"', areaBarra: 1.99,
