@@ -19,6 +19,7 @@ const area = (d) => VARILLAS.find((v) => v.d === d).area;
 export const COMBINACIONES = [[[1, '3/8"']], [[1, '1/2"']], [[2, '3/8"']], [[1, '5/8"']], [[1, '1/2"'], [1, '3/8"']], [[2, '1/2"']], [[1, '5/8"'], [1, '3/8"']], [[1, '5/8"'], [1, '1/2"']]]
   .map((c) => ({barras: c.map(([n, d]) => ({n, d})), area: c.reduce((s, [n, d]) => s + n * area(d), 0)})).sort((a, b) => a.area - b.area);
 export const textoBarras = (barras) => barras.map((b) => `${b.n}Ø${b.d}`).join(" + ");
+export const areaBarras = (barras) => (barras ?? []).reduce((t, b) => t + b.n * area(b.d), 0);
 const elegir = (as) => COMBINACIONES.find((c) => c.area >= as - 0.005) ?? null;
 
 // Momentos en los apoyos de una viga continua de tramos `luces` con carga w[i] en cada tramo (inercia

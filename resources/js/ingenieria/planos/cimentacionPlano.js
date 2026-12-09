@@ -1059,6 +1059,14 @@ export function planoCimientoCorrido({lectura, items, caja, k = 1}, opciones = {
   // Dos tramos seguidos del mismo muro (partido por un vano o una columneta) daban dos rótulos montados
   // uno sobre otro: el segundo se corre a lo largo de su tramo y, si ahí el muro ya está rotulado, no se repite.
   const rotulosCimiento = [];
+  // Además, por geometría: dos rótulos paralelos a menos de 1.5 letras de distancia y que se cruzan a lo
+  // largo (la caja del visor no siempre los separaba con el texto girado: VINCHOS 4 con zapatas).
+  const puestos = [], largoRotulo = "Cimiento corrido".length * hr * 0.7;
+  const pegadoA = (p) => puestos.some((o) => {
+    if (Math.abs(((o.rot - p.rot + 540) % 180) - 0) > 1 && Math.abs(((o.rot - p.rot + 540) % 180) - 180) > 1) return false;
+    const a = (p.rot * Math.PI) / 180, d = {x: Math.cos(a), y: Math.sin(a)}, v = {x: p.at[0] - o.at[0], y: p.at[1] - o.at[1]};
+    return Math.abs(v.x * d.x + v.y * d.y) < largoRotulo && Math.abs(-v.x * d.y + v.y * d.x) < hr * 1.5;
+  });
   for (const t of tramos) {
     let ang = (Math.atan2(t.d.y, t.d.x) * 180) / Math.PI;
     if (ang > 90) ang -= 180; else if (ang <= -90) ang += 180;
@@ -1067,8 +1075,8 @@ export function planoCimientoCorrido({lectura, items, caja, k = 1}, opciones = {
       const en = (f) => text(L.CIMIENTO, pt({x: t.a.x + (t.b.x - t.a.x) * f + t.adentro.x * sep, y: t.a.y + (t.b.y - t.a.y) * f + t.adentro.y * sep}), "Cimiento corrido", hr, Math.round(ang * 10) / 10);
       const medio = cajaComoVisor(en(0.5)), mitad = medio ? Math.max(medio.x1 - medio.x0, medio.y1 - medio.y0) / 2 : 0;
       const libre = [0.5, 0.65, 0.35, 0.8, 0.2].filter((f) => f === 0.5 || (f * t.largo >= mitad && (1 - f) * t.largo >= mitad))
-        .map(en).find((p) => { const c = cajaComoVisor(p); return !c || !rotulosCimiento.some((o) => seEncima(c, o)); });
-      if (libre) { prim.push(libre); const c = cajaComoVisor(libre); if (c) rotulosCimiento.push(c); }
+        .map(en).find((p) => { const c = cajaComoVisor(p); return (!c || !rotulosCimiento.some((o) => seEncima(c, o))) && !pegadoA(p); });
+      if (libre) { prim.push(libre); const c = cajaComoVisor(libre); if (c) rotulosCimiento.push(c); puestos.push(libre); }
     }
     // Marca a un tercio del tramo (el rótulo va al centro): trazo y número a cada lado.
     const p = {x: t.a.x + (t.b.x - t.a.x) * 0.3, y: t.a.y + (t.b.y - t.a.y) * 0.3};

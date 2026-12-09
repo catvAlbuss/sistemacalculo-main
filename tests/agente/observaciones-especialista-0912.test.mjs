@@ -3,7 +3,7 @@
 // zapata aislada antes que platea fuera de suelo blando y cotas del sobrecimiento en los cortes.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {rotularVigasDentro} from '../../resources/js/ingenieria/planos/aligeradoPlano.js';
+import {rotularVigasDentro, planoAligerado} from '../../resources/js/ingenieria/planos/aligeradoPlano.js';
 import {murosLineales} from '../../resources/js/ingenieria/planos/cimentacionPlano.js';
 import {cimentacionRecomendada} from '../../resources/js/ingenieria/agente/consultas.js';
 import {adaptarCorte} from '../../resources/js/ingenieria/laminas/detalleBiblioteca.js';
@@ -62,4 +62,15 @@ test('el corte de cimiento del despacho lleva las cotas del cimiento y del sobre
   for (const v of ['.40', '.80', '.24', '.16', '.45']) assert.ok(t.includes(v), `cota ${v} (hay ${t.join(' | ')})`);
   assert.equal(anchoSobrecimiento(0.15), 0.13, 'muro de soga');
   assert.equal(anchoSobrecimiento(0.3), 0.24, 'muro de cabeza');
+});
+
+test('viguetas: el mismo bastón (barra y largo ln/3 de la mayor luz) en todos los apoyos de la fila', () => {
+  const ejes = [...[0, 4, 8.5].map((x, i) => ({nombre: 'ABC'[i], p: {x, y: -1}, q: {x, y: 7}})), ...[0, 6].map((y, j) => ({nombre: String(j + 1), p: {x: -1, y}, q: {x: 9.5, y}}))];
+  const columnas = [0, 4, 8.5].flatMap((x, i) => [0, 6].map((y, j) => ({...col(x, y, 0.4), id: `${i}${j}`, tipo: 'C1', eje: `${'ABC'[i]}/${j + 1}`, b: 0.4, h: 0.4, area: 0.16, at: 12, forma: 'rectangular', clase: 'columna', nodo: {x, y}})));
+  const p = planoAligerado({lectura: {columnas, ejes, columnetas: []}, alero: 0, cargas: {cm: () => 0.5, cv: 0.2}});
+  const sup = p.modelo.losa.panos.flatMap((q) => q.armado?.superior ?? []);
+  assert.ok(sup.length >= 4, 'bastones en los dos paños');
+  assert.equal(new Set(sup.map((b) => `${b.n}Ø${b.d} ${b.largo}`)).size, 1, `iguales: ${sup.map((b) => `${b.n}Ø${b.d} ${b.largo}`).join(', ')}`);
+  const lnMayor = Math.max(...p.modelo.losa.panos.map((q) => q.luz)) - 0.25;
+  assert.ok(sup[0].largo >= lnMayor / 3, 'ln/3 de la mayor luz libre, desde la cara');
 });

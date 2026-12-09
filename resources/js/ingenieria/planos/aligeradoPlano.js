@@ -10,7 +10,7 @@ import {primitivasBase, tramosEntreColumnas, envolvente, huellaColumnas, banda, 
 import {CRITERIOS, espesorPorLuz} from "../criterios/criteriosEstructurales.js";
 import {ubicarSinEncimar, cajasDeTextos, segmentosDeLineas} from "../laminas/colocarTextos.js";
 import {receta} from "../aprendizaje/recetas.js";
-import {disenarVigueta, textoBarras} from "../diseno/vigueta.js";
+import {disenarVigueta, textoBarras, areaBarras} from "../diseno/vigueta.js";
 import {disenarMaciza} from "../diseno/platea.js";
 import {demandaAnalisis, demandaGravedad, disenarSecundaria, disenarVigas, momentoSismoPortal, conSismo} from "../diseno/viga.js";
 import {seccionVigaPorLuz, seccionVigaDespacho} from "../diseno/estructura.js";
@@ -774,9 +774,15 @@ function aligeradoDeBloque({lectura, items = [], k = 1, espesorFijo = null, losa
     // libre y el mismo largo a los dos lados del apoyo (con la mayor de las dos luces), también en el
     // apoyo extremo. Se dibuja y rotula desde el eje: ln/3 desde la cara + medio apoyo.
     const libreDe = (j) => Math.max(0.4, Math.max(0.6, fichas[j].d1 - fichas[j].d0) - bApoyo);
-    const tercio = (...js) => Math.ceil((Math.max(...js.map(libreDe)) / 3 + bApoyo / 2) / 0.05 - 1e-6) * 0.05;
-    const bastonIzq = pos > 0 ? tercio(fila[pos - 1], i) : tercio(i), bastonDer = pos < fila.length - 1 ? tercio(i, fila[pos + 1]) : tercio(i);
-    return {inferior: t.inferior, izq: r.apoyos[pos], der: r.apoyos[pos + 1], extremoIzq: pos === 0, extremoDer: pos === fila.length - 1, ensanche: t.ensanche, bastonIzq, bastonDer};
+    const tercio = (...js) => Math.round(Math.ceil((Math.max(...js.map(libreDe)) / 3 + bApoyo / 2) / 0.05 - 1e-6) * 5) / 100;
+    // Un solo largo en toda la fila de viguetas (la mayor luz libre): así cada paño lleva el mismo a la
+    // izquierda y a la derecha, y la losa típica y la de techo salen iguales.
+    const bastonIzq = tercio(...fila), bastonDer = bastonIzq;
+    // Mismo bastón en todos los apoyos de la fila de viguetas (especialista, 09/12/2026: «siempre es lo
+    // mismo»): el mayor que pide el diseño, también en el apoyo extremo.
+    const conBarras = r.apoyos.filter((x) => x.barras);
+    const mayor = conBarras.length === r.apoyos.length ? conBarras.reduce((m, x) => (areaBarras(x.barras) > areaBarras(m.barras) ? x : m)) : null;
+    return {inferior: t.inferior, izq: mayor ?? r.apoyos[pos], der: mayor ?? r.apoyos[pos + 1], extremoIzq: pos === 0, extremoDer: pos === fila.length - 1, ensanche: t.ensanche, bastonIzq, bastonDer};
   });
   const sinSolucion = [];
   const datosPanos = panos.map((P, i) => {
@@ -827,21 +833,31 @@ function aligeradoDeBloque({lectura, items = [], k = 1, espesorFijo = null, losa
       if (giro > 90) giro -= 180; else if (giro <= -90) giro += 180;
       giro = Math.round(giro * 10) / 10;
       barra([en(0.06, g), en(0.06, 0), en(L0 - 0.06, 0), en(L0 - 0.06, g)]);
-      // ln/3 a cada lado del apoyo (disenos), igual a los dos lados; solo si los dos bastones del paño se
-      // juntan (paño corto entre luces largas) se acortan a la par para no encimarse.
-      const junta = dz.bastonIzq + dz.bastonDer > L0 - 0.1 ? (L0 - 0.1) / (dz.bastonIzq + dz.bastonDer) : 1;
-      const li = Math.floor((dz.bastonIzq * junta) / 0.05 + 1e-6) * 0.05, ld = Math.floor((dz.bastonDer * junta) / 0.05 + 1e-6) * 0.05;
-      barra(dz.extremoIzq ? [en(0.06, g * 2 - 0.1), en(0.06, g * 2), en(li, g * 2)] : [en(0, g * 2), en(li, g * 2)]);
-      barra(dz.extremoDer ? [en(L0 - 0.06, g * 2 - 0.1), en(L0 - 0.06, g * 2), en(L0 - ld, g * 2)] : [en(L0, g * 2), en(L0 - ld, g * 2)]);
-      const largoTxt = Math.max(textoBarras(dz.izq.barras).length, textoBarras(dz.der.barras).length);
-      const ht = Math.min(hAcero, (Math.min(li, ld) * 0.92) / (largoTxt * 0.75)), rotulo = (s, r, t, alto = ht) => prim.push(text(L.VIGUETAS, en(s, r), t, alto, giro));
-      rotulo(li / 2 + 0.05, g * 2 + sep, textoBarras(dz.izq.barras));
-      rotulo(L0 - ld / 2 - 0.05, g * 2 + sep, textoBarras(dz.der.barras));
-      rotulo(li / 2 + 0.05, g * 2 - sep * 0.9, li.toFixed(2).replace(/^0/, ""), ht * 0.85);
-      rotulo(L0 - ld / 2 - 0.05, g * 2 - sep * 0.9, ld.toFixed(2).replace(/^0/, ""), ht * 0.85);
+      // ln/3 a cada lado del apoyo (disenos), el mismo largo en toda la fila; si en un paño corto los dos
+      // bastones se juntan, el acero de arriba pasa corrido de apoyo a apoyo (como se arma en obra).
+      // Corrido si entre los dos bastones quedarían menos de 0.30 m (no se deja un hueco de acero tan corto), con
+      // la luz entre ejes (la misma en la losa típica y en la de techo) o lo dibujado si es menor.
+      const li = dz.bastonIzq, ld = dz.bastonDer, corrido = li + ld > Math.min(L0, luzPano) - 0.3;
+      const ganchoI = dz.extremoIzq ? [en(0.06, g * 2 - 0.1), en(0.06, g * 2)] : [en(0, g * 2)];
+      const ganchoD = dz.extremoDer ? [en(L0 - 0.06, g * 2), en(L0 - 0.06, g * 2 - 0.1)] : [en(L0, g * 2)];
+      const largoTxt = textoBarras(dz.izq.barras).length;
+      const ht = Math.min(hAcero, ((corrido ? L0 / 2 : Math.min(li, ld)) * 0.92) / (largoTxt * 0.75)), rotulo = (s, r, t, alto = ht) => prim.push(text(L.VIGUETAS, en(s, r), t, alto, giro));
+      if (corrido) {
+        barra([...ganchoI, ...ganchoD]);
+        rotulo(L0 / 2, g * 2 + sep, textoBarras(dz.izq.barras));
+        rotulo(L0 / 2, g * 2 - sep * 0.9, L0.toFixed(2).replace(/^0/, ""), ht * 0.85);
+      } else {
+        barra([...ganchoI, en(li, g * 2)]);
+        barra([...ganchoD.reverse(), en(L0 - ld, g * 2)]);
+        rotulo(li / 2 + 0.05, g * 2 + sep, textoBarras(dz.izq.barras));
+        rotulo(L0 - ld / 2 - 0.05, g * 2 + sep, textoBarras(dz.der.barras));
+        rotulo(li / 2 + 0.05, g * 2 - sep * 0.9, li.toFixed(2).replace(/^0/, ""), ht * 0.85);
+        rotulo(L0 - ld / 2 - 0.05, g * 2 - sep * 0.9, ld.toFixed(2).replace(/^0/, ""), ht * 0.85);
+      }
       rotulo(L0 / 2, -sep, textoBarras(dz.inferior), hAcero);
       armado = {inferior: dz.inferior, ensanche: dz.ensanche,
-        superior: [...dz.izq.barras.map((q) => ({...q, largo: li, apoyo: "inicial"})), ...dz.der.barras.map((q) => ({...q, largo: ld, apoyo: "final"}))]};
+        superior: corrido ? dz.izq.barras.map((q) => ({...q, largo: L0, apoyo: "corrido de apoyo a apoyo"}))
+          : [...dz.izq.barras.map((q) => ({...q, largo: li, apoyo: "inicial"})), ...dz.der.barras.map((q) => ({...q, largo: ld, apoyo: "final"}))]};
       if (dz.ensanche > 0) rotulo(L0 / 2, -sep * 2.6, `ENSANCHE ALTERNADO ${dz.ensanche.toFixed(2)} m`, hAcero * 0.9);
     }
     // Trazos de viguetas (pares) junto a cada apoyo, @0.40 a lo ancho del paño.
@@ -882,7 +898,13 @@ function aligeradoDeBloque({lectura, items = [], k = 1, espesorFijo = null, losa
     const nombrePano = `Paño ${String(i + 1 + (deBloque?.desde ?? 0)).padStart(2, "0")}`;
     const variantes = (panos.length > 1 || deBloque) ? [`Paño ${String(i + 1 + (deBloque?.desde ?? 0)).padStart(2, "0")}\\P${corto}`, `P-${String(i + 1 + (deBloque?.desde ?? 0)).padStart(2, "0")} ${corto}`, `${nombrePano}\\PE=${Math.round(espesorPano * 100)}CM\\P(${n} VIG.)`, `(${n} VIG.)`] : [corto, `E=${Math.round(espesorPano * 100)}CM\\P(${n} VIG.)`, `(${n} VIG.)`];
     const zonaRotulo = Pin?.length >= 3 ? Pin : P;
-    const sitio = ubicarSinEncimar({valor, variantes, h: hPano, preferido: r, zona: zonaRotulo, ocupadas: [...cajasDeTextos([...base.primitivas, ...prim]), flecha], segmentos: segmentosDeLineas([...base.primitivas, ...prim], zonaRotulo)});
+    // Si no entra libre (paño angosto con el rótulo del volado o de una viga), se prueba con letra menor.
+    const ocupadasPano = [...cajasDeTextos([...base.primitivas, ...prim]), flecha], segmentosPano = segmentosDeLineas([...base.primitivas, ...prim], zonaRotulo);
+    let sitio = null;
+    for (const f of [1, 0.8, 0.65]) {
+      sitio = ubicarSinEncimar({valor, variantes, h: hPano * f, preferido: r, zona: zonaRotulo, ocupadas: ocupadasPano, segmentos: segmentosPano});
+      if (sitio.libre !== false) break;
+    }
     // En un paño angosto donde no cabe (menos de 3 m²) el rótulo se omite: encimado no se lee.
     // Sus viguetas tampoco cuentan en el total rotulado, que es lo que afirma el mensaje del agente.
     if (sitio.libre !== false || areaDe(P) >= 3) prim.push(text(L.TEXTO_LOSA, pt(sitio), sitio.valor, sitio.h));
