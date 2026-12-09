@@ -7,7 +7,9 @@ import {L} from "../cad/primitives.js";
 import {anchoTexto} from "./rotulo.js";
 // Mismo margen que la medida del visor (cajasTexto.js): si no, dos rótulos que aquí se ven
 // separados aparecen encimados en la lámina (el visor dibuja la letra ~20 % más ancha).
-import {HOLGURA} from "./cajasTexto.js";
+import {HOLGURA, seEncima} from "./cajasTexto.js";
+import {cajaComoVisor} from "./colocarTextos.js";
+import {crearIndice, celdaPara} from "./indiceEspacial.js";
 
 const MOVIBLES = new Set([L.TEXTO, L.TEXTO_LOSA, L.LETRAS, L.VIGAS, L.CIMIENTO, L.CODIGOS, L.VIGUETAS, L.COLUMNAS_ID, L.ESTRIBOS, L.VIGAS_CIM, L.LAMINA, L.PLATEA, L.MUROS_E, L.COBERTURA, L.ZAPATAS]);
 
@@ -34,13 +36,24 @@ export function separarTextos(primitivas) {
   const textos = primitivas.filter((p) => p.type === "text" && String(p.value ?? "").trim());
   const fijos = textos.filter((p) => !MOVIBLES.has(p.layer));
   const colocadas = fijos.map(cajaTexto);
+  // Además, la caja con que la revisión de las láminas mide los encimados (cajaComoVisor + seEncima), contra
+  // TODOS los textos donde están (también los rótulos que aún no se revisaron): con solo la caja de aquí y lo
+  // ya colocado, un rótulo se corría al sitio de otro que venía después (dos "Cimiento corrido" de muros vecinos).
+  const visor = new Map(textos.map((p) => [p, cajaComoVisor(p)]).filter(([, c]) => c));
+  const indice = crearIndice(celdaPara([...visor.values()]));
+  const margen = (c) => 0.3 * (c.h ?? 0);
+  for (const [p, c] of visor) indice.agregar(c, p, margen(c));
+  // soloColocados: para decidir si se mueve, solo cuenta lo fijo y lo ya acomodado (el rótulo grande conserva su
+  // sitio y el chico que viene después se corre); el destino, en cambio, no puede pisar a ninguno.
+  const colocados = new Set(fijos);
+  const pisaVisor = (v, p, soloColocados = false) => v && indice.alguno(v, margen(v), (it) => it.dato !== p && (!soloColocados || colocados.has(it.dato)) && visor.get(it.dato) === it.caja && seEncima(v, it.caja));
   let movidos = 0;
   // Los rótulos más grandes primero (CANALETA, VCUMBRERA) y los chicos se acomodan.
   const movibles = textos.filter((p) => MOVIBLES.has(p.layer)).sort((a, b) => b.h - a.h);
   for (const p of movibles) {
-    let caja = cajaTexto(p);
+    let caja = cajaTexto(p), v = cajaComoVisor(p);
     const holgura = p.h * 0.15;
-    if (colocadas.some((c) => pisa(caja, c, holgura))) {
+    if (colocadas.some((c) => pisa(caja, c, holgura)) || pisaVisor(v, p, true)) {
       // Direcciones: perpendicular al texto primero (sube/baja), luego a lo largo y diagonales.
       const a = ((p.rot ?? 0) * Math.PI) / 180, u = [Math.cos(a), Math.sin(a)], n = [-Math.sin(a), Math.cos(a)];
       const dirs = [n, [-n[0], -n[1]], u, [-u[0], -u[1]], [n[0] + u[0], n[1] + u[1]], [n[0] - u[0], n[1] - u[1]], [-n[0] + u[0], -n[1] + u[1]], [-n[0] - u[0], -n[1] - u[1]]];
@@ -49,12 +62,18 @@ export function separarTextos(primitivas) {
         for (const d of dirs) {
           const paso = p.h * 0.6 * k;
           const at = [p.at[0] + d[0] * paso, p.at[1] + d[1] * paso];
-          const prueba = cajaTexto({...p, at});
-          if (!colocadas.some((c) => pisa(prueba, c, holgura))) { p.at = [Math.round(at[0] * 10000) / 10000, Math.round(at[1] * 10000) / 10000]; caja = prueba; hecho = true; movidos++; break; }
+          const prueba = cajaTexto({...p, at}), pruebaV = cajaComoVisor({...p, at});
+          if (!colocadas.some((c) => pisa(prueba, c, holgura)) && !pisaVisor(pruebaV, p)) {
+            p.at = [Math.round(at[0] * 10000) / 10000, Math.round(at[1] * 10000) / 10000]; caja = prueba; hecho = true; movidos++;
+            const nueva = cajaComoVisor(p);
+            if (nueva) { visor.set(p, nueva); indice.agregar(nueva, p, margen(nueva)); }
+            break;
+          }
         }
       }
     }
     colocadas.push(caja);
+    colocados.add(p);
   }
   return {primitivas, movidos};
 }
