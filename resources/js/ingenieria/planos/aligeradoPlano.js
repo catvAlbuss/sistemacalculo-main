@@ -6,7 +6,7 @@
 import {lecturasPorBloque} from "../lectura/bloques.js";
 import {cambioDeViga} from "../agente/cambiosElementos.js";
 import {L, line, pline, text, hatch} from "../cad/primitives.js";
-import {primitivasBase, tramosEntreColumnas, envolvente, huellaColumnas, banda, murosDelEdificio, escalerasEnPlanta} from "./cimentacionPlano.js";
+import {primitivasBase, tramosEntreColumnas, envolvente, huellaColumnas, banda, murosDelEdificio, escalerasEnPlanta, tramosFuera} from "./cimentacionPlano.js";
 import {CRITERIOS, espesorPorLuz} from "../criterios/criteriosEstructurales.js";
 import {ubicarSinEncimar, cajasDeTextos, segmentosDeLineas} from "../laminas/colocarTextos.js";
 import {receta} from "../aprendizaje/recetas.js";
@@ -288,10 +288,10 @@ export function celdasDeGrilla({lectura, tramos, losa, u, v, items = [], k = 1, 
   }
   // Toda la planta puede ser maciza (módulo 6: vestidores y duchas en sus dos paños).
   if (celdas.length < 2) return null;
-  // La losa maciza va en el ambiente húmedo, no en todo el paño entre ejes (el ingeniero la
-  // limita al baño): el resto del paño sigue aligerado.
-  const partidas = celdas.flatMap((c) => (c.tipo === "maciza" && c.motivo === "baños" ? separarBanos(c, textos, cortesDeVigas, u, v, pedida, nombrePieza) : [c]));
-  const ajustadas = muros.length ? partidas.flatMap((c) => (c.tipo === "maciza" && c.motivo === "baños" ? ajustarAlAmbiente(c, textos, muros, u, v) : [c])) : partidas;
+  // La losa maciza va en el paño entre vigas que tiene el baño, entero: no se mezcla aligerado y maciza
+  // en un mismo paño (especialista, 09/12/2026: «losa aligerada y dentro losa maciza, eso no es norma»).
+  // Se parte solo en las vigas que cruzan la franja; ya no se recorta a los muros del baño.
+  const ajustadas = celdas.flatMap((c) => (c.tipo === "maciza" && c.motivo === "baños" ? separarBanos(c, textos, cortesDeVigas, u, v, pedida, nombrePieza) : [c]));
   if (!muros.length) return ajustadas;
   // Ductos y caja del ascensor: el ambiente entre sus muros queda como vacío (el ingeniero lo dibuja con
   // aspa y le pone vigas chatas alrededor). Si los muros no lo cierran (el «ambiente» saldría de medio paño
@@ -921,23 +921,30 @@ function aligeradoDeBloque({lectura, items = [], k = 1, espesorFijo = null, losa
     const centro = Pin.reduce((acc, p) => ({x: acc.x + p.x / Pin.length, y: acc.y + p.y / Pin.length}), {x: 0, y: 0});
     prim.push(pline(L.ALIGERADO, Pin.map(pt), true));
     if (c.tipo === "maciza") {
+      // Acero de la losa maciza (diseno/platea.js): abajo y arriba, en las dos direcciones.
+      const [mu0, mu1] = rango(Pin, u), [mv0, mv1] = rango(Pin, v);
+      c.diseno = cargas?.cmMaciza ? disenarMaciza({ancho: mu1 - mu0, largo: mv1 - mv0, h: espesor, cm: cargas.cmMaciza(espesor), cv: cargas.cv, fc: CRITERIOS.concreto.losa}) : null;
+      const acero = c.diseno?.cumple ? `\\PINF. Ø${c.diseno.inferior.barra} @${c.diseno.inferior.sep.toFixed(2)}\\PSUP. Ø${c.diseno.superior.barra} @${c.diseno.superior.sep.toFixed(2)}` : "";
+      const valor = `LOSA MACIZA E=${Math.round(espesor * 100)}CM${acero}`;
+      const sitio = ubicarSinEncimar({valor, variantes: [`MACIZA E=${Math.round(espesor * 100)}${acero}`, `LOSA MACIZA E=${Math.round(espesor * 100)}CM`, `MACIZA E=${Math.round(espesor * 100)}`], h: Math.max(hp, 0.1), preferido: centro, zona: Pin, ocupadas: cajasDeTextos([...base.primitivas, ...prim])});
+      prim.push(text(L.TEXTO_LOSA, pt(sitio), sitio.valor, sitio.h));
       // Malla de la losa maciza con trazos cada 0.25 m en las dos direcciones, como el ingeniero
-      // (módulos 1, 3, 6: rejilla dibujada, no un achurado).
+      // (módulos 1, 3, 6: rejilla dibujada, no un achurado). No cruza vigas, columnas ni textos
+      // (especialista: texto no sobrepuesto): se corta en ellos.
+      const margen = 0.05;
+      const evitar = [
+        ...tramos.map((t) => { const l = Math.hypot(t.b.x - t.a.x, t.b.y - t.a.y) || 1, n = {x: (-(t.b.y - t.a.y) / l) * t.seccion.b / 2, y: ((t.b.x - t.a.x) / l) * t.seccion.b / 2}; return [{x: t.a.x + n.x, y: t.a.y + n.y}, {x: t.b.x + n.x, y: t.b.y + n.y}, {x: t.b.x - n.x, y: t.b.y - n.y}, {x: t.a.x - n.x, y: t.a.y - n.y}]; }),
+        ...columnas.map((q) => q.contorno).filter((q) => q?.length >= 3),
+        ...cajasDeTextos([...base.primitivas, ...prim]).map((b) => [{x: b.x0 - margen, y: b.y0 - margen}, {x: b.x1 + margen, y: b.y0 - margen}, {x: b.x1 + margen, y: b.y1 + margen}, {x: b.x0 - margen, y: b.y1 + margen}]),
+      ];
       for (const [dir, rep] of [[u, v], [v, u]]) {
         const [r0, r1] = rango(Pin, rep);
         const pasoMalla = receta("maciza.pasoMalla", 0.25, [0.1, 0.5]);
         for (let t = r0 + pasoMalla; t < r1 - 0.05; t += pasoMalla) {
           const tramo = recortar({x: rep.x * t, y: rep.y * t}, dir, Pin);
-          if (tramo) prim.push(line(L.MALLA, pt(tramo[0]), pt(tramo[1])));
+          if (tramo) for (const [p, q] of tramosFuera(tramo[0], tramo[1], evitar)) if (Math.hypot(q.x - p.x, q.y - p.y) > 0.05) prim.push(line(L.MALLA, pt(p), pt(q)));
         }
       }
-      // Acero de la losa maciza (diseno/platea.js): abajo y arriba, en las dos direcciones.
-      const [mu0, mu1] = rango(Pin, u), [mv0, mv1] = rango(Pin, v);
-      c.diseno = cargas?.cmMaciza ? disenarMaciza({ancho: mu1 - mu0, largo: mv1 - mv0, h: espesor, cm: cargas.cmMaciza(espesor), cv: cargas.cv, fc: CRITERIOS.concreto.losa}) : null;
-      const acero = c.diseno?.cumple ? `\\PINF. Ø${c.diseno.inferior.barra} @${c.diseno.inferior.sep.toFixed(2)} · SUP. Ø${c.diseno.superior.barra} @${c.diseno.superior.sep.toFixed(2)}` : "";
-      const valor = `LOSA MACIZA E=${Math.round(espesor * 100)}CM${acero}`;
-      const sitio = ubicarSinEncimar({valor, variantes: [`MACIZA E=${Math.round(espesor * 100)}${acero}`, `LOSA MACIZA E=${Math.round(espesor * 100)}CM`, `MACIZA E=${Math.round(espesor * 100)}`], h: Math.max(hp, 0.1), preferido: centro, zona: Pin, ocupadas: cajasDeTextos([...base.primitivas, ...prim])});
-      prim.push(text(L.TEXTO_LOSA, pt(sitio), sitio.valor, sitio.h));
     } else {
       const [a, b, c2, d] = Pin.length === 4 ? Pin : [Pin[0], Pin[1], Pin[Math.floor(Pin.length / 2)], Pin.at(-1)];
       prim.push(line(L.ALIGERADO, pt(a), pt(c2)), line(L.ALIGERADO, pt(b), pt(d)));

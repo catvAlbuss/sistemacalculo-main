@@ -242,7 +242,27 @@ export function planoPortico({nombreViga = () => "V", seccionDe = null, eje, col
     // Malla inferior y superior de la platea.
     prim.push(line(L.ACERO_LONG, pt(xa - 0.3 + rec, -df + rec + 0.03), pt(xb + 0.3 - rec, -df + rec + 0.03)), line(L.ACERO_LONG, pt(xa - 0.3 + rec, -df + hz - rec - 0.03), pt(xb + 0.3 - rec, -df + hz - rec - 0.03)));
   } else {
-    for (const x of lista) prim.push(rect(L.ZAPATAS, x.s0 - 0.4, -df, x.s1 + 0.4, -df + hz));
+    // Cada zapata con su tamaño en la dirección del pórtico, su Hz y su acero (los del cuadro de zapatas):
+    // parrilla inferior con ganchos, las barras de la otra dirección en punto, y su llamada.
+    const zapataDe = (c) => (cimentacion.zapatas ?? []).find((z) => !z.corrida && c.x >= z.x0 - 0.05 && c.x <= z.x1 + 0.05 && c.y >= z.y0 - 0.05 && c.y <= z.y1 + 0.05);
+    const enX = Math.abs(u.x) >= Math.abs(u.y);
+    for (const x of lista) {
+      const z = zapataDe(x.c);
+      if (!z) { prim.push(rect(L.ZAPATAS, x.s0 - 0.4, -df, x.s1 + 0.4, -df + hz)); continue; }
+      const s = [[z.x0, z.y0], [z.x1, z.y0], [z.x1, z.y1], [z.x0, z.y1]].map(([px, py]) => proy({x: px, y: py}) - origen);
+      const z0 = Math.min(...s), z1 = Math.max(...s), hzz = z.hz ?? hz, rz = CRITERIOS.cimentacion?.recubrimiento ?? 0.075;
+      prim.push(rect(L.ZAPATAS, z0, -df, z1, -df + hzz));
+      const aqui = enX ? z.x : z.y, otra = enX ? z.y : z.x;
+      if (!aqui?.barra) continue;
+      const yb = -df + rz, gancho = Math.min(0.15, hzz - 2 * rz);
+      prim.push(pline(L.ACERO_LONG, [pt(z0 + rz, yb + gancho), pt(z0 + rz, yb), pt(z1 - rz, yb), pt(z1 - rz, yb + gancho)], false));
+      if (otra?.sep > 0) for (let p = z0 + rz + 0.05; p <= z1 - rz - 0.05 + 1e-9; p += otra.sep) prim.push(circle(L.ACERO_LONG, pt(p, yb + 0.02), 0.01));
+      // Llamada en el volado más ancho de la zapata (no cruza la columna).
+      const [va, vb] = x.s0 - z0 >= z1 - x.s1 ? [z0, x.s0] : [x.s1, z1];
+      const valor = `${z.tipo ? `${z.tipo}\\P` : ""}Ø${aqui.barra} @${aqui.sep.toFixed(2)}`;
+      const ht = Math.min(h * 0.3, ((vb - va) * 0.85) / (`Ø${aqui.barra} @${aqui.sep.toFixed(2)}`.length * 0.62));
+      if (ht > 0.02) prim.push(text(L.ZAPATAS, pt((va + vb) / 2, -df + hzz * 0.58), valor, ht));
+    }
   }
   prim.push(rect(L.CIMIENTO, xa - 0.3, -df - fz, xb + 0.3, -df));
   prim.push(text(L.CIMIENTO, pt((xa + xb) / 2, -df - fz / 2), CRITERIOS.concreto.falsaZapata.toUpperCase(), h * 0.42));
