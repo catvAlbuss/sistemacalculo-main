@@ -238,7 +238,7 @@ export function planoPortico({nombreViga = () => "V", seccionDe = null, eje, col
   if (platea) {
     prim.push(rect(L.PLATEA, xa - 0.3, -df, xb + 0.3, -df + hz));
     prim.push(hatch(L.PLATEA, [pt(xa - 0.3, -df), pt(xb + 0.3, -df), pt(xb + 0.3, -df + hz), pt(xa - 0.3, -df + hz)], {patron: "AR-CONC", escala: 0.04}));
-    prim.push(text(L.PLATEA, pt((xa + xb) / 2, -df + hz / 2), `PLATEA DE CIMENTACIÓN Hz = ${hz.toFixed(2)} m · ${CRITERIOS.platea.acero} sup. e inf.`, Math.min(h * 0.42, ((xb - xa + 0.6) * 0.92) / 52)));
+    prim.push(text(L.PLATEA, pt((xa + xb) / 2, -df + hz / 2), `PLATEA DE CIMENTACIÓN Hz = ${hz.toFixed(2)} m · ${cimentacion.acero?.barra ? `Ø${cimentacion.acero.barra} @${cimentacion.acero.sep.toFixed(2)}` : CRITERIOS.platea.acero} sup. e inf.`, Math.min(h * 0.42, ((xb - xa + 0.6) * 0.92) / 52)));
     // Malla inferior y superior de la platea.
     prim.push(line(L.ACERO_LONG, pt(xa - 0.3 + rec, -df + rec + 0.03), pt(xb + 0.3 - rec, -df + rec + 0.03)), line(L.ACERO_LONG, pt(xa - 0.3 + rec, -df + hz - rec - 0.03), pt(xb + 0.3 - rec, -df + hz - rec - 0.03)));
   } else {
@@ -473,6 +473,12 @@ export function planoPortico({nombreViga = () => "V", seccionDe = null, eje, col
         const xc = [0.5, 0.62, 0.38, 0.7, 0.3].map((f) => a + luz * f).find((x) => libre(x) && !rotulos.some((r) => Math.abs(x - r.x) < r.medio + 0.15));
         if (xi !== undefined) marca(xi, num.apoyo);
         if (xc !== undefined) marca(xc, num.centro);
+        else {
+          // El rótulo de la viga ocupa el centro: la marca va igual (el ingeniero siempre la pone), con su
+          // número solo arriba para no cruzar el rótulo de abajo.
+          const xm = [0.5, 0.45, 0.55].map((f) => a + luz * f).find(libre);
+          if (xm !== undefined) { const yt = yTop(xm); prim.push(line(L.COTAS_E, pt(xm, yt + 0.12), pt(xm, yt - hT)), text(L.COTAS_E, pt(xm, yt + 0.12 + h * 0.2), num.centro, h * 0.32)); }
+        }
         if (xd !== undefined) marca(xd, num.apoyo);
       }
     }
