@@ -418,10 +418,6 @@ export function planoCimentacion({lectura, items, caja, k = 1, titulo = ""}, opc
       : placas.length ? `Hay placas (${[...new Set(placas)].join(", ")}): se propone platea (pide "con zapatas" si prefieres zapatas aisladas).`
       : preferida && areaZapatas <= 0.5 * areaHuella ? `Criterio del despacho: platea (pide "con zapatas" si prefieres zapatas aisladas).`
       : `Las zapatas ocupan ${Math.round((100 * areaZapatas) / areaHuella)} % de la planta: se propone platea.`);
-  } else if (tipo === "zapatas" && areaZapatas > 0.5 * areaHuella) {
-    // Pidió zapatas, pero cubren más de la mitad de la planta (mismo criterio del despacho que el modo
-    // automático): se dibujan, y se propone la platea con su porqué.
-    avisos.push(`Las zapatas ocupan ${Math.round((100 * areaZapatas) / areaHuella)} % de la planta (más de la mitad): conviene platea${o.qadmDelEms ? "" : ", o confirma el qadm del EMS (con 1.50 kg/cm² asumido salen grandes)"}. Pide "con platea" para cambiarla.`);
   }
 
   // Zapatas del perímetro: excéntricas (medianeras y esquineras), con la cara exterior al ras de la
@@ -444,7 +440,8 @@ export function planoCimentacion({lectura, items, caja, k = 1, titulo = ""}, opc
     const combinadas = zapatas.filter((z) => z.combinada);
     if (combinadas.length) avisos.push(`${combinadas.length} zapata(s) combinada(s): las aisladas se traslapaban.`);
     const ocupa = zapatas.reduce((s, z) => s + z.B * z.L, 0) / (areaHuella || 1);
-    if (ocupa > 0.5) avisos.push(`Las zapatas ocupan el ${Math.round(100 * ocupa)} % de la planta: evalúa una platea.`);
+    // Más de la mitad de la planta: conviene platea (mismo criterio del despacho que el modo automático).
+    if (ocupa > 0.5) avisos.push(`Las zapatas ocupan el ${Math.round(100 * ocupa)} % de la planta: conviene una platea${o.qadmDelEms ? "" : ", o confirma el qadm del EMS (con 1.50 kg/cm² asumido salen grandes)"}. Pide "con platea" para cambiarla.`);
   }
 
   // Acero de la cimentación que pidió el ingeniero (corregir_estructura → aceroCimentacion): {barra, sep?}.
