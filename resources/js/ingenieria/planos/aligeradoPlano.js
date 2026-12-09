@@ -1054,7 +1054,7 @@ function aligeradoDeBloque({lectura, items = [], k = 1, espesorFijo = null, losa
       vigas: [...tramos.map((t) => {
         const cumbrera = vigasInternas.find((x) => x.nombre === "VCUMBRERA");
         const paralela = cumbrera && Math.abs(t.d.x * cumbrera.d.x + t.d.y * cumbrera.d.y) > 0.9;
-        return {tipo: t.tipo, eje: t.eje, b: t.seccion.b, h: t.seccion.h, largo: t.largo, alero: paralela ? 2 * alero : 0, entre: [t.desde.eje, t.hasta.eje], ...(t.fija ? {fija: true} : {}), ...(t.armado ? {armado: t.armado} : {})};
+        return {tipo: t.tipo, eje: t.eje, b: t.seccion.b, h: t.seccion.h, largo: t.largo, alero: paralela ? 2 * alero : 0, entre: [t.desde.eje, t.hasta.eje], ...(t.fija ? {fija: true} : {}), ...(t.armado ? {armado: t.armado} : {}), ...(t.demandaGravedad ? {sismoAproximado: true, cumpleGravedad: t.cumpleGravedad !== false} : {})};
       }),
         ...vigasInternas.map((v) => ({tipo: v.nombre, eje: "", b: v.sec.b, h: v.sec.h, largo: Math.hypot(v.tramo[1].x - v.tramo[0].x, v.tramo[1].y - v.tramo[0].y), ...(v.armado ? {secundaria: v.armado} : {})})),
         ...vigasVolado.map(({trib, luz, armado, simple, ...q}) => ({...q, ...(armado ? {secundaria: armado} : {})}))],

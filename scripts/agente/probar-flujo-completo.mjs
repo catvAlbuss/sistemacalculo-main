@@ -47,7 +47,9 @@ instalarRecorteXclip({AcDbLibreDwgConverter: (await import('@mlightcad/libredwg-
 const leer = async (archivo) => { const db = new dm.AcDbDatabase(); const b = readFileSync(archivo); await db.read(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength), {readOnly: true}, dm.AcDbFileType.DWG); return db; };
 const plantilla = await cargarPlantillaAdaptativa();
 const skill = (n) => SKILLS.find((s) => s.name === n);
-const DATOS = {hz: '0.60', df: '2.00', zona: '3', suelo: 'S2', categoria: 'A2', normaE030: '2018'};
+// AGENTE_DATOS='{...}' cambia los datos del proyecto y AGENTE_ARGS='{"cimentacion":"zapatas"}' el pedido (para reproducir
+// el caso de un usuario); sin ellos, los de siempre.
+const DATOS = process.env.AGENTE_DATOS ? JSON.parse(process.env.AGENTE_DATOS) : {hz: '0.60', df: '2.00', zona: '3', suelo: 'S2', categoria: 'A2', normaE030: '2018'};
 
 const filas = [];
 for (const p of planos) {
@@ -58,7 +60,7 @@ for (const p of planos) {
     const ctx = createDrawingContext({getDatabase: () => db, dm, loadTemplate: async () => plantilla, getProjectData: () => ({...DATOS}), setProjectData: () => {}, afterDraw: () => {}});
     ctx.memoria ??= {};
     ctx.detallesEstandar = cargarDetallesEstandar(); ctx.bibliotecaDetalles = cargarCortesDespacho();
-    const r = await skill('plano_estructuras').run({}, ctx);
+    const r = await skill('plano_estructuras').run(process.env.AGENTE_ARGS ? JSON.parse(process.env.AGENTE_ARGS) : {}, ctx);
     if (!r.ok) { fila.error = `láminas: ${r.error ?? 'sin detalle'}`; filas.push({...fila, s: (Date.now() - t0) / 1000}); console.log(linea(filas.at(-1))); continue; }
     fila.laminas = r.laminas?.length ?? 0;
     fila.avisos = r.avisos?.length ?? 0;

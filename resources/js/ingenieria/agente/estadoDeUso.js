@@ -63,9 +63,13 @@ export function estadoDeUso({modelo = null, datos = {}, coherencia = null, encim
   const todasV = (modelo.plantas?.length ? modelo.plantas.flatMap((p) => p.vigas ?? []) : modelo.vigas ?? []);
   if (todasV.length) {
     // Las de los ejes se diseñan; chatas, cumbrera y volado van con el armado del despacho.
-    const con = todasV.filter((v) => v.armado), mal = con.filter((v) => v.armado.cumple === false), delAnalisis = con.filter((v) => v.armado.fuente === "análisis");
+    // Con el sismo APROXIMADO (portal, sin análisis) una viga que cumple por gravedad y no alcanza con él no se
+    // declara «no cumple»: la estimación es conservadora; lo decide el análisis.
+    const con = todasV.filter((v) => v.armado), porSismoAprox = con.filter((v) => v.armado.cumple === false && v.sismoAproximado && v.cumpleGravedad);
+    const mal = con.filter((v) => v.armado.cumple === false && !porSismoAprox.includes(v)), delAnalisis = con.filter((v) => v.armado.fuente === "análisis");
     const deEjes = todasV.filter((v) => v.eje);
-    if (mal.length) add("Vigas", "no cumple", `${mal.length} de ${con.length} tramos (ejes ${[...new Set(mal.map((v) => v.eje))].slice(0, 6).join(", ")}) no pasan flexión o cortante`, "cambia la sección");
+    if (!mal.length && porSismoAprox.length) add("Vigas", "supuesto", `${porSismoAprox.length} de ${con.length} tramos (ejes ${[...new Set(porSismoAprox.map((v) => v.eje))].slice(0, 6).join(", ")}) cumplen por gravedad pero no alcanzan con el sismo aproximado (portal): verifícalos con el análisis`, ANALISIS);
+    else if (mal.length) add("Vigas", "no cumple", `${mal.length} de ${con.length} tramos (ejes ${[...new Set(mal.map((v) => v.eje))].slice(0, 6).join(", ")}) no pasan flexión o cortante`, "cambia la sección");
     else if (con.length && con.length === deEjes.length && delAnalisis.length === con.length) add("Vigas", "calculado", `${con.length} tramos diseñados con las fuerzas del análisis`);
     else add("Vigas", "supuesto", !con.length ? "sección por luz y armado del despacho, sin diseño" : delAnalisis.length ? `${delAnalisis.length} de ${deEjes.length} tramos con las fuerzas del análisis; el resto, solo por gravedad` : `${con.length} tramos diseñados por gravedad y con el detalle sísmico mínimo; falta el sismo`, ANALISIS);
     const sec = todasV.filter((v) => !v.eje), malSec = sec.filter((v) => v.secundaria?.cumple === false), conSec = sec.filter((v) => v.secundaria?.cumple);

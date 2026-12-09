@@ -5,23 +5,20 @@
 //  - contrapaso ≤ 0.175 m: n = ceil(altura de entrepiso / 0.175) repartido entre los tramos;
 //  - paso: el de la arquitectura (0.25–0.30 m);
 //  - garganta t = L/25 (L: proyección horizontal del tramo + descanso), mínimo 0.15 m;
-//  - acero longitudinal Ø1/2" @0.20 (inferior) y Ø3/8" @0.20 (negativo en los apoyos),
-//    transversal Ø3/8" @0.25.
+//  - acero: el del despacho (Ø1/2" @0.20 inferior, Ø3/8" @0.20 negativo, Ø3/8" @0.25 de repartición)
+//    verificado y, si no alcanza, cerrado por diseno/escalera.js (E.060 9.2.1, 9.7.2, 9.7.3, 11.3.1.1, 12.5.2).
 
-import {L, line, pline, text, circle} from "../cad/primitives.js";
+import {L, line, pline, text, circle, cota} from "../cad/primitives.js";
+import {CRITERIOS} from "../criterios/criteriosEstructurales.js";
+import {disenarEscalera} from "../diseno/escalera.js";
+import {anchoTexto} from "../laminas/rotulo.js";
 
 const r2 = (v) => Math.round(v * 100) / 100;
 const ceil05 = (v) => Math.ceil(v / 0.05 - 1e-9) * 0.05;
-export const CRITERIOS_ESCALERA = {
-  contrapasoMax: 0.175, descanso: 1.2, gargantaMin: 0.15,
-  // Como el ingeniero en sus detalles por tramo: el primer tramo nace en un cimiento de 0.40 x 0.60
-  // bajo el primer contrapaso; cada descanso termina en una viga de 0.30 x 0.40; acero en dos capas
-  // (varillas transversales vistas en corte cada 0.20) con 4 cm de recubrimiento.
-  cimiento: {ancho: 0.4, alto: 0.6}, vigaDescanso: {b: 0.3, h: 0.4}, descansoDetalle: 2.0, recubrimiento: 0.04,
-  aceroLong: {diametro: '1/2"', separacion: 0.2, kgm: 0.994},
-  aceroNeg: {diametro: '3/8"', separacion: 0.2, kgm: 0.56},
-  aceroTransv: {diametro: '3/8"', separacion: 0.25, kgm: 0.56},
-};
+// Valores del despacho en criterios/criteriosEstructurales.js (CRITERIOS.escalera), con su fuente.
+export const CRITERIOS_ESCALERA = CRITERIOS.escalera;
+// Peso por metro de cada barra (kg/m, ASTM A615).
+const KG_M = {'3/8"': 0.56, '1/2"': 0.994, '5/8"': 1.552, '3/4"': 2.235, '1"': 3.973};
 
 // escalera: {tramos: [{peldanos, huella, ancho}]} de escalerasEnPlanta; altura: de piso a piso (m).
 export function predimensionarEscalera(escalera, altura) {
@@ -87,13 +84,15 @@ export function detalleEscalera(dim, {nombre = "TRAMO I"} = {}) {
   // Metrado de este tramo (por ancho): área del corte, encofrado (fondo + contrapasos) y acero.
   const area = Math.abs(contorno.reduce((s, [x, y], i) => { const [x2, y2] = contorno[(i + 1) % contorno.length]; return s + x * y2 - x2 * y; }, 0)) / 2;
   const fondo = Math.hypot(xb, H - t + dy) + C.descanso;
-  const nLong = Math.floor(dim.ancho / C.aceroLong.separacion) + 1;
+  // Acero del metrado: el del diseño (el mismo que se dibuja en el detalle por tramo).
+  const dis = disenarEscalera(dim), kgm = (b) => KG_M[b] ?? C.aceroLong.kgm;
+  const nLong = Math.floor(dim.ancho / dis.long.separacion) + 1;
   const largoLong = fondo + 0.35 + t;
-  const nTransv = Math.floor(fondo / C.aceroTransv.separacion) + 1;
-  const nNeg = Math.floor(dim.ancho / C.aceroNeg.separacion) + 1;
+  const nTransv = Math.floor(fondo / dis.transv.separacion) + 1;
+  const nNeg = Math.floor(dim.ancho / dis.neg.separacion) + 1;
   const modelo = {
     concreto: area * dim.ancho, encofrado: fondo * dim.ancho + n * cp * dim.ancho,
-    acero: nLong * largoLong * C.aceroLong.kgm + nTransv * dim.ancho * C.aceroTransv.kgm + 2 * nNeg * (lneg + 0.3) * C.aceroNeg.kgm,
+    acero: nLong * largoLong * kgm(dis.long.barra) + nTransv * dim.ancho * kgm(dis.transv.barra) + 2 * nNeg * (lneg + 0.3) * kgm(dis.neg.barra),
   };
   return {
     modelo,
@@ -125,79 +124,134 @@ export function contrapasosPorTramo(dim, escalera = null) {
 
 const ROMANOS = ["I", "II", "III", "IV", "V", "VI"];
 
-// Detalle de UN tramo, como el ingeniero ("DETALLE DE ESCALERA TRAMO II"): el tramo de n
-// contrapasos con su garganta, el descanso de abajo (los tramos que no nacen en el piso) o el
-// cimiento (el primero), el descanso de arriba con su viga, el acero en dos capas y las llamadas.
+// Detalle de UN tramo, como el ingeniero ("DETALLE DE ESCALERA TRAMO II"): el tramo de n contrapasos con su
+// garganta, el descanso de abajo (los tramos que no nacen en el piso) o el cimiento (el primero), el descanso
+// de arriba con su viga, el acero del diseño (diseno/escalera.js, E.060) y sus cotas.
 // Coordenadas en metros: x = 0 en el primer contrapaso, y = 0 en el piso del que sube el tramo.
-export function detalleTramoEscalera(dim, {indice = 0, contrapasos, total = 1, desde = 0} = {}) {
+//   - Acero en dos capas (longitudinal abajo, negativo arriba, repartición en punto a su separación).
+//   - Quiebres entrantes (losa con el descanso de llegada, abajo; descanso de salida con la losa, arriba): las
+//     barras se CRUZAN y cada una sigue hasta la cara opuesta, como el despacho (edificio9): la barra en
+//     tracción que siguiera el quiebre empujaría el recubrimiento hacia afuera.
+//   - Anclajes: la inferior baja al cimiento y termina con gancho estándar (ℓdg de E.060 12.5.2, pata de 12 db
+//     de 7.1); en el descanso, las barras entran a la viga con gancho.
+//   - Cimiento 0.40 x 0.60 con su estribo y 6 barras; recubrimiento contra el suelo de E.060 7.7.1 a.
+//   - Cotas de paso y contrapaso en un peldaño, del descanso y la garganta.
+export function detalleTramoEscalera(dim, {indice = 0, contrapasos, total = 1, desde = 0, diseno = null} = {}) {
   const C = CRITERIOS_ESCALERA;
   const n = contrapasos ?? dim.porTramo, p = dim.paso, cp = dim.cpExacto, t = dim.garganta;
   const H = n * cp, xL = (n - 1) * p, D = Math.max(C.descanso, C.descansoDetalle), xFin = xL + D;
   const m = cp / p, cos = p / Math.hypot(p, cp), dy = t / cos;
+  const dis = diseno ?? disenarEscalera(dim);
   const primero = indice === 0;
   const R = (v) => Math.round(v * 1000) / 1000;
   const P = (x, y) => [R(x), R(y)];
   const prim = [];
-  // Concreto: peldaños arriba; abajo la garganta (paralela a la línea de las narices) que llega al
-  // fondo del descanso de arriba y, abajo, al fondo del descanso inferior o al cimiento.
+  // Concreto: peldaños arriba; abajo la garganta (paralela a la línea de las narices) que llega al fondo del
+  // descanso de arriba y, abajo, al fondo del descanso inferior o al cimiento (relleno hasta su cara).
   const narices = [];
   for (let i = 0; i < n; i++) { narices.push(P(i * p, (i + 1) * cp)); if (i < n - 1) narices.push(P((i + 1) * p, (i + 1) * cp)); }
   const yGar = (x) => m * x + cp - dy; // fondo de la losa inclinada
   const xArriba = (H - t - cp + dy) / m; // donde la garganta toca el fondo del descanso de arriba
   const xAbajo = (-t - cp + dy) / m;     // donde toca el fondo del descanso de abajo
   const vb = C.vigaDescanso;
+  const {ancho: wc, alto: hc} = C.cimiento;
   const contorno = primero
-    ? [P(0, 0), ...narices, P(xFin, H), P(xFin, H - t), P(xArriba, H - t), P(0, yGar(0))]
+    ? [P(0, 0), ...narices, P(xFin, H), P(xFin, H - t), P(xArriba, H - t), ...(yGar(wc) > 0 ? [P(wc, yGar(wc)), P(wc, 0)] : [P(-yGar(0) / m, 0)])]
     : [P(-D, 0), P(0, 0), ...narices, P(xFin, H), P(xFin, H - t), P(xArriba, H - t), P(xAbajo, -t), P(-D, -t)];
   prim.push(pline(L.ALIGERADO, contorno, true));
-  // Viga al final de cada descanso (0.30 x 0.40) y cimiento bajo el primer tramo (0.40 x 0.60).
-  const rect = (x0, y0, x1, y1) => pline(L.ALIGERADO, [P(x0, y0), P(x1, y0), P(x1, y1), P(x0, y1)], true);
+  const rect = (x0, y0, x1, y1, capa = L.ALIGERADO) => pline(capa, [P(x0, y0), P(x1, y0), P(x1, y1), P(x0, y1)], true);
   prim.push(rect(xFin - vb.b, H - vb.h, xFin, H));
   if (!primero) prim.push(rect(-D, -vb.h, -D + vb.b, 0));
-  const {ancho: wc, alto: hc} = C.cimiento;
   if (primero) prim.push(rect(0, -hc, wc, 0));
-  // Acero: varillas transversales en corte (círculos) en dos capas, cada 0.20 a lo largo de la
-  // losa y de los descansos; las longitudinales (inferior corrida, superior en los apoyos).
-  const r = C.recubrimiento, rv = 0.013, sep = C.aceroLong.separacion;
-  const fila = (a, b) => {
-    const l = Math.hypot(b[0] - a[0], b[1] - a[1]), k = Math.max(1, Math.round(l / sep));
-    for (let i = 0; i <= k; i++) prim.push(circle(L.ACERO_LONG, P(a[0] + ((b[0] - a[0]) * i) / k, a[1] + ((b[1] - a[1]) * i) / k), rv));
+  // Acero. Capas de la losa: inferior a r de la garganta, superior a r de la cara de arriba (t - r).
+  const r = C.recubrimiento, rc = CRITERIOS.cimentacion.recubrimiento, rv = 0.013;
+  const g = Math.min(dis.gancho, t - 2 * r);                     // pata del gancho dentro del descanso
+  const yInf = (x) => yGar(x) + r / cos, ySup = (x) => yGar(x) + (t - r) / cos;
+  const xEn = (yObjetivo, desplazo) => (yObjetivo - cp + dy - desplazo / cos) / m; // x donde la capa llega a y
+  // Repartición (perpendicular al corte): puntos a su separación en las dos capas.
+  const sT = dis.transv.separacion;
+  const fila = (a, b, k0 = 0) => {
+    const l = Math.hypot(b[0] - a[0], b[1] - a[1]), k = Math.max(1, Math.round(l / sT));
+    for (let i = k0; i <= k; i++) prim.push(circle(L.ACERO_LONG, P(a[0] + ((b[0] - a[0]) * i) / k, a[1] + ((b[1] - a[1]) * i) / k), rv));
   };
-  const x0r = primero ? 0.05 : 0;
-  fila([x0r, yGar(x0r) + r / cos], [xArriba, yGar(xArriba) + r / cos]);
-  fila([x0r + 0.02, yGar(x0r) + (t - r) / cos], [xArriba, yGar(xArriba) + (t - r) / cos]);
-  fila([xArriba + sep / 2, H - t + r], [xFin - r, H - t + r]);
-  fila([xArriba + sep / 2, H - r], [xFin - r, H - r]);
-  if (!primero) { fila([-D + r, -t + r], [xAbajo - sep / 2, -t + r]); fila([-D + r, -r], [-sep / 2, -r]); }
-  else for (const xx of [r + 0.04, wc - r - 0.04]) for (const yy of [-hc + r + 0.04, -hc / 2, -r - 0.04]) prim.push(circle(L.ACERO_LONG, P(xx, yy), rv));
-  const inf = primero ? [P(0.05, -hc + r), P(0.05, yGar(0.05) + r / cos)] : [P(-D + r, -t + r), P(xAbajo, -t + r)];
-  prim.push(pline(L.ACERO_LONG, [...inf, P(xArriba, H - t + r), P(xFin - r, H - t + r), P(xFin - r, H - r)]));
-  const lneg = Math.max(0.6, (xL + D) / 4);
-  prim.push(pline(L.ACERO_LONG, [P(xL - lneg, yGar(xL - lneg) + (t - r) / cos), P(xL + 0.02, H - r), P(xFin - r, H - r)]));
-  if (!primero) prim.push(pline(L.ACERO_LONG, [P(-D + r, -r), P(-0.02, -r), P(lneg, yGar(lneg) + (t - r) / cos)]));
-  // Niveles, llamadas (capas de texto y niveles: no son dibujo).
+  const xs0 = primero ? r + 0.02 : 0.02;
+  fila([xs0, yInf(xs0) + 0.02], [xArriba - 0.05, yInf(xArriba - 0.05) + 0.02]);
+  fila([xs0, ySup(xs0) - 0.02], [xArriba - 0.05, ySup(xArriba - 0.05) - 0.02]);
+  fila([xArriba + sT / 2, H - t + r + 0.02], [xFin - vb.b - 0.05, H - t + r + 0.02]);
+  fila([xL + 0.1, H - r - 0.02], [xFin - vb.b - 0.05, H - r - 0.02]);
+  if (!primero) { fila([-D + vb.b + 0.05, -t + r + 0.02], [xAbajo - 0.1, -t + r + 0.02]); fila([-D + vb.b + 0.05, -r - 0.02], [-0.1, -r - 0.02]); }
+  // Cruce arriba (descanso de llegada): la inferior de la losa sigue recta hasta la cara de arriba del descanso
+  // y corre por ella hasta la viga; la inferior del descanso entra a la losa hasta su capa de arriba.
+  const xsA = xEn(H - r, r), xsB = xEn(H - t + r, t - r);
+  const finViga = H - vb.h + rc;
+  // Abajo: en el primer tramo, la inferior baja al cimiento con gancho; en los demás, cruce con el descanso.
+  let inicioInf;
+  if (primero) {
+    const xv = wc - rc - 0.02;                                   // junto a la cara interior del cimiento
+    inicioInf = [P(xv - dis.gancho, -hc + rc + 0.03), P(xv, -hc + rc + 0.03), P(xv, Math.max(yInf(xv), 0))];
+  } else {
+    const xc = xEn(-r, r);                                       // la inferior de la losa llega a la cara de arriba del descanso
+    inicioInf = [P(-D + r, -r - g), P(-D + r, -r), P(xc, -r)];
+  }
+  prim.push(pline(L.ACERO_LONG, [...inicioInf, P(xsA, H - r), P(xFin - r, H - r), P(xFin - r, finViga)]));
+  prim.push(pline(L.ACERO_LONG, [P(xFin - r - 0.03, H - t + r + g), P(xFin - r - 0.03, H - t + r), P(xsB, H - t + r), P(xsB - Math.min(dis.ldNeg, xsB) * cos, ySup(xsB - Math.min(dis.ldNeg, xsB) * cos))]));
+  // Negativo (capa de arriba de la losa) en los apoyos: L/4 y no menos de su ℓd.
+  const lneg = Math.max(0.6, dis.ldNeg, (xL + D) / 4);
+  if (primero) {
+    // Arriba de la losa, desde el cimiento (anclado con gancho a su lado exterior) hasta L/4.
+    prim.push(pline(L.ACERO_LONG, [P(rc + 0.02 + dis.gancho, -hc + rc + 0.06), P(rc + 0.02, -hc + rc + 0.06), P(rc + 0.02, ySup(rc + 0.02)), P(lneg, ySup(lneg))]));
+    // Estribo y barras del cimiento.
+    prim.push(rect(rc, -hc + rc, wc - rc, -rc, L.ACERO_LONG));
+    const nb = Math.max(4, C.cimiento.barras), filas = nb / 2;
+    for (let i = 0; i < filas; i++) for (const xx of [rc + 0.02, wc - rc - 0.02]) prim.push(circle(L.ACERO_LONG, P(xx, -hc + rc + 0.02 + (i * (hc - 2 * rc - 0.04)) / Math.max(1, filas - 1)), rv));
+  } else {
+    // Cruce abajo: la de arriba del descanso sigue recta hasta la capa de abajo de la losa; la de arriba de
+    // la losa baja hasta la cara de abajo del descanso.
+    prim.push(pline(L.ACERO_LONG, [P(-D + r + 0.03, -r - g), P(-D + r + 0.03, -r), P(xEn(-r, r), -r)]));
+    const xd = xEn(-t + r, t - r);
+    prim.push(pline(L.ACERO_LONG, [P(xd, -t + r), P(lneg, ySup(lneg))]));
+  }
+  // Negativo arriba (al llegar al descanso): de L/4 antes del quiebre hasta ℓd dentro del descanso.
+  prim.push(pline(L.ACERO_LONG, [P(xL - lneg, ySup(xL - lneg) - 0.015), P(xEn(H - r - 0.015, t - r), H - r - 0.015), P(Math.min(xFin - vb.b, xEn(H - r, t - r) + dis.ldNeg), H - r - 0.015)]));
+  // Niveles (primero el de abajo, luego el de arriba).
   const h = 0.12;
   const xIzq = primero ? -0.05 : -D - 0.05;
   prim.push(line(L.NIVELES, P(xIzq - 0.9, 0), P(xIzq, 0)), line(L.NIVELES, P(xFin + 0.05, H), P(xFin + 0.95, H)));
   prim.push(text(L.NIVELES, P(xIzq - 0.45, 0.08), primero ? "NPT ±0.00" : `DESCANSO +${desde.toFixed(2)}`, h * 0.8), text(L.NIVELES, P(xFin + 0.5, H + 0.08), `+${(desde + H).toFixed(2)}`, h * 0.8));
-  const xm = xArriba * 0.5;
-  prim.push(text(L.TEXTO, P(xm + 0.7, yGar(xm) - 0.35), `Ø${C.aceroLong.diametro} @${C.aceroLong.separacion.toFixed(2)}`, h));
-  prim.push(text(L.TEXTO, P(xm + 0.7, yGar(xm) - 0.55), `Ø${C.aceroTransv.diametro} @${C.aceroTransv.separacion.toFixed(2)}`, h * 0.85));
-  prim.push(text(L.TEXTO, P(xL * 0.45 - 0.3, m * xL * 0.45 + cp + 0.45), `P = ${p.toFixed(2)}   CP = ${dim.cp.toFixed(3)}`, h * 0.85));
-  prim.push(text(L.TEXTO, P(xL + D / 2, H - Math.max(t, vb.h) - 0.25), `DESCANSO e = ${t.toFixed(2)}`, h * 0.8));
+  // Cotas: paso y contrapaso en el segundo peldaño, descanso y garganta.
+  // Paso sobre un peldaño alto y contrapaso junto a uno bajo (lejos uno del otro: no se enciman).
+  const k = Math.max(0, n - 3), j = Math.min(2, n - 1);
+  prim.push(...cota(L.COTAS_E, P(k * p, (k + 1) * cp), P((k + 1) * p, (k + 1) * cp), 0.12, h * 0.7, `P=${p.toFixed(2)}`));
+  const xc = j * p - 0.1, tc = h * 0.25;
+  prim.push(line(L.COTAS_E, P(xc, j * cp), P(xc, (j + 1) * cp)), line(L.COTAS_E, P(xc - tc, j * cp - tc), P(xc + tc, j * cp + tc)), line(L.COTAS_E, P(xc - tc, (j + 1) * cp - tc), P(xc + tc, (j + 1) * cp + tc)));
+  prim.push(line(L.COTAS_E, P(xc - 0.05, j * cp), P(j * p, j * cp)), text(L.COTAS_E, P(xc - 0.1 - anchoTexto(`CP=${dim.cp.toFixed(3)}`, h * 0.7) * 1.2, (j + 0.5) * cp), `CP=${dim.cp.toFixed(3)}`, h * 0.7, 0, "izq"));
+  prim.push(...cota(L.COTAS_E, P(xL, H), P(xFin, H), 0.2, h * 0.7, `${D.toFixed(2)}`));
+  // Llamadas del acero: abajo de la garganta (inferior y repartición), arriba (negativo).
+  const xm = xArriba * 0.5, ym = yGar(xm);
+  const etLong = `Ø${dis.long.barra} @${dis.long.separacion.toFixed(2)} INFERIOR`, etTr = `Ø${dis.transv.barra} @${dis.transv.separacion.toFixed(2)} REPARTICIÓN`;
+  const etNeg = `Ø${dis.neg.barra} @${dis.neg.separacion.toFixed(2)} SUPERIOR`;
+  prim.push(line(L.COTAS_E, P(xm, yInf(xm)), P(xm + 0.45, ym - 0.3)), text(L.TEXTO, P(xm + 0.5, ym - 0.3), etLong, h * 0.9, 0, "izq"));
+  prim.push(text(L.TEXTO, P(xm + 0.5, ym - 0.3 - h * 1.5), etTr, h * 0.8, 0, "izq"));
+  prim.push(text(L.TEXTO, P(xm + 0.5, ym - 0.3 - h * 3), `t = ${t.toFixed(2)}`, h * 0.8, 0, "izq"));
+  const xn = Math.max(0.3, xL - lneg * 0.6);
+  prim.push(line(L.COTAS_E, P(xn, ySup(xn)), P(xn - 0.5, ySup(xn) + 0.75)), text(L.TEXTO, P(xn - 0.55, ySup(xn) + 0.75), etNeg, h * 0.9, 0, "der"));
+  prim.push(text(L.TEXTO, P(xL + D / 2, H - Math.max(t, vb.h) - 0.25), `DESCANSO e = ${t.toFixed(2)} · VIGA ${vb.b.toFixed(2)}x${vb.h.toFixed(2)}`, h * 0.75));
   const yPie = (primero ? -hc : -vb.h) - 0.3;
-  prim.push(text(L.TEXTO, P((xIzq + xFin) / 2, yPie), `${n} CP de ${dim.cp.toFixed(3)} m · ancho ${dim.ancho.toFixed(2)} m · f'c = 210 kg/cm²`, h * 0.8));
+  if (primero) prim.push(text(L.TEXTO, P(wc + 0.15, -hc / 2), `CIMIENTO ${wc.toFixed(2)}x${hc.toFixed(2)}: ${C.cimiento.barras}Ø${C.cimiento.barra} □Ø${C.cimiento.estribo} · ANCLAJE CON GANCHO ldg=${dis.ldg.toFixed(2)} (E.060 12.5)`, h * 0.7, 0, "izq"));
+  prim.push(text(L.TEXTO, P((xIzq + xFin) / 2, yPie), `${n} CP de ${dim.cp.toFixed(3)} m · ancho ${dim.ancho.toFixed(2)} m · f'c = ${CRITERIOS.concreto.losa} kg/cm² · recubrimiento ${Math.round(r * 100)} cm`, h * 0.8));
   const caja = {x0: xIzq - 1.0, y0: yPie - 0.25, x1: xFin + 1.0, y1: H + 0.6};
   const nombre = `TRAMO ${ROMANOS[indice] ?? indice + 1}`;
   return {
+    diseno: dis,
     contenido: {titulo: `DETALLE DE ESCALERA ${nombre}`, primitivas: prim, marco: caja, ejes: caja, h,
-      notas: indice === 0 ? [`Escalera: ${dim.contrapasos} contrapasos de ${dim.cp.toFixed(3)} m en ${total} tramo(s), paso ${dim.paso.toFixed(2)} m, garganta ${t.toFixed(2)} m (predimensionado: confirmar)`] : []},
+      notas: indice === 0 ? [`Escalera: ${dim.contrapasos} contrapasos de ${dim.cp.toFixed(3)} m en ${total} tramo(s), paso ${dim.paso.toFixed(2)} m, garganta ${t.toFixed(2)} m (predimensionado: confirmar). Acero por gravedad con wu = ${dis.cargas.wu.toFixed(2)} t/m² (E.060 9.2.1): Mu = ${dis.Mu.toFixed(2)} t·m/m, As = ${(dis.asFlex ?? 0).toFixed(2)} cm²/m, mínimo ${dis.asMin.toFixed(2)} (9.7.2)${dis.avisos.length ? `; ${dis.avisos.join("; ")}` : ""}`] : []},
   };
 }
 
 // Un detalle por tramo (TRAMO I, TRAMO II…), como los dibuja el ingeniero.
 export function detallesEscaleraPorTramo(dim, escalera = null) {
   const cps = contrapasosPorTramo(dim, escalera);
+  const diseno = disenarEscalera(dim);
   // Niveles de cada tramo sobre el piso: el descanso de llegada de uno es la salida del siguiente.
-  return cps.map((n, i) => detalleTramoEscalera(dim, {indice: i, contrapasos: n, total: cps.length, desde: cps.slice(0, i).reduce((s, k) => s + k, 0) * dim.cpExacto}));
+  return cps.map((n, i) => detalleTramoEscalera(dim, {indice: i, contrapasos: n, total: cps.length, desde: cps.slice(0, i).reduce((s, k) => s + k, 0) * dim.cpExacto, diseno}));
 }

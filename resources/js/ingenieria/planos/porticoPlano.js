@@ -454,6 +454,51 @@ export function planoPortico({nombreViga = () => "V", seccionDe = null, eje, col
   // Pata del gancho de 90° en los apoyos extremos: 12 db (E.060 7.1) o la del cuadro del despacho, dentro de la viga.
   const anclaje = anclajeConGancho(armadoViga.barra, materiales);
   const gancho = Math.min(anclaje.gancho, vh - 2 * rec - 0.04); // el mismo tope que las barras del despiece (ganchoDe)
+  // Marcas de los CORTES DE VIGAS (ver despieceViga): se ponen después del despiece para que sus números no
+  // pisen las llamadas ni los traslapes.
+  const marcasPendientes = [];
+  let textosYa = [];
+  const ponerMarcas = ({yTop, nivel, rotulos, cara}) => {
+      const libre = (x) => postes.every((p) => x < p.a - 0.15 || x > p.b + 0.15);
+      for (let i = 0; i < lista.length - 1; i++) {
+        const a = lista[i].s1, b = lista[i + 1].s0, luz = b - a;
+        const sec = {b: viga.b, h: vh, ...(fijaEn(nivel, i) ?? {})}, num = cortes(sec.b, sec.h);
+        if (!num || luz < 1.2) continue;
+        const hT = altoEn(nivel, i), d = Math.min(Math.max(hT, 0.3), luz * 0.2);
+        // Bajo la cota de 2h del primer apoyo, el número de abajo baja de la cota y de su texto.
+        const enCota2h = (x) => i === 0 && x > cara - 0.05 && x < cara + 2 * vh + 0.05;
+        const prims = (xm, n, soloArriba = false) => {
+          const yt = yTop(xm), ext = 0.12, abajo = soloArriba ? 0 : enCota2h(xm) ? 0.12 + h * 0.75 : 0.12;
+          return [line(L.COTAS_E, pt(xm, yt + ext), pt(xm, yt - hT - abajo)), text(L.COTAS_E, pt(xm, yt + ext + h * 0.2), n, h * 0.32),
+            ...(soloArriba ? [] : [text(L.COTAS_E, pt(xm, yt - hT - abajo - h * 0.2), n, h * 0.32)])];
+        };
+        // Sin pisar ningún texto ya dibujado (despiece, traslapes, cotas): la primera posición libre de la lista.
+        const sinTexto = (ps) => ps.filter((q) => q.type === "text").every((q) => { const c = cajaTextoSeparar(q); return !textosYa.some((o) => pisa(c, o, q.h * 0.2)); });
+        const poner = (xs, n, soloArriba = false) => {
+          const x = xs.find((xx) => sinTexto(prims(xx, n, soloArriba))) ?? xs[0];
+          if (x === undefined) return false;
+          const ps = prims(x, n, soloArriba);
+          prim.push(...ps);
+          for (const q of ps) if (q.type === "text") textosYa.push(cajaTextoSeparar(q));
+          return true;
+        };
+        // Ni sobre el rótulo de la viga ni sobre el texto de la cota de 2h (va al medio de esa cota, a h de la cara).
+        const fueraDeRotulo = (x) => !rotulos.some((r) => Math.abs(x - r.x) < r.medio + 0.15) && !(i === 0 && Math.abs(x - (cara + vh)) < 0.3);
+        const xi = [a + d, a + 0.75 * d, a + 0.5 * d, a + 1.25 * d, a + 1.5 * d].filter((x) => libre(x) && fueraDeRotulo(x));
+        const xd = [b - d, b - 0.75 * d, b - 0.5 * d, b - 1.25 * d, b - 1.5 * d].filter((x) => libre(x) && fueraDeRotulo(x));
+        // Centro: fuera del rótulo de la viga, que va al medio del vano donde se rotula.
+        // El empalme del acero corrido va al centro del tramo (con su cota): la marca del centro va un poco
+        // corrida, todavía en la zona central (bastones inferiores).
+        const xc = [0.4, 0.6, 0.35, 0.65, 0.45, 0.55, 0.3, 0.7].map((f) => a + luz * f).filter((x) => libre(x) && !rotulos.some((r) => Math.abs(x - r.x) < r.medio + 0.15));
+        poner(xi, num.apoyo);
+        // Si el rótulo de la viga ocupa el centro, la marca va igual (el ingeniero siempre la pone), con su
+        // número solo arriba para no cruzar el rótulo de abajo.
+        if (!xc.some((x) => sinTexto(prims(x, num.centro))) || !xc.length) poner([0.4, 0.6, 0.45, 0.55].map((f) => a + luz * f).filter(libre), num.centro, true);
+        else poner(xc, num.centro);
+        poner(xd, num.apoyo);
+      }
+    
+  };
   let rotulos = []; // rótulo de la viga del nivel que se está despiezando: las marcas de corte no lo cruzan
   const despieceViga = (yTop, nivel = ultimoNivel) => {
     for (const xe of [xa + rec + 0.03, xb - rec - 0.03]) {
@@ -466,39 +511,8 @@ export function planoPortico({nombreViga = () => "V", seccionDe = null, eje, col
     // que se ve ahí (cuadroColumnas.js → numeracionCortes): apoyo · centro · apoyo = «1 · 2 · 1»; si el acero
     // no cambia, «1 · 1 · 1». La de apoyo a ~h de la cara (zona de bastones); la del centro, fuera del rótulo
     // de la viga; ninguna a menos de 0.15 m de una columneta.
-    if (cortes) {
-      const libre = (x) => postes.every((p) => x < p.a - 0.15 || x > p.b + 0.15);
-      for (let i = 0; i < lista.length - 1; i++) {
-        const a = lista[i].s1, b = lista[i + 1].s0, luz = b - a;
-        const sec = {b: viga.b, h: vh, ...(fijaEn(nivel, i) ?? {})}, num = cortes(sec.b, sec.h);
-        if (!num || luz < 1.2) continue;
-        const hT = altoEn(nivel, i), d = Math.min(Math.max(hT, 0.3), luz * 0.2);
-        // Bajo la cota de 2h del primer apoyo, el número de abajo baja de la cota y de su texto.
-        const enCota2h = (x) => i === 0 && x > cara - 0.05 && x < cara + 2 * vh + 0.05;
-        const marca = (xm, n) => {
-          const yt = yTop(xm), ext = 0.12, abajo = enCota2h(xm) ? 0.12 + h * 0.75 : 0.12;
-          prim.push(line(L.COTAS_E, pt(xm, yt + ext), pt(xm, yt - hT - abajo)));
-          prim.push(text(L.COTAS_E, pt(xm, yt + ext + h * 0.2), n, h * 0.32), text(L.COTAS_E, pt(xm, yt - hT - abajo - h * 0.2), n, h * 0.32));
-        };
-        // Ni sobre el rótulo de la viga ni sobre el texto de la cota de 2h (va al medio de esa cota, a h de la cara).
-        const fueraDeRotulo = (x) => !rotulos.some((r) => Math.abs(x - r.x) < r.medio + 0.15) && !(i === 0 && Math.abs(x - (cara + vh)) < 0.3);
-        const xi = [a + d, a + 0.75 * d, a + 0.5 * d, a + 1.5 * d].find((x) => libre(x) && fueraDeRotulo(x)) ?? [a + d, a + 1.5 * d, a + 0.75 * d].find(libre);
-        const xd = [b - d, b - 0.75 * d, b - 1.5 * d].find((x) => libre(x) && fueraDeRotulo(x)) ?? [b - d, b - 1.5 * d, b - 0.75 * d].find(libre);
-        // Centro: fuera del rótulo de la viga, que va al medio del vano donde se rotula.
-        // El empalme del acero corrido va al centro del tramo (con su cota): la marca del centro va un poco
-        // corrida, todavía en la zona central (bastones inferiores).
-        const xc = [0.4, 0.6, 0.35, 0.65, 0.3, 0.7].map((f) => a + luz * f).find((x) => libre(x) && !rotulos.some((r) => Math.abs(x - r.x) < r.medio + 0.15));
-        if (xi !== undefined) marca(xi, num.apoyo);
-        if (xc !== undefined) marca(xc, num.centro);
-        else {
-          // El rótulo de la viga ocupa el centro: la marca va igual (el ingeniero siempre la pone), con su
-          // número solo arriba para no cruzar el rótulo de abajo.
-          const xm = [0.4, 0.6, 0.45, 0.55].map((f) => a + luz * f).find(libre);
-          if (xm !== undefined) { const yt = yTop(xm); prim.push(line(L.COTAS_E, pt(xm, yt + 0.12), pt(xm, yt - hT)), text(L.COTAS_E, pt(xm, yt + 0.12 + h * 0.2), num.centro, h * 0.32)); }
-        }
-        if (xd !== undefined) marca(xd, num.apoyo);
-      }
-    }
+    // Las marcas de corte se ponen al final, con el despiece ya dibujado (ponerMarcas).
+    if (cortes) marcasPendientes.push({yTop, nivel, rotulos: [...rotulos], cara});
     // La llamada del acero (corrido, ganchos, empalmes) va en el detalle de la sección: bajo la viga
     // chocaba con el texto de estribos y el del muro (visto en el visor real).
   };
@@ -941,6 +955,10 @@ export function planoPortico({nombreViga = () => "V", seccionDe = null, eje, col
   prim.push(text(L.LAMINA, pt(xa - alero - 1.2, yc - 0.95), `Recubrimiento: ${Math.round(V.recubrimiento * 100)} cm · f'c = ${CRITERIOS.concreto.columnas} kg/cm²`, h * 0.38, 0, "izq"));
   // Despiece de las vigas al final: sus cotas y llamadas buscan lugar entre todos los textos ya puestos.
   for (const [nivel, f] of despieces) dibujarDespiece(nivel, f);
+  if (marcasPendientes.length) {
+    textosYa = prim.filter((p) => p.type === "text" && String(p.value ?? "").trim()).map((p) => cajaTextoSeparar(p));
+    for (const m of marcasPendientes) ponerMarcas(m);
+  }
   return {
     columnas: lista.length, dosAguas, cumbrera: dosAguas ? r4(H) : null, vanos: vanosDibujados, niveles: pisos.length, modelo,
     // Barras del despiece (largos de corte, desde la cara, empalmes) y avisos de anclaje o empalme.
