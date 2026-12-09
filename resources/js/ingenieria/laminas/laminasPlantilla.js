@@ -21,6 +21,7 @@ import {criteriosMetrado} from "../metrado/metrado.js";
 import {datosDesdeArquitectura, textoEnCasilla, anchoTexto} from "./rotulo.js";
 import {aplicarEstilo} from "../criterios/estiloLaminas.js";
 import {separarTextos} from "./separarTextos.js";
+import {letraMinimaSinEncimar} from "./colocarTextos.js";
 import {planoPortico, baseDeNiveles, cumbreraDesdeArquitectura, nivelesDesdeArquitectura, pendienteDesdeArquitectura, pendienteAnotada, vanosDesdeArquitectura} from "../planos/porticoPlano.js";
 import {porticoDesdeBiblioteca} from "../planos/porticoBiblioteca.js";
 import {aplicarPreferencias} from "../agente/preferenciasCliente.js";
@@ -783,7 +784,11 @@ function* pasosLaminas({lectura, items, caja, k = 1, config, cimentacion, datos 
         const contenido = planos?.[espacio.id];
         if (!contenido) continue;
         const e = espacio.extension, s = espacio.escala, c = espacio.caja;
-        const primitivas = transformar(contenido.primitivas, (x, y) => [c.x + (x - e.x0) * s, c.y + (y - e.y0) * s], s, letraMinima(m.x1 - m.x));
+        // Letra mínima aplicada en el plano, antes de colocarlo: lo que al subir de alto se monta sobre
+        // otro texto se corre ahí (colocarTextos.js), en vez de quedar encimado en la lámina.
+        const hMin = letraMinima(m.x1 - m.x);
+        const {primitivas: acomodadas} = letraMinimaSinEncimar(contenido.primitivas, hMin / s);
+        const primitivas = transformar(acomodadas, (x, y) => [c.x + (x - e.x0) * s, c.y + (y - e.y0) * s], s, hMin);
         // Nada fuera del marco de su lámina (con 2 cm de holgura por el ancho estimado de los textos).
         const cd = cajaDibujo(primitivas), mf = lamina.marco, tol = 0.02 * Math.min(mf.x1 - mf.x, mf.y1 - mf.y);
         if (cd && (cd.x0 < mf.x - tol || cd.x1 > mf.x1 + tol || cd.y0 < mf.y - tol || cd.y1 > mf.y1 + tol)) fueraDeLamina.push(`${contenido.titulo ?? espacio.id} (${codigo})`);
