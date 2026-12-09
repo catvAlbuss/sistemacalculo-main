@@ -165,7 +165,7 @@ export function vanosDesdeArquitectura(items, k = 1) {
 // entrepisos: pisos de los niveles superiores (NPT, m) en edificios de varios niveles: en cada
 // uno van su viga y su losa, y muros, columnetas y estribos se dibujan por nivel.
 // losaTecho: false cuando el último nivel lleva solo cobertura (sin losa de techo).
-export function planoPortico({nombreViga = () => "V", seccionDe = null, eje, columnas, altura = 3, espesorLosa = 0.2, viga = {b: 0.25, h: 0.4}, cimentacion = {tipo: "zapatas"}, columnetas = [], cumbrera = null, pendiente = CRITERIOS.techo.pendiente, vanos = [], entrepisos = [], losaTecho = true, nivelCumbrera = null, techo = null, armados = null, cortes = null}) {
+export function planoPortico({nombreViga = () => "V", seccionDe = null, eje, columnas, altura = 3, espesorLosa = 0.2, viga = {b: 0.25, h: 0.4}, cimentacion = {tipo: "zapatas"}, columnetas = [], cumbrera = null, pendiente = CRITERIOS.techo.pendiente, vanos = [], entrepisos = [], losaTecho = true, nivelCumbrera = null, techo = null, armados = null, cortes = null, refuerzoColumna = null}) {
   const ux = eje.q.x - eje.p.x, uy = eje.q.y - eje.p.y, l = Math.hypot(ux, uy) || 1;
   const u = {x: ux / l, y: uy / l};
   const proy = (p) => (p.x - eje.p.x) * u.x + (p.y - eje.p.y) * u.y;
@@ -269,6 +269,21 @@ export function planoPortico({nombreViga = () => "V", seccionDe = null, eje, col
     prim.push(line(L.ACERO_LONG, pt(x.s0 + rec, -df + rec), pt(x.s0 + rec, y(x.s0) - rec)), line(L.ACERO_LONG, pt(x.s1 - rec, -df + rec), pt(x.s1 - rec, y(x.s1) - rec)));
     // Estribos por nivel: cada tramo de columna entre losas lleva su confinamiento.
     const tramos = pisos.map((z, i) => [i === 0 ? baseCol : z, (pisos[i + 1] ?? tope) - vh]);
+    // Acero longitudinal como el cuadro de columnas (mismo texto: «8Ø5/8"»), anclado en la cimentación con
+    // gancho de 90° (E.060 7.1 / 12.5) y empalmado por traslape SOLO en la mitad central de cada tramo
+    // (E.060 21.6.3.2), con la longitud de empalme de la barra (12.15, clase B).
+    const ref = refuerzoColumna?.(x.c.tipo) ?? null;
+    const barraCol = /Ø\s*([\d/]+")/.exec(ref ?? "")?.[1] ?? C.barra;
+    const matCol = {fc: CRITERIOS.concreto.columnas ?? 210, fy: CRITERIOS.acero?.fy ?? 4200};
+    const gCol = Math.min(anclajeConGancho(barraCol, matCol).gancho, (x.s1 - x.s0) / 2 + 0.3);
+    prim.push(line(L.ACERO_LONG, pt(x.s0 + rec, -df + rec), pt(x.s0 + rec - gCol, -df + rec)), line(L.ACERO_LONG, pt(x.s1 - rec, -df + rec), pt(x.s1 - rec + gCol, -df + rec)));
+    const Ls = longitudTraslape(barraCol, matCol).largo;
+    for (const [z0, z1] of tramos.slice(0, -1)) {
+      const m = (z0 + z1) / 2;
+      if (Ls > (z1 - z0) / 2) continue; // no entra en la mitad central: se avisa en el cuadro de empalmes
+      for (const xb of [x.s0 + rec + 0.035, x.s1 - rec - 0.035]) prim.push(line(L.ACERO_LONG, pt(xb, m - Ls / 2), pt(xb, m + Ls / 2)));
+    }
+    if (ref) prim.push(text(L.ACERO_LONG, pt(x.s1 + h * 0.3, (tramos[0][0] + tramos[0][1]) * 0.5), ref, h * 0.3, 90));
     for (const [z0, z1] of tramos) for (const yy of posicionesEstribos(C.distribucion, z1 - z0)) prim.push(line(L.ESTRIBOS, pt(x.s0 + rec * 0.6, z0 + yy), pt(x.s1 - rec * 0.6, z0 + yy)));
   }
   prim.push(text(L.ESTRIBOS, pt(lista[0].s0 - h * 0.6, alto1 * 0.3), textoEstribos(C.estribo, C.distribucion, lista[0].c.forma === "rectangular" ? 1 : 2), h * 0.34, 90));
@@ -470,13 +485,15 @@ export function planoPortico({nombreViga = () => "V", seccionDe = null, eje, col
         const xi = [a + d, a + 0.75 * d, a + 0.5 * d, a + 1.5 * d].find((x) => libre(x) && fueraDeRotulo(x)) ?? [a + d, a + 1.5 * d, a + 0.75 * d].find(libre);
         const xd = [b - d, b - 0.75 * d, b - 1.5 * d].find((x) => libre(x) && fueraDeRotulo(x)) ?? [b - d, b - 1.5 * d, b - 0.75 * d].find(libre);
         // Centro: fuera del rótulo de la viga, que va al medio del vano donde se rotula.
-        const xc = [0.5, 0.62, 0.38, 0.7, 0.3].map((f) => a + luz * f).find((x) => libre(x) && !rotulos.some((r) => Math.abs(x - r.x) < r.medio + 0.15));
+        // El empalme del acero corrido va al centro del tramo (con su cota): la marca del centro va un poco
+        // corrida, todavía en la zona central (bastones inferiores).
+        const xc = [0.4, 0.6, 0.35, 0.65, 0.3, 0.7].map((f) => a + luz * f).find((x) => libre(x) && !rotulos.some((r) => Math.abs(x - r.x) < r.medio + 0.15));
         if (xi !== undefined) marca(xi, num.apoyo);
         if (xc !== undefined) marca(xc, num.centro);
         else {
           // El rótulo de la viga ocupa el centro: la marca va igual (el ingeniero siempre la pone), con su
           // número solo arriba para no cruzar el rótulo de abajo.
-          const xm = [0.5, 0.45, 0.55].map((f) => a + luz * f).find(libre);
+          const xm = [0.4, 0.6, 0.45, 0.55].map((f) => a + luz * f).find(libre);
           if (xm !== undefined) { const yt = yTop(xm); prim.push(line(L.COTAS_E, pt(xm, yt + 0.12), pt(xm, yt - hT)), text(L.COTAS_E, pt(xm, yt + 0.12 + h * 0.2), num.centro, h * 0.32)); }
         }
         if (xd !== undefined) marca(xd, num.apoyo);

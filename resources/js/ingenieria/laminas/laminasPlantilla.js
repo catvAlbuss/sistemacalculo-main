@@ -360,7 +360,14 @@ function* pasosLaminas({lectura, items, caja, k = 1, config, cimentacion, datos 
   // Peralte de las vigas que no cargan losa: el del proyecto si lo dieron; si no, 0.40, y 0.50 en
   // zona 4 (así en los dos proyectos del despacho: Z=0.25 → 0.40, Z=0.45 → 0.50). Propuesta.
   const vigaSecundaria = Number(datos?.vigaSecundaria) > 0 ? Number(datos.vigaSecundaria) : (dp.sismo?.Z >= 0.45 ? 0.5 : 0.4);
-  const vigasProyecto = {pisos: nivelesLosa, vigaSecundaria};
+  // Sin análisis, el sismo de las vigas se estima (E.030 estático + portal, diseno/viga.js → momentoSismoPortal)
+  // con Z, U y S del proyecto, R = Ro de pórticos (8) y 1 t/m² por piso; sin Z/U/S no se estima.
+  const s0 = dp.sismo ?? {}, ZUS = [s0.Z, s0.U, s0.S].every((x) => Number(x) > 0) ? s0.Z * s0.U * s0.S : 0;
+  // Solo en pórticos puros: con placas (muros), ellas toman casi todo el sismo y el portal exagera el momento
+  // de las vigas (edificio9: 0.65 → 1.00 m de peralte). Ahí manda el análisis.
+  const conPlacas = (lectura.columnas ?? []).some((c) => c.clase === "placa");
+  const sismoAprox = ZUS > 0 && !conPlacas && !estructura.vigasAnalisis?.length ? {ZUS, R: 8, pisos: Math.max(1, Number(estructura.niveles) || 1), alturaPiso: 3, w: 1} : null;
+  const vigasProyecto = {pisos: nivelesLosa, vigaSecundaria, sismoAprox};
   // Cargas de la losa (E.020), las mismas del modelo de análisis: con ellas se diseñan las viguetas.
   const categoriaUso = String(datos?.categoria || "").toUpperCase();
   const cargasLosa = (techo) => ({cv: (techo ? CARGA_VIVA.techo : CARGA_VIVA[categoriaUso] ?? CARGA_VIVA.C) / 1000,
@@ -644,7 +651,7 @@ function* pasosLaminas({lectura, items, caja, k = 1, config, cimentacion, datos 
   const numerosCortes = numeracionCortes(plantasLosa.flatMap((x) => x.modelo?.vigas ?? []), {diseno: tiposVigas}).porSeccion;
   const corteDe = (b, h) => numerosCortes.get(`${b.toFixed(2)}x${h.toFixed(2)}`) ?? null;
   const porticos = ejesPortico.map(({eje, columnas, bloque}) => {
-    const p = planoPortico({nombreViga: nombreSeccion, cortes: numerosCortes.size ? corteDe : null, armados: (nivel, A, B) => armadoTramo(eje.nombre, nivel, A, B), seccionDe: (nivel, A, B) => seccionFija(eje.nombre, nivel, A, B), eje, columnas, altura, espesorLosa: ali.espesor, viga: vigaDelEje(eje.nombre), cimentacion: {tipo: cim.tipo, peralte: cim.peralte, df: cim.df, acero: cim.modelo?.platea?.acero ?? null}, columnetas: lectura.columnetas ?? [], cumbrera, pendiente, vanos, entrepisos, losaTecho, nivelCumbrera: dosAguas ? cumbreraDesdeArquitectura(items, altura) : null, techo: dosAguas ? techoPortico : null});
+    const p = planoPortico({nombreViga: nombreSeccion, cortes: numerosCortes.size ? corteDe : null, refuerzoColumna: (tipo) => [...(cuadrosSeparados ?? [cuadro]).flatMap((q) => q.filas ?? [])].find((f) => f.tipo === tipo)?.refuerzo ?? null, armados: (nivel, A, B) => armadoTramo(eje.nombre, nivel, A, B), seccionDe: (nivel, A, B) => seccionFija(eje.nombre, nivel, A, B), eje, columnas, altura, espesorLosa: ali.espesor, viga: vigaDelEje(eje.nombre), cimentacion: {tipo: cim.tipo, peralte: cim.peralte, df: cim.df, acero: cim.modelo?.platea?.acero ?? null}, columnetas: lectura.columnetas ?? [], cumbrera, pendiente, vanos, entrepisos, losaTecho, nivelCumbrera: dosAguas ? cumbreraDesdeArquitectura(items, altura) : null, techo: dosAguas ? techoPortico : null});
     if (bloque > 0 && ejesPortico.some((x) => x.eje === eje && x.bloque !== bloque)) p.contenido.titulo += ` (BLOQUE ${bloque + 1})`;
     // Con las vigas diseñadas se usa el generado: el de la biblioteca trae el acero de otro edificio.
     return bibliotecaPorticos && !ali.tiposArmado ? porticoDesdeBiblioteca(p, bibliotecaPorticos) : p;

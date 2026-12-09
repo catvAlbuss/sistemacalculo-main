@@ -12,7 +12,7 @@ import {ubicarSinEncimar, cajasDeTextos, segmentosDeLineas} from "../laminas/col
 import {receta} from "../aprendizaje/recetas.js";
 import {disenarVigueta, textoBarras} from "../diseno/vigueta.js";
 import {disenarMaciza} from "../diseno/platea.js";
-import {demandaAnalisis, demandaGravedad, disenarSecundaria, disenarVigas} from "../diseno/viga.js";
+import {demandaAnalisis, demandaGravedad, disenarSecundaria, disenarVigas, momentoSismoPortal, conSismo} from "../diseno/viga.js";
 import {seccionVigaPorLuz, seccionVigaDespacho} from "../diseno/estructura.js";
 import {REGLAS_DESPACHO, reglasPara} from "../metrado/reglasDespacho.js";
 
@@ -501,7 +501,7 @@ function ambientesDeBloque({lectura, items = [], k = 1}) {
 // termina en la cara de la viga (alero 0), como la dibuja el ingeniero.
 // panosMacizos: paños [["33–37´", "H–E´"], …] donde el ingeniero confirmó losa maciza (los que nombró la
 // pregunta del agente): van macizos aunque esta planta no rotule el baño.
-function aligeradoDeBloque({lectura, items = [], k = 1, espesorFijo = null, losaMaciza = false, panosMacizos = null, conVacios = true, volados = [], alero: aleroPedido = null, tipoCimentacion = null, pisos = 1, vigaSecundaria = null, aleroParaleloA = null, columnetas = false, cargas = null, barrasAnalisis = null, corridasVigas = null, peralteExtra = null, deBloque = null, cambios = [], planta = null}) {
+function aligeradoDeBloque({lectura, items = [], k = 1, espesorFijo = null, losaMaciza = false, panosMacizos = null, conVacios = true, volados = [], alero: aleroPedido = null, tipoCimentacion = null, pisos = 1, vigaSecundaria = null, aleroParaleloA = null, columnetas = false, cargas = null, barrasAnalisis = null, corridasVigas = null, peralteExtra = null, deBloque = null, cambios = [], planta = null, sismoAprox = null}) {
   const columnas = lectura.columnas;
   // Con volado los ejes pasan su borde (las burbujas quedan fuera de la losa).
   const bordeVolado = (() => {
@@ -961,14 +961,30 @@ function aligeradoDeBloque({lectura, items = [], k = 1, espesorFijo = null, losa
       const l = lineas.find((x) => x.at(-1).eje === t.eje && x.at(-1).hasta === t.desde);
       if (l) l.push(t); else lineas.push([t]);
     }
+    // Sin análisis, con varios pisos: sismo aproximado (E.030 estático + portal, diseno/viga.js) para que las
+    // vigas de los pórticos lleven el acero de los apoyos que pide el sismo, no solo el de gravedad.
+    const sinAnalisis = !barrasAnalisis?.length;
+    const Vbasal = sinAnalisis && sismoAprox?.ZUS > 0 && sismoAprox.pisos >= 2 ? ((sismoAprox.ZUS * 2.5) / (sismoAprox.R ?? 8)) * areaDe(losa) * sismoAprox.pisos * (sismoAprox.w ?? 1) : 0;
+    const paralelas = (l) => lineas.filter((m) => Math.abs(proy(m[0].d, l[0].d)) > 0.9).length;
     for (const l of lineas) {
       const porGravedad = demandaGravedad(l.map((t) => ({luz: luzEjesDe(t), libre: t.largo, wcm: t.wcm, wcv: t.wcv})));
-      l.forEach((t, i) => { t.demanda = (barrasAnalisis?.length ? demandaAnalisis({a: t.a, b: t.b, seccion: t.seccion}, barrasAnalisis) : null) ?? porGravedad[i]; });
+      const Ms = Vbasal > 0 ? momentoSismoPortal({V: Vbasal, pisos: sismoAprox.pisos, alturaPiso: sismoAprox.alturaPiso ?? 3, porticos: paralelas(l), columnas: l.length + 1}) : 0;
+      l.forEach((t, i) => {
+        const analisis = barrasAnalisis?.length ? demandaAnalisis({a: t.a, b: t.b, seccion: t.seccion}, barrasAnalisis) : null;
+        t.demanda = analisis ?? conSismo(porGravedad[i], {Ms, wcm: t.wcm, wcv: t.wcv, libre: t.largo});
+        if (!analisis && Ms > 0) t.demandaGravedad = porGravedad[i];
+      });
       // El acero negativo pasa sobre la columna: los dos lados llevan el mayor.
       for (let i = 1; i < l.length; i++) { const M = Math.max(l[i - 1].demanda.neg[2], l[i].demanda.neg[0]); l[i - 1].demanda.neg[2] = M; l[i].demanda.neg[0] = M; }
     }
     disenoVigas = disenarVigas(tramos.map((t) => Object.assign(t, {b: t.seccion.b, h: t.seccion.h, libre: t.largo})), {fc: CRITERIOS.concreto.vigas, ...(corridasVigas ? {base: corridasVigas} : {})});
     tramos.forEach((t, i) => { t.armado = disenoVigas.tramos[i]; });
+    // El sismo aproximado da los bastones, pero NO agranda la sección: si la viga no alcanza con él, se avisa
+    // (lo resuelve el análisis); el peralte lo decide la gravedad, como sin sismo.
+    if (tramos.some((t) => t.demandaGravedad)) {
+      const grav = disenarVigas(tramos.map((t) => ({...t, demanda: t.demandaGravedad ?? t.demanda})), {fc: CRITERIOS.concreto.vigas, ...(corridasVigas ? {base: corridasVigas} : {})});
+      tramos.forEach((t, i) => { t.cumpleGravedad = grav.tramos[i].cumple; });
+    }
     // Secundarias: no son del pórtico sismorresistente, se diseñan por gravedad. Parapeto de 0.27 t/m en el borde.
     const PARAPETO = 0.27, fcV = CRITERIOS.concreto.vigas, uu = (cm, cv) => 1.4 * cm + 1.7 * cv;
     for (const q of vigasVolado) {
@@ -1030,7 +1046,7 @@ function aligeradoDeBloque({lectura, items = [], k = 1, espesorFijo = null, losa
     `${CRITERIOS.aligerado.ladrillo} · f'c = ${CRITERIOS.concreto.losa} kg/cm²`,
   ];
   return {
-    noAlcanzan: [...new Set(tramos.filter((t) => t.armado && !t.armado.cumple && !t.fija).map((t) => t.claveRegla))], sinSolucion, tiposArmado: disenoVigas?.tipos ?? null, espesor, luz, viguetas, panos: datosPanos, vigas: tramos.length + vigasInternas.length,
+    noAlcanzan: [...new Set(tramos.filter((t) => t.armado && !(t.cumpleGravedad ?? t.armado.cumple) && !t.fija).map((t) => t.claveRegla))], sinSolucion, tiposArmado: disenoVigas?.tipos ?? null, espesor, luz, viguetas, panos: datosPanos, vigas: tramos.length + vigasInternas.length,
     // Para el metrado: vigas por eje (largo libre entre caras) e internas, y el área de losa.
     modelo: {
       // Las vigas paralelas a la cumbrera llegan al alero en los dos extremos (módulo 14:

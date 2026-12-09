@@ -167,6 +167,30 @@ export const momentoNominal = (As, b, d, {fc = 210, fy = 4200} = {}) => (As * fy
 
 // Momentos de diseño de una línea de vigas por gravedad. tramos: [{luz, libre, wcm, wcv}] en t/m, continuos
 // sobre sus columnas. Apoyos simples con la viva alternada; en los extremos, como mínimo w·ln²/16.
+// Momento sísmico aproximado en las vigas del primer entrepiso (el que manda en el cuadro, que es uno por
+// sección para todos los pisos), cuando aún no hay análisis: cortante basal estático E.030 V = ZUCS/R·P
+// (C = 2.5, el máximo de la meseta, lado seguro), repartido en altura con k = 1 (pisos iguales, T ≤ 0.5 s,
+// E.030 art. 28.3.2) y entre los pórticos paralelos; en cada pórtico, método aproximado del portal: las
+// columnas interiores toman el doble que las de borde y la viga, en el nudo, el momento de las columnas
+// (mitad de la altura de piso). V en t; devuelve t·m. Lo reemplaza la envolvente del análisis.
+export function momentoSismoPortal({V, pisos = 1, alturaPiso = 3, porticos = 1, columnas = 2}) {
+  if (!(V > 0) || columnas < 2) return 0;
+  const n = Math.max(1, Math.round(pisos)), S = (n * (n + 1)) / 2;
+  const V1 = V / Math.max(1, porticos), V2 = n > 1 ? (V * (S - 1)) / S / Math.max(1, porticos) : 0;
+  return ((V1 + V2) * alturaPiso) / (2 * (columnas - 1));
+}
+
+// Suma el sismo a la demanda de gravedad de un tramo (E.060 9.2.3: U = 1.25(CM + CV) ± CS y U = 0.9 CM ± CS):
+// en los apoyos, el negativo crece y aparece positivo (inversión de momento); el cortante suma 2·Ms/ln.
+export function conSismo(demanda, {Ms, wcm, wcv, libre}) {
+  if (!(Ms > 0)) return demanda;
+  const f = (1.4 * wcm + 1.7 * wcv) / Math.max(1e-6, wcm + wcv), fm = wcm / Math.max(1e-6, wcm + wcv);
+  const neg = demanda.neg.map((M, k) => (k === 1 ? M : Math.max(M, 1.25 * (M / f) + Ms)));
+  const pos = demanda.pos.map((M, k) => (k === 1 ? M : Math.max(M, Ms - 0.9 * fm * (demanda.neg[k] / f))));
+  const V = demanda.V.map((v) => Math.max(v, 1.25 * (v / f) + (2 * Ms) / Math.max(0.5, libre)));
+  return {...demanda, fuente: "gravedad + sismo aproximado (portal)", neg, pos, V, Ms};
+}
+
 export function demandaGravedad(tramos) {
   const env = envolvente(tramos.map((t) => t.luz), tramos.map((t) => 1.4 * t.wcm), tramos.map((t) => 1.7 * t.wcv));
   return tramos.map((t, i) => {
