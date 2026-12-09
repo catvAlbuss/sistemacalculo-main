@@ -842,10 +842,22 @@ export function planoPortico({nombreViga = () => "V", seccionDe = null, eje, col
 
   // ---- Ejes que cruzan: línea vertical y burbuja arriba con el nombre ----
   const yB = Math.max(T, H) + 0.75 + rb;
-  for (const x of lista) {
-    prim.push(line(L.EJES, pt(x.sn, -df - fz - 0.2), pt(x.sn, yB - rb)));
-    prim.push(circle(L.EJES, pt(x.sn, yB), rb), text(L.EJES, pt(x.sn, yB), x.cruce, h));
-  }
+  // Dos ejes más juntos que una burbuja (junta sísmica, columna doble): las burbujas se montaban una
+  // sobre otra con sus nombres. Como en el plano del ingeniero, la siguiente sube un escalón con su eje
+  // hasta ella (el escalón más bajo libre).
+  const ocupadosNivel = [];
+  const nivelDe = lista.map((x) => {
+    let k = 0;
+    while (ocupadosNivel.some((o) => o.k === k && Math.abs(o.sn - x.sn) < 2.1 * rb)) k++;
+    ocupadosNivel.push({k, sn: x.sn});
+    return k;
+  });
+  const yBurbuja = (i) => yB + nivelDe[i] * 2.3 * rb;
+  lista.forEach((x, i) => {
+    prim.push(line(L.EJES, pt(x.sn, -df - fz - 0.2), pt(x.sn, yBurbuja(i) - rb)));
+    prim.push(circle(L.EJES, pt(x.sn, yBurbuja(i)), rb), text(L.EJES, pt(x.sn, yBurbuja(i)), x.cruce, h));
+  });
+  const yBMax = Math.max(...lista.map((_, i) => yBurbuja(i)));
   // Cotas horizontales bajo la falsa zapata: cadena de caras y total entre ejes.
   const yc = -df - fz;
   const caras = lista.flatMap((x) => [x.s0, x.s1]);
@@ -910,7 +922,7 @@ export function planoPortico({nombreViga = () => "V", seccionDe = null, eje, col
       primitivas: prim,
       // Caja de las burbujas de ejes: la lámina ubica el pórtico donde el ingeniero puso el suyo.
       ejes: {x0: lista[0].sn - rb, y0: yB - rb, x1: lista.at(-1).sn + rb, y1: yB + rb},
-      marco: {x0: xa - alero - 1.3, y0: yc - 1.1, x1: xv + 0.45, y1: yB + rb + 0.1},
+      marco: {x0: xa - alero - 1.3, y0: yc - 1.1, x1: xv + 0.45, y1: yBMax + rb + 0.1},
       h, notas,
     },
   };
