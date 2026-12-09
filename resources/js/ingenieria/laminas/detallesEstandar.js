@@ -59,12 +59,14 @@ function separarNotas(prim, letra = LETRA_FINAL) {
     }
     t.value = mejor.v;
   }
-  // Lo que sigue chocando: al costado (de a media letra, hasta 3 letras) o hacia arriba (de a 0.6).
+  // Lo que sigue chocando: al costado (de a media letra, hasta 3 letras), hacia arriba o hacia
+  // abajo (de a 0.6), lo más cerca. Bajar es lo que mantiene el orden de un pie de título: el
+  // "SIN ESCALA" pegado bajo el título subía por encima de él y empujaba el título sobre el dibujo.
   for (const t of [...horizontales].sort((a, b) => a.at[1] - b.at[1])) {
     if (!choques(t)) continue;
     const [x, y] = t.at, hl = Math.max(t.h, letra);
     const pruebas = [];
-    for (let i = 1; i <= 12; i++) pruebas.push([-i * 0.5 * hl, 0], [i * 0.5 * hl, 0], [0, i * 0.6 * hl]);
+    for (let i = 1; i <= 12; i++) pruebas.push([-i * 0.5 * hl, 0], [i * 0.5 * hl, 0], [0, i * 0.6 * hl], [0, -i * 0.6 * hl]);
     pruebas.sort((p, q) => Math.hypot(...p) - Math.hypot(...q));
     for (const [dx, dy] of pruebas) {
       t.at = [r4(x + dx), r4(y + dy)];
@@ -75,18 +77,41 @@ function separarNotas(prim, letra = LETRA_FINAL) {
   return prim;
 }
 
-// Familia de lámina donde va cada detalle (la del ingeniero): los de columna con la cimentación
-// (allí va el cuadro de columnas), los de losa con el aligerado.
+// Familia de lámina donde va cada detalle (la del ingeniero), en orden de preferencia: la primera
+// lámina de esas familias que tenga hueco. Medido en sus expedientes (todas las láminas de un módulo
+// de vivienda y de un edificio de 9 pisos): el detalle de estribos va con las plantas (cimentación,
+// losa); la leyenda de muros y los encuentros en planta, con la tabiquería; los de losa con el
+// aligerado; los de albañilería y la canaleta con los pórticos.
 export const FAMILIA_ESTANDAR = {
-  refuerzo: "cimentacion", empalmes: "cimentacion", estribos: "cimentacion", encuentros: "cimentacion",
-  leyenda: "cimiento", isometrico: "losa", recubrimientos: "losa", canaleta: "portico",
+  refuerzo: "cimentacion", empalmes: "cimentacion", estribos: ["cimentacion", "losa", "tabiqueria"],
+  encuentros: ["tabiqueria", "portico", "cimentacion"], leyenda: ["tabiqueria", "cimiento", "cimentacion"],
+  isometrico: "losa", recubrimientos: "losa", canaleta: "portico",
   aligerado: "losa", ladrillo: "portico",
+  // Losa maciza (solo si la planta la lleva): con el aligerado, junto a los de la aligerada.
+  isometrico_maciza: "losa", recubrimientos_maciza: "losa",
+  // Tablas de ganchos: con los pórticos (donde va el despiece de vigas y columnas).
+  ganchos: ["portico", "cimentacion"],
   // Albañilería: el dintel y el refuerzo de tabiques van con los pórticos (donde se ven los muros);
   // la interacción columneta-losa, con el aligerado (donde nace la columneta).
   dintel: "portico", tabiqueria: "portico", columneta_losa: "losa", ladrillo_unidad: "portico", pandereta: "portico",
 };
+// Familia propia (la primera): un detalle de losa no va en un proyecto sin losa.
+const familiaPrincipal = (clave) => [].concat(FAMILIA_ESTANDAR[clave] ?? [])[0] ?? null;
+// Tablas generales que el ingeniero repite en TODAS sus láminas (cada una se lee sola en obra):
+// ubicación de empalmes, ganchos y encuentros en planta, junto a las longitudes de desarrollo, los
+// traslapes y el desencofrado (laminasPlantilla). El número es la prioridad de la copia cuando el
+// hueco no alcanza para todas (1 primero). componerPaquete las copia solo donde caben.
+export const GENERAL_ESTANDAR = {empalmes: 1, ganchos: 4, encuentros: 6};
+// Losa maciza: los detalles que solo van cuando la planta lleva paños macizos.
+const DE_MACIZA = new Set(["isometrico_maciza", "recubrimientos_maciza"]);
 // Orden de prioridad: lo que más aporta primero (si no cabe todo, quedan los primeros).
-const ORDEN = ["aligerado", "ladrillo", "ladrillo_unidad", "dintel", "pandereta", "columneta_losa", "tabiqueria", "refuerzo", "empalmes", "isometrico", "estribos", "recubrimientos", "encuentros", "canaleta", "leyenda"];
+const ORDEN = ["aligerado", "ladrillo", "ladrillo_unidad", "dintel", "pandereta", "columneta_losa", "tabiqueria", "refuerzo", "empalmes", "ganchos", "isometrico", "isometrico_maciza", "estribos", "recubrimientos", "recubrimientos_maciza", "encuentros", "canaleta", "leyenda"];
+// Pie de un detalle que nombra OTRA tabla que la lámina ya trae aparte: en el bloque de ganchos del
+// despacho el pie dice "LONGITUDES DE DESARROLLO PARA BARRAS CORRUGADAS A TRACCIÓN" (el de la tabla
+// vecina) y en la lámina quedaban dos tablas con el mismo título. Se cambia por el nombre propio
+// del detalle (si lo tiene) o se quita.
+const PIE_AJENO = /^(LONGITUDES?\s+DE\s+DESARROLLO|PARA\s+BARRAS\s+CORRUGADAS\b)/i;
+const TITULO_PROPIO = {ganchos: "DETALLE DE GANCHOS ESTÁNDAR"};
 
 const tamano = (p) => {
   const c = p.parametros?.caja, f = p.parametros?.factor;
@@ -117,29 +142,99 @@ export function elegirEstandar(piezas, {maxW = 14, maxH = 12} = {}) {
   return elegidas;
 }
 
-// Texto del detalle con los datos de este proyecto (espesor del aligerado: "H=0.20").
+// Texto del detalle con los datos de este proyecto (espesor del aligerado: "H=0.20"; en los de
+// losa maciza, el de la maciza si se conoce).
 function reescribir(texto, {espesor} = {}) {
   let t = String(texto ?? "");
-  if (espesor > 0) t = t.replace(/\b([Hh]\s*=\s*)0[.,]\d{2}\b/g, (_, a) => `${a}${Number(espesor).toFixed(2)}`);
+  // "h=0.20m" también (con la unidad pegada: antes el \b final lo dejaba con el espesor de la biblioteca).
+  if (espesor > 0) t = t.replace(/\b([Hh]\s*=\s*)0[.,]\d{2}(?!\d)/g, (_, a) => `${a}${Number(espesor).toFixed(2)}`);
   return t;
+}
+
+// Entidades de las burbujas de eje de una pieza: el texto corto, su círculo y las marcas cortas
+// que lo cruzan (todo dentro de 1.7 radios del centro).
+function burbujasDeEje(entidades) {
+  const fuera = new Set();
+  const circulos = entidades.filter((e) => e.tipo === "circulo" && e.centro && e.radio > 0);
+  for (const t of entidades) {
+    if (t.tipo !== "texto" || !t.centro || !/^\s*[A-Z0-9]{1,2}'?\s*$/i.test(String(t.texto ?? ""))) continue;
+    const h = t.alto ?? 0;
+    const c = circulos.find((o) => Math.hypot(o.centro.x - t.centro.x, o.centro.y - t.centro.y) < o.radio && h >= 0.4 * o.radio && h <= 2 * o.radio);
+    if (!c) continue;
+    fuera.add(t);
+    for (const e of entidades) {
+      const pts = e.puntos ?? (e.tipo === "circulo" && e.centro ? [e.centro] : null);
+      if (e === t || !pts?.length || e.tipo === "texto" || e.tipo === "achurado") continue;
+      if (e.tipo === "circulo" ? Math.hypot(e.centro.x - c.centro.x, e.centro.y - c.centro.y) < 0.05 * c.radio : pts.every((q) => Math.hypot(q.x - c.centro.x, q.y - c.centro.y) < 1.7 * c.radio)) fuera.add(e);
+    }
+  }
+  return fuera;
+}
+
+// Título en dos o más textos sueltos, uno por renglón ("DETALLE DE LA UBICACION Y LONGITUD" /
+// "DE EMPALMES TRASLAPADOS PARA COLUMNAS", a 1.3 letras uno del otro): la revisión de encimados
+// los ve tocarse (mide acentos y colas) y la separación partía y subía el segundo sobre el dibujo.
+// Se unen en un solo texto de varios renglones, centrados como los tenía el ingeniero.
+function unirRenglones(prim) {
+  const horizontales = prim.filter((p) => p.type === "text" && !p.rot && !/\\P/.test(p.value) && p.value.trim().split(/\s+/).length >= 2);
+  const centro = (p) => { const w = anchoTexto(p.value, p.h), a = Number.isInteger(p.ancla) ? p.ancla : 5; return p.at[0] + ((1 - ((a - 1) % 3)) * w) / 2; };
+  const izquierda = (p) => centro(p) - anchoTexto(p.value, p.h) / 2;
+  const base = (p) => { const a = Number.isInteger(p.ancla) ? p.ancla : 5, fila = Math.floor((a - 1) / 3); return p.at[1] - ((2 - fila) * p.h) / 2; };
+  const usados = new Set();
+  for (const t of [...horizontales].sort((a, b) => base(a) - base(b))) {
+    if (usados.has(t)) continue;
+    const grupo = [t];
+    for (;;) {
+      const ultimo = grupo.at(-1);
+      const siguiente = horizontales.find((o) => !usados.has(o) && !grupo.includes(o) && Math.abs(o.h - ultimo.h) < 0.05 * ultimo.h
+        && base(o) - base(ultimo) > 1.1 * ultimo.h && base(o) - base(ultimo) < 1.9 * ultimo.h
+        && (Math.abs(centro(o) - centro(ultimo)) < 0.25 * Math.min(anchoTexto(o.value, o.h), anchoTexto(ultimo.value, ultimo.h)) || Math.abs(izquierda(o) - izquierda(ultimo)) < 0.3 * ultimo.h));
+      if (!siguiente) break;
+      grupo.push(siguiente);
+    }
+    if (grupo.length < 2) continue;
+    // De arriba abajo; el bloque queda con su renglón de abajo donde estaba: alineado a la izquierda
+    // si los renglones lo estaban (ancla abajo-izquierda), si no centrados (abajo-centro).
+    const abajo = grupo[0], aIzquierda = grupo.every((g) => Math.abs(izquierda(g) - izquierda(abajo)) < 0.3 * abajo.h);
+    const unido = {...abajo, value: [...grupo].reverse().map((g) => g.value.trim()).join("\\P"), at: [r4(aIzquierda ? izquierda(abajo) : centro(abajo)), r4(base(abajo))], ancla: aIzquierda ? 7 : 8};
+    for (const g of grupo) usados.add(g);
+    const i = prim.indexOf(abajo);
+    prim.splice(i, 1, unido);
+    for (const g of grupo.slice(1)) prim.splice(prim.indexOf(g), 1);
+  }
+  return prim;
 }
 
 // Pieza → contenido de lámina {titulo, primitivas, marco} en unidades de lámina.
 export function contenidoEstandar(pieza, datos = {}, {letra = LETRA_FINAL} = {}) {
   const f = pieza.parametros?.factor ?? 1, c = pieza.parametros?.caja;
   if (!c) return null;
+  const clave = pieza.parametros?.clave;
+  if (DE_MACIZA.has(clave) && datos.espesorMaciza > 0) datos = {...datos, espesor: datos.espesorMaciza};
+  const propio = PIE_AJENO.test(String(pieza.titulo ?? ""));
+  let renombrado = false;
   const T = (q) => [r4((q.x - c.x0) * f), r4((q.y - c.y0) * f)];
   // Vértices del dibujo: una letra suelta lejos de todo (> 6 alturas) es un resto de la lámina
   // de origen, no del detalle.
   const vertices = (pieza.entidades ?? []).flatMap((e) => e.puntos ?? (e.tipo === "circulo" && e.centro ? [e.centro] : []));
   const suelto = (e) => String(e.texto).trim().length <= 2 && vertices.length
     && Math.min(...vertices.map((q) => Math.hypot(q.x - e.centro.x, q.y - e.centro.y))) > 6 * (e.alto ?? 0.1);
+  // Burbuja de eje que quedó dentro del detalle (círculo con una o dos letras y sus marcas): es de
+  // la planta vecina en la lámina de origen; un detalle genérico no lleva ejes ("V" en el de
+  // encuentros en planta, junto al título del detalle de al lado).
+  const fuera = burbujasDeEje(pieza.entidades ?? []);
   const prim = [];
   for (const e of pieza.entidades ?? []) {
+    if (fuera.has(e)) continue;
     const base = {layer: e.capa ?? "0", ...(Number.isInteger(e.color) ? {color: e.color} : {})};
     if (e.tipo === "texto") {
-      const value = reescribir(e.texto, datos);
+      let value = reescribir(e.texto, datos);
       if (!value.trim() || !e.centro || suelto(e)) continue;
+      if (!propio && PIE_AJENO.test(value.trim())) {
+        if (renombrado || !TITULO_PROPIO[clave]) continue;
+        value = TITULO_PROPIO[clave];
+        renombrado = true;
+      }
       prim.push({type: "text", ...base, at: T(e.centro), value, h: r4((e.alto ?? 0.1) * f), rot: e.rot ?? e.rotacion ?? 0, ...(Number.isInteger(e.ancla) ? {ancla: e.ancla} : {})});
     } else if (e.tipo === "achurado" && e.puntos?.length >= 3) {
       // Concreto, relleno, ladrillo… como los dibujó el ingeniero (patrón y escala del suyo).
@@ -153,6 +248,7 @@ export function contenidoEstandar(pieza, datos = {}, {letra = LETRA_FINAL} = {})
     }
   }
   if (!prim.length) return null;
+  unirRenglones(prim);
   // La escala más chica (1/50, 1/40, 1/35, 1/30, 1/25) con la que, a la letra final, ningún texto
   // pisa a otro: el ingeniero dibuja estas notas a 0.6 mm y en la lámina van a 1.1 mm. Si a ninguna
   // queda limpio, el detalle no va (regla del despacho: cero textos encimados en lo que se entrega).
@@ -165,7 +261,7 @@ export function contenidoEstandar(pieza, datos = {}, {letra = LETRA_FINAL} = {})
     // composición es la real (antes crecían al colocarlos, pisaban al detalle vecino y el orden
     // final de rótulos bajaba un título encima de otro dibujo).
     for (const p of intento) if (p.type === "text") p.h = r4(Math.max(p.h, letra / s));
-    if (!encimadosDe(intento, letra / s)) return {titulo: pieza.titulo, primitivas: intento, marco, sinEscala: true, estandar: true, nominal: s};
+    if (!encimadosDe(intento, letra / s)) return {titulo: reescribir(pieza.titulo, datos), primitivas: intento, marco, sinEscala: true, estandar: true, nominal: s};
   }
   return null;
 }
@@ -179,11 +275,19 @@ function dentroDelDibujo(prim, letra) {
   if (!geo.length) return;
   const gx0 = Math.min(...geo.map((q) => q[0])), gx1 = Math.max(...geo.map((q) => q[0])), tol = 0.02 * (gx1 - gx0);
   const sale = (t) => { const c = cajaRevision(t, letra); return c ? Math.max(0, gx0 - tol - c.x0) + Math.max(0, c.x1 - gx1 - tol) : 0; };
+  // Tramos horizontales del dibujo [x0, x1, y] (líneas de escala, bordes).
+  const horizontales = prim.filter((p) => p.type === "line" || p.type === "pline").flatMap((p) => {
+    const pts = p.points ?? [p.a, p.b];
+    return pts.slice(1).map((b, i) => [pts[i], b]).filter(([a, b]) => Math.abs(a[1] - b[1]) < 1e-3 && Math.abs(a[0] - b[0]) > 0).map(([a, b]) => [Math.min(a[0], b[0]), Math.max(a[0], b[0]), a[1]]);
+  });
   for (const t of prim.filter((p) => p.type === "text" && !p.rot && !/\\P/.test(p.value) && p.value.split(/\s+/).length >= 3)) {
     if (!sale(t)) continue;
-    const original = t.value;
+    const original = t.value, c0 = cajaRevision(t, letra);
+    // Los renglones de más no pueden cruzar una línea del dibujo que el texto de un renglón no
+    // cruzaba: el título de losa maciza partido en tres bajaba sobre la línea de su escala.
+    const cruza = (c) => horizontales.some(([xa, xb, y]) => xb > c.x0 && xa < c.x1 && y > c.y0 && y < c.y1 && !(c0 && y > c0.y0 && y < c0.y1));
     let mejor = {v: original, d: sale(t)};
-    for (let n = 2; n <= 4 && mejor.d > 0; n++) { t.value = enRenglones(original, n); const d = sale(t); if (d < mejor.d) mejor = {v: t.value, d}; }
+    for (let n = 2; n <= 4 && mejor.d > 0; n++) { t.value = enRenglones(original, n); const d = sale(t), c = cajaRevision(t, letra); if (d < mejor.d && !(c && cruza(c))) mejor = {v: t.value, d}; }
     t.value = mejor.v;
   }
 }
@@ -205,13 +309,14 @@ function encimadosDe(prim, letra) {
 // conCanaleta: el techo la lleva (dos aguas o "CANALETA" anotada en la arquitectura).
 // letra: alto mínimo de letra de la lámina (laminasPlantilla.letraMinima del marco que se usa).
 // Si la versión preferida de un detalle no queda legible, se prueba la siguiente.
-export function detallesEstandar(piezas, datos = {}, {conLosa = true, conCanaleta = false, letra = LETRA_FINAL} = {}) {
+// conMaciza: la planta lleva paños de losa maciza (datos.espesorMaciza, su espesor).
+export function detallesEstandar(piezas, datos = {}, {conLosa = true, conCanaleta = false, conMaciza = false, letra = LETRA_FINAL} = {}) {
   return elegirEstandar(piezas)
-    .filter(({clave}) => (conLosa || FAMILIA_ESTANDAR[clave] !== "losa") && (conCanaleta || clave !== "canaleta"))
+    .filter(({clave}) => (conLosa || familiaPrincipal(clave) !== "losa") && (conCanaleta || clave !== "canaleta") && (conMaciza || !DE_MACIZA.has(clave)))
     .map(({clave, pieza, candidatas}) => {
       let contenido = null;
       for (const p of candidatas ?? [pieza]) if ((contenido = contenidoEstandar(p, datos, {letra}))) break;
-      return {id: `estandar-${clave}`, clave, tipo: "estandar", familia: FAMILIA_ESTANDAR[clave] ?? null, contenido};
+      return {id: `estandar-${clave}`, clave, tipo: "estandar", familia: FAMILIA_ESTANDAR[clave] ?? null, ...(GENERAL_ESTANDAR[clave] ? {general: GENERAL_ESTANDAR[clave]} : {}), contenido};
     })
     .filter((d) => d.contenido);
 }
