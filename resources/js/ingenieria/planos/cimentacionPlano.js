@@ -950,7 +950,7 @@ export function planoCimentacion({lectura, items, caja, k = 1, titulo = ""}, opc
   if (sinViga.length) avisos.push(`Zapatas excéntricas sin viga de cimentación que tome su momento: ${[...new Set(sinViga.map((z) => z.tipo))].join(", ")}. Agrega la viga o céntralas.`);
   for (const z of sinViga) { z.diseno.cumple = false; z.diseno.avisos.push("excéntrica sin viga de cimentación"); }
   const VCmax = vigas.filter((t) => t.armado?.sup && t.armado?.inf).sort((p, q) => q.armado.sup.As + q.armado.inf.As - p.armado.sup.As - p.armado.inf.As)[0]?.armado ?? null;
-  if (VCmax) for (const t of vigas) if (t.armado?.cumple) Object.assign(t.armado, {sup: VCmax.sup, inf: VCmax.inf, distribucion: vigas.map((q) => q.armado.distribucion).sort((p, q) => Number(/Rto\.@([\d.]+)/.exec(p)[1]) - Number(/Rto\.@([\d.]+)/.exec(q)[1]))[0]});
+  if (VCmax) for (const t of vigas) if (t.armado?.cumple) Object.assign(t.armado, {sup: VCmax.sup, inf: VCmax.inf, distribucion: vigas.filter((q) => q.armado?.cumple).map((q) => q.armado.distribucion).sort((p, q) => Number(/Rto\.@([\d.]+)/.exec(p)[1]) - Number(/Rto\.@([\d.]+)/.exec(q)[1]))[0]});
   for (const t of vigas) prim.push(banda(L.VIGAS_CIM, t.a, t.b, o.vigaB));
   if (tipo !== "platea") prim.push(...rotularTramos(cimientos, L.CIMIENTO, `CC ${anchoCimiento.toFixed(2)}`, anchoCimiento, h));
   prim.push(...rotularTramos(vigas, L.VIGAS_CIM, `VC ${o.vigaB.toFixed(2)}x${o.vigaH.toFixed(2)}`, o.vigaB, h));

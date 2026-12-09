@@ -48,7 +48,8 @@ import {detallesEstandar} from "./detallesEstandar.js";
 import {anclajeConGancho, longitudDesarrollo, longitudTraslape} from "../diseno/viga.js";
 import {cuadroZapatas, detalleVigaCimentacion, detalleZapata, detallePlatea, detalleTipicoAligerado, detalleEmpalmesGanchos, detalleEmpalmesVigas, cuadroLongitudesDesarrollo, tablaDesencofrado, especificacionLadrillo, cuadroViguetas, cuadroRevisiones, detalleMuroSotano, EMPALMES_DESPACHO, DESARROLLO_DESPACHO} from "./detallesTipicos.js";
 import {muroDeSotano} from "../diseno/muroSotano.js";
-import {losaFondoCisterna} from "../diseno/cisterna.js";
+import {losaFondoCisterna, cisternaCompleta} from "../diseno/cisterna.js";
+import {cuadroVigaCimentacion, corteCisterna} from "./detallesCimentacion.js";
 const areaPoligono = (pts) => Math.abs(pts.reduce((s, p, i) => s + p.x * pts[(i + 1) % pts.length].y - pts[(i + 1) % pts.length].x * p.y, 0)) / 2;
 
 const r4 = (v) => Math.round(v * 10000) / 10000;
@@ -476,6 +477,10 @@ function* pasosLaminas({lectura, items, caja, k = 1, config, cimentacion, datos 
   const sotanos = estructura.sotanos ?? [];
   const muroS = sotanos.length ? muroDeSotano(sotanos, {espesor: Number(estructura.espesorMuroSotano) || null}) : null;
   const plantasSotano = [], avisosSotano = [];
+  // Cisternas con su contorno (la de la planta de cimentación con zapatas y las de los sótanos): su CORTE A-A
+  // (losa de fondo, muros y techo; diseno/cisterna.js). Sin altura de agua, la altura del nivel y «verificar».
+  const cisternasCorte = (cim.cisternas ?? []).filter((c) => c.contorno).map((c) => ({contorno: c.contorno, nivel: null, cota: CRITERIOS.terreno.npt, platea: false}));
+  for (const s of sotanos) for (const c of s.cisternas ?? []) if (c.contorno) cisternasCorte.push({contorno: c.contorno, nivel: s.nombre, cota: Number.isFinite(s.cota) ? s.cota : null, platea: cim.tipo === "platea"});
   if (muroS) {
     avisosSotano.push(...muroS.avisos);
     // Cisterna de la planta de sótano (la de la cimentación no la ve): con zapatas, su losa de fondo
@@ -722,6 +727,14 @@ function* pasosLaminas({lectura, items, caja, k = 1, config, cimentacion, datos 
     for (const p of notas.primitivas) if (p.type === "text") p.value = especificacionConMateriales(p.value);
     const estandar = detallesEstandar(estructura.detallesEstandar ?? [], {espesor: ali.espesor}, {conLosa: !sinLosa, conCanaleta: Boolean(cumbrera) || items.some((it) => it.tipo === "texto" && /canaleta/i.test(it.texto ?? ""))});
     const estandarDe = (clave) => estandar.some((d) => d.clave === clave);
+    const cuadrosVC = cim.vigaCimentacion ? cuadroVigaCimentacion(cim.modelo?.vigas ?? []) : [];
+    // Altura interior de la cisterna: la de agua de instalaciones sanitarias no está en los datos; se dibuja con
+    // la altura del nivel (el entrepiso típico, como la escalera) y el corte dice «verificar altura de agua».
+    const alturaNivel = (altura0 - entrepisos[0]) / Math.max(1, nNiveles - 1) || entrepisos[0];
+    const cortesCisterna = cisternasCorte.map((c) => {
+      const cc0 = cisternaCompleta(c.contorno, {alturaInterior: alturaNivel, alturaAgua: Number(estructura.alturaAguaCisterna) || null, cotaTecho: c.cota ?? 0});
+      return corteCisterna(cc0, {nivel: c.nivel, fondoPlatea: c.platea ? cim.peralte : null, cotaConocida: c.cota !== null});
+    }).filter(Boolean);
     const lista = aplicarPreferencias([
       {id: 'cimentacion', tipo: 'cimentacion', contenido: contenidos.cimentacion, titulado: true},
       ...(cc.tramos ? [{id: 'cimiento', tipo: 'cimiento', contenido: contenidos.cimiento, titulado: true}] : []),
@@ -745,7 +758,10 @@ function* pasosLaminas({lectura, items, caja, k = 1, config, cimentacion, datos 
       // Platea: el corte con su malla superior e inferior (la del diseño o la pedida), como el "DETALLE DE LA CIMENTACIÓN" del ingeniero.
       ...(cim.tipo === 'platea' ? [{id: 'detallePlatea', tipo: 'corte', nominal: 2, titulado: true,
         contenido: detallePlatea({hz: cim.peralte, df: cim.df, malla: cim.modelo?.platea?.acero, columna: columnaTipica(lectura)})}] : []),
-      ...(cim.vigaCimentacion ? [{id: 'vigaCimentacion', tipo: 'corte', contenido: detalleVigaCimentacion(cim.vigaCimentacion), nominal: 5, titulado: true}] : []),
+      // Cuadro de viga de cimentación por tipo (sección, acero superior/inferior/lateral y estribaje), como el
+      // despacho; con muchos tipos, en dos o más cuadros. Si no hay tipos con diseño, la sección única de antes.
+      ...(cim.vigaCimentacion ? (cuadrosVC.length ? cuadrosVC.map((q, i) => ({id: `cuadroVigaCimentacion${i || ""}`, tipo: 'cuadroColumnas', contenido: q.contenido, nominal: 1})) : [{id: 'vigaCimentacion', tipo: 'corte', contenido: detalleVigaCimentacion(cim.vigaCimentacion), nominal: 5, titulado: true}]) : []),
+      ...cortesCisterna.map((contenido, i) => ({id: `corteCisterna${i || ""}`, tipo: 'corte', contenido, nominal: 2, titulado: true})),
       // Muro de sótano (solo con sótano o semisótano): corte típico con su acero, niveles y lo que falta del EMS.
       ...(muroS ? [{id: 'muroSotano', tipo: 'corte', nominal: 1, titulado: true, contenido: detalleMuroSotano({sotanos: sotanos.map((s) => { const pl = plantasSotano.find((x) => x.nombre === `Techo del ${s.nombre.toLowerCase()}`); return {...s, losa: pl ? {tipo: pl.modelo.losa?.maciza > 0 ? "maciza" : "aligerada", espesor: pl.modelo.losa?.espesor ?? ali.espesor} : null}; }), muro: muroS, losa: ali.espesor ?? 0.2})}] : []),
       {id: 'cuadroColumnas', tipo: 'cuadroColumnas', contenido: contenidos.cuadroColumnas, nominal: 1},
