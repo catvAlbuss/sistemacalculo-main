@@ -66,6 +66,37 @@ export const CRITERIOS = {
     espesor: 0.2,               // m
     fc: 280,                    // kg/cm²
     acero: {barra: '1/2"', sep: 0.2, capas: 2},
+    // CORTE A-A de edificio9, medido en el dibujo (1:1 en metros): muros de 0.20 (5.05 exterior y 4.65
+    // interior), techo de 0.20 (22940.254 → 22940.454) con la tapa de acceso de 0.60, y la misma malla
+    // Ø1/2" @0.20 en dos capas en muros, fondo y techo. Norma de los muros: E.060 14.3.3 (ρh ≥ 0.002,
+    // ρv ≥ 0.0015, s ≤ 3t y 400 mm); techo como losa: 9.7.2 y 9.7.3.
+    muro: 0.2,                  // m
+    techo: 0.2,                 // m
+    tapa: 0.6,                  // m — abertura de acceso en el techo
+  },
+
+  // Vigas de cimentación (CUADRO DE VIGA DE CIMENTACIÓN de edificio9: VC101…VC105 con sección, acero y
+  // estribaje por tipo). Las de 0.40x0.90 llevan «+6Ø3/8"» en las caras laterales (3 por cara, ≈0.19 m):
+  // el despacho las pone desde h = 0.90; E.060 9.9.6 las exige con h > 0.90 m a s ≤ 300 mm.
+  vigaCimentacion: {
+    prefijo: "VC",
+    lateral: {desde: 0.9, barra: '3/8"', separacion: 0.2},
+  },
+
+  // Escalera (DETALLE DE ESCALERA por tramo). Medido en los detalles del despacho (edificio9 «PLANO
+  // DETALLE DE ESCALERA 1..4» y los del módulo de referencia): cimiento de 0.40 x 0.60 bajo el primer
+  // contrapaso con su estribo y 6 barras, viga de 0.30 x 0.40 al final de cada descanso, losa con acero
+  // en dos capas y las barras CRUZADAS en el quiebre de la losa con el descanso (la de abajo de la losa
+  // sigue a la cara de arriba del descanso y al revés), recubrimiento 4 cm. Carga viva de escalera
+  // 200 kg/m² (lámina de edificio9: «Escaleras y corredores: 200 kg/m2»).
+  escalera: {
+    contrapasoMax: 0.175, descanso: 1.2, gargantaMin: 0.15,
+    cimiento: {ancho: 0.4, alto: 0.6, barras: 6, barra: '1/2"', estribo: '3/8"'},
+    vigaDescanso: {b: 0.3, h: 0.4}, descansoDetalle: 2.0, recubrimiento: 0.04,
+    cargaViva: 200,             // kg/m²
+    aceroLong: {diametro: '1/2"', separacion: 0.2, kgm: 0.994},
+    aceroNeg: {diametro: '3/8"', separacion: 0.2, kgm: 0.56},
+    aceroTransv: {diametro: '3/8"', separacion: 0.25, kgm: 0.56},
   },
 
   columnas: {
