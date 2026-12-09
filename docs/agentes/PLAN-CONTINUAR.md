@@ -3,6 +3,25 @@
 > **Empieza por la sección «08/12».** Lo que sigue después (02/12 y anteriores) es historia: sirve
 > para entender por qué el código es como es, no para decidir qué hacer ahora.
 
+## 09/12 — AVANCE DE LA LISTA B (leer antes que «08/12»)
+
+| Punto B | Estado | Commit |
+|---|---|---|
+| B.1 Empalmes de vigas | **Hecho**: detalle «EMPALMES TRASLAPADOS PARA VIGAS» con tabla VALORES DE "M" (E.060 12.15, 21.5.2.3, 12.2.4) | `127283ad` |
+| B.2 Nombres de placas | **Hecho**: el tipo toma el rótulo del ingeniero (PL1/PL2/C3); sin rótulo, numeración sin repetir | `127283ad` |
+| B.3 Marcas 1-1 / 2-2 | **Hecho**: en la viga típica del pórtico, lejos de columnetas | `127283ad` |
+| B.4 Viga chata | **Hecho**: VCH en bordes de vacío/escalera/ducto y maciza paralela a viguetas; ducto y ascensor como vacío; entra al cuadro de vigas | `127283ad` |
+| B.5 Cimentación alta | **En parte**: el paso a paso pregunta el qadm (E.050 art. 17); con zapatas > 50 % de la planta propone platea (`91a12334`). Zapata corrida bajo placas y losa de la cisterna: en un agente (rama de worktree), por integrar | `127283ad`, `91a12334` |
+| B.6 Sótano | En un agente (rama de worktree), por integrar | — |
+| B.7 Cuadro de irregularidad | **Hecho**: 9 irregularidades E.030 (Tablas 8 y 9) en las especificaciones; del análisis (con R = Ro·Ia·Ip) o POR VERIFICAR | `127283ad` |
+| B.8 Maciza del semisótano | En el mismo agente de B.6 | — |
+| B.9 Estribos por piso | **Hecho**: el CAD manda V2/V3 por tipo y piso; el resto se abre/cierra con E.060 11.3.1.1, 11.5.7.2, 21.4.5.4, 21.6.4.5 (tope despacho 0.25); sin análisis 0.20 | `0e842b40` |
+| B.10 Encimados previos | En un agente (rama de worktree), por integrar | — |
+| B.11 pressure-chart | **Hecho**: la prueba usa CDP (browserFixture) en vez de --dump-dom; el gráfico estaba bien | `127283ad` |
+
+Las ramas de los agentes están en `.claude/worktrees/agent-*` (junctions a `node_modules` y `storage/app/private`:
+borrar SOLO con `cmd /c rmdir`, nunca `rm -rf`). Se integran a `Emes` revisando cada diff, pruebas y flujo completo.
+
 ## 08/12 — DÓNDE ESTAMOS Y POR DÓNDE SEGUIR
 
 ### A. Estado
