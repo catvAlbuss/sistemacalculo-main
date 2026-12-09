@@ -64,6 +64,21 @@ export const CRITERIOS = {
     distribucionPorSeccion: (c) => `1@0.05, ${c.prefijo === "CT" ? 12 : c.clase === "placa" || Math.max(c.b, c.h) >= 0.5 ? 10 : 9}@0.10, Rto.@0.20 C/E`,
   },
 
+  // Placas (muros de corte) en el cuadro: núcleos confinados en los extremos y en cada encuentro, y
+  // el alma con refuerzo repartido. Criterio del despacho medido en su CUADRO DE PLACA (edificio de
+  // 9 pisos): núcleos de Ø5/8" y alma de Ø1/2", varillas a ~0.15 m en cada cara, núcleos de ~0.60 m.
+  // Norma: alma con ρ ≥ 0.0025 en las dos direcciones y espaciamiento ≤ 3t y ≤ 0.40 m (E.060
+  // 11.10.10.2-4), dos capas si t ≥ 0.20 m (E.060 21.9.4.3), el núcleo de un encuentro entra al menos
+  // 0.30 m en el alma (E.060 21.9.7.6 b) y sus estribos van a ≤ 0.25 m (E.060 21.9.7.7 a).
+  placas: {
+    barraNucleo: '5/8"',
+    barraAlma: '1/2"',
+    separacion: 0.15,           // m — despacho; cumple ≤ 3t y ≤ 0.40 m (E.060 11.10.10.4)
+    nucleo: 0.6,                // m — despacho; ≥ t + 0.30 en los encuentros (E.060 21.9.7.6 b)
+    cuantiaAlma: 0.0025,        // E.060 11.10.10.2 y 11.10.10.3
+    dosCapasDesde: 0.2,         // m — E.060 21.9.4.3 (a)
+  },
+
   columnetas: {
     estribo: '1/4"',
     distribucion: "1@0.05, 4@0.10, Rto.@0.20 C/E",

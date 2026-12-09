@@ -51,7 +51,10 @@ export function plantaArquitectura(lecturas) {
 const TITULO_INGENIERO = /cimenta|platea|cimiento|losa|aligerad|tabiquer|encofrad|estructur/i;
 const tituloLimpio = (t) => String(t ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/gi, ' ').trim().toLowerCase();
 export function plantaEstructura(lecturas, arq = null, {titulosArquitectura = []} = {}) {
-  const porColumnas = (a, b) => b.lectura.columnas.length - a.lectura.columnas.length
+  // Las rotuladas fuera de un cruce (núcleo de escalera, columna junto a la cisterna) no cuentan:
+  // no se comparan por cruce y harían preferir una planta de losa a la de cimentación.
+  const enCruce = (l) => l.lectura.columnas.filter((c) => !c.fueraDeCruce);
+  const porColumnas = (a, b) => enCruce(b).length - enCruce(a).length
     || Number(/cimenta|platea/i.test(b.vista.titulo)) - Number(/cimenta|platea/i.test(a.vista.titulo));
   if (!arq) return [...lecturas].sort(porColumnas)[0];
   const llave = (n) => nombreEje(n).replace(/´/g, '');
@@ -62,7 +65,7 @@ export function plantaEstructura(lecturas, arq = null, {titulosArquitectura = []
     const comunes = [...E].filter((n) => A.has(n)).length;
     const propia = copias.has(tituloLimpio(l.vista.titulo)) ? 0 : TITULO_INGENIERO.test(l.vista.titulo) ? 2 : 1;
     return {l, comunes, propia, jaccard: comunes / (A.size + E.size - comunes || 1), mezcla: nombres.length > new Set(nombres).size,
-      columnas: new Set(l.lectura.columnas.map(cruce)).size};
+      columnas: new Set(enCruce(l).map(cruce)).size};
   };
   let medidas = lecturas.map(medir).filter((m) => m.columnas && m.comunes >= 2);
   if (medidas.some((m) => m.propia)) medidas = medidas.filter((m) => m.propia);
@@ -123,8 +126,9 @@ export function compararColumnasF1(arq, est) {
   const r2 = (v) => Math.round((v / s) * 100) / 100;
   const renombre = ejesRenombrados(arq, est, s);
   const cruceEst = (c) => c.eje.split('/').map(nombreEje).map((n) => renombre.get(n) ?? n).sort().join('/');
-  const A = new Map((arq?.columnas ?? []).map((c) => [cruce(c), c]));
-  const E = new Map((est?.columnas ?? []).map((c) => [cruceEst(c), {...c, b: r2(c.b), h: r2(c.h)}]));
+  // Se compara cruce por cruce: lo rotulado fuera de los cruces queda fuera de esta medida.
+  const A = new Map((arq?.columnas ?? []).filter((c) => !c.fueraDeCruce).map((c) => [cruce(c), c]));
+  const E = new Map((est?.columnas ?? []).filter((c) => !c.fueraDeCruce).map((c) => [cruceEst(c), {...c, b: r2(c.b), h: r2(c.h)}]));
   let tp = 0, misma = 0, conRotulo = 0, nombre = 0;
   const nombresMal = [];
   const faltan = [], sobran = [], distintas = [];

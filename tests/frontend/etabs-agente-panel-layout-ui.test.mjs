@@ -59,9 +59,9 @@ document.addEventListener('DOMContentLoaded', async () => { try {
 } catch (e) { q('#result').textContent = 'FAIL ' + e.stack; } });`;
 const STUBS = {
   visor: 'export const AcApDocManager = {instance: null}; export const acapRunDatabaseEdit = (d, l, f) => f(); export const AcEdOpenMode = {Write: 8};',
-  contexto: 'export const createDrawingContext = () => ({memoria: {modeloEstructural: true, resultadosSismicos: {}, disenoColumnas: {}}, revisionDibujo: 0});',
+  contexto: 'export const marcaDe = () => null; export const createDrawingContext = () => ({memoria: {modeloEstructural: true, resultadosSismicos: {}, disenoColumnas: {}}, revisionDibujo: 0});',
   sesion: 'export const crearSesionDeDocumento = () => ({version: () => 1, cambiar: () => false}); export const vincularDocumento = () => () => null;',
-  agente: `export const AGENTE_SERVIDOR = {baseUrl: '/x'}; export const pideCambio = () => true; export const rutaDirecta = () => null; export const analizarResultado = async () => null; export const respuestaHonesta = () => '';
+  agente: `export const AGENTE_SERVIDOR = {baseUrl: '/x'}; export const pideCambio = () => true; export const rutaDirecta = () => null; export const analizarResultado = async () => null; export const respuestaHonesta = () => ''; export const correrHerramienta = async () => ({ok: true});
     export const runAgent = async () => ({reply: ${JSON.stringify(RESPUESTA)}, steps: [{tool: 'corregir_estructura', result: {ok: true}}], usage: {}, dibujoCambiado: true});`,
 };
 

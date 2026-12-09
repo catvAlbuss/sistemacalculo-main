@@ -44,7 +44,10 @@ test('cuadros con el formato del despacho: 1/25, pisos en NIVEL, todas las varil
   const r = cuadroColumnas([{tipo: 'PL1', b: 1.4, h: 0.3, x: 0.7, y: 0.15, area: 0.42, forma: 'rectangular', clase: 'placa', contorno: rect}], {niveles: 2});
   const textos = r.contenido.primitivas.filter((p) => p.type === 'text').map((p) => p.value);
   assert.ok(textos.includes('1/25') && textos.includes('2° Piso') && textos.includes('CUADRO DE PLACA'));
-  assert.equal(r.filas[0].varillas, Number(/^(\d+)/.exec(r.filas[0].refuerzo)[1]), 'el dibujo tiene las varillas que dice el texto');
+  // Placa: «núcleos + alma» (28Ø5/8"+46Ø1/2"); se suman todas las varillas del texto.
+  const delTexto = [...r.filas[0].refuerzo.matchAll(/(\d+)Ø/g)].reduce((s, m) => s + Number(m[1]), 0);
+  assert.equal(r.filas[0].varillas, delTexto, 'el dibujo tiene las varillas que dice el texto');
+  assert.match(r.filas[0].refuerzo, /Ø5\/8"\+\d+Ø1\/2"/, 'placa con núcleos de 5/8" y alma de 1/2"');
   const seccion = r.contenido.primitivas.find((p) => p.type === 'pline' && p.layer === 'E-COLUMNAS');
   const xs = seccion.points.map((q) => q[0]), ys = seccion.points.map((q) => q[1]);
   assert.ok(Math.max(...ys) - Math.min(...ys) > Math.max(...xs) - Math.min(...xs), 'la placa alargada va de pie');

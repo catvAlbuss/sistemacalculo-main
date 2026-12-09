@@ -154,7 +154,9 @@ export function tituloDelCuadro(secciones) {
 // el resto lado x lado (0.90x0.90m).
 export function medidasDeSeccion(c) {
   const b = Math.max(c.b, c.h), h = Math.min(c.b, c.h);
-  return (c.forma === "L" || c.forma === "T") && c.espesor ? `${b.toFixed(2)}x${h.toFixed(2)}x${c.espesor.toFixed(2)}m` : `${b.toFixed(2)}x${h.toFixed(2)}m`;
+  // Espesor al módulo de 5 cm si la lectura difiere en 1 cm (0.31 por el encuentro con la columna).
+  const e = c.espesor && Math.abs(c.espesor - Math.round(c.espesor / 0.05) * 0.05) <= 0.011 ? Math.round(c.espesor / 0.05) * 0.05 : c.espesor;
+  return (c.forma === "L" || c.forma === "T" || c.forma === "U") && e ? `${b.toFixed(2)}x${h.toFixed(2)}x${e.toFixed(2)}m` : `${b.toFixed(2)}x${h.toFixed(2)}m`;
 }
 
 const cotaCortaCol = (v) => v.toFixed(2).replace(/^0(?=\.)/, "");
@@ -200,6 +202,123 @@ export function dePie(c) {
   return {...c, contorno: c.contorno.map(g)};
 }
 
+// Tramos rectos de una placa (alas de espesor t): la franja de ancho t hacia adentro de cada lado
+// exterior largo que cae entera dentro de la sección; las que caben en otra se descartan. Una U da
+// tres tramos, una L dos, una T dos y un rectángulo uno. Cajas alineadas a los ejes, en metros.
+function dentroDe(p, pts) {
+  let c = false;
+  for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
+    const a = pts[i], b = pts[j];
+    if ((a.y > p.y) !== (b.y > p.y) && p.x < ((b.x - a.x) * (p.y - a.y)) / (b.y - a.y) + a.x) c = !c;
+  }
+  return c;
+}
+export function tramosDePlaca(contorno, t) {
+  const pts = limpiar(contorno), s = Math.sign(area2(pts)) || 1;
+  const cajas = [];
+  pts.forEach((a, i) => {
+    const b = pts[(i + 1) % pts.length], L0 = Math.hypot(b.x - a.x, b.y - a.y);
+    if (L0 < 1.5 * t || (Math.abs(b.x - a.x) > 1e-3 && Math.abs(b.y - a.y) > 1e-3)) return;
+    const n = {x: (-s * (b.y - a.y)) / L0, y: (s * (b.x - a.x)) / L0}; // hacia adentro
+    const punto = (u, v) => ({x: a.x + (b.x - a.x) * u + n.x * t * v, y: a.y + (b.y - a.y) * u + n.y * t * v});
+    if (![0.03, 0.5, 0.97].every((u) => [0.25, 0.75].every((v) => dentroDe(punto(u, v), pts)))) return;
+    const q = [a, b, punto(1, 1), punto(0, 1)];
+    cajas.push({x0: Math.min(...q.map((p) => p.x)), x1: Math.max(...q.map((p) => p.x)), y0: Math.min(...q.map((p) => p.y)), y1: Math.max(...q.map((p) => p.y))});
+  });
+  const contiene = (A, B) => A.x0 <= B.x0 + 0.01 && A.x1 >= B.x1 - 0.01 && A.y0 <= B.y0 + 0.01 && A.y1 >= B.y1 - 0.01;
+  return cajas.filter((B, i) => !cajas.some((A, j) => j !== i && contiene(A, B) && (!contiene(B, A) || j < i)));
+}
+
+// Armado de una placa como el cuadro del despacho: en cada tramo, núcleos confinados en sus dos
+// extremos (libre o encuentro) y el alma entre ellos con varillas a `separacion` en dos capas
+// (una sola si t < 0.20 m). Devuelve los núcleos (cajas) y las varillas de núcleo y de alma.
+export function armadoDePlaca(c, {recubrimiento, estribo}) {
+  const P = CRITERIOS.placas, t = c.espesor ?? Math.min(c.b, c.h);
+  const de = diametro(estribo), dN = diametro(P.barraNucleo), dA = diametro(P.barraAlma);
+  const tramos = tramosDePlaca(c.contorno, t);
+  if (!tramos.length) return null;
+  const Ln = Math.max(P.nucleo, t + 0.3);
+  const nucleos = [], almas = [];
+  for (const T of tramos) {
+    const enX = T.x1 - T.x0 >= T.y1 - T.y0, largo = enX ? T.x1 - T.x0 : T.y1 - T.y0;
+    const corte = (a, b) => (enX ? {x0: a, x1: b, y0: T.y0, y1: T.y1} : {x0: T.x0, x1: T.x1, y0: a, y1: b});
+    const ini = enX ? T.x0 : T.y0, fin = ini + largo;
+    if (largo <= 2 * Ln + P.separacion) { nucleos.push(corte(ini, fin)); continue; }
+    nucleos.push(corte(ini, ini + Ln), corte(fin - Ln, fin));
+    almas.push({...corte(ini + Ln, fin - Ln), enX});
+  }
+  // Varillas del núcleo: esquinas y, en cada cara, las necesarias para no pasar de la separación.
+  const cerca = (lista, p, d) => lista.some((o) => Math.hypot(o.x - p.x, o.y - p.y) < d);
+  const repartir = (a, b, sep) => { const L0 = Math.hypot(b.x - a.x, b.y - a.y), m = Math.max(1, Math.ceil(L0 / sep - 1e-6)); return Array.from({length: m + 1}, (_, i) => ({x: a.x + ((b.x - a.x) * i) / m, y: a.y + ((b.y - a.y) * i) / m})); };
+  const barrasNucleo = [], porNucleo = [];
+  const rN = recubrimiento + de + dN / 2;
+  for (const N of nucleos) {
+    const q = [{x: N.x0 + rN, y: N.y0 + rN}, {x: N.x1 - rN, y: N.y0 + rN}, {x: N.x1 - rN, y: N.y1 - rN}, {x: N.x0 + rN, y: N.y1 - rN}];
+    const propias = [];
+    q.forEach((a, i) => { for (const p of repartir(a, q[(i + 1) % 4], P.separacion)) if (!cerca(barrasNucleo, p, 0.045)) { barrasNucleo.push(p); propias.push(p); } });
+    porNucleo.push(propias);
+  }
+  // Alma: dos capas (o una al centro) entre los núcleos, sin repetir las del núcleo.
+  const barrasAlma = [], porAlma = [];
+  const rA = recubrimiento + de + dA / 2, dos = t >= P.dosCapasDesde - 1e-6;
+  for (const A of almas) {
+    const capas = A.enX ? (dos ? [A.y0 + rA, A.y1 - rA] : [(A.y0 + A.y1) / 2]) : (dos ? [A.x0 + rA, A.x1 - rA] : [(A.x0 + A.x1) / 2]);
+    const propias = [];
+    for (const v of capas) {
+      const a = A.enX ? {x: A.x0, y: v} : {x: v, y: A.y0}, b = A.enX ? {x: A.x1, y: v} : {x: v, y: A.y1};
+      for (const p of repartir(a, b, P.separacion).slice(1, -1)) if (!cerca(barrasNucleo, p, 0.06) && !cerca(barrasAlma, p, 0.045)) { barrasAlma.push(p); propias.push(p); }
+    }
+    porAlma.push(propias);
+  }
+  return {nucleos, almas, barrasNucleo, barrasAlma, porNucleo, porAlma, dN, dA, t};
+}
+
+// Placa en el cuadro: contorno, núcleos con su estribo detallado, varillas de núcleo y de alma,
+// una llamada por grupo (a una varilla de cada núcleo / de cada alma) y su refuerzo y despiece.
+function dibujarPlaca(c, a, {S, fs, out, x0, wTipo, xm, y, hT, C}) {
+  const P = CRITERIOS.placas, de = diametro(C.estribo);
+  const ejes = a.nucleos.map((N) => ejeDelEstribo([{x: N.x0, y: N.y0}, {x: N.x1, y: N.y0}, {x: N.x1, y: N.y1}, {x: N.x0, y: N.y1}], C.recubrimiento, de));
+  for (const q of cierresAlternados(ejes)) out.push(...estriboDetallado(q, S, {de, db: a.dN}));
+  for (const p of a.barrasNucleo) out.push(varilla(p, a.dN, S, fs));
+  for (const p of a.barrasAlma) out.push(varilla(p, a.dA, S, fs));
+  out.push(...cotasDeContorno(c.contorno, S, {separacion: hT * 0.16, alto: hT * 0.15}));
+  const hL = hT * 0.14, xFinL = r4(x0 + wTipo * 0.97);
+  const yMin = Math.min(...c.contorno.map((p) => S(p)[1])), yMax = Math.max(...c.contorno.map((p) => S(p)[1]));
+  // Una llamada por grupo, como el ingeniero: a la varilla más cercana a la etiqueta, por fuera de
+  // las cotas (arriba los núcleos, abajo el alma).
+  const etiquetaN = `${a.barrasNucleo.length}Ø${P.barraNucleo} (NÚCLEOS)`;
+  const etiquetaA = `Ø${P.barraAlma}@${P.separacion.toFixed(2)}${a.t >= P.dosCapasDesde ? " (2 CAPAS)" : ""}`;
+  for (const [g, etiqueta, arriba] of [[a.barrasNucleo, etiquetaN, true], [a.barrasAlma, etiquetaA, false]]) {
+    if (!g.length) continue;
+    const wL = anchoTexto(etiqueta, hL) * HOLGURA_VISOR;
+    const yG = arriba ? r4(Math.min(y[2] - hL * 1.6, yMax + hT * 0.5)) : r4(Math.max(y[3] + hL * 0.6, yMin - hT * 0.55));
+    const quiebre = [r4(xFinL - wL), yG];
+    const cercana = g.reduce((m, p) => { const d = (q) => Math.hypot(S(q)[0] - quiebre[0], S(q)[1] - quiebre[1]); return d(p) < d(m) ? p : m; }, g[0]);
+    out.push(...llamadaAbanico([cercana], etiqueta, {S, fs, db: arriba ? a.dN : a.dA, quiebre, fin: [xFinL, yG], h: hL}));
+  }
+  const dims = medidasDeSeccion(c);
+  const refuerzo = `${a.barrasNucleo.length}Ø${P.barraNucleo}+${a.barrasAlma.length}Ø${P.barraAlma}`;
+  const estribaje = textoEstribos(C.estribo, C.distribucionPorSeccion ? C.distribucionPorSeccion(c) : C.distribucion, a.nucleos.length);
+  const [e1, e2] = estribaje.split(/,\s*(?=Rto)/);
+  out.push(...renglones([dims, refuerzo, e2 ? `${e1},` : e1, e2 ?? ""], xm, (y[3] + y[4]) / 2, wTipo * 0.9, hT * 0.15));
+  // Despiece: un estribo por medida distinta de núcleo (hasta 3), con sus cotas.
+  const distintos = [];
+  a.nucleos.forEach((N, j) => { const k = [N.x1 - N.x0, N.y1 - N.y0].map((v) => v.toFixed(2)).sort().join("x"); if (!distintos.some((d) => d.k === k)) distintos.push({k, j}); });
+  const muestra = distintos.slice(0, 3), ancho1 = wTipo / muestra.length;
+  muestra.forEach(({j}, i) => {
+    const N = a.nucleos[j];
+    const q = [{x: N.x0, y: N.y0}, {x: N.x1, y: N.y0}, {x: N.x1, y: N.y1}, {x: N.x0, y: N.y1}].map((p) => p);
+    let ext = q; try { ext = desplazarPoligono(q, -C.recubrimiento); } catch { /* caja simple */ }
+    const m = {x: (N.x0 + N.x1) / 2, y: (N.y0 + N.y1) / 2};
+    const f = Math.min(fs * 1.2, (ancho1 * 0.5) / Math.max(0.1, N.x1 - N.x0), ((y[4] - y[5]) * 0.5) / Math.max(0.1, N.y1 - N.y0));
+    const ex = x0 + ancho1 * (i + 0.5), ey = (y[4] + y[5]) / 2;
+    const SE = (p) => [r4(ex + (p.x - m.x) * f), r4(ey + (p.y - m.y) * f)];
+    out.push(...estriboDetallado(ejes[j], SE, {de, db: a.dN}));
+    out.push(...cotasDeContorno(ext, SE, {separacion: hT * 0.14, alto: hT * 0.14}));
+  });
+  return {dimensiones: dims, refuerzo, estribos: estribaje, varillas: a.barrasNucleo.length + a.barrasAlma.length};
+}
+
 // `diseno` (opcional): por tipo, el armado que dejó verificado Análisis Estructural
 // ({n, ratio, aumentado}, ver cad/engine/disenoAgente.js). Un tipo con más acero se dibuja con ese
 // número de varillas; uno que cumplió con el mínimo conserva el del cuadro y queda marcado verificado.
@@ -223,7 +342,8 @@ export function cuadroColumnas(columnas, {escala = 2, niveles = 1, diseno = null
   const medida = (c) => { const xs = c.contorno.map((p) => p.x), ys = c.contorno.map((p) => p.y); return {w: Math.max(...xs) - Math.min(...xs), h: Math.max(...ys) - Math.min(...ys)}; };
   const fs = escala; // la escala del encabezado, sin achicar
   const anchos = tipos.map((t) => Math.max(F.celdaMin, medida(t.muestra).w * fs + F.margenCelda));
-  const altoSeccion = Math.max(F.seccion, ...tipos.map((t) => medida(t.muestra).h * fs + F.margenFila));
+  // Las placas llevan sus llamadas por fuera de las cotas: 0.5 más de alto.
+  const altoSeccion = Math.max(F.seccion, ...tipos.map((t) => medida(t.muestra).h * fs + F.margenFila + (t.muestra.clase === "placa" ? 0.5 : 0)));
   const c0 = F.c0, c1 = F.c1;
   const W = c0 + c1 + anchos.reduce((s, w) => s + w, 0);
   const filas = [F.titulo, F.nombres, altoSeccion, F.refuerzo, F.despiece];
@@ -261,6 +381,9 @@ export function cuadroColumnas(columnas, {escala = 2, niveles = 1, diseno = null
     const cx = xm - Math.min(wTipo * 0.08, 0.25), cy = (y[2] + y[3]) / 2;
     const S = (p) => [r4(cx + (p.x - c.x) * fs), r4(cy + (p.y - c.y) * fs)];
     out.push(pline(L.COLUMNAS, c.contorno.map(S), true));
+    // Placa: núcleos y alma (no una columna de 1 % de cuantía con todas las varillas iguales).
+    const armado = c.clase === "placa" ? armadoDePlaca(c, {recubrimiento: C.recubrimiento, estribo: C.estribo}) : null;
+    if (armado) return {tipo: t.tipo, cantidad: t.cantidad, ...dibujarPlaca(c, armado, {S, fs, out, x0, wTipo, xm, y, hT, C})};
     // Acero como el detalle del ingeniero: estribo a doble línea con dobleces y ganchos a 135°,
     // varillas al diámetro real tangentes al estribo (dentro de los dobleces).
     const de = diametro(C.estribo), db = diametro(C.barra);

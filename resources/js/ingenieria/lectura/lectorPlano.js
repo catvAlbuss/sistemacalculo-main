@@ -548,33 +548,56 @@ function sinColineales(pts, k) {
 export const CAPAS_MURO = /muro|wall/i;
 const CAPAS_NO_COLUMNA_SALVO_MURO = new RegExp(CAPAS_NO_COLUMNA.source.replace("|muro|wall", ""), "i");
 
+// Espesor de una sección delgada doblada (L, T, U, C): área A = t·(P/2 − t), con P el perímetro.
+// En una L o T de lados b x h, P/2 = b + h; en una U o C el perímetro cuenta también el hueco.
+const perimetro = (pts) => pts.reduce((s, p, i) => s + dist(p, pts[(i + 1) % pts.length]), 0);
+function espesorDeContorno(pts, k, corto) {
+  const a = area(pts) / k ** 2, s = perimetro(pts) / 2 / k, disc = s * s - 4 * a;
+  return disc > 0 ? (s - Math.sqrt(disc)) / 2 : corto;
+}
+
 // Una sección de concreto: rectangular de lado corto ≤ 1.0 m (un cuadrado de 2.3x2.2 es un
-// ambiente o un mueble), o L/T de alma ≤ 0.6 m.
+// ambiente o un mueble), o L/T/U de alma ≤ 0.6 m.
 function esSeccionPosible(pts, caja, k) {
   const b = (caja.x1 - caja.x0) / k, h = (caja.y1 - caja.y0) / k;
   const corto = Math.min(b, h);
   if (pts.length <= 5) return corto <= 1.0 + 1e-6;
-  const a = area(pts) / k ** 2, s = b + h, disc = s * s - 4 * a;
-  const t = disc > 0 ? (s - Math.sqrt(disc)) / 2 : corto;
-  return t <= 0.6 + 1e-6;
+  return espesorDeContorno(pts, k, corto) <= 0.6 + 1e-6;
+}
+
+// Forma de un contorno ortogonal por sus vértices: 6 → L; 8 → U si las dos esquinas entrantes
+// son vecinas (el fondo del hueco), T si no. Un escalón menor que medio espesor (el encuentro con
+// la columna vecina, 10 cm en una placa de 0.30) no hace T a una L.
+function formaDeContorno(pts) {
+  if (pts.length === 6) return "L";
+  if (pts.length !== 8) return "irregular";
+  const t = espesorDeContorno(pts, 1, 1);
+  if (pts.some((p, i) => dist(p, pts[(i + 1) % 8]) < 0.5 * t)) return "L";
+  const giro = (i) => { const a = pts[(i + 7) % 8], b = pts[i], c = pts[(i + 1) % 8]; return (b.x - a.x) * (c.y - b.y) - (b.y - a.y) * (c.x - b.x); };
+  const sentido = Math.sign(pts.reduce((s, p, i) => s + p.x * pts[(i + 1) % 8].y - pts[(i + 1) % 8].x * p.y, 0));
+  const entrantes = pts.map((_, i) => i).filter((i) => Math.sign(giro(i)) === -sentido);
+  return entrantes.length === 2 && (Math.abs(entrantes[0] - entrantes[1]) === 1 || Math.abs(entrantes[0] - entrantes[1]) === 7) ? "U" : "T";
 }
 
 // Contornos cerrados (o casi: las copias de tarrajeo suelen quedar abiertas).
-function contornos(items, k) {
+function contornos(items, k, {largoMax = null} = {}) {
   const lista = [];
   for (const it of items) {
     if (it.tipo !== "poli" || it.puntos.length < 3 || CAPAS_NO_COLUMNA_SALVO_MURO.test(it.capa)) continue;
     let pts = it.puntos;
     // Cerrada "a mano": el último vértice repite el primero (placa del módulo 3).
-    const cerrada = it.cerrada || (pts.length > 3 && dist(pts[0], pts.at(-1)) < 1e-6 * k);
-    if (pts.length > 3 && dist(pts[0], pts.at(-1)) < 1e-6 * k) pts = pts.slice(0, -1);
+    // Hasta 5 mm de luz entre el primer y el último vértice cuenta como cerrada (placa PL2 de un
+    // edificio de 9 pisos: 0.3 mm). La abertura se mide antes de quitar los vértices alineados.
+    const abertura = dist(pts[0], pts.at(-1));
+    const cerrada = it.cerrada || (pts.length > 3 && abertura < 0.005 * k);
+    if (pts.length > 3 && abertura < 0.005 * k) pts = pts.slice(0, -1);
     pts = sinColineales(pts, k);
     const c = cajaDe(pts);
     const lado = Math.max(c.x1 - c.x0, c.y1 - c.y0), corto = Math.min(c.x1 - c.x0, c.y1 - c.y0);
     // Hasta 2.5 m: las placas en L o T (1.50x1.00 en el módulo 3) también son candidatas; en
     // capas de placas o columnas, hasta 3.5 m (VINCHOS módulo 3: placa en L de 2.69 x 0.50).
-    if (corto < 0.12 * k || lado > (CAPAS_ESTRUCTURA.test(it.capa) ? 3.5 : 2.5) * k) continue;
-    if (!cerrada && dist(pts[0], pts.at(-1)) > lado * 0.75) continue;
+    if (corto < 0.12 * k || lado > (largoMax ?? (CAPAS_ESTRUCTURA.test(it.capa) ? 3.5 : 2.5)) * k) continue;
+    if (!cerrada && abertura > lado * 0.75) continue;
     if (!esSeccionPosible(pts, c, k)) continue;
     lista.push({pts, caja: c, area: area(pts), capa: it.capa, muro: CAPAS_MURO.test(it.capa)});
   }
@@ -583,6 +606,26 @@ function contornos(items, k) {
 
 // Cajas que no se enciman (comparten a lo más 2 cm): dos columnas, no una columna y su tarrajeo.
 const separadas = (a, b, k) => Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0) < 0.02 * k || Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0) < 0.02 * k;
+
+// Sección de concreto limpia: rectángulo, L, T o U de lados a escuadra (no un trapecio ni un
+// contorno de escalera o de achurado).
+function esOrtogonal(c) {
+  const n = c.pts.length;
+  if (![4, 6, 8].includes(n)) return false;
+  const u = (i) => { const a = c.pts[i], b = c.pts[(i + 1) % n], l = dist(a, b) || 1; return {x: (b.x - a.x) / l, y: (b.y - a.y) / l}; };
+  return c.pts.every((_, i) => { const a = u(i), b = u((i + 1) % n); return Math.abs(a.x * b.x + a.y * b.y) < 0.02; });
+}
+
+// Dos contornos se enciman si alguno tiene un vértice (corrido 1 cm hacia su centro) dentro del otro;
+// las cajas no bastan en una U, cuyo hueco puede alojar una columna vecina.
+function seEnciman(a, b, k) {
+  if (separadas(a.caja, b.caja, k)) return false;
+  const adentro = (p, q) => q.pts.some((v) => {
+    const cx = (q.caja.x0 + q.caja.x1) / 2, cy = (q.caja.y0 + q.caja.y1) / 2, d = Math.hypot(cx - v.x, cy - v.y) || 1;
+    return dentro({x: v.x + ((cx - v.x) / d) * 0.01 * k, y: v.y + ((cy - v.y) / d) * 0.01 * k}, p.pts);
+  });
+  return adentro(a, b) || adentro(b, a);
+}
 
 // Columnas = contornos que tocan una intersección de ejes de la vista. Si hay
 // varios (columna + tarrajeo + achurado), se toma el de menor área: el concreto.
@@ -628,7 +671,48 @@ export function columnasEnVista(items, vista, k = 1) {
     }
     columnas.push({contorno: elegido, nodo, otros: [], d: aNodo});
   }
-  return columnas.map(({contorno, nodo, otros}) => {
+  // Elementos que el ingeniero rotuló (PL 1, C3, CT-2) y que no están en un cruce o son más largos
+  // que una columna: el núcleo en U de una escalera o ascensor, la placa en L de una esquina o la
+  // columna junto a la cisterna. El rótulo manda: se toma el contorno que lo contiene o el más
+  // cercano a 0.6 m, de hasta 8 m de largo, y se asocia al cruce más próximo.
+  if (vista.intersecciones.length) {
+    let largos = null;
+    for (const r of rotulosDeElementos(items, vista)) {
+      const p = {x: r.centro.x, y: r.centro.y};
+      const cerca = (caja, m) => p.x >= caja.x0 - m && p.x <= caja.x1 + m && p.y >= caja.y0 - m && p.y <= caja.y1 + m;
+      if (columnas.some((col) => cerca(col.contorno.caja, 0.15 * k))) continue;
+      largos ??= contornos(items, k, {largoMax: 8}).filter((c) => {
+        const lado = Math.max(c.caja.x1 - c.caja.x0, c.caja.y1 - c.caja.y0), corto = Math.min(c.caja.x1 - c.caja.x0, c.caja.y1 - c.caja.y0);
+        return !c.muro && lado >= 0.245 * k && !(lado <= 0.305 * k && corto < 0.195 * k)
+          && c.caja.x0 >= vista.caja.x0 && c.caja.x1 <= vista.caja.x1 && c.caja.y0 >= vista.caja.y0 && c.caja.y1 <= vista.caja.y1;
+      });
+      const opciones = largos.filter((c) => cerca(c.caja, 0.3 * k) && esOrtogonal(c) && columnas.every((col) => col.contorno !== c && !seEnciman(col.contorno, c, k)))
+        .map((c) => ({c, d: dentro(p, c.pts) ? 0 : distanciaAlContorno(p, c.pts)})).filter((o) => o.d <= 0.3 * k)
+        .sort((a, b) => a.d - b.d || a.c.area - b.c.area);
+      // Una placa es delgada (alma ≤ 0.45 m); una columna rotulada C es corta (≤ 2.5 m).
+      // Placa: L/T/U de alma ≤ 0.45 m (hasta 8 m) o rectángulo de lado largo ≥ 4 veces el corto y
+      // hasta 2.5 m (más largo, en una planta de losa, es el contorno de una viga). Columna: hasta
+      // 1.5 m de lado.
+      const opcion = opciones.find((o) => {
+        const b = o.c.caja.x1 - o.c.caja.x0, h = o.c.caja.y1 - o.c.caja.y0;
+        if (r.prefijo !== "PL") return Math.max(b, h) <= 1.5 * k;
+        return o.c.pts.length === 4 ? Math.max(b, h) >= 4 * Math.min(b, h) - 0.01 * k && Math.max(b, h) <= 2.5 * k : espesorDeContorno(o.c.pts, k, 1) <= 0.45;
+      });
+      if (!opcion) continue;
+      // El rótulo es del elemento más cercano: si una columna ya leída está más cerca, es su rótulo
+      // (el ingeniero lo pone al lado, con o sin guía) y no el de otro contorno.
+      if (columnas.some((col) => (dentro(p, col.contorno.pts) ? 0 : distanciaAlContorno(p, col.contorno.pts)) <= opcion.d + 0.05 * k)) continue;
+      const elegido = opcion.c;
+      const lejos = (n) => Math.min(...[n, ...(n.alternos ?? [])].map((q) => (dentro(q, elegido.pts) ? 0 : distanciaAlContorno(q, elegido.pts))));
+      const nodo = vista.intersecciones.reduce((a, b) => (lejos(b) < lejos(a) ? b : a));
+      const fuera = lejos(nodo) > alcance;
+      // En un cruce que ya tiene su columna manda la lectura del cruce: el rótulo solo suma lo que
+      // está fuera de los cruces o en un cruce vacío (placa en L más larga que una columna).
+      if (!fuera && columnas.some((col) => col.nodo === nodo || col.otros.includes(nodo))) continue;
+      columnas.push({contorno: elegido, nodo, otros: [], d: lejos(nodo), rotulo: r.texto, fuera});
+    }
+  }
+  return columnas.map(({contorno, nodo, otros, rotulo, fuera}) => {
     const {caja, pts} = contorno;
     const b = (caja.x1 - caja.x0) / k, h = (caja.y1 - caja.y0) / k;
     const rect = Math.abs(contorno.area / k ** 2 - b * h) < 0.02 * b * h && pts.length === 4;
@@ -636,14 +720,31 @@ export function columnasEnVista(items, vista, k = 1) {
       x: (caja.x0 + caja.x1) / 2 / k, y: (caja.y0 + caja.y1) / 2 / k,
       b: Math.round(b * 100) / 100, h: Math.round(h * 100) / 100,
       area: Math.round((contorno.area / k ** 2) * 10000) / 10000,
-      forma: rect ? "rectangular" : pts.length === 4 ? "trapecio" : pts.length === 6 ? "L" : pts.length === 8 ? "T" : "irregular",
+      forma: rect ? "rectangular" : pts.length === 4 ? "trapecio" : formaDeContorno(pts),
       eje: nodo.ejes.slice().sort().join("/"),
       ...(otros.length ? {tambienEn: otros.map((o) => o.ejes.slice().sort().join("/"))} : {}),
       nodo: {x: nodo.x / k, y: nodo.y / k},
       capas: [contorno.capa],
+      // Rotulada por el ingeniero; fuera de un cruce, el eje es el del cruce más cercano.
+      ...(rotulo ? {rotulo} : {}), ...(fuera ? {fueraDeCruce: true} : {}),
       contorno: pts.map((p) => ({x: p.x / k, y: p.y / k})),
     };
   });
+}
+
+// Rótulos de columnas y placas en la vista: «PL 1», «PL-2», «C3», «CT1» (no «P1», que en
+// arquitectura es una puerta).
+export function rotulosDeElementos(items, vista) {
+  const lista = [];
+  for (const it of items) {
+    if (it.tipo !== "texto" || !it.centro) continue;
+    const m = /^\s*(PL|CT|C)\s*-?\s*(\d{1,2})\s*$/i.exec(it.texto ?? "");
+    if (!m) continue;
+    const {x, y} = it.centro;
+    if (x < vista.caja.x0 || x > vista.caja.x1 || y < vista.caja.y0 || y > vista.caja.y1) continue;
+    lista.push({texto: `${m[1].toUpperCase()}${m[2]}`, prefijo: m[1].toUpperCase(), centro: it.centro});
+  }
+  return lista;
 }
 
 // Postes en los cruces: contornos chicos (de 0.12 a 0.24 m) justo en cruces de ejes, en una vista
@@ -685,8 +786,10 @@ export function columnetasEnVista(items, vista, columnas, k = 1) {
 }
 
 // Espesor del alma de una sección en L o T de lados b x h y área A: A = t(b + h - t).
-export function espesorDeSeccion({forma, b, h, area}) {
+export function espesorDeSeccion({forma, b, h, area, contorno}) {
   if (forma === "rectangular" || forma === "trapecio") return Math.min(b, h);
+  // U, C o irregular: por el perímetro, que cuenta el hueco (en L y T da lo mismo que b + h).
+  if ((forma === "U" || forma === "irregular") && contorno?.length >= 6) return Math.round(espesorDeContorno(contorno, 1, Math.min(b, h)) * 100) / 100;
   const s = b + h, disc = s * s - 4 * area;
   return disc > 0 ? Math.round(((s - Math.sqrt(disc)) / 2) * 100) / 100 : Math.min(b, h);
 }
