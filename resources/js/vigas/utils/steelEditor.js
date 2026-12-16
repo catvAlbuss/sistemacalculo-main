@@ -1,4 +1,5 @@
 import { GENERAL_STEEL_OPTIONS } from '../config/steelOptions.js';
+import { diametrosEnTexto, diametroBarra } from '../calculators/criteriosE060.js';
 
 // Áreas nominales en cm², compartidas por los dos módulos de vigas.
 export const BAR_SIZES = [
@@ -72,7 +73,9 @@ export function createSteelEditor(onChange, label = 'Combinación de acero', opt
         // Invalid edits clear the contributed area so previous results cannot remain valid.
         const area = valid ? steelArea(inputs.map(input => input.value)) : 0;
         total.textContent = valid ? `Área acumulada: ${area.toFixed(2)} cm²` : 'Revise las cantidades ingresadas';
-        onChange(area);
+        // Diámetros usados (cm): con ellos se calcula el peralte efectivo real.
+        const diametros = valid ? BAR_SIZES.filter((_, i) => Number(inputs[i].value) > 0).map(([nombre]) => diametroBarra(nombre)).filter(Boolean) : [];
+        onChange(area, { diametros });
     };
     customPanel.addEventListener('input', updateCustom);
     select.addEventListener('change', () => {
@@ -82,7 +85,7 @@ export function createSteelEditor(onChange, label = 'Combinación de acero', opt
         if (custom) {
             updateCustom();
         } else {
-            onChange(Number(select.value));
+            onChange(Number(select.value), { diametros: diametrosEnTexto(select.selectedOptions[0]?.textContent) });
         }
     });
     return editor;

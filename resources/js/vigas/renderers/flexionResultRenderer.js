@@ -1,4 +1,5 @@
-import { StructuralUtils, CONCRETE_CONSTANTS } from "../calculators/SharedCalculatorUtils.js";
+import { StructuralUtils } from "../calculators/SharedCalculatorUtils.js";
+import { peralteEfectivo, momentoResistente } from "../calculators/criteriosE060.js";
 
 import { createSteelEditor } from "../utils/steelEditor.js";
 import { createResultCard } from '../../sheets/resultCard.js';
@@ -14,6 +15,19 @@ export const renderFlexionResult = (containerId, flexionData, onUpdate = null) =
 
     // Shared state callback - NOT USED, handleSteelChange calls onUpdate directly
     // Keeping this for reference but the actual callback is triggered in handleSteelChange
+
+    // Avisos generales (p. ej. tabla sin envolvente) y sistema con el que se diseñó.
+    document.getElementById("flexion-avisos")?.remove();
+    if (flexionData.avisos?.length || flexionData.sistemaNombre) {
+        const avisos = document.createElement("div");
+        avisos.id = "flexion-avisos";
+        avisos.className = "pr-panel arco-note";
+        avisos.innerHTML = [
+            flexionData.sistemaNombre ? `<p><strong>Sistema estructural:</strong> ${flexionData.sistemaNombre}</p>` : "",
+            ...(flexionData.avisos || []).map((t) => `<p style="color:#b45309"><strong>Aviso:</strong> ${t}</p>`),
+        ].join("");
+        container.appendChild(avisos);
+    }
 
     // Render Negative Section
     if (flexionData.negativo) {
@@ -32,6 +46,7 @@ const handleSteelChange = (e, tableState, numTramos, sectionType, onUpdate) => {
     const pos = parseInt(select.dataset.pos);
     const layerIndex = parseInt(select.dataset.layer);
     const newValue = parseFloat(select.value) || 0;
+    const diametros = select.diametros || [];
 
     // Update state
     if (tableState[tramo] && tableState[tramo][pos]) {
@@ -42,6 +57,7 @@ const handleSteelChange = (e, tableState, numTramos, sectionType, onUpdate) => {
             cellState.layers[layerIndex] = { value: 0 };
         }
         cellState.layers[layerIndex].value = newValue;
+        cellState.layers[layerIndex].diametros = diametros;
 
         // Calculate As_real (Sum of all layers)
         let As_real = 0;
@@ -53,20 +69,9 @@ const handleSteelChange = (e, tableState, numTramos, sectionType, onUpdate) => {
         // Determine numCapas
         const numCapas = cellState.layers.length;
 
-        // Recalculate d
-        const d_real = StructuralUtils.calculateEffectiveDepth(meta.h, numCapas);
-
-        // Recalculate a & Mn
-        let a_real = 0;
-        let phiMn_tonm = 0;
-
-        if (As_real > 0 && meta.b > 0 && meta.fc > 0) {
-            // a = (As * fy) / (0.85 * f'c * b)
-            a_real = (As_real * meta.fy) / (0.85 * meta.fc * meta.b);
-            const phi = 0.9;
-            const Mn_kgcm = As_real * meta.fy * (d_real - (a_real / 2));
-            phiMn_tonm = (phi * Mn_kgcm) / 100000;
-        }
+        // Peralte efectivo con las barras elegidas (la mayor de todas las capas) y el número de capas.
+        const d_real = dDeCelda(cellState);
+        const phiMn_tonm = momentoResistente({ As: As_real, b: meta.b, d: d_real, fc: meta.fc, fy: meta.fy });
 
         // Update DOM for Summary Rows
         const updateCell = (key, val, decimals = 2) => {
@@ -83,6 +88,7 @@ const handleSteelChange = (e, tableState, numTramos, sectionType, onUpdate) => {
         };
 
         updateCell("As_real_summary", As_real);
+        updateCell("dReal_summary", d_real);
         updateCell("PhiMn_summary", phiMn_tonm);
 
         // Verification — comparación DIRECTA contra la demanda real (ΦMn ≥ Mu,
@@ -103,19 +109,12 @@ const handleSteelChange = (e, tableState, numTramos, sectionType, onUpdate) => {
         const verifCell = document.getElementById(`cell_${sectionType}_t${tramo}_p${pos}_verif_summary`);
 
         if (verifCell) {
-            const As_max = meta.As_max || 0;
-            const Mu_demand_tonm = Math.abs(meta.Mu || 0) / 100000; // kg-cm -> tonf-m
-
-            let verifText = "NO CUMPLE";
-            let verifClass = "px-2 py-2 text-center font-bold text-xs bg-red-50 text-red-600 border-r border-gray-200 dark:border-gray-700 dark:bg-red-900/30 dark:text-red-400";
-
-            if (phiMn_tonm >= Mu_demand_tonm && As_real <= As_max) {
-                verifText = "CUMPLE";
-                verifClass = "px-2 py-2 text-center font-bold text-xs bg-green-50 text-green-700 border-r border-gray-200 dark:border-gray-700 dark:bg-green-900/30 dark:text-green-400";
-            }
-
-            verifCell.textContent = verifText;
-            verifCell.className = verifClass;
+            const v = verificarCelda({ As_real, phiMn: phiMn_tonm, meta });
+            verifCell.textContent = v.texto;
+            verifCell.title = v.detalle;
+            verifCell.className = v.cumple
+                ? "px-2 py-2 text-center font-bold text-xs bg-green-50 text-green-700 border-r border-gray-200 dark:border-gray-700 dark:bg-green-900/30 dark:text-green-400"
+                : "px-2 py-2 text-center font-bold text-xs bg-red-50 text-red-600 border-r border-gray-200 dark:border-gray-700 dark:bg-red-900/30 dark:text-red-400";
         }
 
         // --- Trigger Update Callback ---
@@ -138,14 +137,8 @@ const handleSteelChange = (e, tableState, numTramos, sectionType, onUpdate) => {
                     let d_val = 0;
 
                     if (lAs > 0 && cell.meta.b > 0 && cell.meta.fc > 0) {
-                        const nCapas = cell.layers.length;
-                        const rd = StructuralUtils.calculateEffectiveDepth(cell.meta.h, nCapas);
-                        d_val = rd;
-
-                        const ra = (lAs * cell.meta.fy) / (0.85 * cell.meta.fc * cell.meta.b);
-                        const rMn_kgcm = lAs * cell.meta.fy * (rd - (ra / 2));
-                        // Return PhiMn in TON-M
-                        pMn = (0.9 * rMn_kgcm) / 100000;
+                        d_val = dDeCelda(cell);
+                        pMn = momentoResistente({ As: lAs, b: cell.meta.b, d: d_val, fc: cell.meta.fc, fy: cell.meta.fy }); // tonf·m
                     }
 
                     gatheredData.phiMn.push(pMn);
@@ -157,6 +150,33 @@ const handleSteelChange = (e, tableState, numTramos, sectionType, onUpdate) => {
             onUpdate(gatheredData, sectionType);
         }
     }
+};
+
+/** d (cm) de una celda con las barras elegidas: la mayor barra de sus capas y el número de capas. */
+const dDeCelda = (cellState) => {
+    const meta = cellState.meta;
+    const diam = cellState.layers.flatMap((l) => l.diametros || []);
+    return peralteEfectivo({
+        h: meta.h,
+        recubrimiento: meta.recubrimiento,
+        dbEstribo: meta.dbEstribo,
+        dbLong: diam.length ? Math.max(...diam) : meta.dbLong,
+        capas: cellState.layers.length,
+    });
+};
+
+/**
+ * Verificación de una celda con el acero real: ΦMn ≥ Mu (E.060 10.2), As ≥ As mín (10.5, sin la
+ * excepción 10.5.3 en vigas sismorresistentes) y As ≤ As máx (10.3.4 / 21.5.2.1).
+ */
+export const verificarCelda = ({ As_real, phiMn, meta }) => {
+    const Mu = Math.abs(meta.Mu || 0) / 100000;
+    if (meta.insuficiente) return { cumple: false, texto: "SECCIÓN INSUFICIENTE", detalle: "Aumentar la sección: el acero requerido supera el máximo." };
+    const fallas = [];
+    if (phiMn + 1e-9 < Mu) fallas.push(`ΦMn ${phiMn.toFixed(2)} < Mu ${Mu.toFixed(2)} tonf·m`);
+    if (As_real + 1e-9 < (meta.As_min || 0)) fallas.push(`As ${As_real.toFixed(2)} < As mín ${(meta.As_min || 0).toFixed(2)} cm²`);
+    if (As_real > (meta.As_max || Infinity) + 1e-9) fallas.push(`As ${As_real.toFixed(2)} > As máx ${(meta.As_max || 0).toFixed(2)} cm²`);
+    return fallas.length ? { cumple: false, texto: "NO CUMPLE", detalle: fallas.join(" · ") } : { cumple: true, texto: "CUMPLE", detalle: "ΦMn ≥ Mu, As mín ≤ As ≤ As máx" };
 };
 
 const renderSectionTable = (container, sectionData, numTramos, sectionType, onUpdate = null) => {
@@ -270,18 +290,43 @@ const renderSectionTable = (container, sectionData, numTramos, sectionType, onUp
         return tr;
     };
 
-    // 1. Theoretical Rows
-    if (sectionType === 'POSITIVO') {
-        tbody.appendChild(createRow("𝑀𝑢(-)=1/3𝑀𝑢(+)", "𝑀𝑢_min", "Mu_derived", "ton-m"));
-        tbody.appendChild(createRow("𝑀𝑢 (-) usar", "𝑀𝑢_usar", "Mu_final", "ton-m"));
+    // Fila de texto (origen del momento, motivo del mínimo, estado).
+    const createTextRow = (name, symbol, dataKey, estilo = "") => {
+        const tr = document.createElement("tr");
+        tr.className = "text-gray-950 dark:text-gray-50";
+        tr.innerHTML = `
+            <td class="px-4 py-2 font-medium border-r border-gray-200 dark:border-gray-700">${name}</td>
+            <td class="px-4 py-2 text-center text-gray-500 border-r border-gray-200 dark:border-gray-700">${symbol}</td>
+        `;
+        (sectionData.data[dataKey] || []).forEach((t) => {
+            const td = document.createElement("td");
+            td.className = "px-2 py-1 text-center text-xs border-r border-gray-200 dark:border-gray-700";
+            if (t && estilo) td.style.cssText = estilo;
+            td.textContent = t || "—";
+            tr.appendChild(td);
+        });
+        return tr;
+    };
+    const hay = (key) => (sectionData.data[key] || []).some((v) => (typeof v === "string" ? v : Number(v) > 0));
+    const signo = sectionType === "NEGATIVO" ? "−" : "+";
+
+    // 1. Momento de diseño: del análisis (envolvente) → cara del apoyo → mínimos sísmicos.
+    tbody.appendChild(createRow(`Momento último en el eje (M${signo})`, "Mu eje", "Mu_eje", "tonf-m"));
+    tbody.appendChild(createTextRow("Tomado de", "", "origen"));
+    if (hay("apoyo")) {
+        tbody.appendChild(createRow("Ancho del apoyo", "c", "apoyo", "cm", 0));
+        tbody.appendChild(createRow("Momento en la cara del apoyo (E.060 8.7.4)", "Mu cara", "Mu_cara", "tonf-m"));
     }
-    tbody.appendChild(createRow("Peralte efectivo", "d", "d", "cm"));
+    if (hay("motivo")) tbody.appendChild(createTextRow("Mínimo sísmico aplicado", "", "motivo", "color:#b45309"));
+    tbody.appendChild(createRow("Momento de diseño", "Mu", "Mu_final", "tonf-m"));
+    tbody.appendChild(createRow("Peralte efectivo (recubrimiento, estribo, barra, capas)", "d", "d", "cm"));
     tbody.appendChild(createRow("Altura del bloque comprimido", "a", "a", "cm"));
     tbody.appendChild(createRow("Refuerzo calculado", "𝐴𝑠", "As", "cm²"));
-    tbody.appendChild(createRow("Refuerzo mínimo", "𝐴𝑠_𝑚𝑖𝑛", "As_min", "cm²"));
-    tbody.appendChild(createRow("Area de acero balanceado", "𝜌𝑏", "As_bal", "cm²"));
-    tbody.appendChild(createRow("Refuerzo máximo", "𝐴𝑠_𝑚á𝑥 75%Asb", "As_max", "cm²"));
-    tbody.appendChild(createRow("Acero a Usar", "𝐴𝑠_usar", "As_usar", "cm²")); // Required As
+    tbody.appendChild(createRow(`Refuerzo mínimo (${(sectionData.data.As_min_gobierna || [])[0] || "E.060 10.5"})`, "𝐴𝑠_𝑚𝑖𝑛", "As_min", "cm²"));
+    tbody.appendChild(createRow("Acero balanceado (E.060 10.3.2)", "𝐴𝑠b", "As_bal", "cm²"));
+    tbody.appendChild(createRow(`Refuerzo máximo (${(sectionData.data.As_max_gobierna || [])[0] || "E.060 10.3.4"})`, "𝐴𝑠_𝑚á𝑥", "As_max", "cm²"));
+    tbody.appendChild(createRow("Acero a usar", "𝐴𝑠_usar", "As_usar", "cm²"));
+    if (hay("estado")) tbody.appendChild(createTextRow("Estado", "", "estado", "color:#dc2626;font-weight:700"));
     // tbody.appendChild(createRow("Momento último", "Mu", "Mu", "kg·cm", 0));
     // tbody.appendChild(createRow("Resistencia Diseño", "φMn", "Md", "kg·cm", 0));
 
@@ -363,11 +408,11 @@ const renderSectionTable = (container, sectionData, numTramos, sectionType, onUp
                 const cellLayerCount = getLayerCount(i, pos);
 
                 if (layerIndex < cellLayerCount) {
-                    td.appendChild(createSteelEditor(area => {
+                    td.appendChild(createSteelEditor((area, info = {}) => {
                         handleSteelChange({ target: {
-                            dataset: { tramo: i, pos, layer: layerIndex }, value: area
+                            dataset: { tramo: i, pos, layer: layerIndex }, value: area, diametros: info.diametros || []
                         } }, tableState, numTramos, sectionType, onUpdate);
-                    }, `${sectionType}, tramo ${i}, posici?n ${pos + 1}, capa ${layerIndex + 1}`));
+                    }, `${sectionType}, tramo ${i}, posición ${pos + 1}, capa ${layerIndex + 1}`));
                 } else {
                     // Empty cell for easier reading
                     td.className += " bg-gray-100 dark:bg-gray-800/50";
@@ -420,6 +465,7 @@ const renderSectionTable = (container, sectionData, numTramos, sectionType, onUp
 
     // 1. Acero Real
     summaryContainer.appendChild(createSummaryRow("Acero Real", "As", "As_real_summary", "cm²"));
+    summaryContainer.appendChild(createSummaryRow("Peralte efectivo real", "d", "dReal_summary", "cm"));
 
     // 2. moment resistente
     summaryContainer.appendChild(createSummaryRow("Momento resistente", "ΦMn", "PhiMn_summary", "tonf-m"));

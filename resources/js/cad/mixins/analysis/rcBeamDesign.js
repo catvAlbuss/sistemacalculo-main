@@ -3,9 +3,9 @@ import { FlexionCalculator } from "../../../vigas/calculators/flexionCalculator.
 import { ShearCalculator } from "../../../vigas/calculators/shearCalculator.js";
 import { CapacidadCalculator } from "../../../vigas/calculators/capacidadCalculator.js";
 import { DeflectionCalculator } from "../../../vigas/calculators/deflectionCalculator.js";
-import { StructuralUtils } from "../../../vigas/calculators/SharedCalculatorUtils.js";
 import { TABLE_CONFIG } from "../../../vigas/config/constants.js";
 import { BAR_SIZES } from "../../../vigas/utils/steelEditor.js";
+import { peralteEfectivo, momentoResistente, diametrosEnTexto, SISTEMA_POR_DEFECTO, RECUBRIMIENTO_VIGAS, BARRAS } from "../../../vigas/calculators/criteriosE060.js";
 import { loadRealFrameForceResults } from "../../engine/frameForceBackend.js";
 import { getFrameForceRecord } from "../../diagrams/frameForceDiagramUtils.js";
 import { exportarTablasDelDialogo } from "../../engine/tablasExcel.js";
@@ -198,8 +198,13 @@ export const rcBeamDesignMixin = {
     }
   },
 
-  rcBeamDesignRun() {
+  rcBeamDesignRun(opciones = {}) {
     if (!this._rcBeamDesignInput) return;
+    if (opciones.sistema && opciones.sistema !== this._rcBeamDesignInput.parametros.sistema) {
+      this.rcBeamDesign.sistema = opciones.sistema;
+      this._rcBeamDesignInput.parametros.sistema = opciones.sistema;
+      this.rcBeamDesign.rebarState = null; // otro sistema, otro diseño: el acero se vuelve a elegir
+    }
 
     this._rcRunAllCalculations();
     this._rcAutoSelectRebar();
@@ -295,18 +300,10 @@ export const rcBeamDesignMixin = {
    * `_ff_envelope_over_combos` en python-backend/seismic/solver.py — mapeo
    * 1:1 con lo que vigas llama "ENV max"/"ENV min".
    *
-   * OJO — quirk de FlexionCalculator.js (NO se toca, se trabaja alrededor):
-   * para el momento de diseño usa el M3 del PRIMER grupo que encuentre con
-   * esa clave en `fuerzas.positivo/negativo` (Object.entries en orden de
-   * inserción), sin mirar el nombre del grupo. Si insertáramos "CM" primero
-   * (como hace la tabla original), tomaría la carga muerta SIN FACTORAR como
-   * momento de diseño — subdiseño peligroso. Por eso se inserta primero un
-   * grupo sintético "__DESIGN__" con el M3 ya resuelto correctamente
-   * (negativo → ENV Min, el más negativo; positivo → ENV Max, el más
-   * positivo), y recién después CM/CV/ENV max/ENV min completos (con sus
-   * V3/T reales) para que ShearCalculator/CapacidadCalculator/
-   * DeflectionCalculator —que sí buscan por nombre explícito— los encuentren
-   * donde corresponde.
+   * El momento de diseño lo elige FlexionCalculator (criteriosE060.momentoUltimo) por NOMBRE de
+   * grupo: negativo → parte negativa de ENV min/ENV max, positivo → parte positiva. Antes tomaba el
+   * primer grupo de la tabla (CM sin mayorar) y aquí se metía un grupo "__DESIGN__" para esquivarlo;
+   * ya no hace falta. CS es el cortante del sismo solo (casos espectrales), para 21.4.3 (b).
    */
   /**
    * Resuelve los IDs de caso REALES de carga muerta/viva del modelo — antes
@@ -360,7 +357,6 @@ export const rcBeamDesignMixin = {
 
     ["positivo", "negativo"].forEach((section) => {
       datos.fuerzas[section] = {
-        __DESIGN__: { M3: {} },
         // V3 en CM/CV: cortante de gravedad SIN factorar por patrón (autopeso,
         // vivo) — lo usa CapacidadCalculator para el término 1.25×(Vcm+Vcv) de
         // Vu(cap). Antes no se llenaba (solo M3), así que ese término salía
@@ -369,8 +365,17 @@ export const rcBeamDesignMixin = {
         CV: { M3: {}, V3: {} },
         "ENV max": { V3: {}, T: {}, M3: {} },
         "ENV min": { V3: {}, T: {}, M3: {} },
+        CS: { V3: {} },
       };
     });
+    datos.apoyos = {};
+    datos.luzLibre = {};
+    let extremosSinColumna = 0;
+
+    // Casos sísmicos (espectrales): su cortante, solo, para la alternativa 21.4.3 (b).
+    const seismicCaseIds = (Array.isArray(results?.cases) ? results.cases : [])
+      .filter((c) => /response spectrum/i.test(String(c.type || "")) || /seism|quake|sismo/i.test(String(c.patternType || "")))
+      .map((c) => c.id);
 
     let globalFc = null;
     let globalFy = null;
@@ -396,6 +401,18 @@ export const rcBeamDesignMixin = {
       }
 
       datos.luz[tramoKey] = this.getFrameLengthForDesign?.(frame) || 0;
+
+      // Columnas de apoyo en el inicio y el final del tramo (cm). Para el momento en la cara se
+      // toma su MENOR dimensión (reduce menos el momento) y para la luz libre del cortante por
+      // capacidad la MAYOR (luz más corta, cortante mayor): ambos del lado seguro, porque la
+      // orientación de la columna respecto de la viga no siempre se conoce.
+      const nodoInicio = forward ? frame.node1 : frame.node2;
+      const nodoFin = forward ? frame.node2 : frame.node1;
+      const apoyoI = this._rcAnchoApoyo(nodoInicio, frame);
+      const apoyoJ = this._rcAnchoApoyo(nodoFin, frame);
+      extremosSinColumna += (apoyoI.mayor > 0 ? 0 : 1) + (apoyoJ.mayor > 0 ? 0 : 1);
+      datos.apoyos[tramoKey] = { a: apoyoI.menor, b: 0, c: apoyoJ.menor };
+      datos.luzLibre[tramoKey] = Math.max(0, datos.luz[tramoKey] - (apoyoI.mayor + apoyoJ.mayor) / 200);
       datos.base[tramoKey] = b;
       datos.altura[tramoKey] = h;
       datos.capas.positivo[tramoKey] = 1;
@@ -467,10 +484,15 @@ export const rcBeamDesignMixin = {
         f["ENV min"].V3[tramoKey] = readCombo(null, "ENV Min", "V2");
         f["ENV min"].T[tramoKey] = readCombo(null, "ENV Min", "T");
         f["ENV min"].M3[tramoKey] = readCombo(null, "ENV Min", "M3");
-      });
 
-      datos.fuerzas.negativo.__DESIGN__.M3[tramoKey] = datos.fuerzas.negativo["ENV min"].M3[tramoKey];
-      datos.fuerzas.positivo.__DESIGN__.M3[tramoKey] = datos.fuerzas.positivo["ENV max"].M3[tramoKey];
+        // Sismo solo: el mayor |V2| de los casos espectrales en cada estación.
+        const cs = { a: 0, b: 0, c: 0 };
+        seismicCaseIds.forEach((caseId) => {
+          const v = readCombo(caseId, null, "V2");
+          ["a", "b", "c"].forEach((k) => { cs[k] = Math.max(cs[k], Math.abs(v[k])); });
+        });
+        f.CS.V3[tramoKey] = cs;
+      });
     });
 
     // Dedupe (CM/CV se leen una vez por sección positivo/negativo -> 2x el
@@ -488,6 +510,16 @@ export const rcBeamDesignMixin = {
         fc: globalFc || 210,
         fy: globalFy || 4200,
         numTramos,
+        // Criterios E.060 (criteriosE060.js); el sistema se elige en el diálogo de diseño.
+        sistema: this.rcBeamDesign?.sistema || SISTEMA_POR_DEFECTO,
+        recubrimiento: RECUBRIMIENTO_VIGAS,
+        dbEstribo: BARRAS['3/8"'].db,
+        areaEstribo: BARRAS['3/8"'].area,
+        dbLong: BARRAS['5/8"'].db,
+        dbLongMin: BARRAS['5/8"'].db,
+        avisos: extremosSinColumna
+          ? [`En ${extremosSinColumna} extremo(s) de la viga no llega una columna (puede ser una placa o otra viga): ahí se diseña con el momento en el eje y la luz libre se toma entre ejes, lo que da un cortante por capacidad menor que el real. Revíselo.`]
+          : [],
       },
       datos,
       missingForceRecords: dedupedMissing,
@@ -550,8 +582,8 @@ export const rcBeamDesignMixin = {
       .filter((v) => v > 0)
       .sort((a, b) => a - b);
 
-    const pickArea = (asUsar) => {
-      const need = Number(asUsar) || 0;
+    const pickArea = (asUsar, asMin) => {
+      const need = Math.max(Number(asUsar) || 0, Number(asMin) || 0);
       if (need <= 0) return 0;
       return sortedOptions.find((v) => v >= need) ?? sortedOptions[sortedOptions.length - 1] ?? 0;
     };
@@ -565,15 +597,9 @@ export const rcBeamDesignMixin = {
         const meta = data.meta?.[flatIdx];
         if (!meta) return;
 
-        const asReal = pickArea(asUsar);
-        const dReal = StructuralUtils.calculateEffectiveDepth(meta.h, 1);
-
-        let phiMn = 0;
-        if (asReal > 0 && meta.b > 0 && meta.fc > 0) {
-          const a = (asReal * meta.fy) / (0.85 * meta.fc * meta.b);
-          const MnKgcm = asReal * meta.fy * (dReal - a / 2);
-          phiMn = (0.9 * MnKgcm) / 100000; // tonf-m
-        }
+        const asReal = pickArea(asUsar, meta.As_min);
+        const texto = RC_REBAR_OPTIONS.find((o) => Number(o.value) === asReal)?.text;
+        const { dReal, phiMn } = this._rcResistencia(meta, asReal, texto);
 
         state.asReal[flatIdx] = asReal;
         state.dReal[flatIdx] = dReal;
@@ -590,7 +616,7 @@ export const rcBeamDesignMixin = {
    * flexionResultRenderer.js, sin tocar ese archivo). Recalcula ФMn de esa
    * celda y dispara el recálculo en cascada de Cortante/Capacidad/Deflexión.
    */
-  rcBeamDesignSetRebar(sectionType, tramoIdx, posIdx, areaValue) {
+  rcBeamDesignSetRebar(sectionType, tramoIdx, posIdx, areaValue, texto = null) {
     const flex = this.rcBeamDesign?.results?.flexion;
     if (!flex) return;
 
@@ -599,14 +625,8 @@ export const rcBeamDesignMixin = {
     if (!meta) return;
 
     const asReal = Number(areaValue) || 0;
-    const dReal = StructuralUtils.calculateEffectiveDepth(meta.h, 1);
-
-    let phiMn = 0;
-    if (asReal > 0 && meta.b > 0 && meta.fc > 0) {
-      const a = (asReal * meta.fy) / (0.85 * meta.fc * meta.b);
-      const MnKgcm = asReal * meta.fy * (dReal - a / 2);
-      phiMn = (0.9 * MnKgcm) / 100000; // tonf-m
-    }
+    const rotulo = texto ?? RC_REBAR_OPTIONS.find((o) => Number(o.value) === asReal)?.text;
+    const { dReal, phiMn } = this._rcResistencia(meta, asReal, rotulo);
 
     const state = this.rcBeamDesign.rebarState[sectionType];
     state.asReal[flatIdx] = asReal;
@@ -623,5 +643,40 @@ export const rcBeamDesignMixin = {
         },
       }),
     );
+  },
+
+  /**
+   * d real y ΦMn (tonf·m) de una celda con el acero elegido: peralte con la mayor barra del rótulo
+   * ('2Ø5/8"+1Ø1/2"'), el estribo y el recubrimiento (criteriosE060.peralteEfectivo).
+   */
+  _rcResistencia(meta, asReal, rotulo) {
+    const diametros = diametrosEnTexto(rotulo);
+    const dReal = peralteEfectivo({
+      h: meta.h,
+      recubrimiento: meta.recubrimiento,
+      dbEstribo: meta.dbEstribo,
+      dbLong: diametros.length ? Math.max(...diametros) : meta.dbLong,
+      capas: meta.capas || 1,
+    });
+    return { dReal, phiMn: momentoResistente({ As: asReal, b: meta.b, d: dReal, fc: meta.fc, fy: meta.fy }) };
+  },
+
+  /** Dimensiones (cm) de la columna que llega a un nudo de la viga: {menor, mayor}; 0 si no hay. */
+  _rcAnchoApoyo(nodo, vigaFrame) {
+    if (!nodo) return { menor: 0, mayor: 0 };
+    const mismoNodo = (n) => n === nodo || (n?.id !== undefined && n?.id === nodo.id);
+    const columnas = (this.shapes || []).filter((f) => f !== vigaFrame && f?.node1 && f?.node2
+      && (mismoNodo(f.node1) || mismoNodo(f.node2))
+      && (f.elementType === "column" || f.type === "column"));
+    let menor = 0;
+    let mayor = 0;
+    columnas.forEach((col) => {
+      const { b, h } = this._rcResolveFrameSection(col) || {};
+      if (b > 0 && h > 0) {
+        menor = Math.max(menor, Math.min(b, h));
+        mayor = Math.max(mayor, Math.max(b, h));
+      }
+    });
+    return { menor, mayor };
   },
 };

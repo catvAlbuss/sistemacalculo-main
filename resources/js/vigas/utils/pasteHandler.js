@@ -86,13 +86,14 @@ export const setupPasteHandler = (tableInstance) => {
     }, true);
 };
 
+// Grupos en el orden de la tabla, con su bloque (negativo / positivo).
 const getFlatGroups = () => {
     const { GROUPS } = TABLE_CONFIG;
     if (Array.isArray(GROUPS)) return GROUPS;
     let all = [];
-    Object.values(GROUPS).forEach(groupList => {
+    Object.entries(GROUPS).forEach(([mainGroup, groupList]) => {
         if (Array.isArray(groupList)) {
-            all = all.concat(groupList);
+            all = all.concat(groupList.map(g => ({ ...g, mainGroup })));
         }
     });
     return all;
@@ -156,15 +157,18 @@ const processTransposePaste = (table, rows) => {
     }
 };
 
-const processBlockPaste = (table, rows) => {
+export const processBlockPaste = (table, rows) => {
     const GROUPS = getFlatGroups(); // Use flattened groups
-    const conceptsOrder = ["P", "V2", "V3", "T", "M2", "M3"];
+    // Columnas de la tabla de fuerzas de ETABS (P V2 V3 T M2 M3) → fila de la hoja. El cortante de
+    // la viga en su plano es V2 de ETABS: va a la fila de cortante (clave "V3", rotulada "V2"). La V3
+    // de ETABS (eje menor, ≈ 0 en vigas) y M2 no se usan.
+    const conceptsOrder = [null, "V3", null, "T", null, "M3"];
     const tableData = table.getData();
-    // Cache row lookups to improve performance: Map<"Group|Concept", RowID>
+    // Fila por bloque, grupo y concepto: los dos bloques tienen grupos con el mismo nombre.
     const rowLookup = {};
     tableData.forEach(row => {
         if (row._grupo && row._concepto) {
-            rowLookup[`${row._grupo}|${row._concepto}`] = row.id;
+            rowLookup[`${row._mainGroup}|${row._grupo}|${row._concepto}`] = row.id;
         }
     });
 
@@ -193,7 +197,7 @@ const processBlockPaste = (table, rows) => {
 
             // Extract Group from row data
             if (startRowData._grupo) {
-                const grpIdx = GROUPS.findIndex(g => g.grupo === startRowData._grupo);
+                const grpIdx = GROUPS.findIndex(g => g.grupo === startRowData._grupo && (!g.mainGroup || g.mainGroup === startRowData._mainGroup));
                 if (grpIdx !== -1) {
                     currentGroupIndex = grpIdx;
                 }
@@ -216,6 +220,7 @@ const processBlockPaste = (table, rows) => {
         if (!groupObj) break;
 
         const groupName = groupObj.grupo;
+        const blockName = groupObj.mainGroup;
 
         // Process this block for the current Group/Beam
         for (let offset = 0; offset < rowsPerBlock; offset++) {
@@ -233,9 +238,10 @@ const processBlockPaste = (table, rows) => {
             cols.forEach((val, colIndex) => {
                 if (colIndex >= conceptsOrder.length) return;
                 const conceptName = conceptsOrder[colIndex];
+                if (!conceptName) return;
 
                 // Find target row ID
-                const rowKey = `${groupName}|${conceptName}`;
+                const rowKey = `${blockName}|${groupName}|${conceptName}`;
                 const targetRowId = rowLookup[rowKey];
 
                 if (targetRowId) {

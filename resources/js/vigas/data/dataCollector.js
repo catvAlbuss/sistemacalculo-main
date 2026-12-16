@@ -1,5 +1,13 @@
 import { getFloatElementValue, getIntElementValue, showError } from "../utils/domHelpers";
 import { DEFAULT_VALUES } from "../config/constants";
+import { BARRAS, RECUBRIMIENTO_VIGAS, SISTEMA_POR_DEFECTO, SISTEMAS } from "../calculators/criteriosE060.js";
+
+const valorDe = (id) => document.getElementById(id)?.value;
+// Los selectores guardan '3/8', '5/8', '8mm'…: en pulgadas se agrega la comilla de la tabla de barras.
+const barra = (id, porDefecto) => {
+    const v = String(valorDe(id) ?? "").trim();
+    return BARRAS[v] || BARRAS[`${v}"`] || BARRAS[porDefecto];
+};
 
 export const collectData = (tabulatorInstance) => {
     console.log("Intentando recolectar datos...");
@@ -19,6 +27,11 @@ export const collectData = (tabulatorInstance) => {
     const fc = getFloatElementValue("fc", DEFAULT_VALUES.FC);
     const fy = getFloatElementValue("fy", DEFAULT_VALUES.FY);
     const numTramos = getIntElementValue("num_tramos", DEFAULT_VALUES.NUM_TRAMOS);
+    // Criterios de diseño (E.060): sistema estructural, recubrimiento y barras.
+    const sistema = SISTEMAS[valorDe("sistema_estructural")] ? valorDe("sistema_estructural") : SISTEMA_POR_DEFECTO;
+    const recubrimiento = getFloatElementValue("recubrimiento", RECUBRIMIENTO_VIGAS);
+    const estribo = barra("diametro_estribo", '3/8"');
+    const barraLong = barra("diametro_longitudinal", '5/8"');
 
     let tablaData;
     try {
@@ -35,6 +48,7 @@ export const collectData = (tabulatorInstance) => {
         luz: {},
         base: {},
         altura: {},
+        apoyos: {},
         capas: { positivo: {}, negativo: {} },
         fuerzas: { positivo: {}, negativo: {} }
     };
@@ -53,6 +67,12 @@ export const collectData = (tabulatorInstance) => {
         else if (row._isAlturaRow) {
             for (let i = 1; i <= numTramos; i++) {
                 datosEstructurados.altura[`tramo${i}`] = parseFloat(row[`b${i}_a`]) || 0;
+            }
+        }
+        else if (row._isApoyoRow) {
+            // Ancho de la columna o placa de apoyo (cm) en el inicio y en el final del tramo.
+            for (let i = 1; i <= numTramos; i++) {
+                datosEstructurados.apoyos[`tramo${i}`] = { a: parseFloat(row[`b${i}_a`]) || 0, b: 0, c: parseFloat(row[`b${i}_c`]) || 0 };
             }
         }
         else if (row._isCapasRow && row._mainGroup) {
@@ -96,7 +116,11 @@ export const collectData = (tabulatorInstance) => {
     });
 
     return {
-        parametros: { fc, fy, numTramos },
+        parametros: {
+            fc, fy, numTramos, sistema, recubrimiento,
+            dbEstribo: estribo.db, areaEstribo: estribo.area,
+            dbLong: barraLong.db, dbLongMin: barraLong.db,
+        },
         datos: datosEstructurados
     };
 };

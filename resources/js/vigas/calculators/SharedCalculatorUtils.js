@@ -1,6 +1,8 @@
+import { peralteEfectivo } from "./criteriosE060.js";
+
 export const CONCRETE_CONSTANTS = {
     PHI_FLEXION: 0.90,
-    PHI_CORTANTE: 0.75,
+    PHI_CORTANTE: 0.85, // E.060 9.3.2.3 (0,75 es del ACI)
     ESA: 2100000, // Modulo de elasticidad del acero kg/cm2
     ECU: 0.003,   // Deformación unitaria máxima del concreto
     RECUBRIMIENTO_DEFAULT: 6 // cm
@@ -54,16 +56,11 @@ export class StructuralUtils {
     }
 
     /**
-     * Calcula el peralte efectivo (d) basado en el número de capas
-     * @param {number} h - Altura de la viga en cm
-     * @param {number} numCapas - Número de capas de refuerzo (default 1)
-     * @returns {number} Peralte efectivo d en cm
-     * Formula: d = h - (4 + 2*numCapas)
-     * Ejemplo: 1 capa = h-6, 2 capas = h-8, 3 capas = h-10, etc.
+     * Peralte efectivo con recubrimiento 4 cm (E.060 7.7.1), estribo 3/8" y barra 5/8" supuestos.
+     * Con barras y estribo conocidos usar peralteEfectivo() de criteriosE060.js.
      */
     static calculateEffectiveDepth(h, numCapas = 1) {
-        const recubrimiento = 4 + (2 * numCapas);
-        return Math.max(0, h - recubrimiento);
+        return peralteEfectivo({ h, capas: numCapas });
     }
 
     /**

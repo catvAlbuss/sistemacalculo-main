@@ -13,7 +13,7 @@
 
     <div class="bg-gray-800 rounded-lg shadow-xl border border-gray-700" style="width:min(1400px, 96vw); max-height:92vh; display:flex; flex-direction:column">
         <div class="flex items-center justify-between px-4 py-2 border-b border-gray-700 bg-gray-900 rounded-t-lg">
-            <h3 class="text-sm font-semibold text-white">Diseño de Viga de Concreto Armado (ACI-318 / E.060)</h3>
+            <h3 class="text-sm font-semibold text-white">Diseño de Viga de Concreto Armado (E.060)</h3>
             <button @click="close()" class="text-gray-400 hover:text-white text-lg leading-none">&times;</button>
         </div>
 
@@ -31,11 +31,19 @@
             <div class="mb-6 overflow-x-auto rounded-lg border border-gray-700 shadow-lg">
                 <div class="bg-gray-900 px-4 py-2 text-white font-bold flex items-center justify-between">
                     <span>0.- Datos de entrada</span>
+                    <span class="flex items-center gap-2">
+                    <label class="text-[11px] font-normal text-gray-300">Sistema estructural (E.060)
+                        <select x-model="sistema" class="ml-1 text-[11px] p-1 rounded border border-gray-600 bg-gray-700 text-white">
+                            <option value="porticos">Pórticos o dual tipo II (21.5)</option>
+                            <option value="muros">Muros estructurales o dual tipo I (21.4)</option>
+                        </select>
+                    </label>
                     <button @click="diseñar()" :disabled="loading || !input"
                             class="px-4 py-1.5 bg-blue-600 hover:bg-blue-500 disabled:opacity-50 text-white rounded text-xs font-bold">
                         <span x-show="!loading">DISEÑAR</span>
                         <span x-show="loading">Calculando...</span>
                     </button>
+                    </span>
                 </div>
                 <table class="min-w-full border-collapse text-xs">
                     <thead class="bg-gray-700 text-white">
@@ -84,7 +92,7 @@
                             <template x-for="g in inputForceGroups(mainGroup)" :key="mainGroup+g.grupo">
                                 <template x-for="concepto in g.conceptos" :key="mainGroup+g.grupo+concepto">
                                     <tr class="bg-sky-950/40">
-                                        <td class="px-3 py-2 border-r border-gray-700" x-text="g.grupo + ' — ' + concepto"></td>
+                                        <td class="px-3 py-2 border-r border-gray-700" x-text="g.grupo + ' — ' + (concepto === 'V3' ? 'V2' : concepto)"></td>
                                         <template x-for="tramo in inputTramoRange()" :key="mainGroup+g.grupo+concepto+tramo">
                                             <template x-for="station in ['a','b','c']" :key="mainGroup+g.grupo+concepto+tramo+station">
                                                 <td class="px-2 py-2 text-center border-r border-gray-700"
@@ -105,6 +113,14 @@
             </template>
 
             {{-- ================= 2. FLEXIÓN (interactivo) ================= --}}
+            <template x-if="results.flexion?.sistemaNombre">
+                <div class="mb-3 text-[11px] text-gray-300">
+                    <p>Sistema estructural: <strong x-text="results.flexion.sistemaNombre"></strong>. Apoyos: momento en la cara con la menor dimensión de la columna (E.060 8.7.4).</p>
+                    <template x-for="aviso in (results.flexion.avisos || [])" :key="aviso">
+                        <p class="text-amber-400" x-text="'Aviso: ' + aviso"></p>
+                    </template>
+                </div>
+            </template>
             <template x-for="sectionType in ['negativo', 'positivo']" :key="sectionType">
                 <div class="mb-8 overflow-x-auto rounded-lg border border-gray-700 shadow-lg" x-show="results.flexion?.[sectionType]">
                     <div class="bg-gray-900 px-4 py-2 text-white font-bold" x-text="results.flexion?.[sectionType]?.title"></div>
@@ -128,31 +144,12 @@
                         </thead>
 
                         <tbody class="divide-y divide-gray-700 bg-gray-800">
-                            <template x-if="sectionType === 'positivo'">
-                                <tr>
-                                    <td class="px-3 py-2 border-r border-gray-700">𝑀𝑢(-)=1/3𝑀𝑢(+)</td>
-                                    <td class="px-3 py-2 text-center border-r border-gray-700">𝑀𝑢_min</td>
-                                    <template x-for="(v, vi) in (results.flexion?.positivo?.data?.Mu_derived || [])" :key="'md'+vi">
-                                        <td class="px-2 py-2 text-center border-r border-gray-700" x-text="fmt(v)"></td>
-                                    </template>
-                                </tr>
-                            </template>
-                            <template x-if="sectionType === 'positivo'">
-                                <tr>
-                                    <td class="px-3 py-2 border-r border-gray-700">𝑀𝑢 (-) usar</td>
-                                    <td class="px-3 py-2 text-center border-r border-gray-700">𝑀𝑢_usar</td>
-                                    <template x-for="(v, vi) in (results.flexion?.positivo?.data?.Mu_final || [])" :key="'mf'+vi">
-                                        <td class="px-2 py-2 text-center border-r border-gray-700" x-text="fmt(v)"></td>
-                                    </template>
-                                </tr>
-                            </template>
-
                             <template x-for="row in flexionRows(sectionType)" :key="row.key">
                                 <tr>
                                     <td class="px-3 py-2 border-r border-gray-700" x-text="row.name"></td>
                                     <td class="px-3 py-2 text-center border-r border-gray-700" x-text="row.symbol"></td>
                                     <template x-for="(v, vi) in row.values" :key="row.key+'-'+vi">
-                                        <td class="px-2 py-2 text-center border-r border-gray-700" x-text="fmt(v)"></td>
+                                        <td class="px-2 py-2 text-center border-r border-gray-700" :class="row.clase || ''" x-text="v"></td>
                                     </template>
                                 </tr>
                             </template>
@@ -271,6 +268,7 @@
         return {
             open: false,
             loading: false,
+            sistema: 'porticos',
             input: null,
             results: {},
             rebarState: { negativo: { asReal: [], phiMn: [] }, positivo: { asReal: [], phiMn: [] } },
@@ -316,7 +314,7 @@
 
             diseñar() {
                 this.loading = true;
-                window.cadSystem?.rcBeamDesignRun?.();
+                window.cadSystem?.rcBeamDesignRun?.({ sistema: this.sistema });
             },
 
             fmt(value) {
@@ -355,26 +353,35 @@
                 return Array.from({ length: n }, (_, i) => i + 1);
             },
 
+            // Filas de flexión ya formateadas: momento del análisis → cara → mínimos sísmicos → diseño.
             flexionRows(sectionType) {
                 const data = this.results.flexion?.[sectionType]?.data;
                 if (!data) return [];
-
-                const defs = [
-                    ['Peralte efectivo', 'd', 'd', 'cm'],
-                    ['Altura del bloque comprimido', 'a', 'a', 'cm'],
-                    ['Refuerzo calculado', 'As', 'As', 'cm²'],
-                    ['Refuerzo mínimo', 'As_min', 'As_min', 'cm²'],
-                    ['Área de acero balanceado', 'ρb', 'As_bal', 'cm²'],
-                    ['Refuerzo máximo (75%Asb)', 'As_max', 'As_max', 'cm²'],
-                    ['Acero a usar', 'As_usar', 'As_usar', 'cm²'],
+                const num = (key) => (data[key] || []).map((v) => this.fmt(v));
+                const txt = (key) => (data[key] || []).map((v) => v || '—');
+                const hay = (key) => (data[key] || []).some((v) => (typeof v === 'string' ? v : Number(v) > 0));
+                const signo = sectionType === 'negativo' ? '−' : '+';
+                const rows = [
+                    ['Mu_eje', 'Momento último en el eje (M' + signo + ', tonf-m)', 'Mu eje', num('Mu_eje')],
+                    ['origen', 'Tomado de', '', txt('origen')],
                 ];
-
-                return defs.map(([name, symbol, key]) => ({
-                    key: sectionType + key,
-                    name,
-                    symbol,
-                    values: data[key] || [],
-                }));
+                if (hay('apoyo')) {
+                    rows.push(['apoyo', 'Ancho del apoyo (cm)', 'c', num('apoyo')]);
+                    rows.push(['Mu_cara', 'Momento en la cara del apoyo (E.060 8.7.4, tonf-m)', 'Mu cara', num('Mu_cara')]);
+                }
+                if (hay('motivo')) rows.push(['motivo', 'Mínimo sísmico aplicado', '', txt('motivo'), 'text-amber-400']);
+                rows.push(
+                    ['Mu_final', 'Momento de diseño (tonf-m)', 'Mu', num('Mu_final')],
+                    ['d', 'Peralte efectivo (cm)', 'd', num('d')],
+                    ['a', 'Altura del bloque comprimido (cm)', 'a', num('a')],
+                    ['As', 'Refuerzo calculado (cm²)', 'As', num('As')],
+                    ['As_min', 'Refuerzo mínimo (' + ((data.As_min_gobierna || [])[0] || 'E.060 10.5') + ', cm²)', 'As mín', num('As_min')],
+                    ['As_bal', 'Acero balanceado (cm²)', 'Asb', num('As_bal')],
+                    ['As_max', 'Refuerzo máximo (' + ((data.As_max_gobierna || [])[0] || 'E.060 10.3.4') + ', cm²)', 'As máx', num('As_max')],
+                    ['As_usar', 'Acero a usar (cm²)', 'As usar', num('As_usar')],
+                );
+                if (hay('estado')) rows.push(['estado', 'Estado', '', txt('estado'), 'text-red-400 font-bold']);
+                return rows.map(([key, name, symbol, values, clase]) => ({ key: sectionType + key, name, symbol, values, clase }));
             },
 
             onRebarChange(sectionType, flatIdx, value, el) {
@@ -390,7 +397,9 @@
             setRebar(sectionType, flatIdx, value) {
                 const tramoIdx = Math.floor(flatIdx / 3) + 1;
                 const posIdx = flatIdx % 3;
-                window.cadSystem?.rcBeamDesignSetRebar?.(sectionType, tramoIdx, posIdx, value);
+                // El rótulo ("2Ø5/8"+1Ø1/2"") da los diámetros con los que se calcula el peralte real.
+                const texto = this.allRebarOptions().find((o) => String(o.value) === String(value))?.text ?? null;
+                window.cadSystem?.rcBeamDesignSetRebar?.(sectionType, tramoIdx, posIdx, value, texto);
             },
 
             // Lista del selector: las predeterminadas, las que armó el usuario y la opción para crear una.
@@ -445,11 +454,16 @@
                 this.setRebar(sectionType, flatIdx, value);
             },
 
+            // ΦMn ≥ Mu (E.060 10.2), As ≥ As mín (10.5) y As ≤ As máx (10.3.4 / 21.5.2.1), con el acero real.
             verifText(sectionType, flatIdx) {
                 const meta = this.results.flexion?.[sectionType]?.data?.meta?.[flatIdx];
-                const asReal = Number(this.rebarState[sectionType]?.asReal?.[flatIdx] || 0);
                 if (!meta) return '-';
-                return (asReal < meta.As_max && asReal >= meta.As_usar) ? 'CUMPLE' : 'NO CUMPLE';
+                if (meta.insuficiente) return 'SECCIÓN INSUFICIENTE';
+                const asReal = Number(this.rebarState[sectionType]?.asReal?.[flatIdx] || 0);
+                const phiMn = Number(this.rebarState[sectionType]?.phiMn?.[flatIdx] || 0);
+                const Mu = Math.abs(Number(meta.Mu) || 0) / 100000;
+                const ok = phiMn + 1e-9 >= Mu && asReal + 1e-9 >= (meta.As_min || 0) && asReal <= (meta.As_max ?? Infinity) + 1e-9;
+                return ok ? 'CUMPLE' : 'NO CUMPLE';
             },
 
             verifClass(sectionType, flatIdx) {

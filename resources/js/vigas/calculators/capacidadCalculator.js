@@ -1,5 +1,12 @@
-import { StructuralUtils, CONCRETE_CONSTANTS } from "./SharedCalculatorUtils.js";
+import { StructuralUtils } from "./SharedCalculatorUtils.js";
+import {
+    cortanteDeGrupo, cortanteUltimo, cortantePorCapacidad, disenoEstribos, peralteEfectivo, sistemaDe,
+    SISTEMA_POR_DEFECTO, RECUBRIMIENTO_VIGAS, BARRAS, PHI_FLEXION,
+} from "./criteriosE060.js";
 
+// Diseño por capacidad (cortante sísmico) de cada tramo, E.060 21.4.3 / 21.5.4.1, y los estribos
+// que resultan. Usa el acero REAL elegido en flexión: Mn = ΦMn / 0,9 en cada cara (negativo arriba,
+// positivo abajo), en los dos sentidos del sismo. Sin acero elegido no hay capacidad que calcular.
 export class CapacidadCalculator {
     constructor(data, flexionResultsOrLiveUpdate) {
         this.parametros = data.parametros;
@@ -8,282 +15,123 @@ export class CapacidadCalculator {
     }
 
     calculate() {
-        try {
-            //console.log('CapacidadCalculator.calculate() - START');
-            const { fc, fy, numTramos } = this.parametros;
-            const beta1 = StructuralUtils.calculateBeta1(fc);
-            const baseData = this.datos?.base || this.parametros.base;
-            const alturaData = this.datos?.altura || this.parametros.altura;
-            const shearData = this.datos?.fuerzas?.ENV?.V2 || {};
+        const { fc, fy, numTramos } = this.parametros;
+        const sistema = this.parametros.sistema || SISTEMA_POR_DEFECTO;
+        const s = sistemaDe(sistema);
+        const recubrimiento = Number(this.parametros.recubrimiento) || RECUBRIMIENTO_VIGAS;
+        const dbEstribo = Number(this.parametros.dbEstribo) || BARRAS['3/8"'].db;
+        const areaEstribo = Number(this.parametros.areaEstribo) || BARRAS['3/8"'].area;
+        const dbLong = Number(this.parametros.dbLong) || BARRAS['5/8"'].db;
+        const dbLongMin = Number(this.parametros.dbLongMin) || dbLong;
+        const baseData = this.datos?.base || this.parametros.base;
+        const alturaData = this.datos?.altura || this.parametros.altura;
+        const fuerzas = this.datos?.fuerzas || {};
 
-            const findForceValues = (conceptName, forceType = 'V2') => {
-                let values = {};
-                // Helper to safely access nested properties
-                const safeGet = (obj, key) => obj && obj[key] ? obj[key] : {};
+        const getVal = (source, tramoIdx, positionIdx) => {
+            const v = source?.[`tramo${tramoIdx}`];
+            if (v && typeof v === "object" && !Array.isArray(v)) return Number([v.a, v.b, v.c][positionIdx]) || 0;
+            if (Array.isArray(v)) return Number(v[positionIdx]) || 0;
+            return Number(v) || 0;
+        };
 
-                const containers = [this.datos?.fuerzas?.positivo, this.datos?.fuerzas?.negativo];
-                for (const container of containers) {
-                    if (!container) continue;
-                    const groupKey = Object.keys(container).find(k => k && k.toUpperCase().includes(conceptName.toUpperCase()) || k.toUpperCase() === conceptName.toUpperCase());
-                    if (groupKey && container[groupKey] && container[groupKey][forceType]) {
-                        return container[groupKey][forceType];
-                    }
-                }
-                return {};
-            };
+        // ΦMn (tonf·m) del acero real, por celda (tramo × estación).
+        const phiMnNeg = this.flexionInput?.negativo?.phiMn || [];
+        const phiMnPos = this.flexionInput?.positivo?.phiMn || [];
+        const dRealNeg = this.flexionInput?.negativo?.dReal || [];
 
-            // OJO: la clave del cortante de viga en todo este sistema es "V3"
-            // (así lo guarda dataCollector.js/rcBeamDesign.js y así lo lee
-            // shearCalculator.js), NO "V2" — buscar "V2" nunca encontraba nada
-            // y `cargascapacidadcmcv` (1.25×(Vcm+Vcv), el término de cortante
-            // por gravedad de Vu(cap)) quedaba siempre en 0.
-            const cmShearData = findForceValues("CM", "V3") || findForceValues("D", "V3") || {};
-            const cvShearData = findForceValues("CV", "V3") || findForceValues("L", "V3") || {};
+        const columnGroups = [];
+        for (let i = 1; i <= numTramos; i++) columnGroups.push({ title: `TRAMO ${i}`, columns: ["START", "MIDDLE", "END"] });
 
-            const getVal = (source, tramoIdx, positionIdx) => {
-                const tramoKey = `tramo${tramoIdx}`;
-                let val = 0;
-                if (source && source[tramoKey]) {
-                    const tVal = source[tramoKey];
-                    if (typeof tVal === 'object' && !Array.isArray(tVal)) {
-                        if (positionIdx === 0) val = tVal.a;
-                        else if (positionIdx === 1) val = tVal.b;
-                        else if (positionIdx === 2) val = tVal.c;
-                    } else if (Array.isArray(tVal)) {
-                        val = tVal[positionIdx];
-                    } else {
-                        val = Number(tVal);
-                    }
-                }
-                return Number(val) || 0;
-            };
+        const r = {
+            MnNegI: [], MnPosI: [], MnNegJ: [], MnPosJ: [], ln: [], Vg: [], Va: [], Vb: [], VuAn: [], Vu: [], gobierna: [],
+            Vc: [], Vs: [], sReq: [], Lconf: [], sConf: [], nConf: [], estribado: [], estado: [],
+        };
 
-            // Estructura de columnas dinámicas
-            const columnGroups = [];
-            for (let i = 1; i <= numTramos; i++) {
-                columnGroups.push({
-                    title: `TRAMO ${i}`,
-                    columns: ["START", "MIDDLE", "END"]
-                });
-            }
+        for (let i = 1; i <= numTramos; i++) {
+            const tramoKey = `tramo${i}`;
+            const k = (i - 1) * 3;
+            const Mn = (v) => Math.abs(Number(v) || 0) / PHI_FLEXION;
+            const MnNegI = Mn(phiMnNeg[k]);
+            const MnNegJ = Mn(phiMnNeg[k + 2]);
+            const MnPosI = Mn(phiMnPos[k]);
+            const MnPosJ = Mn(phiMnPos[k + 2]);
+            // Luz libre: la del análisis estructural (descontadas las columnas) o la que ingresó el usuario.
+            const ln = getVal(this.datos?.luzLibre, i, 0) || getVal(this.datos?.luz, i, 0);
 
-            const results = {
-                Mn_izq: [],
-                Mn_der: [],
-                CapacidadCortante: [],
-                Vu: [],
-                Acws: [],
-                Vc: [],
-                Vs: [],
-                es: [],
-                peralteefectivo: [],
-                lconfig: [],
-                usar: [],
-                estribos: [],
-                estribadoscapacidad: []
-            };
+            // Cortante isostático de gravedad amplificada: 1,25 (V CM + V CV) en los extremos
+            // (E.060 21.4.3 y 21.5.4.1, cargas de 9.2.3).
+            const extremo = (grupo) => Math.max(cortanteDeGrupo(fuerzas, grupo, tramoKey, 0), cortanteDeGrupo(fuerzas, grupo, tramoKey, 2));
+            const Vg = 1.25 * (extremo("CM") + extremo("CV"));
+            const Vsismo = extremo("CS");
+            const VuAnalisis = Math.max(cortanteUltimo(fuerzas, tramoKey, 0), cortanteUltimo(fuerzas, tramoKey, 2));
 
-            let Mn_neg_data = [];
-            let Mn_pos_data = [];
+            const b = getVal(baseData, i, 0);
+            const h = getVal(alturaData, i, 0);
+            const d = Number(dRealNeg[k]) || peralteEfectivo({ h, recubrimiento, dbEstribo, dbLong });
 
-            //console.log('CapacidadCalculator - flexionInput:', this.flexionInput);
+            const sinAcero = !(MnNegI > 0 && MnNegJ > 0 && MnPosI > 0 && MnPosJ > 0);
+            const cap = cortantePorCapacidad({ MnNegI, MnNegJ, MnPosI, MnPosJ, ln, Vg, Vsismo, VuAnalisis, sistema });
+            const e = disenoEstribos({ Vu: cap.Vu, b, d, h, fc: Number(fc), fy: Number(fy), dbEstribo, areaEstribo, dbLongMin, sistema });
 
-            // Check if input is the new state structure (Object with phiMn)
-            const isLiveUpdate = this.flexionInput && (this.flexionInput.negativo?.phiMn || this.flexionInput.positivo?.phiMn);
+            const avisos = [];
+            if (sinAcero) avisos.push("Elija el acero real en las caras (negativo y positivo, inicio y final) para calcular la capacidad.");
+            if (!(ln > 0)) avisos.push("Ingrese la luz libre del tramo.");
+            if (!(extremo("CM") > 0 || extremo("CV") > 0)) avisos.push("Faltan los cortantes de CM y CV (V2 de ETABS) para el cortante isostático.");
+            if (s.alternativaB && !(Vsismo > 0)) avisos.push("Sin cortante sísmico (CS): no se evaluó 21.4.3 (b).");
+            if (e.insuficiente) avisos.push("Sección insuficiente por cortante (Vs > 2,1√f'c bw d, E.060 11.5.7.9).");
 
-            //console.log('CapacidadCalculator - isLiveUpdate:', !!isLiveUpdate);
-
-            if (isLiveUpdate) {
-                // Live data is already in Ton-m (from flexionResultRenderer logic we added)
-                // Now accessing nested .phiMn property
-                Mn_neg_data = this.flexionInput.negativo?.phiMn || [];
-                Mn_pos_data = this.flexionInput.positivo?.phiMn || [];
-                //console.log('Using live update data');
-            } else if (this.flexionInput) {
-                // Original Source (Calculated initially)
-                // Md is in kg-cm. We must convert to Ton-m.
-                const neg_raw = this.flexionInput?.negativo?.data?.Md || [];
-                const pos_raw = this.flexionInput?.positivo?.data?.Md || [];
-
-                ////console.log('Using initial flexion data - neg_raw length:', neg_raw.length, 'pos_raw length:', pos_raw.length);
-
-                Mn_neg_data = neg_raw.map(val => val / 100000); // kg-cm -> ton-m
-                Mn_pos_data = pos_raw.map(val => val / 100000);
-            } else {
-                //console.warn('CapacidadCalculator - No flexion data available!');
-            }
-
-            //console.log('Mn_neg_data:', Mn_neg_data);
-            //console.log('Mn_pos_data:', Mn_pos_data);
-
-            for (let i = 1; i <= numTramos; i++) {
-                const p1 = (i - 1) * 3 + 0; // Start
-                const p2 = (i - 1) * 3 + 1; // Middle
-                const p3 = (i - 1) * 3 + 2; // End
-
-                // --- Mn Calculations ---
-                // Mn_izq: max(col1, col3) from Negativo (Abs value) / 0.9
-                const phiMn_neg_start = Mn_neg_data[p1] || 0;
-                const phiMn_neg_end = Mn_neg_data[p3] || 0;
-
-                //console.log(`Tramo ${i} - PhiMn Neg Start: ${phiMn_neg_start}, End: ${phiMn_neg_end}`);
-
-                // Max Design Strength (PhiMn)
-                const max_phiMn_neg = Math.max(Math.abs(phiMn_neg_start), Math.abs(phiMn_neg_end));
-
-                // Convert to Nominal Strength (Mn) -> Mn = PhiMn / Phi
-                // User Formula: "resultado dividimos 0.9". 
-                // If the input IS PhiMn, then Mn = PhiMn / 0.9.
-                const Mn_izq_val = max_phiMn_neg / 0.9;
-
-                // Mn_der: Middle Positivo
-                const phiMn_pos_mid = Mn_pos_data[p2] || 0;
-                const Mn_der_val = Math.abs(phiMn_pos_mid) / 0.9;
-
-                //console.log(`Tramo ${i} - Mn_izq: ${Mn_izq_val} ton-m, Mn_der: ${Mn_der_val} ton-m`);
-
-                results.Mn_izq.push(Mn_izq_val);
-                results.Mn_der.push(Mn_der_val);
-
-                const cm_v_vals = [getVal(cmShearData, i, 0), getVal(cmShearData, i, 1), getVal(cmShearData, i, 2)];
-                const cv_v_vals = [getVal(cvShearData, i, 0), getVal(cvShearData, i, 1), getVal(cvShearData, i, 2)];
-
-                const max_cm = Math.max(...cm_v_vals.map(Math.abs));
-                const max_cv = Math.max(...cv_v_vals.map(Math.abs)); // These are Ton per raw data convention usually
-
-                const cargascapacidadcmcv = 1.25 * (max_cm + max_cv);
-
-                const luzLibre = getVal(this.datos.luz, i, 0) || 1;
-                const term1 = (Mn_izq_val + Mn_der_val) / Number(luzLibre || 1);
-                const vucortante_ton = term1 + cargascapacidadcmcv;
-                const vucortante_kg = vucortante_ton;
-
-                results.CapacidadCortante.push(vucortante_kg);
-
-                // 1. Identify critical dimensions (Start of span is typically critical for capacity design check)
-                const b_start = getVal(baseData, i, 0);
-                const h_start = getVal(alturaData, i, 0);
-
-                // 2. Constants
-                // Effective Depth 'd'
-                const d = StructuralUtils.calculateEffectiveDepth(h_start || 0);
-                const Acw = (b_start || 0) * d; // cm2
-
-                // Materials
-                const validFc = Number(fc) || 210;
-                const validFy = Number(fy) || 4200;
-
-                // Phi factors
-                const fr = 0.75;
-
-                const Vc_kg = 0.53 * Math.sqrt(validFc) * Acw;
-                const Vc_ton = Vc_kg / 1000;
-                const PhiVc_ton = Vc_ton * fr;
-
-                const Vu_capacity_ton = vucortante_ton;
-                let Vs_ton = (Vu_capacity_ton / fr) - Vc_ton;
-                if (Vs_ton < 0) Vs_ton = 0;
-
-                const Av_one_leg = 0.713; // cm2
-                const Av_total = Av_one_leg * 2; // 2 legs
-
-                const Vs_for_calc_ton = Math.max(Vs_ton, 1);
-                const Vs_for_calc_kg = Vs_for_calc_ton * 1000;
-
-                const s_calc = Math.ceil((Av_total * validFy * d) / Vs_for_calc_kg);
-
-                const Espaciamientocortante = s_calc > 0 ? s_calc : 0;
-
-                // 7. Usar / Config / Estribado string
-                const peralteEfectivocapacidad = d / 4;
-                const lconfig = 2 * (h_start || 0);
-
-                // User snippet: "const usarScapa = Math.min(Espaciocapacidad, peralteEfectivocapacidad, 10);"
-                let usar = 10;
-                if (Espaciamientocortante > 0 && peralteEfectivocapacidad > 0) {
-                    usar = Math.min(Espaciamientocortante, peralteEfectivocapacidad, 10);
-                } else {
-                    usar = 10;
-                }
-
-                // Ensure integer and min limit (practical)
-                usar = Math.floor(usar);
-                if (usar < 5) usar = 5;
-
-                const estribos = usar;
-
-                // estribosCount: Length of confinement zone / spacing
-                const estribosCount = Math.max(0, Math.floor((lconfig - 5) / usar));
-
-                // String construction
-                const estribadoscapacidad = `Estribado<br>1@5cm<br>${estribosCount}@${usar} cm<br>resto@20cm`;
-                // --- Store Results (Pushing 1 value per TRAMO) ---
-                results.Vu.push(Vu_capacity_ton * 1000);
-                results.Acws.push(Acw);
-                results.Vc.push(PhiVc_ton);
-                results.Vs.push(Vs_ton);
-
-                results.es.push(Espaciamientocortante);
-                results.peralteefectivo.push(peralteEfectivocapacidad);
-                results.lconfig.push(lconfig);
-                results.usar.push(usar);
-                results.estribos.push(estribosCount);
-                results.estribadoscapacidad.push(estribadoscapacidad);
-            }
-
-            // Output formatting helpers
-            const generateRow = (name, symbol, dataArray, unit, decimals = 2) => {
-                const values = [];
-                let k = 0;
-                for (let i = 1; i <= numTramos; i++) {
-                    values.push(
-                        { value: StructuralUtils.round(dataArray[k++], decimals), unit: unit },
-                        { value: StructuralUtils.round(dataArray[k++], decimals), unit: unit },
-                        { value: StructuralUtils.round(dataArray[k++], decimals), unit: unit }
-                    );
-                }
-                return { name, symbol, values };
-            };
-
-            const generateColspanRow = (name, symbol, dataArray, unit, decimals = 2) => {
-                const values = [];
-                for (let i = 0; i < numTramos; i++) {
-                    values.push({
-                        value: typeof dataArray[i] === 'string' ? dataArray[i] : StructuralUtils.round(dataArray[i], decimals),
-                        unit: unit,
-                        colSpan: 3
-                    });
-                }
-                return { name, symbol, values };
-            };
-
-            return {
-                title: "4.- Diseño por capacidad",
-                columnGroups: columnGroups,
-                rows: [
-                    generateColspanRow("Mn: izq", "Mn⁻", results.Mn_izq, "ton-m", 2), // Changed unit to ton-m for display clarity? Or keep kg-cm but use small value? User said "result... 63.29". That is Ton-m.
-                    generateColspanRow("Mn: der", "Mn⁺", results.Mn_der, "ton-m", 2),
-                    generateColspanRow("Capacidad cortante", "Vu(cap)", results.CapacidadCortante, "tonf", 2),
-                    generateColspanRow("Area de corte", "Acws", results.Acws, "cm²", 2),
-                    generateColspanRow("Cortante nominal proporcionada por el concreto", "Vc", results.Vc, "tonf", 0),
-                    generateColspanRow("Cortante nominal proporcionada por el refuerzo", "Vs", results.Vs, "tonf", 0),
-                    generateColspanRow("Espaciamiento requerido", "𝑆(cm)", results.es, "cm", 2),
-                    generateColspanRow("𝐿𝑐𝑜𝑛𝑓𝑖𝑔", "𝐿𝑐𝑜𝑛𝑓𝑖𝑔", results.lconfig, "cm", 2),
-                    generateColspanRow("𝑈𝑠𝑎𝑟", "𝑈𝑠𝑎𝑟", results.usar, "cm", 2),
-                    generateColspanRow("# estribos zona conf.", "#", results.estribos, "cm", 2),
-                    generateColspanRow("Estribado", "-", results.estribadoscapacidad, "", 0),
-
-                    // generateRow("Fuerza cortante última", "Vu", results.Vu, "kg", 0),
-                ]
-            };
-        } catch (error) {
-            //console.error('CapacidadCalculator.calculate() - ERROR:', error);
-            //console.error('Error stack:', error.stack);
-            return {
-                title: "4.- Diseño por capacidad (ERROR)",
-                columnGroups: [],
-                rows: []
-            };
+            r.MnNegI.push(MnNegI);
+            r.MnPosI.push(MnPosI);
+            r.MnNegJ.push(MnNegJ);
+            r.MnPosJ.push(MnPosJ);
+            r.ln.push(ln);
+            r.Vg.push(Vg);
+            r.Va.push(cap.Va ?? 0);
+            r.Vb.push(cap.Vb ?? "No evaluado");
+            r.VuAn.push(VuAnalisis);
+            r.Vu.push(cap.Vu);
+            r.gobierna.push(cap.gobierna);
+            r.Vc.push(e.Vc);
+            r.Vs.push(e.Vs);
+            r.sReq.push(Number.isFinite(e.sReq) ? e.sReq : "No requiere");
+            r.Lconf.push(e.Lconf);
+            r.sConf.push(`${e.sConf} (${e.gobiernaConf})`);
+            r.nConf.push(e.nConf);
+            r.estribado.push(sinAcero ? "Pendiente: elija el acero real" : `Estribado<br>1@${e.primero}<br>${e.nConf}@${e.sConf}<br>resto@${e.sResto} cm`);
+            r.estado.push(avisos.length ? avisos.join(" ") : "Cumple");
         }
+
+        const fila = (name, symbol, datos, unit, decimals = 2) => ({
+            name, symbol,
+            values: datos.map((v) => ({ value: typeof v === "string" ? v : StructuralUtils.round(v, decimals), unit: typeof v === "string" ? "" : unit, colSpan: 3 })),
+        });
+
+        const mpr = s.factorMpr === 1 ? "Mn" : `Mpr = ${s.factorMpr} Mn`;
+        const rows = [
+            fila("Sistema estructural", "", Array(numTramos).fill(`${s.nombre} (${s.capitulo})`), ""),
+            fila("Mn⁻ cara inicial (acero real)", "Mn⁻ i", r.MnNegI, "tonf-m"),
+            fila("Mn⁺ cara inicial (acero real)", "Mn⁺ i", r.MnPosI, "tonf-m"),
+            fila("Mn⁻ cara final (acero real)", "Mn⁻ j", r.MnNegJ, "tonf-m"),
+            fila("Mn⁺ cara final (acero real)", "Mn⁺ j", r.MnPosJ, "tonf-m"),
+            fila("Luz libre", "ln", r.ln, "m"),
+            fila("Cortante isostático 1,25 (V CM + V CV)", "Vg", r.Vg, "tonf"),
+            fila(`Cortante por capacidad con ${mpr} (${s.alternativaB ? "21.4.3 a" : "21.5.4.1"})`, "Vu (a)", r.Va, "tonf"),
+        ];
+        if (s.alternativaB) rows.push(fila("Cortante con sismo × 2,5 (21.4.3 b)", "Vu (b)", r.Vb, "tonf"));
+        rows.push(
+            fila("Cortante último del análisis (extremos)", "Vu an.", r.VuAn, "tonf"),
+            fila("Cortante de diseño", "Vu", r.Vu, "tonf"),
+            fila("Gobierna", "", r.gobierna, ""),
+            fila("Cortante nominal del concreto", "Vc", r.Vc, "tonf"),
+            fila("Cortante que toma el refuerzo (φ = 0,85)", "Vs", r.Vs, "tonf"),
+            fila("Espaciamiento requerido por cortante", "s", r.sReq, "cm", 1),
+            fila(`Zona de confinamiento 2h (E.060 ${s.artConfinamiento})`, "Lconf", r.Lconf, "cm", 0),
+            fila("Espaciamiento en confinamiento (gobierna)", "so", r.sConf, "cm"),
+            fila("N.º de estribos en confinamiento", "n", r.nConf, "", 0),
+            fila("Estribado", "", r.estribado, ""),
+            fila("Verificación", "", r.estado, ""),
+        );
+
+        return { title: "4.- Diseño por capacidad", columnGroups, rows };
     }
 }

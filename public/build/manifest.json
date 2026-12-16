@@ -79,9 +79,12 @@
     "file": "assets/core-CpKAi7Uo.js",
     "name": "core"
   },
-  "_deflectionCalculator-BFw1L2Wc.js": {
-    "file": "assets/deflectionCalculator-BFw1L2Wc.js",
-    "name": "deflectionCalculator"
+  "_deflectionCalculator-BT65RT50.js": {
+    "file": "assets/deflectionCalculator-BT65RT50.js",
+    "name": "deflectionCalculator",
+    "imports": [
+      "_steelEditor-CQWUnkSe.js"
+    ]
   },
   "_engineError-CU3s0yX4.js": {
     "file": "assets/engineError-CU3s0yX4.js",
@@ -192,8 +195,8 @@
     "file": "assets/state-Dtb9TNCH.js",
     "name": "state"
   },
-  "_steelEditor-DOmfWtVE.js": {
-    "file": "assets/steelEditor-DOmfWtVE.js",
+  "_steelEditor-CQWUnkSe.js": {
+    "file": "assets/steelEditor-CQWUnkSe.js",
     "name": "steelEditor"
   },
   "_sweetalert2.esm.all-0Z_61IYw.js": {
@@ -243,7 +246,7 @@
     ]
   },
   "node_modules/@babylonjs/core/Shaders/gaussianSplatting.fragment.js": {
-    "file": "assets/gaussianSplatting.fragment-BcGmfHnZ.js",
+    "file": "assets/gaussianSplatting.fragment-DjYs7R0i.js",
     "name": "gaussianSplatting.fragment",
     "src": "node_modules/@babylonjs/core/Shaders/gaussianSplatting.fragment.js",
     "isDynamicEntry": true,
@@ -258,8 +261,8 @@
       "_zapatas2Core-XufHv6tW.js",
       "_pressureMap-B8RtmfVq.js",
       "_plotTheme-zW9Nz4dg.js",
-      "_deflectionCalculator-BFw1L2Wc.js",
-      "_steelEditor-DOmfWtVE.js",
+      "_deflectionCalculator-BT65RT50.js",
+      "_steelEditor-CQWUnkSe.js",
       "_engineError-CU3s0yX4.js",
       "_html2canvas.esm-5Cw11iw4.js",
       "_rizabalasociados-BgyDGUXy.js",
@@ -269,7 +272,7 @@
     ]
   },
   "node_modules/@babylonjs/core/Shaders/gaussianSplatting.vertex.js": {
-    "file": "assets/gaussianSplatting.vertex-DiXTouRj.js",
+    "file": "assets/gaussianSplatting.vertex-CWkveiJk.js",
     "name": "gaussianSplatting.vertex",
     "src": "node_modules/@babylonjs/core/Shaders/gaussianSplatting.vertex.js",
     "isDynamicEntry": true,
@@ -284,8 +287,8 @@
       "_zapatas2Core-XufHv6tW.js",
       "_pressureMap-B8RtmfVq.js",
       "_plotTheme-zW9Nz4dg.js",
-      "_deflectionCalculator-BFw1L2Wc.js",
-      "_steelEditor-DOmfWtVE.js",
+      "_deflectionCalculator-BT65RT50.js",
+      "_steelEditor-CQWUnkSe.js",
       "_engineError-CU3s0yX4.js",
       "_html2canvas.esm-5Cw11iw4.js",
       "_rizabalasociados-BgyDGUXy.js",
@@ -295,7 +298,7 @@
     ]
   },
   "node_modules/@babylonjs/core/Shaders/gaussianSplattingVoxel.fragment.js": {
-    "file": "assets/gaussianSplattingVoxel.fragment-BR39F2sm.js",
+    "file": "assets/gaussianSplattingVoxel.fragment-CULTHIUr.js",
     "name": "gaussianSplattingVoxel.fragment",
     "src": "node_modules/@babylonjs/core/Shaders/gaussianSplattingVoxel.fragment.js",
     "isDynamicEntry": true,
@@ -310,8 +313,8 @@
       "_zapatas2Core-XufHv6tW.js",
       "_pressureMap-B8RtmfVq.js",
       "_plotTheme-zW9Nz4dg.js",
-      "_deflectionCalculator-BFw1L2Wc.js",
-      "_steelEditor-DOmfWtVE.js",
+      "_deflectionCalculator-BT65RT50.js",
+      "_steelEditor-CQWUnkSe.js",
       "_engineError-CU3s0yX4.js",
       "_html2canvas.esm-5Cw11iw4.js",
       "_rizabalasociados-BgyDGUXy.js",
@@ -321,7 +324,7 @@
     ]
   },
   "node_modules/@babylonjs/core/Shaders/gaussianSplattingVoxel.vertex.js": {
-    "file": "assets/gaussianSplattingVoxel.vertex-CbDXWJnF.js",
+    "file": "assets/gaussianSplattingVoxel.vertex-ClJuCo78.js",
     "name": "gaussianSplattingVoxel.vertex",
     "src": "node_modules/@babylonjs/core/Shaders/gaussianSplattingVoxel.vertex.js",
     "isDynamicEntry": true,
@@ -336,8 +339,8 @@
       "_zapatas2Core-XufHv6tW.js",
       "_pressureMap-B8RtmfVq.js",
       "_plotTheme-zW9Nz4dg.js",
-      "_deflectionCalculator-BFw1L2Wc.js",
-      "_steelEditor-DOmfWtVE.js",
+      "_deflectionCalculator-BT65RT50.js",
+      "_steelEditor-CQWUnkSe.js",
       "_engineError-CU3s0yX4.js",
       "_html2canvas.esm-5Cw11iw4.js",
       "_rizabalasociados-BgyDGUXy.js",
@@ -347,7 +350,7 @@
     ]
   },
   "node_modules/@babylonjs/core/Shaders/lod3D.fragment.js": {
-    "file": "assets/lod3D.fragment-DKuX3iHK.js",
+    "file": "assets/lod3D.fragment-18K-8wtM.js",
     "name": "lod3D.fragment",
     "src": "node_modules/@babylonjs/core/Shaders/lod3D.fragment.js",
     "isDynamicEntry": true,
@@ -362,8 +365,8 @@
       "_zapatas2Core-XufHv6tW.js",
       "_pressureMap-B8RtmfVq.js",
       "_plotTheme-zW9Nz4dg.js",
-      "_deflectionCalculator-BFw1L2Wc.js",
-      "_steelEditor-DOmfWtVE.js",
+      "_deflectionCalculator-BT65RT50.js",
+      "_steelEditor-CQWUnkSe.js",
       "_engineError-CU3s0yX4.js",
       "_html2canvas.esm-5Cw11iw4.js",
       "_rizabalasociados-BgyDGUXy.js",
@@ -373,7 +376,7 @@
     ]
   },
   "node_modules/@babylonjs/core/Shaders/meshBlending.fragment.js": {
-    "file": "assets/meshBlending.fragment-De0wOvc6.js",
+    "file": "assets/meshBlending.fragment-CCai64KZ.js",
     "name": "meshBlending.fragment",
     "src": "node_modules/@babylonjs/core/Shaders/meshBlending.fragment.js",
     "isDynamicEntry": true,
@@ -388,8 +391,8 @@
       "_zapatas2Core-XufHv6tW.js",
       "_pressureMap-B8RtmfVq.js",
       "_plotTheme-zW9Nz4dg.js",
-      "_deflectionCalculator-BFw1L2Wc.js",
-      "_steelEditor-DOmfWtVE.js",
+      "_deflectionCalculator-BT65RT50.js",
+      "_steelEditor-CQWUnkSe.js",
       "_engineError-CU3s0yX4.js",
       "_html2canvas.esm-5Cw11iw4.js",
       "_rizabalasociados-BgyDGUXy.js",
@@ -399,7 +402,7 @@
     ]
   },
   "node_modules/@babylonjs/core/Shaders/noise.fragment.js": {
-    "file": "assets/noise.fragment-DUMMMH-I.js",
+    "file": "assets/noise.fragment-0lxQM7zB.js",
     "name": "noise.fragment",
     "src": "node_modules/@babylonjs/core/Shaders/noise.fragment.js",
     "isDynamicEntry": true,
@@ -414,8 +417,8 @@
       "_zapatas2Core-XufHv6tW.js",
       "_pressureMap-B8RtmfVq.js",
       "_plotTheme-zW9Nz4dg.js",
-      "_deflectionCalculator-BFw1L2Wc.js",
-      "_steelEditor-DOmfWtVE.js",
+      "_deflectionCalculator-BT65RT50.js",
+      "_steelEditor-CQWUnkSe.js",
       "_engineError-CU3s0yX4.js",
       "_html2canvas.esm-5Cw11iw4.js",
       "_rizabalasociados-BgyDGUXy.js",
@@ -425,7 +428,7 @@
     ]
   },
   "node_modules/@babylonjs/core/Shaders/oitFinalSimpleBlend.fragment.js": {
-    "file": "assets/oitFinalSimpleBlend.fragment-BpRo4GV2.js",
+    "file": "assets/oitFinalSimpleBlend.fragment-DbtSsXJD.js",
     "name": "oitFinalSimpleBlend.fragment",
     "src": "node_modules/@babylonjs/core/Shaders/oitFinalSimpleBlend.fragment.js",
     "isDynamicEntry": true,
@@ -440,8 +443,8 @@
       "_zapatas2Core-XufHv6tW.js",
       "_pressureMap-B8RtmfVq.js",
       "_plotTheme-zW9Nz4dg.js",
-      "_deflectionCalculator-BFw1L2Wc.js",
-      "_steelEditor-DOmfWtVE.js",
+      "_deflectionCalculator-BT65RT50.js",
+      "_steelEditor-CQWUnkSe.js",
       "_engineError-CU3s0yX4.js",
       "_html2canvas.esm-5Cw11iw4.js",
       "_rizabalasociados-BgyDGUXy.js",
@@ -451,7 +454,7 @@
     ]
   },
   "node_modules/@babylonjs/core/Shaders/selection.fragment.js": {
-    "file": "assets/selection.fragment-DaKKbYwy.js",
+    "file": "assets/selection.fragment-DH1PcWH7.js",
     "name": "selection.fragment",
     "src": "node_modules/@babylonjs/core/Shaders/selection.fragment.js",
     "isDynamicEntry": true,
@@ -466,8 +469,8 @@
       "_zapatas2Core-XufHv6tW.js",
       "_pressureMap-B8RtmfVq.js",
       "_plotTheme-zW9Nz4dg.js",
-      "_deflectionCalculator-BFw1L2Wc.js",
-      "_steelEditor-DOmfWtVE.js",
+      "_deflectionCalculator-BT65RT50.js",
+      "_steelEditor-CQWUnkSe.js",
       "_engineError-CU3s0yX4.js",
       "_html2canvas.esm-5Cw11iw4.js",
       "_rizabalasociados-BgyDGUXy.js",
@@ -477,7 +480,7 @@
     ]
   },
   "node_modules/@babylonjs/core/Shaders/selection.vertex.js": {
-    "file": "assets/selection.vertex-UmtGZUS4.js",
+    "file": "assets/selection.vertex-SetU59Ry.js",
     "name": "selection.vertex",
     "src": "node_modules/@babylonjs/core/Shaders/selection.vertex.js",
     "isDynamicEntry": true,
@@ -492,8 +495,8 @@
       "_zapatas2Core-XufHv6tW.js",
       "_pressureMap-B8RtmfVq.js",
       "_plotTheme-zW9Nz4dg.js",
-      "_deflectionCalculator-BFw1L2Wc.js",
-      "_steelEditor-DOmfWtVE.js",
+      "_deflectionCalculator-BT65RT50.js",
+      "_steelEditor-CQWUnkSe.js",
       "_engineError-CU3s0yX4.js",
       "_html2canvas.esm-5Cw11iw4.js",
       "_rizabalasociados-BgyDGUXy.js",
@@ -503,7 +506,7 @@
     ]
   },
   "node_modules/@babylonjs/core/Shaders/selectionOutline.fragment.js": {
-    "file": "assets/selectionOutline.fragment-CkmCvcLf.js",
+    "file": "assets/selectionOutline.fragment-D1EtdEKE.js",
     "name": "selectionOutline.fragment",
     "src": "node_modules/@babylonjs/core/Shaders/selectionOutline.fragment.js",
     "isDynamicEntry": true,
@@ -518,8 +521,8 @@
       "_zapatas2Core-XufHv6tW.js",
       "_pressureMap-B8RtmfVq.js",
       "_plotTheme-zW9Nz4dg.js",
-      "_deflectionCalculator-BFw1L2Wc.js",
-      "_steelEditor-DOmfWtVE.js",
+      "_deflectionCalculator-BT65RT50.js",
+      "_steelEditor-CQWUnkSe.js",
       "_engineError-CU3s0yX4.js",
       "_html2canvas.esm-5Cw11iw4.js",
       "_rizabalasociados-BgyDGUXy.js",
@@ -529,7 +532,7 @@
     ]
   },
   "node_modules/@babylonjs/core/Shaders/subSurfaceScattering.fragment.js": {
-    "file": "assets/subSurfaceScattering.fragment-BndNOyz0.js",
+    "file": "assets/subSurfaceScattering.fragment-Dimooj_G.js",
     "name": "subSurfaceScattering.fragment",
     "src": "node_modules/@babylonjs/core/Shaders/subSurfaceScattering.fragment.js",
     "isDynamicEntry": true,
@@ -544,8 +547,8 @@
       "_zapatas2Core-XufHv6tW.js",
       "_pressureMap-B8RtmfVq.js",
       "_plotTheme-zW9Nz4dg.js",
-      "_deflectionCalculator-BFw1L2Wc.js",
-      "_steelEditor-DOmfWtVE.js",
+      "_deflectionCalculator-BT65RT50.js",
+      "_steelEditor-CQWUnkSe.js",
       "_engineError-CU3s0yX4.js",
       "_html2canvas.esm-5Cw11iw4.js",
       "_rizabalasociados-BgyDGUXy.js",
@@ -555,7 +558,7 @@
     ]
   },
   "node_modules/@babylonjs/core/Shaders/volumetricLightingBlendVolume.fragment.js": {
-    "file": "assets/volumetricLightingBlendVolume.fragment-BFZmkZmu.js",
+    "file": "assets/volumetricLightingBlendVolume.fragment-fW7M2xjS.js",
     "name": "volumetricLightingBlendVolume.fragment",
     "src": "node_modules/@babylonjs/core/Shaders/volumetricLightingBlendVolume.fragment.js",
     "isDynamicEntry": true,
@@ -570,8 +573,8 @@
       "_zapatas2Core-XufHv6tW.js",
       "_pressureMap-B8RtmfVq.js",
       "_plotTheme-zW9Nz4dg.js",
-      "_deflectionCalculator-BFw1L2Wc.js",
-      "_steelEditor-DOmfWtVE.js",
+      "_deflectionCalculator-BT65RT50.js",
+      "_steelEditor-CQWUnkSe.js",
       "_engineError-CU3s0yX4.js",
       "_html2canvas.esm-5Cw11iw4.js",
       "_rizabalasociados-BgyDGUXy.js",
@@ -581,7 +584,7 @@
     ]
   },
   "node_modules/@babylonjs/core/Shaders/volumetricLightingRenderVolume.fragment.js": {
-    "file": "assets/volumetricLightingRenderVolume.fragment-DwqPZUHt.js",
+    "file": "assets/volumetricLightingRenderVolume.fragment-CwmC60Tk.js",
     "name": "volumetricLightingRenderVolume.fragment",
     "src": "node_modules/@babylonjs/core/Shaders/volumetricLightingRenderVolume.fragment.js",
     "isDynamicEntry": true,
@@ -596,8 +599,8 @@
       "_zapatas2Core-XufHv6tW.js",
       "_pressureMap-B8RtmfVq.js",
       "_plotTheme-zW9Nz4dg.js",
-      "_deflectionCalculator-BFw1L2Wc.js",
-      "_steelEditor-DOmfWtVE.js",
+      "_deflectionCalculator-BT65RT50.js",
+      "_steelEditor-CQWUnkSe.js",
       "_engineError-CU3s0yX4.js",
       "_html2canvas.esm-5Cw11iw4.js",
       "_rizabalasociados-BgyDGUXy.js",
@@ -607,7 +610,7 @@
     ]
   },
   "node_modules/@babylonjs/core/Shaders/volumetricLightingRenderVolume.vertex.js": {
-    "file": "assets/volumetricLightingRenderVolume.vertex-DM8Jfl9l.js",
+    "file": "assets/volumetricLightingRenderVolume.vertex-C4ig6vgV.js",
     "name": "volumetricLightingRenderVolume.vertex",
     "src": "node_modules/@babylonjs/core/Shaders/volumetricLightingRenderVolume.vertex.js",
     "isDynamicEntry": true,
@@ -622,8 +625,8 @@
       "_zapatas2Core-XufHv6tW.js",
       "_pressureMap-B8RtmfVq.js",
       "_plotTheme-zW9Nz4dg.js",
-      "_deflectionCalculator-BFw1L2Wc.js",
-      "_steelEditor-DOmfWtVE.js",
+      "_deflectionCalculator-BT65RT50.js",
+      "_steelEditor-CQWUnkSe.js",
       "_engineError-CU3s0yX4.js",
       "_html2canvas.esm-5Cw11iw4.js",
       "_rizabalasociados-BgyDGUXy.js",
@@ -633,7 +636,7 @@
     ]
   },
   "node_modules/@babylonjs/core/ShadersWGSL/gaussianSplatting.fragment.js": {
-    "file": "assets/gaussianSplatting.fragment-CPAYmRHu.js",
+    "file": "assets/gaussianSplatting.fragment-K9FJ7KxZ.js",
     "name": "gaussianSplatting.fragment",
     "src": "node_modules/@babylonjs/core/ShadersWGSL/gaussianSplatting.fragment.js",
     "isDynamicEntry": true,
@@ -648,8 +651,8 @@
       "_zapatas2Core-XufHv6tW.js",
       "_pressureMap-B8RtmfVq.js",
       "_plotTheme-zW9Nz4dg.js",
-      "_deflectionCalculator-BFw1L2Wc.js",
-      "_steelEditor-DOmfWtVE.js",
+      "_deflectionCalculator-BT65RT50.js",
+      "_steelEditor-CQWUnkSe.js",
       "_engineError-CU3s0yX4.js",
       "_html2canvas.esm-5Cw11iw4.js",
       "_rizabalasociados-BgyDGUXy.js",
@@ -659,7 +662,7 @@
     ]
   },
   "node_modules/@babylonjs/core/ShadersWGSL/gaussianSplatting.vertex.js": {
-    "file": "assets/gaussianSplatting.vertex-CmyGU6QB.js",
+    "file": "assets/gaussianSplatting.vertex-DCj57f3a.js",
     "name": "gaussianSplatting.vertex",
     "src": "node_modules/@babylonjs/core/ShadersWGSL/gaussianSplatting.vertex.js",
     "isDynamicEntry": true,
@@ -674,8 +677,8 @@
       "_zapatas2Core-XufHv6tW.js",
       "_pressureMap-B8RtmfVq.js",
       "_plotTheme-zW9Nz4dg.js",
-      "_deflectionCalculator-BFw1L2Wc.js",
-      "_steelEditor-DOmfWtVE.js",
+      "_deflectionCalculator-BT65RT50.js",
+      "_steelEditor-CQWUnkSe.js",
       "_engineError-CU3s0yX4.js",
       "_html2canvas.esm-5Cw11iw4.js",
       "_rizabalasociados-BgyDGUXy.js",
@@ -685,7 +688,7 @@
     ]
   },
   "node_modules/@babylonjs/core/ShadersWGSL/gaussianSplattingVoxel.fragment.js": {
-    "file": "assets/gaussianSplattingVoxel.fragment-C_uVhJD_.js",
+    "file": "assets/gaussianSplattingVoxel.fragment-C7GDfkcv.js",
     "name": "gaussianSplattingVoxel.fragment",
     "src": "node_modules/@babylonjs/core/ShadersWGSL/gaussianSplattingVoxel.fragment.js",
     "isDynamicEntry": true,
@@ -700,8 +703,8 @@
       "_zapatas2Core-XufHv6tW.js",
       "_pressureMap-B8RtmfVq.js",
       "_plotTheme-zW9Nz4dg.js",
-      "_deflectionCalculator-BFw1L2Wc.js",
-      "_steelEditor-DOmfWtVE.js",
+      "_deflectionCalculator-BT65RT50.js",
+      "_steelEditor-CQWUnkSe.js",
       "_engineError-CU3s0yX4.js",
       "_html2canvas.esm-5Cw11iw4.js",
       "_rizabalasociados-BgyDGUXy.js",
@@ -711,7 +714,7 @@
     ]
   },
   "node_modules/@babylonjs/core/ShadersWGSL/gaussianSplattingVoxel.vertex.js": {
-    "file": "assets/gaussianSplattingVoxel.vertex-CafLqD-z.js",
+    "file": "assets/gaussianSplattingVoxel.vertex-C5ccqVHa.js",
     "name": "gaussianSplattingVoxel.vertex",
     "src": "node_modules/@babylonjs/core/ShadersWGSL/gaussianSplattingVoxel.vertex.js",
     "isDynamicEntry": true,
@@ -726,8 +729,8 @@
       "_zapatas2Core-XufHv6tW.js",
       "_pressureMap-B8RtmfVq.js",
       "_plotTheme-zW9Nz4dg.js",
-      "_deflectionCalculator-BFw1L2Wc.js",
-      "_steelEditor-DOmfWtVE.js",
+      "_deflectionCalculator-BT65RT50.js",
+      "_steelEditor-CQWUnkSe.js",
       "_engineError-CU3s0yX4.js",
       "_html2canvas.esm-5Cw11iw4.js",
       "_rizabalasociados-BgyDGUXy.js",
@@ -737,7 +740,7 @@
     ]
   },
   "node_modules/@babylonjs/core/ShadersWGSL/gpuRenderParticles.fragment.js": {
-    "file": "assets/gpuRenderParticles.fragment-CWqV2hGl.js",
+    "file": "assets/gpuRenderParticles.fragment-DggpcqOf.js",
     "name": "gpuRenderParticles.fragment",
     "src": "node_modules/@babylonjs/core/ShadersWGSL/gpuRenderParticles.fragment.js",
     "isDynamicEntry": true,
@@ -752,8 +755,8 @@
       "_zapatas2Core-XufHv6tW.js",
       "_pressureMap-B8RtmfVq.js",
       "_plotTheme-zW9Nz4dg.js",
-      "_deflectionCalculator-BFw1L2Wc.js",
-      "_steelEditor-DOmfWtVE.js",
+      "_deflectionCalculator-BT65RT50.js",
+      "_steelEditor-CQWUnkSe.js",
       "_engineError-CU3s0yX4.js",
       "_html2canvas.esm-5Cw11iw4.js",
       "_rizabalasociados-BgyDGUXy.js",
@@ -763,7 +766,7 @@
     ]
   },
   "node_modules/@babylonjs/core/ShadersWGSL/gpuRenderParticles.vertex.js": {
-    "file": "assets/gpuRenderParticles.vertex-2vOxwkby.js",
+    "file": "assets/gpuRenderParticles.vertex-DeKHzqWj.js",
     "name": "gpuRenderParticles.vertex",
     "src": "node_modules/@babylonjs/core/ShadersWGSL/gpuRenderParticles.vertex.js",
     "isDynamicEntry": true,
@@ -778,8 +781,8 @@
       "_zapatas2Core-XufHv6tW.js",
       "_pressureMap-B8RtmfVq.js",
       "_plotTheme-zW9Nz4dg.js",
-      "_deflectionCalculator-BFw1L2Wc.js",
-      "_steelEditor-DOmfWtVE.js",
+      "_deflectionCalculator-BT65RT50.js",
+      "_steelEditor-CQWUnkSe.js",
       "_engineError-CU3s0yX4.js",
       "_html2canvas.esm-5Cw11iw4.js",
       "_rizabalasociados-BgyDGUXy.js",
@@ -789,7 +792,7 @@
     ]
   },
   "node_modules/@babylonjs/core/ShadersWGSL/gsSortCount.compute.js": {
-    "file": "assets/gsSortCount.compute-D8uLS3Py.js",
+    "file": "assets/gsSortCount.compute-CauvMCZK.js",
     "name": "gsSortCount.compute",
     "src": "node_modules/@babylonjs/core/ShadersWGSL/gsSortCount.compute.js",
     "isDynamicEntry": true,
@@ -804,8 +807,8 @@
       "_zapatas2Core-XufHv6tW.js",
       "_pressureMap-B8RtmfVq.js",
       "_plotTheme-zW9Nz4dg.js",
-      "_deflectionCalculator-BFw1L2Wc.js",
-      "_steelEditor-DOmfWtVE.js",
+      "_deflectionCalculator-BT65RT50.js",
+      "_steelEditor-CQWUnkSe.js",
       "_engineError-CU3s0yX4.js",
       "_html2canvas.esm-5Cw11iw4.js",
       "_rizabalasociados-BgyDGUXy.js",
@@ -815,7 +818,7 @@
     ]
   },
   "node_modules/@babylonjs/core/ShadersWGSL/gsSortKeys.compute.js": {
-    "file": "assets/gsSortKeys.compute-B-8IMj8o.js",
+    "file": "assets/gsSortKeys.compute-DzdCgKok.js",
     "name": "gsSortKeys.compute",
     "src": "node_modules/@babylonjs/core/ShadersWGSL/gsSortKeys.compute.js",
     "isDynamicEntry": true,
@@ -830,8 +833,8 @@
       "_zapatas2Core-XufHv6tW.js",
       "_pressureMap-B8RtmfVq.js",
       "_plotTheme-zW9Nz4dg.js",
-      "_deflectionCalculator-BFw1L2Wc.js",
-      "_steelEditor-DOmfWtVE.js",
+      "_deflectionCalculator-BT65RT50.js",
+      "_steelEditor-CQWUnkSe.js",
       "_engineError-CU3s0yX4.js",
       "_html2canvas.esm-5Cw11iw4.js",
       "_rizabalasociados-BgyDGUXy.js",
@@ -841,7 +844,7 @@
     ]
   },
   "node_modules/@babylonjs/core/ShadersWGSL/gsSortOutput.compute.js": {
-    "file": "assets/gsSortOutput.compute-B6ofpYnB.js",
+    "file": "assets/gsSortOutput.compute-D-FT4qJO.js",
     "name": "gsSortOutput.compute",
     "src": "node_modules/@babylonjs/core/ShadersWGSL/gsSortOutput.compute.js",
     "isDynamicEntry": true,
@@ -856,8 +859,8 @@
       "_zapatas2Core-XufHv6tW.js",
       "_pressureMap-B8RtmfVq.js",
       "_plotTheme-zW9Nz4dg.js",
-      "_deflectionCalculator-BFw1L2Wc.js",
-      "_steelEditor-DOmfWtVE.js",
+      "_deflectionCalculator-BT65RT50.js",
+      "_steelEditor-CQWUnkSe.js",
       "_engineError-CU3s0yX4.js",
       "_html2canvas.esm-5Cw11iw4.js",
       "_rizabalasociados-BgyDGUXy.js",
@@ -867,7 +870,7 @@
     ]
   },
   "node_modules/@babylonjs/core/ShadersWGSL/gsSortScanLocal.compute.js": {
-    "file": "assets/gsSortScanLocal.compute-vy4D6Z4c.js",
+    "file": "assets/gsSortScanLocal.compute-DL3G2nH_.js",
     "name": "gsSortScanLocal.compute",
     "src": "node_modules/@babylonjs/core/ShadersWGSL/gsSortScanLocal.compute.js",
     "isDynamicEntry": true,
@@ -882,8 +885,8 @@
       "_zapatas2Core-XufHv6tW.js",
       "_pressureMap-B8RtmfVq.js",
       "_plotTheme-zW9Nz4dg.js",
-      "_deflectionCalculator-BFw1L2Wc.js",
-      "_steelEditor-DOmfWtVE.js",
+      "_deflectionCalculator-BT65RT50.js",
+      "_steelEditor-CQWUnkSe.js",
       "_engineError-CU3s0yX4.js",
       "_html2canvas.esm-5Cw11iw4.js",
       "_rizabalasociados-BgyDGUXy.js",
@@ -893,7 +896,7 @@
     ]
   },
   "node_modules/@babylonjs/core/ShadersWGSL/gsSortScanSums.compute.js": {
-    "file": "assets/gsSortScanSums.compute-CDm0BFwo.js",
+    "file": "assets/gsSortScanSums.compute-DfwBs4cl.js",
     "name": "gsSortScanSums.compute",
     "src": "node_modules/@babylonjs/core/ShadersWGSL/gsSortScanSums.compute.js",
     "isDynamicEntry": true,
@@ -908,8 +911,8 @@
       "_zapatas2Core-XufHv6tW.js",
       "_pressureMap-B8RtmfVq.js",
       "_plotTheme-zW9Nz4dg.js",
-      "_deflectionCalculator-BFw1L2Wc.js",
-      "_steelEditor-DOmfWtVE.js",
+      "_deflectionCalculator-BT65RT50.js",
+      "_steelEditor-CQWUnkSe.js",
       "_engineError-CU3s0yX4.js",
       "_html2canvas.esm-5Cw11iw4.js",
       "_rizabalasociados-BgyDGUXy.js",
@@ -919,7 +922,7 @@
     ]
   },
   "node_modules/@babylonjs/core/ShadersWGSL/gsSortScatter.compute.js": {
-    "file": "assets/gsSortScatter.compute-DBhiu9B9.js",
+    "file": "assets/gsSortScatter.compute-BOOYB_il.js",
     "name": "gsSortScatter.compute",
     "src": "node_modules/@babylonjs/core/ShadersWGSL/gsSortScatter.compute.js",
     "isDynamicEntry": true,
@@ -934,8 +937,8 @@
       "_zapatas2Core-XufHv6tW.js",
       "_pressureMap-B8RtmfVq.js",
       "_plotTheme-zW9Nz4dg.js",
-      "_deflectionCalculator-BFw1L2Wc.js",
-      "_steelEditor-DOmfWtVE.js",
+      "_deflectionCalculator-BT65RT50.js",
+      "_steelEditor-CQWUnkSe.js",
       "_engineError-CU3s0yX4.js",
       "_html2canvas.esm-5Cw11iw4.js",
       "_rizabalasociados-BgyDGUXy.js",
@@ -945,7 +948,7 @@
     ]
   },
   "node_modules/@babylonjs/core/ShadersWGSL/iblCopyVoxelBufferToGrid.compute.js": {
-    "file": "assets/iblCopyVoxelBufferToGrid.compute-Bc9Oa0xC.js",
+    "file": "assets/iblCopyVoxelBufferToGrid.compute-BQWii-mD.js",
     "name": "iblCopyVoxelBufferToGrid.compute",
     "src": "node_modules/@babylonjs/core/ShadersWGSL/iblCopyVoxelBufferToGrid.compute.js",
     "isDynamicEntry": true,
@@ -960,8 +963,8 @@
       "_zapatas2Core-XufHv6tW.js",
       "_pressureMap-B8RtmfVq.js",
       "_plotTheme-zW9Nz4dg.js",
-      "_deflectionCalculator-BFw1L2Wc.js",
-      "_steelEditor-DOmfWtVE.js",
+      "_deflectionCalculator-BT65RT50.js",
+      "_steelEditor-CQWUnkSe.js",
       "_engineError-CU3s0yX4.js",
       "_html2canvas.esm-5Cw11iw4.js",
       "_rizabalasociados-BgyDGUXy.js",
@@ -971,7 +974,7 @@
     ]
   },
   "node_modules/@babylonjs/core/ShadersWGSL/lod3D.fragment.js": {
-    "file": "assets/lod3D.fragment-BqaC6MMZ.js",
+    "file": "assets/lod3D.fragment-Be5-iG5e.js",
     "name": "lod3D.fragment",
     "src": "node_modules/@babylonjs/core/ShadersWGSL/lod3D.fragment.js",
     "isDynamicEntry": true,
@@ -986,8 +989,8 @@
       "_zapatas2Core-XufHv6tW.js",
       "_pressureMap-B8RtmfVq.js",
       "_plotTheme-zW9Nz4dg.js",
-      "_deflectionCalculator-BFw1L2Wc.js",
-      "_steelEditor-DOmfWtVE.js",
+      "_deflectionCalculator-BT65RT50.js",
+      "_steelEditor-CQWUnkSe.js",
       "_engineError-CU3s0yX4.js",
       "_html2canvas.esm-5Cw11iw4.js",
       "_rizabalasociados-BgyDGUXy.js",
@@ -997,7 +1000,7 @@
     ]
   },
   "node_modules/@babylonjs/core/ShadersWGSL/meshBlending.fragment.js": {
-    "file": "assets/meshBlending.fragment-7IsIguqI.js",
+    "file": "assets/meshBlending.fragment-Cl72j_QS.js",
     "name": "meshBlending.fragment",
     "src": "node_modules/@babylonjs/core/ShadersWGSL/meshBlending.fragment.js",
     "isDynamicEntry": true,
@@ -1012,8 +1015,8 @@
       "_zapatas2Core-XufHv6tW.js",
       "_pressureMap-B8RtmfVq.js",
       "_plotTheme-zW9Nz4dg.js",
-      "_deflectionCalculator-BFw1L2Wc.js",
-      "_steelEditor-DOmfWtVE.js",
+      "_deflectionCalculator-BT65RT50.js",
+      "_steelEditor-CQWUnkSe.js",
       "_engineError-CU3s0yX4.js",
       "_html2canvas.esm-5Cw11iw4.js",
       "_rizabalasociados-BgyDGUXy.js",
@@ -1023,7 +1026,7 @@
     ]
   },
   "node_modules/@babylonjs/core/ShadersWGSL/noise.fragment.js": {
-    "file": "assets/noise.fragment-DjvptNZn.js",
+    "file": "assets/noise.fragment-DO9Gdle0.js",
     "name": "noise.fragment",
     "src": "node_modules/@babylonjs/core/ShadersWGSL/noise.fragment.js",
     "isDynamicEntry": true,
@@ -1038,8 +1041,8 @@
       "_zapatas2Core-XufHv6tW.js",
       "_pressureMap-B8RtmfVq.js",
       "_plotTheme-zW9Nz4dg.js",
-      "_deflectionCalculator-BFw1L2Wc.js",
-      "_steelEditor-DOmfWtVE.js",
+      "_deflectionCalculator-BT65RT50.js",
+      "_steelEditor-CQWUnkSe.js",
       "_engineError-CU3s0yX4.js",
       "_html2canvas.esm-5Cw11iw4.js",
       "_rizabalasociados-BgyDGUXy.js",
@@ -1049,7 +1052,7 @@
     ]
   },
   "node_modules/@babylonjs/core/ShadersWGSL/oitFinalSimpleBlend.fragment.js": {
-    "file": "assets/oitFinalSimpleBlend.fragment-Bq1R-Rgq.js",
+    "file": "assets/oitFinalSimpleBlend.fragment-ppP_Qfyc.js",
     "name": "oitFinalSimpleBlend.fragment",
     "src": "node_modules/@babylonjs/core/ShadersWGSL/oitFinalSimpleBlend.fragment.js",
     "isDynamicEntry": true,
@@ -1064,8 +1067,8 @@
       "_zapatas2Core-XufHv6tW.js",
       "_pressureMap-B8RtmfVq.js",
       "_plotTheme-zW9Nz4dg.js",
-      "_deflectionCalculator-BFw1L2Wc.js",
-      "_steelEditor-DOmfWtVE.js",
+      "_deflectionCalculator-BT65RT50.js",
+      "_steelEditor-CQWUnkSe.js",
       "_engineError-CU3s0yX4.js",
       "_html2canvas.esm-5Cw11iw4.js",
       "_rizabalasociados-BgyDGUXy.js",
@@ -1075,7 +1078,7 @@
     ]
   },
   "node_modules/@babylonjs/core/ShadersWGSL/screenSpaceCurvature.fragment.js": {
-    "file": "assets/screenSpaceCurvature.fragment-DhCritvf.js",
+    "file": "assets/screenSpaceCurvature.fragment-CLV9RvJa.js",
     "name": "screenSpaceCurvature.fragment",
     "src": "node_modules/@babylonjs/core/ShadersWGSL/screenSpaceCurvature.fragment.js",
     "isDynamicEntry": true,
@@ -1090,8 +1093,8 @@
       "_zapatas2Core-XufHv6tW.js",
       "_pressureMap-B8RtmfVq.js",
       "_plotTheme-zW9Nz4dg.js",
-      "_deflectionCalculator-BFw1L2Wc.js",
-      "_steelEditor-DOmfWtVE.js",
+      "_deflectionCalculator-BT65RT50.js",
+      "_steelEditor-CQWUnkSe.js",
       "_engineError-CU3s0yX4.js",
       "_html2canvas.esm-5Cw11iw4.js",
       "_rizabalasociados-BgyDGUXy.js",
@@ -1101,7 +1104,7 @@
     ]
   },
   "node_modules/@babylonjs/core/ShadersWGSL/selection.fragment.js": {
-    "file": "assets/selection.fragment-dqOjSk_S.js",
+    "file": "assets/selection.fragment-DvUL8wCi.js",
     "name": "selection.fragment",
     "src": "node_modules/@babylonjs/core/ShadersWGSL/selection.fragment.js",
     "isDynamicEntry": true,
@@ -1116,8 +1119,8 @@
       "_zapatas2Core-XufHv6tW.js",
       "_pressureMap-B8RtmfVq.js",
       "_plotTheme-zW9Nz4dg.js",
-      "_deflectionCalculator-BFw1L2Wc.js",
-      "_steelEditor-DOmfWtVE.js",
+      "_deflectionCalculator-BT65RT50.js",
+      "_steelEditor-CQWUnkSe.js",
       "_engineError-CU3s0yX4.js",
       "_html2canvas.esm-5Cw11iw4.js",
       "_rizabalasociados-BgyDGUXy.js",
@@ -1127,7 +1130,7 @@
     ]
   },
   "node_modules/@babylonjs/core/ShadersWGSL/selection.vertex.js": {
-    "file": "assets/selection.vertex-CYSPmgjG.js",
+    "file": "assets/selection.vertex-N_j7BM3p.js",
     "name": "selection.vertex",
     "src": "node_modules/@babylonjs/core/ShadersWGSL/selection.vertex.js",
     "isDynamicEntry": true,
@@ -1142,8 +1145,8 @@
       "_zapatas2Core-XufHv6tW.js",
       "_pressureMap-B8RtmfVq.js",
       "_plotTheme-zW9Nz4dg.js",
-      "_deflectionCalculator-BFw1L2Wc.js",
-      "_steelEditor-DOmfWtVE.js",
+      "_deflectionCalculator-BT65RT50.js",
+      "_steelEditor-CQWUnkSe.js",
       "_engineError-CU3s0yX4.js",
       "_html2canvas.esm-5Cw11iw4.js",
       "_rizabalasociados-BgyDGUXy.js",
@@ -1153,7 +1156,7 @@
     ]
   },
   "node_modules/@babylonjs/core/ShadersWGSL/selectionOutline.fragment.js": {
-    "file": "assets/selectionOutline.fragment-TeM84ppj.js",
+    "file": "assets/selectionOutline.fragment-kxfwVIC3.js",
     "name": "selectionOutline.fragment",
     "src": "node_modules/@babylonjs/core/ShadersWGSL/selectionOutline.fragment.js",
     "isDynamicEntry": true,
@@ -1168,8 +1171,8 @@
       "_zapatas2Core-XufHv6tW.js",
       "_pressureMap-B8RtmfVq.js",
       "_plotTheme-zW9Nz4dg.js",
-      "_deflectionCalculator-BFw1L2Wc.js",
-      "_steelEditor-DOmfWtVE.js",
+      "_deflectionCalculator-BT65RT50.js",
+      "_steelEditor-CQWUnkSe.js",
       "_engineError-CU3s0yX4.js",
       "_html2canvas.esm-5Cw11iw4.js",
       "_rizabalasociados-BgyDGUXy.js",
@@ -1179,7 +1182,7 @@
     ]
   },
   "node_modules/@babylonjs/core/ShadersWGSL/subSurfaceScattering.fragment.js": {
-    "file": "assets/subSurfaceScattering.fragment-CNfoJZKe.js",
+    "file": "assets/subSurfaceScattering.fragment-CBAIBhGf.js",
     "name": "subSurfaceScattering.fragment",
     "src": "node_modules/@babylonjs/core/ShadersWGSL/subSurfaceScattering.fragment.js",
     "isDynamicEntry": true,
@@ -1194,8 +1197,8 @@
       "_zapatas2Core-XufHv6tW.js",
       "_pressureMap-B8RtmfVq.js",
       "_plotTheme-zW9Nz4dg.js",
-      "_deflectionCalculator-BFw1L2Wc.js",
-      "_steelEditor-DOmfWtVE.js",
+      "_deflectionCalculator-BT65RT50.js",
+      "_steelEditor-CQWUnkSe.js",
       "_engineError-CU3s0yX4.js",
       "_html2canvas.esm-5Cw11iw4.js",
       "_rizabalasociados-BgyDGUXy.js",
@@ -1205,7 +1208,7 @@
     ]
   },
   "node_modules/@babylonjs/core/ShadersWGSL/volumetricLightingBlendVolume.fragment.js": {
-    "file": "assets/volumetricLightingBlendVolume.fragment-Bt5gt-6y.js",
+    "file": "assets/volumetricLightingBlendVolume.fragment-De9TIhCG.js",
     "name": "volumetricLightingBlendVolume.fragment",
     "src": "node_modules/@babylonjs/core/ShadersWGSL/volumetricLightingBlendVolume.fragment.js",
     "isDynamicEntry": true,
@@ -1220,8 +1223,8 @@
       "_zapatas2Core-XufHv6tW.js",
       "_pressureMap-B8RtmfVq.js",
       "_plotTheme-zW9Nz4dg.js",
-      "_deflectionCalculator-BFw1L2Wc.js",
-      "_steelEditor-DOmfWtVE.js",
+      "_deflectionCalculator-BT65RT50.js",
+      "_steelEditor-CQWUnkSe.js",
       "_engineError-CU3s0yX4.js",
       "_html2canvas.esm-5Cw11iw4.js",
       "_rizabalasociados-BgyDGUXy.js",
@@ -1231,7 +1234,7 @@
     ]
   },
   "node_modules/@babylonjs/core/ShadersWGSL/volumetricLightingRenderVolume.fragment.js": {
-    "file": "assets/volumetricLightingRenderVolume.fragment-B8K03n5h.js",
+    "file": "assets/volumetricLightingRenderVolume.fragment-C5qeCycS.js",
     "name": "volumetricLightingRenderVolume.fragment",
     "src": "node_modules/@babylonjs/core/ShadersWGSL/volumetricLightingRenderVolume.fragment.js",
     "isDynamicEntry": true,
@@ -1246,8 +1249,8 @@
       "_zapatas2Core-XufHv6tW.js",
       "_pressureMap-B8RtmfVq.js",
       "_plotTheme-zW9Nz4dg.js",
-      "_deflectionCalculator-BFw1L2Wc.js",
-      "_steelEditor-DOmfWtVE.js",
+      "_deflectionCalculator-BT65RT50.js",
+      "_steelEditor-CQWUnkSe.js",
       "_engineError-CU3s0yX4.js",
       "_html2canvas.esm-5Cw11iw4.js",
       "_rizabalasociados-BgyDGUXy.js",
@@ -1257,7 +1260,7 @@
     ]
   },
   "node_modules/@babylonjs/core/ShadersWGSL/volumetricLightingRenderVolume.vertex.js": {
-    "file": "assets/volumetricLightingRenderVolume.vertex-DcytcRw8.js",
+    "file": "assets/volumetricLightingRenderVolume.vertex-svrn3ZDL.js",
     "name": "volumetricLightingRenderVolume.vertex",
     "src": "node_modules/@babylonjs/core/ShadersWGSL/volumetricLightingRenderVolume.vertex.js",
     "isDynamicEntry": true,
@@ -1272,8 +1275,8 @@
       "_zapatas2Core-XufHv6tW.js",
       "_pressureMap-B8RtmfVq.js",
       "_plotTheme-zW9Nz4dg.js",
-      "_deflectionCalculator-BFw1L2Wc.js",
-      "_steelEditor-DOmfWtVE.js",
+      "_deflectionCalculator-BT65RT50.js",
+      "_steelEditor-CQWUnkSe.js",
       "_engineError-CU3s0yX4.js",
       "_html2canvas.esm-5Cw11iw4.js",
       "_rizabalasociados-BgyDGUXy.js",
@@ -1413,7 +1416,7 @@
     ]
   },
   "node_modules/@mlightcad/libredwg-web/dist/libredwg-web.js": {
-    "file": "assets/libredwg-web-DfIV8M31.js",
+    "file": "assets/libredwg-web-BlAW6bNx.js",
     "name": "libredwg-web",
     "src": "node_modules/@mlightcad/libredwg-web/dist/libredwg-web.js",
     "isDynamicEntry": true,
@@ -1987,12 +1990,12 @@
     ]
   },
   "resources/js/adm_desing_vigas.js": {
-    "file": "assets/adm_desing_vigas-DfJLEZjC.js",
+    "file": "assets/adm_desing_vigas-BA_QDL_b.js",
     "name": "adm_desing_vigas",
     "src": "resources/js/adm_desing_vigas.js",
     "isEntry": true,
     "imports": [
-      "_steelEditor-DOmfWtVE.js",
+      "_steelEditor-CQWUnkSe.js",
       "_export-as_KBGBy.js",
       "_state-Dtb9TNCH.js",
       "_printThis-eR5fzPta.js"
@@ -2110,7 +2113,7 @@
     ]
   },
   "resources/js/adm_vigas_general.js": {
-    "file": "assets/adm_vigas_general-Daenv3ay.js",
+    "file": "assets/adm_vigas_general-BTNc1RT1.js",
     "name": "adm_vigas_general",
     "src": "resources/js/adm_vigas_general.js",
     "isEntry": true,
@@ -2118,8 +2121,8 @@
       "_export-as_KBGBy.js",
       "_preload-helper-BfFHrpNk.js",
       "_table_factory-B9rDAGra.js",
-      "_deflectionCalculator-BFw1L2Wc.js",
-      "_steelEditor-DOmfWtVE.js",
+      "_deflectionCalculator-BT65RT50.js",
+      "_steelEditor-CQWUnkSe.js",
       "_sweetalert2.esm.all-0Z_61IYw.js",
       "_state-Dtb9TNCH.js"
     ],
@@ -2188,7 +2191,7 @@
     "isEntry": true
   },
   "resources/js/analisis_estructural_de_armaduras.js": {
-    "file": "assets/analisis_estructural_de_armaduras-fGHHMnHH.js",
+    "file": "assets/analisis_estructural_de_armaduras-Dyl5XbW9.js",
     "name": "analisis_estructural_de_armaduras",
     "src": "resources/js/analisis_estructural_de_armaduras.js",
     "isEntry": true,
@@ -2201,8 +2204,8 @@
       "_mat4js.read-Dg9kvXpe.js",
       "_zapatas2Core-XufHv6tW.js",
       "__commonjsHelpers-D6-XlEtG.js",
-      "_deflectionCalculator-BFw1L2Wc.js",
-      "_steelEditor-DOmfWtVE.js",
+      "_deflectionCalculator-BT65RT50.js",
+      "_steelEditor-CQWUnkSe.js",
       "_engineError-CU3s0yX4.js",
       "_html2canvas.esm-5Cw11iw4.js",
       "_rizabalasociados-BgyDGUXy.js",

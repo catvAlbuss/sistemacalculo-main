@@ -1,7 +1,7 @@
 import { createSpreeadSheetTable } from "../../tabulator_base/table_factory.js";
 import { TABLE_CONFIG } from "../config/constants.js";
 
-const { GROUPS, UNITS } = TABLE_CONFIG;
+const { GROUPS, UNITS, LABELS = {} } = TABLE_CONFIG;
 
 export const createTable = (containerId, numTramos, existingInstance = null) => {
     // Destruir instancia anterior si existe
@@ -48,6 +48,7 @@ export const createTable = (containerId, numTramos, existingInstance = null) => 
                                 if (data._isLuzRow) {
                                     cell.getElement().style.display = 'none';
                                 }
+                                if (data._isApoyoRow) return "";
                                 return cell.getValue() ?? "";
                             }
                         },
@@ -77,7 +78,7 @@ export const createTable = (containerId, numTramos, existingInstance = null) => 
             let idCounter = 1;
 
             // Fila LUZ
-            const filaLuz = { id: idCounter++, encabezado_fila: "LUZ", _isLuzRow: true };
+            const filaLuz = { id: idCounter++, encabezado_fila: "LUZ LIBRE (m)", _isLuzRow: true };
             for (let i = 1; i <= numTramos; i++) {
                 filaLuz[`b${i}_a`] = 2.7;
                 filaLuz[`b${i}_b`] = "";
@@ -85,7 +86,7 @@ export const createTable = (containerId, numTramos, existingInstance = null) => 
             }
             datos.push(filaLuz);
 
-            const filaBase = { id: idCounter++, encabezado_fila: "BASE", _isBaseRow: true };
+            const filaBase = { id: idCounter++, encabezado_fila: "BASE (cm)", _isBaseRow: true };
             for (let i = 1; i <= numTramos; i++) {
                 filaBase[`b${i}_a`] = 40;
                 filaBase[`b${i}_b`] = "";
@@ -93,13 +94,23 @@ export const createTable = (containerId, numTramos, existingInstance = null) => 
             }
             datos.push(filaBase);
 
-            const filaAltura = { id: idCounter++, encabezado_fila: "ALTURA", _isAlturaRow: true };
+            const filaAltura = { id: idCounter++, encabezado_fila: "ALTURA (cm)", _isAlturaRow: true };
             for (let i = 1; i <= numTramos; i++) {
                 filaAltura[`b${i}_a`] = 90;
                 filaAltura[`b${i}_b`] = "";
                 filaAltura[`b${i}_c`] = "";
             }
             datos.push(filaAltura);
+
+            // Ancho del apoyo (columna o placa) en el inicio y el final: con él, el momento se lleva a
+            // la cara del apoyo (E.060 8.7.4). En 0, se diseña con el momento en el eje.
+            const filaApoyo = { id: idCounter++, encabezado_fila: "APOYO (cm)", _isApoyoRow: true };
+            for (let i = 1; i <= numTramos; i++) {
+                filaApoyo[`b${i}_a`] = 0;
+                filaApoyo[`b${i}_b`] = "";
+                filaApoyo[`b${i}_c`] = 0;
+            }
+            datos.push(filaApoyo);
 
             // Grupos Principal y conceptos
             Object.entries(GROUPS).forEach(([mainGroup, subGroups]) => {
@@ -149,7 +160,7 @@ export const createTable = (containerId, numTramos, existingInstance = null) => 
                     conceptos.forEach(concepto => {
                         const filaConcepto = {
                             id: idCounter++,
-                            encabezado_fila: `  ${concepto}`,
+                            encabezado_fila: `  ${LABELS[concepto] || concepto}`,
                             _concepto: concepto,
                             _unidad: UNITS[concepto] || "",
                             _grupo: grupo,
@@ -203,6 +214,15 @@ export const createTable = (containerId, numTramos, existingInstance = null) => 
                         el.style.width = '300px';
                     } else if (field?.endsWith('_b') || field?.endsWith('_c')) {
                         el.style.display = 'none';
+                    }
+                }
+            } else if (data._isApoyoRow) {
+                if (firstCell) firstCell.getElement().style.fontWeight = 'bold';
+                for (let i = 1; i < cells.length; i++) {
+                    const cell = cells[i];
+                    if (cell.getField()?.endsWith('_b')) {
+                        cell.getElement().style.backgroundColor = 'rgba(148,163,184,.15)';
+                        cell.getElement().style.pointerEvents = 'none';
                     }
                 }
             } else if (data._isAlturaRow) {
@@ -278,6 +298,7 @@ export const createTable = (containerId, numTramos, existingInstance = null) => 
                 cellEditing: (cell) => {
                     const data = cell.getRow().getData();
                     if (data._isMainGroup || data._isGrupo) return false;
+                    if (data._isApoyoRow && cell.getField()?.endsWith('_b')) return false;
                     return true;
                 },
                 columns: [

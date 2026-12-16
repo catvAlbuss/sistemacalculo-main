@@ -39,7 +39,8 @@ test('diseño de viga: combinación de acero personalizada aplicada a una celda'
         try {
           window.dispatchEvent(new CustomEvent('open-viga-design-modal', {detail: ${JSON.stringify(detail)}}));
           await espera(150);
-          const selects = [...document.querySelectorAll('select')].filter((s) => s.offsetParent !== null);
+          // Selectores de acero de las tablas de flexión (el del sistema estructural está en la cabecera).
+          const selects = [...document.querySelectorAll('table select')].filter((s) => s.offsetParent !== null);
           if (selects.length !== 6) return fin('FAIL selects ' + selects.length);
           const sel = selects[4]; // positivo, tramo 1, centro
           if (![...sel.options].some((o) => o.value === 'custom')) return fin('FAIL sin opción personalizada');
@@ -55,7 +56,8 @@ test('diseño de viga: combinación de acero personalizada aplicada a una celda'
           [...dialogo.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Aplicar').click();
           await espera(100);
           const ultima = window.llamadas.at(-1);
-          if (!ultima || ultima.join('|') !== 'positivo|1|1|5.225') return fin('FAIL llamada ' + JSON.stringify(window.llamadas));
+          // Sección, tramo, estación, área y el rótulo de la combinación (con él se calcula el peralte real).
+          if (!ultima || ultima.slice(0, 4).join('|') !== 'positivo|1|1|5.225' || !/Ø/.test(String(ultima[4]))) return fin('FAIL llamada ' + JSON.stringify(window.llamadas));
           if (dialogo.offsetParent !== null) return fin('FAIL el editor no se cerró');
           if (![...sel.options].some((o) => o.value === '5.225' && o.text.startsWith('2Ø5/8"+1Ø1/2"'))) return fin('FAIL la combinación no quedó en la lista');
           // Una combinación vacía no se aplica.
