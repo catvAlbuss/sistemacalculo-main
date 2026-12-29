@@ -1,32 +1,33 @@
 {
-  "_AgentePredimPanel-CZsGA81c.js": {
-    "file": "assets/AgentePredimPanel-CZsGA81c.js",
+  "_AgentePredimPanel-DssaUb0T.css": {
+    "file": "assets/AgentePredimPanel-DssaUb0T.css",
+    "src": "_AgentePredimPanel-DssaUb0T.css"
+  },
+  "_AgentePredimPanel-ftV8UyS8.js": {
+    "file": "assets/AgentePredimPanel-ftV8UyS8.js",
     "name": "AgentePredimPanel",
     "isDynamicEntry": true,
     "imports": [
       "_preload-helper-BfFHrpNk.js",
       "resources/js/etabs/main.js",
-      "_modeloE2k-c-1Vk_9e.js",
+      "_modeloE2k-DYFRc79C.js",
       "resources/js/etabs/visor/espacioModelo.js"
     ],
     "dynamicImports": [
       "_exceljs.min-Dy0qnvQb.js",
       "resources/data/ubigeo.js",
-      "_modeloE2k-c-1Vk_9e.js",
-      "_modeloE2k-c-1Vk_9e.js",
+      "_modeloE2k-DYFRc79C.js",
+      "_modeloE2k-DYFRc79C.js",
       "resources/js/ingenieria/agente/informeArquitectura.js",
       "resources/data/ubigeo.js",
       "resources/js/etabs/main.js",
       "resources/js/etabs/main.js",
-      "resources/js/ingenieria/lectura/diagnostico.js"
+      "resources/js/ingenieria/lectura/diagnostico.js",
+      "resources/js/etabs/main.js"
     ],
     "css": [
-      "assets/AgentePredimPanel-mdMBqWhl.css"
+      "assets/AgentePredimPanel-DssaUb0T.css"
     ]
-  },
-  "_AgentePredimPanel-mdMBqWhl.css": {
-    "file": "assets/AgentePredimPanel-mdMBqWhl.css",
-    "src": "_AgentePredimPanel-mdMBqWhl.css"
   },
   "__commonjsHelpers-D6-XlEtG.js": {
     "file": "assets/_commonjsHelpers-D6-XlEtG.js",
@@ -52,8 +53,8 @@
     "file": "assets/arco-techo-Dd1A_g-k.css",
     "src": "_arco-techo-Dd1A_g-k.css"
   },
-  "_cad-agent-plugin-BtnU3YQh.js": {
-    "file": "assets/cad-agent-plugin-BtnU3YQh.js",
+  "_cad-agent-plugin-CVhxljNQ.js": {
+    "file": "assets/cad-agent-plugin-CVhxljNQ.js",
     "name": "cad-agent-plugin",
     "isDynamicEntry": true,
     "imports": [
@@ -113,20 +114,20 @@
     "file": "assets/html2canvas.esm-5Cw11iw4.js",
     "name": "html2canvas.esm"
   },
-  "_index-C5az9QE8.js": {
-    "file": "assets/index-C5az9QE8.js",
-    "name": "index"
-  },
-  "_index-DPwjl-IW.js": {
-    "file": "assets/index-DPwjl-IW.js",
+  "_index-BbcYvqm_.js": {
+    "file": "assets/index-BbcYvqm_.js",
     "name": "index",
     "imports": [
-      "_index-DZgmwYj1.js",
+      "_index-BrfahQPH.js",
       "_index-C5az9QE8.js"
     ]
   },
-  "_index-DZgmwYj1.js": {
-    "file": "assets/index-DZgmwYj1.js",
+  "_index-BrfahQPH.js": {
+    "file": "assets/index-BrfahQPH.js",
+    "name": "index"
+  },
+  "_index-C5az9QE8.js": {
+    "file": "assets/index-C5az9QE8.js",
     "name": "index"
   },
   "_jquery-DQgTC-MB.js": {
@@ -143,8 +144,8 @@
       "_jquery-DQgTC-MB.js"
     ]
   },
-  "_livewire.esm-BwfLLVY7.js": {
-    "file": "assets/livewire.esm-BwfLLVY7.js",
+  "_livewire.esm-BiLwCibG.js": {
+    "file": "assets/livewire.esm-BiLwCibG.js",
     "name": "livewire.esm"
   },
   "_mat4js.read-Dg9kvXpe.js": {
@@ -154,8 +155,8 @@
       "__commonjsHelpers-D6-XlEtG.js"
     ]
   },
-  "_modeloE2k-c-1Vk_9e.js": {
-    "file": "assets/modeloE2k-c-1Vk_9e.js",
+  "_modeloE2k-DYFRc79C.js": {
+    "file": "assets/modeloE2k-DYFRc79C.js",
     "name": "modeloE2k",
     "isDynamicEntry": true
   },
@@ -246,13 +247,13 @@
     ]
   },
   "node_modules/@babylonjs/core/Shaders/gaussianSplatting.fragment.js": {
-    "file": "assets/gaussianSplatting.fragment-DjYs7R0i.js",
+    "file": "assets/gaussianSplatting.fragment-Bg4r0zet.js",
     "name": "gaussianSplatting.fragment",
     "src": "node_modules/@babylonjs/core/Shaders/gaussianSplatting.fragment.js",
     "isDynamicEntry": true,
     "imports": [
       "resources/js/analisis_estructural_de_armaduras.js",
-      "_livewire.esm-BwfLLVY7.js",
+      "_livewire.esm-BiLwCibG.js",
       "_sweetalert2.esm.all-0Z_61IYw.js",
       "_preload-helper-BfFHrpNk.js",
       "_color_scale-BGSv3LvJ.js",
@@ -266,19 +267,19 @@
       "_engineError-CU3s0yX4.js",
       "_html2canvas.esm-5Cw11iw4.js",
       "_rizabalasociados-BgyDGUXy.js",
-      "_modeloE2k-c-1Vk_9e.js",
+      "_modeloE2k-DYFRc79C.js",
       "_core-CpKAi7Uo.js",
       "resources/data/ubigeo.js"
     ]
   },
   "node_modules/@babylonjs/core/Shaders/gaussianSplatting.vertex.js": {
-    "file": "assets/gaussianSplatting.vertex-CWkveiJk.js",
+    "file": "assets/gaussianSplatting.vertex-7ruP66_v.js",
     "name": "gaussianSplatting.vertex",
     "src": "node_modules/@babylonjs/core/Shaders/gaussianSplatting.vertex.js",
     "isDynamicEntry": true,
     "imports": [
       "resources/js/analisis_estructural_de_armaduras.js",
-      "_livewire.esm-BwfLLVY7.js",
+      "_livewire.esm-BiLwCibG.js",
       "_sweetalert2.esm.all-0Z_61IYw.js",
       "_preload-helper-BfFHrpNk.js",
       "_color_scale-BGSv3LvJ.js",
@@ -292,19 +293,19 @@
       "_engineError-CU3s0yX4.js",
       "_html2canvas.esm-5Cw11iw4.js",
       "_rizabalasociados-BgyDGUXy.js",
-      "_modeloE2k-c-1Vk_9e.js",
+      "_modeloE2k-DYFRc79C.js",
       "_core-CpKAi7Uo.js",
       "resources/data/ubigeo.js"
     ]
   },
   "node_modules/@babylonjs/core/Shaders/gaussianSplattingVoxel.fragment.js": {
-    "file": "assets/gaussianSplattingVoxel.fragment-CULTHIUr.js",
+    "file": "assets/gaussianSplattingVoxel.fragment-Cm_lZMjA.js",
     "name": "gaussianSplattingVoxel.fragment",
     "src": "node_modules/@babylonjs/core/Shaders/gaussianSplattingVoxel.fragment.js",
     "isDynamicEntry": true,
     "imports": [
       "resources/js/analisis_estructural_de_armaduras.js",
-      "_livewire.esm-BwfLLVY7.js",
+      "_livewire.esm-BiLwCibG.js",
       "_sweetalert2.esm.all-0Z_61IYw.js",
       "_preload-helper-BfFHrpNk.js",
       "_color_scale-BGSv3LvJ.js",
@@ -318,19 +319,19 @@
       "_engineError-CU3s0yX4.js",
       "_html2canvas.esm-5Cw11iw4.js",
       "_rizabalasociados-BgyDGUXy.js",
-      "_modeloE2k-c-1Vk_9e.js",
+      "_modeloE2k-DYFRc79C.js",
       "_core-CpKAi7Uo.js",
       "resources/data/ubigeo.js"
     ]
   },
   "node_modules/@babylonjs/core/Shaders/gaussianSplattingVoxel.vertex.js": {
-    "file": "assets/gaussianSplattingVoxel.vertex-ClJuCo78.js",
+    "file": "assets/gaussianSplattingVoxel.vertex-21x2bz7M.js",
     "name": "gaussianSplattingVoxel.vertex",
     "src": "node_modules/@babylonjs/core/Shaders/gaussianSplattingVoxel.vertex.js",
     "isDynamicEntry": true,
     "imports": [
       "resources/js/analisis_estructural_de_armaduras.js",
-      "_livewire.esm-BwfLLVY7.js",
+      "_livewire.esm-BiLwCibG.js",
       "_sweetalert2.esm.all-0Z_61IYw.js",
       "_preload-helper-BfFHrpNk.js",
       "_color_scale-BGSv3LvJ.js",
@@ -344,19 +345,19 @@
       "_engineError-CU3s0yX4.js",
       "_html2canvas.esm-5Cw11iw4.js",
       "_rizabalasociados-BgyDGUXy.js",
-      "_modeloE2k-c-1Vk_9e.js",
+      "_modeloE2k-DYFRc79C.js",
       "_core-CpKAi7Uo.js",
       "resources/data/ubigeo.js"
     ]
   },
   "node_modules/@babylonjs/core/Shaders/lod3D.fragment.js": {
-    "file": "assets/lod3D.fragment-18K-8wtM.js",
+    "file": "assets/lod3D.fragment-BqgZf_sj.js",
     "name": "lod3D.fragment",
     "src": "node_modules/@babylonjs/core/Shaders/lod3D.fragment.js",
     "isDynamicEntry": true,
     "imports": [
       "resources/js/analisis_estructural_de_armaduras.js",
-      "_livewire.esm-BwfLLVY7.js",
+      "_livewire.esm-BiLwCibG.js",
       "_sweetalert2.esm.all-0Z_61IYw.js",
       "_preload-helper-BfFHrpNk.js",
       "_color_scale-BGSv3LvJ.js",
@@ -370,19 +371,19 @@
       "_engineError-CU3s0yX4.js",
       "_html2canvas.esm-5Cw11iw4.js",
       "_rizabalasociados-BgyDGUXy.js",
-      "_modeloE2k-c-1Vk_9e.js",
+      "_modeloE2k-DYFRc79C.js",
       "_core-CpKAi7Uo.js",
       "resources/data/ubigeo.js"
     ]
   },
   "node_modules/@babylonjs/core/Shaders/meshBlending.fragment.js": {
-    "file": "assets/meshBlending.fragment-CCai64KZ.js",
+    "file": "assets/meshBlending.fragment-catOCybb.js",
     "name": "meshBlending.fragment",
     "src": "node_modules/@babylonjs/core/Shaders/meshBlending.fragment.js",
     "isDynamicEntry": true,
     "imports": [
       "resources/js/analisis_estructural_de_armaduras.js",
-      "_livewire.esm-BwfLLVY7.js",
+      "_livewire.esm-BiLwCibG.js",
       "_sweetalert2.esm.all-0Z_61IYw.js",
       "_preload-helper-BfFHrpNk.js",
       "_color_scale-BGSv3LvJ.js",
@@ -396,19 +397,19 @@
       "_engineError-CU3s0yX4.js",
       "_html2canvas.esm-5Cw11iw4.js",
       "_rizabalasociados-BgyDGUXy.js",
-      "_modeloE2k-c-1Vk_9e.js",
+      "_modeloE2k-DYFRc79C.js",
       "_core-CpKAi7Uo.js",
       "resources/data/ubigeo.js"
     ]
   },
   "node_modules/@babylonjs/core/Shaders/noise.fragment.js": {
-    "file": "assets/noise.fragment-0lxQM7zB.js",
+    "file": "assets/noise.fragment-BUjr7vX-.js",
     "name": "noise.fragment",
     "src": "node_modules/@babylonjs/core/Shaders/noise.fragment.js",
     "isDynamicEntry": true,
     "imports": [
       "resources/js/analisis_estructural_de_armaduras.js",
-      "_livewire.esm-BwfLLVY7.js",
+      "_livewire.esm-BiLwCibG.js",
       "_sweetalert2.esm.all-0Z_61IYw.js",
       "_preload-helper-BfFHrpNk.js",
       "_color_scale-BGSv3LvJ.js",
@@ -422,19 +423,19 @@
       "_engineError-CU3s0yX4.js",
       "_html2canvas.esm-5Cw11iw4.js",
       "_rizabalasociados-BgyDGUXy.js",
-      "_modeloE2k-c-1Vk_9e.js",
+      "_modeloE2k-DYFRc79C.js",
       "_core-CpKAi7Uo.js",
       "resources/data/ubigeo.js"
     ]
   },
   "node_modules/@babylonjs/core/Shaders/oitFinalSimpleBlend.fragment.js": {
-    "file": "assets/oitFinalSimpleBlend.fragment-DbtSsXJD.js",
+    "file": "assets/oitFinalSimpleBlend.fragment-BsIdYW02.js",
     "name": "oitFinalSimpleBlend.fragment",
     "src": "node_modules/@babylonjs/core/Shaders/oitFinalSimpleBlend.fragment.js",
     "isDynamicEntry": true,
     "imports": [
       "resources/js/analisis_estructural_de_armaduras.js",
-      "_livewire.esm-BwfLLVY7.js",
+      "_livewire.esm-BiLwCibG.js",
       "_sweetalert2.esm.all-0Z_61IYw.js",
       "_preload-helper-BfFHrpNk.js",
       "_color_scale-BGSv3LvJ.js",
@@ -448,19 +449,19 @@
       "_engineError-CU3s0yX4.js",
       "_html2canvas.esm-5Cw11iw4.js",
       "_rizabalasociados-BgyDGUXy.js",
-      "_modeloE2k-c-1Vk_9e.js",
+      "_modeloE2k-DYFRc79C.js",
       "_core-CpKAi7Uo.js",
       "resources/data/ubigeo.js"
     ]
   },
   "node_modules/@babylonjs/core/Shaders/selection.fragment.js": {
-    "file": "assets/selection.fragment-DH1PcWH7.js",
+    "file": "assets/selection.fragment-ChWJ593j.js",
     "name": "selection.fragment",
     "src": "node_modules/@babylonjs/core/Shaders/selection.fragment.js",
     "isDynamicEntry": true,
     "imports": [
       "resources/js/analisis_estructural_de_armaduras.js",
-      "_livewire.esm-BwfLLVY7.js",
+      "_livewire.esm-BiLwCibG.js",
       "_sweetalert2.esm.all-0Z_61IYw.js",
       "_preload-helper-BfFHrpNk.js",
       "_color_scale-BGSv3LvJ.js",
@@ -474,19 +475,19 @@
       "_engineError-CU3s0yX4.js",
       "_html2canvas.esm-5Cw11iw4.js",
       "_rizabalasociados-BgyDGUXy.js",
-      "_modeloE2k-c-1Vk_9e.js",
+      "_modeloE2k-DYFRc79C.js",
       "_core-CpKAi7Uo.js",
       "resources/data/ubigeo.js"
     ]
   },
   "node_modules/@babylonjs/core/Shaders/selection.vertex.js": {
-    "file": "assets/selection.vertex-SetU59Ry.js",
+    "file": "assets/selection.vertex-CiwsdbXf.js",
     "name": "selection.vertex",
     "src": "node_modules/@babylonjs/core/Shaders/selection.vertex.js",
     "isDynamicEntry": true,
     "imports": [
       "resources/js/analisis_estructural_de_armaduras.js",
-      "_livewire.esm-BwfLLVY7.js",
+      "_livewire.esm-BiLwCibG.js",
       "_sweetalert2.esm.all-0Z_61IYw.js",
       "_preload-helper-BfFHrpNk.js",
       "_color_scale-BGSv3LvJ.js",
@@ -500,19 +501,19 @@
       "_engineError-CU3s0yX4.js",
       "_html2canvas.esm-5Cw11iw4.js",
       "_rizabalasociados-BgyDGUXy.js",
-      "_modeloE2k-c-1Vk_9e.js",
+      "_modeloE2k-DYFRc79C.js",
       "_core-CpKAi7Uo.js",
       "resources/data/ubigeo.js"
     ]
   },
   "node_modules/@babylonjs/core/Shaders/selectionOutline.fragment.js": {
-    "file": "assets/selectionOutline.fragment-D1EtdEKE.js",
+    "file": "assets/selectionOutline.fragment-DAKf6DQM.js",
     "name": "selectionOutline.fragment",
     "src": "node_modules/@babylonjs/core/Shaders/selectionOutline.fragment.js",
     "isDynamicEntry": true,
     "imports": [
       "resources/js/analisis_estructural_de_armaduras.js",
-      "_livewire.esm-BwfLLVY7.js",
+      "_livewire.esm-BiLwCibG.js",
       "_sweetalert2.esm.all-0Z_61IYw.js",
       "_preload-helper-BfFHrpNk.js",
       "_color_scale-BGSv3LvJ.js",
@@ -526,19 +527,19 @@
       "_engineError-CU3s0yX4.js",
       "_html2canvas.esm-5Cw11iw4.js",
       "_rizabalasociados-BgyDGUXy.js",
-      "_modeloE2k-c-1Vk_9e.js",
+      "_modeloE2k-DYFRc79C.js",
       "_core-CpKAi7Uo.js",
       "resources/data/ubigeo.js"
     ]
   },
   "node_modules/@babylonjs/core/Shaders/subSurfaceScattering.fragment.js": {
-    "file": "assets/subSurfaceScattering.fragment-Dimooj_G.js",
+    "file": "assets/subSurfaceScattering.fragment-B_KiEVWG.js",
     "name": "subSurfaceScattering.fragment",
     "src": "node_modules/@babylonjs/core/Shaders/subSurfaceScattering.fragment.js",
     "isDynamicEntry": true,
     "imports": [
       "resources/js/analisis_estructural_de_armaduras.js",
-      "_livewire.esm-BwfLLVY7.js",
+      "_livewire.esm-BiLwCibG.js",
       "_sweetalert2.esm.all-0Z_61IYw.js",
       "_preload-helper-BfFHrpNk.js",
       "_color_scale-BGSv3LvJ.js",
@@ -552,19 +553,19 @@
       "_engineError-CU3s0yX4.js",
       "_html2canvas.esm-5Cw11iw4.js",
       "_rizabalasociados-BgyDGUXy.js",
-      "_modeloE2k-c-1Vk_9e.js",
+      "_modeloE2k-DYFRc79C.js",
       "_core-CpKAi7Uo.js",
       "resources/data/ubigeo.js"
     ]
   },
   "node_modules/@babylonjs/core/Shaders/volumetricLightingBlendVolume.fragment.js": {
-    "file": "assets/volumetricLightingBlendVolume.fragment-fW7M2xjS.js",
+    "file": "assets/volumetricLightingBlendVolume.fragment-a2JmwVuo.js",
     "name": "volumetricLightingBlendVolume.fragment",
     "src": "node_modules/@babylonjs/core/Shaders/volumetricLightingBlendVolume.fragment.js",
     "isDynamicEntry": true,
     "imports": [
       "resources/js/analisis_estructural_de_armaduras.js",
-      "_livewire.esm-BwfLLVY7.js",
+      "_livewire.esm-BiLwCibG.js",
       "_sweetalert2.esm.all-0Z_61IYw.js",
       "_preload-helper-BfFHrpNk.js",
       "_color_scale-BGSv3LvJ.js",
@@ -578,19 +579,19 @@
       "_engineError-CU3s0yX4.js",
       "_html2canvas.esm-5Cw11iw4.js",
       "_rizabalasociados-BgyDGUXy.js",
-      "_modeloE2k-c-1Vk_9e.js",
+      "_modeloE2k-DYFRc79C.js",
       "_core-CpKAi7Uo.js",
       "resources/data/ubigeo.js"
     ]
   },
   "node_modules/@babylonjs/core/Shaders/volumetricLightingRenderVolume.fragment.js": {
-    "file": "assets/volumetricLightingRenderVolume.fragment-CwmC60Tk.js",
+    "file": "assets/volumetricLightingRenderVolume.fragment-DuoQ6_lJ.js",
     "name": "volumetricLightingRenderVolume.fragment",
     "src": "node_modules/@babylonjs/core/Shaders/volumetricLightingRenderVolume.fragment.js",
     "isDynamicEntry": true,
     "imports": [
       "resources/js/analisis_estructural_de_armaduras.js",
-      "_livewire.esm-BwfLLVY7.js",
+      "_livewire.esm-BiLwCibG.js",
       "_sweetalert2.esm.all-0Z_61IYw.js",
       "_preload-helper-BfFHrpNk.js",
       "_color_scale-BGSv3LvJ.js",
@@ -604,19 +605,19 @@
       "_engineError-CU3s0yX4.js",
       "_html2canvas.esm-5Cw11iw4.js",
       "_rizabalasociados-BgyDGUXy.js",
-      "_modeloE2k-c-1Vk_9e.js",
+      "_modeloE2k-DYFRc79C.js",
       "_core-CpKAi7Uo.js",
       "resources/data/ubigeo.js"
     ]
   },
   "node_modules/@babylonjs/core/Shaders/volumetricLightingRenderVolume.vertex.js": {
-    "file": "assets/volumetricLightingRenderVolume.vertex-C4ig6vgV.js",
+    "file": "assets/volumetricLightingRenderVolume.vertex-CM7-i-_e.js",
     "name": "volumetricLightingRenderVolume.vertex",
     "src": "node_modules/@babylonjs/core/Shaders/volumetricLightingRenderVolume.vertex.js",
     "isDynamicEntry": true,
     "imports": [
       "resources/js/analisis_estructural_de_armaduras.js",
-      "_livewire.esm-BwfLLVY7.js",
+      "_livewire.esm-BiLwCibG.js",
       "_sweetalert2.esm.all-0Z_61IYw.js",
       "_preload-helper-BfFHrpNk.js",
       "_color_scale-BGSv3LvJ.js",
@@ -630,19 +631,19 @@
       "_engineError-CU3s0yX4.js",
       "_html2canvas.esm-5Cw11iw4.js",
       "_rizabalasociados-BgyDGUXy.js",
-      "_modeloE2k-c-1Vk_9e.js",
+      "_modeloE2k-DYFRc79C.js",
       "_core-CpKAi7Uo.js",
       "resources/data/ubigeo.js"
     ]
   },
   "node_modules/@babylonjs/core/ShadersWGSL/gaussianSplatting.fragment.js": {
-    "file": "assets/gaussianSplatting.fragment-K9FJ7KxZ.js",
+    "file": "assets/gaussianSplatting.fragment-D7J7aFcz.js",
     "name": "gaussianSplatting.fragment",
     "src": "node_modules/@babylonjs/core/ShadersWGSL/gaussianSplatting.fragment.js",
     "isDynamicEntry": true,
     "imports": [
       "resources/js/analisis_estructural_de_armaduras.js",
-      "_livewire.esm-BwfLLVY7.js",
+      "_livewire.esm-BiLwCibG.js",
       "_sweetalert2.esm.all-0Z_61IYw.js",
       "_preload-helper-BfFHrpNk.js",
       "_color_scale-BGSv3LvJ.js",
@@ -656,19 +657,19 @@
       "_engineError-CU3s0yX4.js",
       "_html2canvas.esm-5Cw11iw4.js",
       "_rizabalasociados-BgyDGUXy.js",
-      "_modeloE2k-c-1Vk_9e.js",
+      "_modeloE2k-DYFRc79C.js",
       "_core-CpKAi7Uo.js",
       "resources/data/ubigeo.js"
     ]
   },
   "node_modules/@babylonjs/core/ShadersWGSL/gaussianSplatting.vertex.js": {
-    "file": "assets/gaussianSplatting.vertex-DCj57f3a.js",
+    "file": "assets/gaussianSplatting.vertex-BzN_pajH.js",
     "name": "gaussianSplatting.vertex",
     "src": "node_modules/@babylonjs/core/ShadersWGSL/gaussianSplatting.vertex.js",
     "isDynamicEntry": true,
     "imports": [
       "resources/js/analisis_estructural_de_armaduras.js",
-      "_livewire.esm-BwfLLVY7.js",
+      "_livewire.esm-BiLwCibG.js",
       "_sweetalert2.esm.all-0Z_61IYw.js",
       "_preload-helper-BfFHrpNk.js",
       "_color_scale-BGSv3LvJ.js",
@@ -682,19 +683,19 @@
       "_engineError-CU3s0yX4.js",
       "_html2canvas.esm-5Cw11iw4.js",
       "_rizabalasociados-BgyDGUXy.js",
-      "_modeloE2k-c-1Vk_9e.js",
+      "_modeloE2k-DYFRc79C.js",
       "_core-CpKAi7Uo.js",
       "resources/data/ubigeo.js"
     ]
   },
   "node_modules/@babylonjs/core/ShadersWGSL/gaussianSplattingVoxel.fragment.js": {
-    "file": "assets/gaussianSplattingVoxel.fragment-C7GDfkcv.js",
+    "file": "assets/gaussianSplattingVoxel.fragment-Kn0vf60q.js",
     "name": "gaussianSplattingVoxel.fragment",
     "src": "node_modules/@babylonjs/core/ShadersWGSL/gaussianSplattingVoxel.fragment.js",
     "isDynamicEntry": true,
     "imports": [
       "resources/js/analisis_estructural_de_armaduras.js",
-      "_livewire.esm-BwfLLVY7.js",
+      "_livewire.esm-BiLwCibG.js",
       "_sweetalert2.esm.all-0Z_61IYw.js",
       "_preload-helper-BfFHrpNk.js",
       "_color_scale-BGSv3LvJ.js",
@@ -708,19 +709,19 @@
       "_engineError-CU3s0yX4.js",
       "_html2canvas.esm-5Cw11iw4.js",
       "_rizabalasociados-BgyDGUXy.js",
-      "_modeloE2k-c-1Vk_9e.js",
+      "_modeloE2k-DYFRc79C.js",
       "_core-CpKAi7Uo.js",
       "resources/data/ubigeo.js"
     ]
   },
   "node_modules/@babylonjs/core/ShadersWGSL/gaussianSplattingVoxel.vertex.js": {
-    "file": "assets/gaussianSplattingVoxel.vertex-C5ccqVHa.js",
+    "file": "assets/gaussianSplattingVoxel.vertex-B6UrDeZw.js",
     "name": "gaussianSplattingVoxel.vertex",
     "src": "node_modules/@babylonjs/core/ShadersWGSL/gaussianSplattingVoxel.vertex.js",
     "isDynamicEntry": true,
     "imports": [
       "resources/js/analisis_estructural_de_armaduras.js",
-      "_livewire.esm-BwfLLVY7.js",
+      "_livewire.esm-BiLwCibG.js",
       "_sweetalert2.esm.all-0Z_61IYw.js",
       "_preload-helper-BfFHrpNk.js",
       "_color_scale-BGSv3LvJ.js",
@@ -734,19 +735,19 @@
       "_engineError-CU3s0yX4.js",
       "_html2canvas.esm-5Cw11iw4.js",
       "_rizabalasociados-BgyDGUXy.js",
-      "_modeloE2k-c-1Vk_9e.js",
+      "_modeloE2k-DYFRc79C.js",
       "_core-CpKAi7Uo.js",
       "resources/data/ubigeo.js"
     ]
   },
   "node_modules/@babylonjs/core/ShadersWGSL/gpuRenderParticles.fragment.js": {
-    "file": "assets/gpuRenderParticles.fragment-DggpcqOf.js",
+    "file": "assets/gpuRenderParticles.fragment-DGTmjwu6.js",
     "name": "gpuRenderParticles.fragment",
     "src": "node_modules/@babylonjs/core/ShadersWGSL/gpuRenderParticles.fragment.js",
     "isDynamicEntry": true,
     "imports": [
       "resources/js/analisis_estructural_de_armaduras.js",
-      "_livewire.esm-BwfLLVY7.js",
+      "_livewire.esm-BiLwCibG.js",
       "_sweetalert2.esm.all-0Z_61IYw.js",
       "_preload-helper-BfFHrpNk.js",
       "_color_scale-BGSv3LvJ.js",
@@ -760,19 +761,19 @@
       "_engineError-CU3s0yX4.js",
       "_html2canvas.esm-5Cw11iw4.js",
       "_rizabalasociados-BgyDGUXy.js",
-      "_modeloE2k-c-1Vk_9e.js",
+      "_modeloE2k-DYFRc79C.js",
       "_core-CpKAi7Uo.js",
       "resources/data/ubigeo.js"
     ]
   },
   "node_modules/@babylonjs/core/ShadersWGSL/gpuRenderParticles.vertex.js": {
-    "file": "assets/gpuRenderParticles.vertex-DeKHzqWj.js",
+    "file": "assets/gpuRenderParticles.vertex-COZb0szq.js",
     "name": "gpuRenderParticles.vertex",
     "src": "node_modules/@babylonjs/core/ShadersWGSL/gpuRenderParticles.vertex.js",
     "isDynamicEntry": true,
     "imports": [
       "resources/js/analisis_estructural_de_armaduras.js",
-      "_livewire.esm-BwfLLVY7.js",
+      "_livewire.esm-BiLwCibG.js",
       "_sweetalert2.esm.all-0Z_61IYw.js",
       "_preload-helper-BfFHrpNk.js",
       "_color_scale-BGSv3LvJ.js",
@@ -786,19 +787,19 @@
       "_engineError-CU3s0yX4.js",
       "_html2canvas.esm-5Cw11iw4.js",
       "_rizabalasociados-BgyDGUXy.js",
-      "_modeloE2k-c-1Vk_9e.js",
+      "_modeloE2k-DYFRc79C.js",
       "_core-CpKAi7Uo.js",
       "resources/data/ubigeo.js"
     ]
   },
   "node_modules/@babylonjs/core/ShadersWGSL/gsSortCount.compute.js": {
-    "file": "assets/gsSortCount.compute-CauvMCZK.js",
+    "file": "assets/gsSortCount.compute-DJISPFfT.js",
     "name": "gsSortCount.compute",
     "src": "node_modules/@babylonjs/core/ShadersWGSL/gsSortCount.compute.js",
     "isDynamicEntry": true,
     "imports": [
       "resources/js/analisis_estructural_de_armaduras.js",
-      "_livewire.esm-BwfLLVY7.js",
+      "_livewire.esm-BiLwCibG.js",
       "_sweetalert2.esm.all-0Z_61IYw.js",
       "_preload-helper-BfFHrpNk.js",
       "_color_scale-BGSv3LvJ.js",
@@ -812,19 +813,19 @@
       "_engineError-CU3s0yX4.js",
       "_html2canvas.esm-5Cw11iw4.js",
       "_rizabalasociados-BgyDGUXy.js",
-      "_modeloE2k-c-1Vk_9e.js",
+      "_modeloE2k-DYFRc79C.js",
       "_core-CpKAi7Uo.js",
       "resources/data/ubigeo.js"
     ]
   },
   "node_modules/@babylonjs/core/ShadersWGSL/gsSortKeys.compute.js": {
-    "file": "assets/gsSortKeys.compute-DzdCgKok.js",
+    "file": "assets/gsSortKeys.compute-CkeKbG28.js",
     "name": "gsSortKeys.compute",
     "src": "node_modules/@babylonjs/core/ShadersWGSL/gsSortKeys.compute.js",
     "isDynamicEntry": true,
     "imports": [
       "resources/js/analisis_estructural_de_armaduras.js",
-      "_livewire.esm-BwfLLVY7.js",
+      "_livewire.esm-BiLwCibG.js",
       "_sweetalert2.esm.all-0Z_61IYw.js",
       "_preload-helper-BfFHrpNk.js",
       "_color_scale-BGSv3LvJ.js",
@@ -838,19 +839,19 @@
       "_engineError-CU3s0yX4.js",
       "_html2canvas.esm-5Cw11iw4.js",
       "_rizabalasociados-BgyDGUXy.js",
-      "_modeloE2k-c-1Vk_9e.js",
+      "_modeloE2k-DYFRc79C.js",
       "_core-CpKAi7Uo.js",
       "resources/data/ubigeo.js"
     ]
   },
   "node_modules/@babylonjs/core/ShadersWGSL/gsSortOutput.compute.js": {
-    "file": "assets/gsSortOutput.compute-D-FT4qJO.js",
+    "file": "assets/gsSortOutput.compute-CK4t5Nas.js",
     "name": "gsSortOutput.compute",
     "src": "node_modules/@babylonjs/core/ShadersWGSL/gsSortOutput.compute.js",
     "isDynamicEntry": true,
     "imports": [
       "resources/js/analisis_estructural_de_armaduras.js",
-      "_livewire.esm-BwfLLVY7.js",
+      "_livewire.esm-BiLwCibG.js",
       "_sweetalert2.esm.all-0Z_61IYw.js",
       "_preload-helper-BfFHrpNk.js",
       "_color_scale-BGSv3LvJ.js",
@@ -864,19 +865,19 @@
       "_engineError-CU3s0yX4.js",
       "_html2canvas.esm-5Cw11iw4.js",
       "_rizabalasociados-BgyDGUXy.js",
-      "_modeloE2k-c-1Vk_9e.js",
+      "_modeloE2k-DYFRc79C.js",
       "_core-CpKAi7Uo.js",
       "resources/data/ubigeo.js"
     ]
   },
   "node_modules/@babylonjs/core/ShadersWGSL/gsSortScanLocal.compute.js": {
-    "file": "assets/gsSortScanLocal.compute-DL3G2nH_.js",
+    "file": "assets/gsSortScanLocal.compute-BYXga5u6.js",
     "name": "gsSortScanLocal.compute",
     "src": "node_modules/@babylonjs/core/ShadersWGSL/gsSortScanLocal.compute.js",
     "isDynamicEntry": true,
     "imports": [
       "resources/js/analisis_estructural_de_armaduras.js",
-      "_livewire.esm-BwfLLVY7.js",
+      "_livewire.esm-BiLwCibG.js",
       "_sweetalert2.esm.all-0Z_61IYw.js",
       "_preload-helper-BfFHrpNk.js",
       "_color_scale-BGSv3LvJ.js",
@@ -890,19 +891,19 @@
       "_engineError-CU3s0yX4.js",
       "_html2canvas.esm-5Cw11iw4.js",
       "_rizabalasociados-BgyDGUXy.js",
-      "_modeloE2k-c-1Vk_9e.js",
+      "_modeloE2k-DYFRc79C.js",
       "_core-CpKAi7Uo.js",
       "resources/data/ubigeo.js"
     ]
   },
   "node_modules/@babylonjs/core/ShadersWGSL/gsSortScanSums.compute.js": {
-    "file": "assets/gsSortScanSums.compute-DfwBs4cl.js",
+    "file": "assets/gsSortScanSums.compute-Cint1ml3.js",
     "name": "gsSortScanSums.compute",
     "src": "node_modules/@babylonjs/core/ShadersWGSL/gsSortScanSums.compute.js",
     "isDynamicEntry": true,
     "imports": [
       "resources/js/analisis_estructural_de_armaduras.js",
-      "_livewire.esm-BwfLLVY7.js",
+      "_livewire.esm-BiLwCibG.js",
       "_sweetalert2.esm.all-0Z_61IYw.js",
       "_preload-helper-BfFHrpNk.js",
       "_color_scale-BGSv3LvJ.js",
@@ -916,19 +917,19 @@
       "_engineError-CU3s0yX4.js",
       "_html2canvas.esm-5Cw11iw4.js",
       "_rizabalasociados-BgyDGUXy.js",
-      "_modeloE2k-c-1Vk_9e.js",
+      "_modeloE2k-DYFRc79C.js",
       "_core-CpKAi7Uo.js",
       "resources/data/ubigeo.js"
     ]
   },
   "node_modules/@babylonjs/core/ShadersWGSL/gsSortScatter.compute.js": {
-    "file": "assets/gsSortScatter.compute-BOOYB_il.js",
+    "file": "assets/gsSortScatter.compute-DrYRllMZ.js",
     "name": "gsSortScatter.compute",
     "src": "node_modules/@babylonjs/core/ShadersWGSL/gsSortScatter.compute.js",
     "isDynamicEntry": true,
     "imports": [
       "resources/js/analisis_estructural_de_armaduras.js",
-      "_livewire.esm-BwfLLVY7.js",
+      "_livewire.esm-BiLwCibG.js",
       "_sweetalert2.esm.all-0Z_61IYw.js",
       "_preload-helper-BfFHrpNk.js",
       "_color_scale-BGSv3LvJ.js",
@@ -942,19 +943,19 @@
       "_engineError-CU3s0yX4.js",
       "_html2canvas.esm-5Cw11iw4.js",
       "_rizabalasociados-BgyDGUXy.js",
-      "_modeloE2k-c-1Vk_9e.js",
+      "_modeloE2k-DYFRc79C.js",
       "_core-CpKAi7Uo.js",
       "resources/data/ubigeo.js"
     ]
   },
   "node_modules/@babylonjs/core/ShadersWGSL/iblCopyVoxelBufferToGrid.compute.js": {
-    "file": "assets/iblCopyVoxelBufferToGrid.compute-BQWii-mD.js",
+    "file": "assets/iblCopyVoxelBufferToGrid.compute-vxE73l4K.js",
     "name": "iblCopyVoxelBufferToGrid.compute",
     "src": "node_modules/@babylonjs/core/ShadersWGSL/iblCopyVoxelBufferToGrid.compute.js",
     "isDynamicEntry": true,
     "imports": [
       "resources/js/analisis_estructural_de_armaduras.js",
-      "_livewire.esm-BwfLLVY7.js",
+      "_livewire.esm-BiLwCibG.js",
       "_sweetalert2.esm.all-0Z_61IYw.js",
       "_preload-helper-BfFHrpNk.js",
       "_color_scale-BGSv3LvJ.js",
@@ -968,19 +969,19 @@
       "_engineError-CU3s0yX4.js",
       "_html2canvas.esm-5Cw11iw4.js",
       "_rizabalasociados-BgyDGUXy.js",
-      "_modeloE2k-c-1Vk_9e.js",
+      "_modeloE2k-DYFRc79C.js",
       "_core-CpKAi7Uo.js",
       "resources/data/ubigeo.js"
     ]
   },
   "node_modules/@babylonjs/core/ShadersWGSL/lod3D.fragment.js": {
-    "file": "assets/lod3D.fragment-Be5-iG5e.js",
+    "file": "assets/lod3D.fragment-x5QVJ0gq.js",
     "name": "lod3D.fragment",
     "src": "node_modules/@babylonjs/core/ShadersWGSL/lod3D.fragment.js",
     "isDynamicEntry": true,
     "imports": [
       "resources/js/analisis_estructural_de_armaduras.js",
-      "_livewire.esm-BwfLLVY7.js",
+      "_livewire.esm-BiLwCibG.js",
       "_sweetalert2.esm.all-0Z_61IYw.js",
       "_preload-helper-BfFHrpNk.js",
       "_color_scale-BGSv3LvJ.js",
@@ -994,19 +995,19 @@
       "_engineError-CU3s0yX4.js",
       "_html2canvas.esm-5Cw11iw4.js",
       "_rizabalasociados-BgyDGUXy.js",
-      "_modeloE2k-c-1Vk_9e.js",
+      "_modeloE2k-DYFRc79C.js",
       "_core-CpKAi7Uo.js",
       "resources/data/ubigeo.js"
     ]
   },
   "node_modules/@babylonjs/core/ShadersWGSL/meshBlending.fragment.js": {
-    "file": "assets/meshBlending.fragment-Cl72j_QS.js",
+    "file": "assets/meshBlending.fragment-BQ7SYc43.js",
     "name": "meshBlending.fragment",
     "src": "node_modules/@babylonjs/core/ShadersWGSL/meshBlending.fragment.js",
     "isDynamicEntry": true,
     "imports": [
       "resources/js/analisis_estructural_de_armaduras.js",
-      "_livewire.esm-BwfLLVY7.js",
+      "_livewire.esm-BiLwCibG.js",
       "_sweetalert2.esm.all-0Z_61IYw.js",
       "_preload-helper-BfFHrpNk.js",
       "_color_scale-BGSv3LvJ.js",
@@ -1020,19 +1021,19 @@
       "_engineError-CU3s0yX4.js",
       "_html2canvas.esm-5Cw11iw4.js",
       "_rizabalasociados-BgyDGUXy.js",
-      "_modeloE2k-c-1Vk_9e.js",
+      "_modeloE2k-DYFRc79C.js",
       "_core-CpKAi7Uo.js",
       "resources/data/ubigeo.js"
     ]
   },
   "node_modules/@babylonjs/core/ShadersWGSL/noise.fragment.js": {
-    "file": "assets/noise.fragment-DO9Gdle0.js",
+    "file": "assets/noise.fragment-BNaJAvAV.js",
     "name": "noise.fragment",
     "src": "node_modules/@babylonjs/core/ShadersWGSL/noise.fragment.js",
     "isDynamicEntry": true,
     "imports": [
       "resources/js/analisis_estructural_de_armaduras.js",
-      "_livewire.esm-BwfLLVY7.js",
+      "_livewire.esm-BiLwCibG.js",
       "_sweetalert2.esm.all-0Z_61IYw.js",
       "_preload-helper-BfFHrpNk.js",
       "_color_scale-BGSv3LvJ.js",
@@ -1046,19 +1047,19 @@
       "_engineError-CU3s0yX4.js",
       "_html2canvas.esm-5Cw11iw4.js",
       "_rizabalasociados-BgyDGUXy.js",
-      "_modeloE2k-c-1Vk_9e.js",
+      "_modeloE2k-DYFRc79C.js",
       "_core-CpKAi7Uo.js",
       "resources/data/ubigeo.js"
     ]
   },
   "node_modules/@babylonjs/core/ShadersWGSL/oitFinalSimpleBlend.fragment.js": {
-    "file": "assets/oitFinalSimpleBlend.fragment-ppP_Qfyc.js",
+    "file": "assets/oitFinalSimpleBlend.fragment-DfwUTORC.js",
     "name": "oitFinalSimpleBlend.fragment",
     "src": "node_modules/@babylonjs/core/ShadersWGSL/oitFinalSimpleBlend.fragment.js",
     "isDynamicEntry": true,
     "imports": [
       "resources/js/analisis_estructural_de_armaduras.js",
-      "_livewire.esm-BwfLLVY7.js",
+      "_livewire.esm-BiLwCibG.js",
       "_sweetalert2.esm.all-0Z_61IYw.js",
       "_preload-helper-BfFHrpNk.js",
       "_color_scale-BGSv3LvJ.js",
@@ -1072,19 +1073,19 @@
       "_engineError-CU3s0yX4.js",
       "_html2canvas.esm-5Cw11iw4.js",
       "_rizabalasociados-BgyDGUXy.js",
-      "_modeloE2k-c-1Vk_9e.js",
+      "_modeloE2k-DYFRc79C.js",
       "_core-CpKAi7Uo.js",
       "resources/data/ubigeo.js"
     ]
   },
   "node_modules/@babylonjs/core/ShadersWGSL/screenSpaceCurvature.fragment.js": {
-    "file": "assets/screenSpaceCurvature.fragment-CLV9RvJa.js",
+    "file": "assets/screenSpaceCurvature.fragment-vewccf-P.js",
     "name": "screenSpaceCurvature.fragment",
     "src": "node_modules/@babylonjs/core/ShadersWGSL/screenSpaceCurvature.fragment.js",
     "isDynamicEntry": true,
     "imports": [
       "resources/js/analisis_estructural_de_armaduras.js",
-      "_livewire.esm-BwfLLVY7.js",
+      "_livewire.esm-BiLwCibG.js",
       "_sweetalert2.esm.all-0Z_61IYw.js",
       "_preload-helper-BfFHrpNk.js",
       "_color_scale-BGSv3LvJ.js",
@@ -1098,19 +1099,19 @@
       "_engineError-CU3s0yX4.js",
       "_html2canvas.esm-5Cw11iw4.js",
       "_rizabalasociados-BgyDGUXy.js",
-      "_modeloE2k-c-1Vk_9e.js",
+      "_modeloE2k-DYFRc79C.js",
       "_core-CpKAi7Uo.js",
       "resources/data/ubigeo.js"
     ]
   },
   "node_modules/@babylonjs/core/ShadersWGSL/selection.fragment.js": {
-    "file": "assets/selection.fragment-DvUL8wCi.js",
+    "file": "assets/selection.fragment-1c5KPAzR.js",
     "name": "selection.fragment",
     "src": "node_modules/@babylonjs/core/ShadersWGSL/selection.fragment.js",
     "isDynamicEntry": true,
     "imports": [
       "resources/js/analisis_estructural_de_armaduras.js",
-      "_livewire.esm-BwfLLVY7.js",
+      "_livewire.esm-BiLwCibG.js",
       "_sweetalert2.esm.all-0Z_61IYw.js",
       "_preload-helper-BfFHrpNk.js",
       "_color_scale-BGSv3LvJ.js",
@@ -1124,19 +1125,19 @@
       "_engineError-CU3s0yX4.js",
       "_html2canvas.esm-5Cw11iw4.js",
       "_rizabalasociados-BgyDGUXy.js",
-      "_modeloE2k-c-1Vk_9e.js",
+      "_modeloE2k-DYFRc79C.js",
       "_core-CpKAi7Uo.js",
       "resources/data/ubigeo.js"
     ]
   },
   "node_modules/@babylonjs/core/ShadersWGSL/selection.vertex.js": {
-    "file": "assets/selection.vertex-N_j7BM3p.js",
+    "file": "assets/selection.vertex-DHQZ0w8g.js",
     "name": "selection.vertex",
     "src": "node_modules/@babylonjs/core/ShadersWGSL/selection.vertex.js",
     "isDynamicEntry": true,
     "imports": [
       "resources/js/analisis_estructural_de_armaduras.js",
-      "_livewire.esm-BwfLLVY7.js",
+      "_livewire.esm-BiLwCibG.js",
       "_sweetalert2.esm.all-0Z_61IYw.js",
       "_preload-helper-BfFHrpNk.js",
       "_color_scale-BGSv3LvJ.js",
@@ -1150,19 +1151,19 @@
       "_engineError-CU3s0yX4.js",
       "_html2canvas.esm-5Cw11iw4.js",
       "_rizabalasociados-BgyDGUXy.js",
-      "_modeloE2k-c-1Vk_9e.js",
+      "_modeloE2k-DYFRc79C.js",
       "_core-CpKAi7Uo.js",
       "resources/data/ubigeo.js"
     ]
   },
   "node_modules/@babylonjs/core/ShadersWGSL/selectionOutline.fragment.js": {
-    "file": "assets/selectionOutline.fragment-kxfwVIC3.js",
+    "file": "assets/selectionOutline.fragment-BSCrF9HY.js",
     "name": "selectionOutline.fragment",
     "src": "node_modules/@babylonjs/core/ShadersWGSL/selectionOutline.fragment.js",
     "isDynamicEntry": true,
     "imports": [
       "resources/js/analisis_estructural_de_armaduras.js",
-      "_livewire.esm-BwfLLVY7.js",
+      "_livewire.esm-BiLwCibG.js",
       "_sweetalert2.esm.all-0Z_61IYw.js",
       "_preload-helper-BfFHrpNk.js",
       "_color_scale-BGSv3LvJ.js",
@@ -1176,19 +1177,19 @@
       "_engineError-CU3s0yX4.js",
       "_html2canvas.esm-5Cw11iw4.js",
       "_rizabalasociados-BgyDGUXy.js",
-      "_modeloE2k-c-1Vk_9e.js",
+      "_modeloE2k-DYFRc79C.js",
       "_core-CpKAi7Uo.js",
       "resources/data/ubigeo.js"
     ]
   },
   "node_modules/@babylonjs/core/ShadersWGSL/subSurfaceScattering.fragment.js": {
-    "file": "assets/subSurfaceScattering.fragment-CBAIBhGf.js",
+    "file": "assets/subSurfaceScattering.fragment-BljACY68.js",
     "name": "subSurfaceScattering.fragment",
     "src": "node_modules/@babylonjs/core/ShadersWGSL/subSurfaceScattering.fragment.js",
     "isDynamicEntry": true,
     "imports": [
       "resources/js/analisis_estructural_de_armaduras.js",
-      "_livewire.esm-BwfLLVY7.js",
+      "_livewire.esm-BiLwCibG.js",
       "_sweetalert2.esm.all-0Z_61IYw.js",
       "_preload-helper-BfFHrpNk.js",
       "_color_scale-BGSv3LvJ.js",
@@ -1202,19 +1203,19 @@
       "_engineError-CU3s0yX4.js",
       "_html2canvas.esm-5Cw11iw4.js",
       "_rizabalasociados-BgyDGUXy.js",
-      "_modeloE2k-c-1Vk_9e.js",
+      "_modeloE2k-DYFRc79C.js",
       "_core-CpKAi7Uo.js",
       "resources/data/ubigeo.js"
     ]
   },
   "node_modules/@babylonjs/core/ShadersWGSL/volumetricLightingBlendVolume.fragment.js": {
-    "file": "assets/volumetricLightingBlendVolume.fragment-De9TIhCG.js",
+    "file": "assets/volumetricLightingBlendVolume.fragment-CKM-BvDH.js",
     "name": "volumetricLightingBlendVolume.fragment",
     "src": "node_modules/@babylonjs/core/ShadersWGSL/volumetricLightingBlendVolume.fragment.js",
     "isDynamicEntry": true,
     "imports": [
       "resources/js/analisis_estructural_de_armaduras.js",
-      "_livewire.esm-BwfLLVY7.js",
+      "_livewire.esm-BiLwCibG.js",
       "_sweetalert2.esm.all-0Z_61IYw.js",
       "_preload-helper-BfFHrpNk.js",
       "_color_scale-BGSv3LvJ.js",
@@ -1228,19 +1229,19 @@
       "_engineError-CU3s0yX4.js",
       "_html2canvas.esm-5Cw11iw4.js",
       "_rizabalasociados-BgyDGUXy.js",
-      "_modeloE2k-c-1Vk_9e.js",
+      "_modeloE2k-DYFRc79C.js",
       "_core-CpKAi7Uo.js",
       "resources/data/ubigeo.js"
     ]
   },
   "node_modules/@babylonjs/core/ShadersWGSL/volumetricLightingRenderVolume.fragment.js": {
-    "file": "assets/volumetricLightingRenderVolume.fragment-C5qeCycS.js",
+    "file": "assets/volumetricLightingRenderVolume.fragment-DWmEczkO.js",
     "name": "volumetricLightingRenderVolume.fragment",
     "src": "node_modules/@babylonjs/core/ShadersWGSL/volumetricLightingRenderVolume.fragment.js",
     "isDynamicEntry": true,
     "imports": [
       "resources/js/analisis_estructural_de_armaduras.js",
-      "_livewire.esm-BwfLLVY7.js",
+      "_livewire.esm-BiLwCibG.js",
       "_sweetalert2.esm.all-0Z_61IYw.js",
       "_preload-helper-BfFHrpNk.js",
       "_color_scale-BGSv3LvJ.js",
@@ -1254,19 +1255,19 @@
       "_engineError-CU3s0yX4.js",
       "_html2canvas.esm-5Cw11iw4.js",
       "_rizabalasociados-BgyDGUXy.js",
-      "_modeloE2k-c-1Vk_9e.js",
+      "_modeloE2k-DYFRc79C.js",
       "_core-CpKAi7Uo.js",
       "resources/data/ubigeo.js"
     ]
   },
   "node_modules/@babylonjs/core/ShadersWGSL/volumetricLightingRenderVolume.vertex.js": {
-    "file": "assets/volumetricLightingRenderVolume.vertex-svrn3ZDL.js",
+    "file": "assets/volumetricLightingRenderVolume.vertex-BTkDYxbt.js",
     "name": "volumetricLightingRenderVolume.vertex",
     "src": "node_modules/@babylonjs/core/ShadersWGSL/volumetricLightingRenderVolume.vertex.js",
     "isDynamicEntry": true,
     "imports": [
       "resources/js/analisis_estructural_de_armaduras.js",
-      "_livewire.esm-BwfLLVY7.js",
+      "_livewire.esm-BiLwCibG.js",
       "_sweetalert2.esm.all-0Z_61IYw.js",
       "_preload-helper-BfFHrpNk.js",
       "_color_scale-BGSv3LvJ.js",
@@ -1280,19 +1281,19 @@
       "_engineError-CU3s0yX4.js",
       "_html2canvas.esm-5Cw11iw4.js",
       "_rizabalasociados-BgyDGUXy.js",
-      "_modeloE2k-c-1Vk_9e.js",
+      "_modeloE2k-DYFRc79C.js",
       "_core-CpKAi7Uo.js",
       "resources/data/ubigeo.js"
     ]
   },
   "node_modules/@mlightcad/cad-agent-plugin/dist/cad-agent-plugin-register.js": {
-    "file": "assets/cad-agent-plugin-register-UDAC_UYn.js",
+    "file": "assets/cad-agent-plugin-register-B99Gt-yh.js",
     "name": "cad-agent-plugin-register",
     "src": "node_modules/@mlightcad/cad-agent-plugin/dist/cad-agent-plugin-register.js",
     "isDynamicEntry": true,
     "imports": [
       "_preload-helper-BfFHrpNk.js",
-      "_cad-agent-plugin-BtnU3YQh.js",
+      "_cad-agent-plugin-CVhxljNQ.js",
       "resources/js/etabs/main.js",
       "_three.module-De0dRVGu.js",
       "__commonjsHelpers-D6-XlEtG.js",
@@ -1305,7 +1306,7 @@
       "_color_scale-BGSv3LvJ.js"
     ],
     "dynamicImports": [
-      "_cad-agent-plugin-BtnU3YQh.js"
+      "_cad-agent-plugin-CVhxljNQ.js"
     ]
   },
   "node_modules/@mlightcad/cad-agent-plugin/dist/style.css": {
@@ -1313,7 +1314,7 @@
     "src": "node_modules/@mlightcad/cad-agent-plugin/dist/style.css"
   },
   "node_modules/@mlightcad/cad-google-drive-plugin/dist/cad-google-drive-plugin-register.js": {
-    "file": "assets/cad-google-drive-plugin-register-DrmtqfS3.js",
+    "file": "assets/cad-google-drive-plugin-register-BA861aIL.js",
     "name": "cad-google-drive-plugin-register",
     "src": "node_modules/@mlightcad/cad-google-drive-plugin/dist/cad-google-drive-plugin-register.js",
     "isDynamicEntry": true,
@@ -1325,7 +1326,7 @@
     ]
   },
   "node_modules/@mlightcad/cad-google-drive-plugin/dist/cad-google-drive-plugin.js": {
-    "file": "assets/cad-google-drive-plugin-Dhp7z-lS.js",
+    "file": "assets/cad-google-drive-plugin-wJTTRctp.js",
     "name": "cad-google-drive-plugin",
     "src": "node_modules/@mlightcad/cad-google-drive-plugin/dist/cad-google-drive-plugin.js",
     "isDynamicEntry": true,
@@ -1344,7 +1345,7 @@
     ]
   },
   "node_modules/@mlightcad/cad-onedrive-plugin/dist/cad-onedrive-plugin-register.js": {
-    "file": "assets/cad-onedrive-plugin-register-B64LV8Yb.js",
+    "file": "assets/cad-onedrive-plugin-register-DWnK6QnN.js",
     "name": "cad-onedrive-plugin-register",
     "src": "node_modules/@mlightcad/cad-onedrive-plugin/dist/cad-onedrive-plugin-register.js",
     "isDynamicEntry": true,
@@ -1356,7 +1357,7 @@
     ]
   },
   "node_modules/@mlightcad/cad-onedrive-plugin/dist/cad-onedrive-plugin.js": {
-    "file": "assets/cad-onedrive-plugin--MVfvHaB.js",
+    "file": "assets/cad-onedrive-plugin-e7UiT7yg.js",
     "name": "cad-onedrive-plugin",
     "src": "node_modules/@mlightcad/cad-onedrive-plugin/dist/cad-onedrive-plugin.js",
     "isDynamicEntry": true,
@@ -1378,7 +1379,7 @@
     ]
   },
   "node_modules/@mlightcad/cad-pdf-plugin/dist/cad-pdf-plugin.js": {
-    "file": "assets/cad-pdf-plugin-DjXGIrSN.js",
+    "file": "assets/cad-pdf-plugin-CsrvDpNM.js",
     "name": "cad-pdf-plugin",
     "src": "node_modules/@mlightcad/cad-pdf-plugin/dist/cad-pdf-plugin.js",
     "isDynamicEntry": true,
@@ -1397,7 +1398,7 @@
     ]
   },
   "node_modules/@mlightcad/cad-svg-plugin/dist/cad-svg-plugin.js": {
-    "file": "assets/cad-svg-plugin-CNGwvEQa.js",
+    "file": "assets/cad-svg-plugin-felDryra.js",
     "name": "cad-svg-plugin",
     "src": "node_modules/@mlightcad/cad-svg-plugin/dist/cad-svg-plugin.js",
     "isDynamicEntry": true,
@@ -1416,7 +1417,7 @@
     ]
   },
   "node_modules/@mlightcad/libredwg-web/dist/libredwg-web.js": {
-    "file": "assets/libredwg-web-BlAW6bNx.js",
+    "file": "assets/libredwg-web-BnPAFsWC.js",
     "name": "libredwg-web",
     "src": "node_modules/@mlightcad/libredwg-web/dist/libredwg-web.js",
     "isDynamicEntry": true,
@@ -2191,13 +2192,13 @@
     "isEntry": true
   },
   "resources/js/analisis_estructural_de_armaduras.js": {
-    "file": "assets/analisis_estructural_de_armaduras-Dyl5XbW9.js",
+    "file": "assets/analisis_estructural_de_armaduras-CYUzeEU7.js",
     "name": "analisis_estructural_de_armaduras",
     "src": "resources/js/analisis_estructural_de_armaduras.js",
     "isEntry": true,
     "isDynamicEntry": true,
     "imports": [
-      "_livewire.esm-BwfLLVY7.js",
+      "_livewire.esm-BiLwCibG.js",
       "_sweetalert2.esm.all-0Z_61IYw.js",
       "_preload-helper-BfFHrpNk.js",
       "_color_scale-BGSv3LvJ.js",
@@ -2209,7 +2210,7 @@
       "_engineError-CU3s0yX4.js",
       "_html2canvas.esm-5Cw11iw4.js",
       "_rizabalasociados-BgyDGUXy.js",
-      "_modeloE2k-c-1Vk_9e.js",
+      "_modeloE2k-DYFRc79C.js",
       "_core-CpKAi7Uo.js",
       "resources/data/ubigeo.js",
       "_pressureMap-B8RtmfVq.js",
@@ -2264,15 +2265,15 @@
     ]
   },
   "resources/js/app_begin.js": {
-    "file": "assets/app_begin-8KKP36x6.js",
+    "file": "assets/app_begin-CY5EicvF.js",
     "name": "app_begin",
     "src": "resources/js/app_begin.js",
     "isEntry": true,
     "imports": [
       "_preload-helper-BfFHrpNk.js",
-      "_index-DPwjl-IW.js",
-      "_livewire.esm-BwfLLVY7.js",
-      "_index-DZgmwYj1.js",
+      "_index-BbcYvqm_.js",
+      "_livewire.esm-BiLwCibG.js",
+      "_index-BrfahQPH.js",
       "_index-C5az9QE8.js"
     ],
     "dynamicImports": [
@@ -2282,15 +2283,15 @@
     ]
   },
   "resources/js/app_end.js": {
-    "file": "assets/app_end-BDRZpExc.js",
+    "file": "assets/app_end-BKHzggNm.js",
     "name": "app_end",
     "src": "resources/js/app_end.js",
     "isEntry": true,
     "imports": [
-      "_livewire.esm-BwfLLVY7.js",
+      "_livewire.esm-BiLwCibG.js",
       "_preload-helper-BfFHrpNk.js",
-      "_index-DPwjl-IW.js",
-      "_index-DZgmwYj1.js",
+      "_index-BbcYvqm_.js",
+      "_index-BrfahQPH.js",
       "_index-C5az9QE8.js"
     ],
     "dynamicImports": [
@@ -2300,12 +2301,12 @@
     ]
   },
   "resources/js/bootstrap.js": {
-    "file": "assets/bootstrap-Dn3luYct.js",
+    "file": "assets/bootstrap-BXpvgyPB.js",
     "name": "bootstrap",
     "src": "resources/js/bootstrap.js",
     "isEntry": true,
     "imports": [
-      "_index-DZgmwYj1.js"
+      "_index-BrfahQPH.js"
     ]
   },
   "resources/js/cav2/adm_aligerados.js": {
@@ -2474,12 +2475,12 @@
     ]
   },
   "resources/js/documentos/memoria_calculo/portada.js": {
-    "file": "assets/portada-C8qFAd6N.js",
+    "file": "assets/portada-BsQZrCTA.js",
     "name": "portada",
     "src": "resources/js/documentos/memoria_calculo/portada.js",
     "isEntry": true,
     "imports": [
-      "_livewire.esm-BwfLLVY7.js",
+      "_livewire.esm-BiLwCibG.js",
       "_sincronizacion-DvhVvSYj.js"
     ]
   },
@@ -2503,7 +2504,7 @@
     ]
   },
   "resources/js/etabs/main.js": {
-    "file": "assets/main-CZYJ1xsX.js",
+    "file": "assets/main-B2Zf58th.js",
     "name": "main",
     "src": "resources/js/etabs/main.js",
     "isEntry": true,
@@ -2524,11 +2525,11 @@
       "node_modules/@mlightcad/cad-pdf-plugin/dist/cad-pdf-plugin.js",
       "node_modules/@mlightcad/cad-svg-plugin/dist/cad-svg-plugin.js",
       "node_modules/@mlightcad/cad-pdf-plugin/dist/cad-pdf-plugin.js",
-      "_cad-agent-plugin-BtnU3YQh.js",
+      "_cad-agent-plugin-CVhxljNQ.js",
       "node_modules/@mlightcad/cad-agent-plugin/dist/cad-agent-plugin-register.js",
       "node_modules/@mlightcad/cad-onedrive-plugin/dist/cad-onedrive-plugin-register.js",
       "node_modules/@mlightcad/cad-google-drive-plugin/dist/cad-google-drive-plugin-register.js",
-      "_AgentePredimPanel-CZsGA81c.js",
+      "_AgentePredimPanel-ftV8UyS8.js",
       "resources/js/etabs/visor/espacioModelo.js"
     ],
     "css": [
@@ -2599,13 +2600,13 @@
     "isDynamicEntry": true
   },
   "resources/js/ingenieria/agente/informeArquitectura.js": {
-    "file": "assets/informeArquitectura-CGINY2Do.js",
+    "file": "assets/informeArquitectura-DUFehihl.js",
     "name": "informeArquitectura",
     "src": "resources/js/ingenieria/agente/informeArquitectura.js",
     "isDynamicEntry": true,
     "imports": [
-      "_modeloE2k-c-1Vk_9e.js",
-      "_AgentePredimPanel-CZsGA81c.js",
+      "_modeloE2k-DYFRc79C.js",
+      "_AgentePredimPanel-ftV8UyS8.js",
       "_preload-helper-BfFHrpNk.js",
       "resources/js/etabs/main.js",
       "_three.module-De0dRVGu.js",
@@ -2621,13 +2622,13 @@
     ]
   },
   "resources/js/ingenieria/lectura/diagnostico.js": {
-    "file": "assets/diagnostico-BDjV9Swh.js",
+    "file": "assets/diagnostico-vdNDDC4h.js",
     "name": "diagnostico",
     "src": "resources/js/ingenieria/lectura/diagnostico.js",
     "isDynamicEntry": true,
     "imports": [
-      "_AgentePredimPanel-CZsGA81c.js",
-      "_modeloE2k-c-1Vk_9e.js",
+      "_AgentePredimPanel-ftV8UyS8.js",
+      "_modeloE2k-DYFRc79C.js",
       "_preload-helper-BfFHrpNk.js",
       "resources/js/etabs/main.js",
       "_three.module-De0dRVGu.js",
@@ -2864,12 +2865,12 @@
     "isEntry": true
   },
   "resources/js/public-navigation.js": {
-    "file": "assets/public-navigation-UEAmee8C.js",
+    "file": "assets/public-navigation-CF7ERVMJ.js",
     "name": "public-navigation",
     "src": "resources/js/public-navigation.js",
     "isEntry": true,
     "imports": [
-      "_livewire.esm-BwfLLVY7.js"
+      "_livewire.esm-BiLwCibG.js"
     ]
   },
   "resources/js/scientific_calculator_applet.js": {

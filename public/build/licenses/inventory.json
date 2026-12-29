@@ -135,13 +135,13 @@
     },
     {
       "name": "@intlify/core-base",
-      "version": "11.4.16",
+      "version": "11.7.2",
       "license": "MIT",
       "repository": "https://github.com/intlify/vue-i18n",
       "files": [
         {
           "name": "LICENSE",
-          "url": "/build/licenses/texts/_intlify_core-base-11.4.16/LICENSE"
+          "url": "/build/licenses/texts/_intlify_core-base-11.7.2/LICENSE"
         }
       ],
       "reviewRequired": false,
@@ -149,13 +149,13 @@
     },
     {
       "name": "@intlify/message-compiler",
-      "version": "11.4.16",
+      "version": "11.7.2",
       "license": "MIT",
       "repository": "https://github.com/intlify/vue-i18n",
       "files": [
         {
           "name": "LICENSE",
-          "url": "/build/licenses/texts/_intlify_message-compiler-11.4.16/LICENSE"
+          "url": "/build/licenses/texts/_intlify_message-compiler-11.7.2/LICENSE"
         }
       ],
       "reviewRequired": false,
@@ -163,13 +163,13 @@
     },
     {
       "name": "@intlify/shared",
-      "version": "11.4.16",
+      "version": "11.7.2",
       "license": "MIT",
       "repository": "https://github.com/intlify/vue-i18n",
       "files": [
         {
           "name": "LICENSE",
-          "url": "/build/licenses/texts/_intlify_shared-11.4.16/LICENSE"
+          "url": "/build/licenses/texts/_intlify_shared-11.7.2/LICENSE"
         }
       ],
       "reviewRequired": false,
@@ -615,13 +615,13 @@
     },
     {
       "name": "axios",
-      "version": "1.21.0",
+      "version": "1.23.0",
       "license": "MIT",
       "repository": "https://github.com/axios/axios",
       "files": [
         {
           "name": "LICENSE",
-          "url": "/build/licenses/texts/axios-1.21.0/LICENSE"
+          "url": "/build/licenses/texts/axios-1.23.0/LICENSE"
         }
       ],
       "reviewRequired": false,
@@ -1075,13 +1075,13 @@
     },
     {
       "name": "vue-i18n",
-      "version": "11.4.16",
+      "version": "11.7.2",
       "license": "MIT",
       "repository": "https://github.com/intlify/vue-i18n",
       "files": [
         {
           "name": "LICENSE",
-          "url": "/build/licenses/texts/vue-i18n-11.4.16/LICENSE"
+          "url": "/build/licenses/texts/vue-i18n-11.7.2/LICENSE"
         }
       ],
       "reviewRequired": false,
