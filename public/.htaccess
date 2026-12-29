@@ -6,6 +6,8 @@
     RewriteEngine On
     # Runtime browser profiles and generated project exports must never be served as static files.
     RewriteRule ^(?:puppeteer-session|captures|storage/payment_proofs)(?:/|$) - [F,L,NC]
+    # Ningún archivo subido o publicado se ejecuta: el único PHP es index.php.
+    RewriteRule ^.+/.*\.(?:php\d?|phtml|phar|pht|phps|cgi|pl|py|sh)$ - [F,L,NC]
     RewriteRule (^|/)\.(?!well-known(?:/|$)) - [F,L]
 
     # Handle Authorization Header

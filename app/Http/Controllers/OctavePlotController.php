@@ -438,7 +438,8 @@ class OctavePlotController extends Controller
         if (!preg_match('/^[0-9eE+\\-*\\/().\\s]+$/', $expr)) {
             return 0.0;
         }
-        return (float) eval("return {$expr};");
+
+        return \App\Support\Aritmetica::evaluar($expr) ?? 0.0;
     }
 
     // AGREGADO (ver conversación, "fusionar cimentacion-v1/v2 -- zapatas

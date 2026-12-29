@@ -65,10 +65,28 @@ class SecurityHardeningTest extends TestCase
 
     public function test_retired_public_file_routes_are_gone(): void
     {
-        // /storage/{path} queda en la ruta firmada del disco local de Laravel (403 sin firma).
+        // El disco privado ya no publica /storage/{path}: ni para leer ni para subir.
         $this->assertFalse(\Illuminate\Support\Facades\Route::has('get.firma'));
         $this->assertFalse(\Illuminate\Support\Facades\Route::has('download.proof'));
-        $this->get('/storage/firmas/x.png')->assertForbidden();
+        $this->get('/storage/firmas/x.png')->assertNotFound();
         $this->get('/download-proof/1')->assertNotFound();
+    }
+
+    public function test_no_code_can_be_hidden_or_uploaded_as_a_back_door(): void
+    {
+        // El único PHP público es index.php, y el servidor web no ejecuta otro aunque alguien lo suba.
+        $publicos = new \RegexIterator(new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator(public_path(), \FilesystemIterator::SKIP_DOTS)), '/\.(php\d?|phtml|phar|pht)$/i');
+        $this->assertSame([realpath(public_path('index.php'))], array_values(array_map(fn ($f) => realpath((string) $f), iterator_to_array($publicos, false))));
+        $this->assertStringContainsString('phtml|phar', (string) file_get_contents(public_path('.htaccess')));
+        // Nada en la aplicación ejecuta texto como código.
+        foreach (['app', 'routes', 'config', 'bootstrap'] as $carpeta) {
+            foreach (new \RegexIterator(new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator(base_path($carpeta), \FilesystemIterator::SKIP_DOTS)), '/\.php$/') as $archivo) {
+                $codigo = array_filter(token_get_all((string) file_get_contents((string) $archivo)), 'is_array');
+                foreach ($codigo as $parte) {
+                    $this->assertFalse($parte[0] === T_EVAL || ($parte[0] === T_STRING && in_array(strtolower($parte[1]), ['shell_exec', 'passthru', 'create_function', 'gzinflate', 'str_rot13'], true)), $archivo.' línea '.$parte[2]);
+                }
+            }
+        }
+        $this->assertFalse(\Illuminate\Support\Facades\Route::has('storage.local.upload'));
     }
 }

@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\blog;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 
 class BlogController extends Controller
 {
@@ -47,7 +48,7 @@ class BlogController extends Controller
             $imagen = $request->file('imagenref');
 
             // Generar un nombre único basado en el tiempo
-            $imagenNombre = Carbon::now()->timestamp . '.' . $imagen->getClientOriginalExtension();
+            $imagenNombre = Str::uuid() . '.' . $imagen->extension();
 
             // Guardar la imagen en la carpeta public/assets/img/blog
             $imagen->move(public_path('assets/img/blog'), $imagenNombre);
@@ -143,7 +144,7 @@ class BlogController extends Controller
 
             // Obtener la nueva imagen
             $imagen = $request->file('imagenref');
-            $imagenNombre = Carbon::now()->timestamp . '.' . $imagen->getClientOriginalExtension();
+            $imagenNombre = Str::uuid() . '.' . $imagen->extension();
             $imagen->move(public_path('assets/img/blog'), $imagenNombre);
 
             // Actualizar el nombre de la imagen en la base de datos

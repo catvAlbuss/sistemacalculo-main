@@ -42,7 +42,7 @@ return [
         'local' => [
             'driver' => 'local',
             'root' => storage_path('app/private'),
-            'serve' => true,
+            'serve' => false, // nadie pide estos archivos por URL: sin rutas de lectura ni de escritura
             'throw' => false,
             'report' => false,
         ],
