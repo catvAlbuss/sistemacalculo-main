@@ -17,6 +17,9 @@ const esc = (s) => String(s).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 // 0.60 → "0.60" o ".60"; 2 decimales como los dibuja el despacho.
 const numero = (v) => { const t = Number(v).toFixed(2); return `(?:${esc(t)}|${esc(t.replace(/^0/, ""))})`; };
 
+// «0.70» o, si cada zapata lleva su Hz, «0.70 a 1.20».
+export const textoHz = (s) => { const x = s.hzs?.length ? s.hzs : [s.hz]; return x.length > 1 ? `${x[0].toFixed(2)} a ${x.at(-1).toFixed(2)}` : x[0].toFixed(2); };
+
 // Afirmaciones verificables del resumen de laminasConPlantilla: {dato, prueba(textos)}.
 export function afirmaciones(s) {
   if (!s) return [];
@@ -24,7 +27,9 @@ export function afirmaciones(s) {
   const hay = (dato, re) => lista.push({dato, prueba: (ts) => ts.some((t) => re.test(t))});
   const platea = s.cimentacion === "platea";
   hay(`cimentación con ${s.cimentacion}`, platea ? /PLATEA/i : /ZAPATA/i);
-  if (Number.isFinite(s.hz)) hay(`Hz = ${s.hz.toFixed(2)} m`, new RegExp(`\\bHz\\s*=\\s*${numero(s.hz)}`, "i"));
+  // Con un solo Hz, en su rótulo; con varios, también vale la columna «h» del cuadro de zapatas.
+  const hzs = s.hzs?.length ? s.hzs : Number.isFinite(s.hz) ? [s.hz] : [];
+  for (const hz of hzs) hay(`Hz = ${hz.toFixed(2)} m`, new RegExp(`\\bHz\\s*=\\s*${numero(hz)}${hzs.length > 1 ? `|^${numero(hz)}$` : ""}`, "i"));
   if (Number.isFinite(s.df)) hay(`Df = ${s.df.toFixed(2)} m`, new RegExp(`(\\bDf\\s*=\\s*-?\\s*${numero(s.df)}|N\\.?F\\.?Z\\.?\\s*=\\s*-\\s*${numero(s.df)})`, "i"));
   if (s.cimientoCorrido > 0) hay("cimiento corrido", /CIMIENTO\s+CORRIDO/i);
   // Cada losa dibujada con su espesor; las viguetas, la suma de los rótulos de paño de todas.

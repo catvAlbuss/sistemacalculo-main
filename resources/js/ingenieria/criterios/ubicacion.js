@@ -51,16 +51,18 @@ export const textoUbicacion = (c) => `${c.distrito[0]}${c.distrito.slice(1).toLo
 // Categoría E.030 por el uso que anota la arquitectura (ambientes). Es una propuesta: el
 // ingeniero la confirma. null si no hay pistas.
 const USOS = [
-  {re: /\bAULA|\bSUM\b|INICIAL|PRIMARIA|SECUNDARIA|COLEGIO|ESCUELA|I\s?\.?\s?E\b|INSTITUCION EDUCATIVA|LABORATORIO|BIBLIOTECA|DIRECCION\b|PSICOMOTRICIDAD/, categoria: "A2", uso: "educativo (colegio)"},
-  {re: /HOSPITAL|POSTA|CENTRO DE SALUD|TOPICO|CONSULTORIO|EMERGENCIA|OBSTETRICIA/, categoria: "A2", uso: "salud"},
+  {re: /\bAULA|\bSUM\b|INICIAL|PRIMARIA|SECUNDARIA|COLEGIO|ESCUELA|\bI\s?\.?\s?E\b(?!\s*$)|INSTITUCION EDUCATIVA|LABORATORIO|BIBLIOTECA|^\s*DIRECCION\s*$|PSICOMOTRICIDAD/, categoria: "A2", uso: "educativo (colegio)"},
+  {re: /HOSPITAL|POSTA|CENTRO DE SALUD|TOPICO|CONSULTORIO|^\s*(SALA DE )?EMERGENCIAS?\s*$|OBSTETRICIA/, categoria: "A2", uso: "salud"},
   {re: /COMISARIA|BOMBEROS/, categoria: "A2", uso: "seguridad"},
-  {re: /AUDITORIO|COLISEO|IGLESIA|TEMPLO|MERCADO|TRIBUNA|ESTADIO|CINE|TEATRO|MUSEO/, categoria: "B", uso: "reunión de personas"},
+  {re: /AUDITORIO|COLISEO|IGLESIA|TEMPLO|MERCADO|TRIBUNA|ESTADIO|\bCINE\b|TEATRO|MUSEO/, categoria: "B", uso: "reunión de personas"},
   {re: /DORMITORIO|SALA COMEDOR|COCINA|LAVANDERIA|VIVIENDA/, categoria: "C", uso: "vivienda"},
   {re: /OFICINA|ALMACEN|DEPOSITO/, categoria: "C", uso: "oficinas o depósito"},
 ];
 export function categoriaPorUso(textos = []) {
-  const todo = palabras(textos.join(" "));
-  const votos = USOS.map((u) => ({...u, n: (todo.match(new RegExp(u.re.source, "g")) ?? []).length})).filter((u) => u.n > 0);
+  // Rótulo por rótulo: juntos, los ejes «I» y «E» se leían «I.E.», y «superficie» o la dirección del
+  // rótulo daban un colegio en un edificio de vivienda (U = 1.5 en vez de 1).
+  const rotulos = textos.filter((t) => !/[Øø∅"]|%%c|PVC/i.test(t)).map((t) => palabras(t)); // «SUM.Ø2"» es un sumidero
+  const votos = USOS.map((u) => ({...u, n: rotulos.filter((t) => u.re.test(t)).length})).filter((u) => u.n > 0);
   if (!votos.length) return null;
   // La categoría más exigente con evidencia manda (un colegio con cocina sigue siendo A2).
   const orden = {A2: 0, B: 1, C: 2};

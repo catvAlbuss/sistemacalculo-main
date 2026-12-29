@@ -95,3 +95,11 @@ test('soft soil (S3/S4) recommends a raft over the area rule, and says why', () 
   assert.match(cim.porque, /Suelo S3 \(blando\)/);
   assert.equal(consultasDelPlano({rasgos: {niveles: 1, luzLosa: 4}, propuesta, suelo: 'S2'}).consultas[0].recomendado, 'zapatas');
 });
+
+test('con azotea se propone techo plano, aunque la arquitectura escriba una pendiente (Ilo: PENDIENTE 1 % es el desagüe)', () => {
+  const techo = (rasgos, pendienteAnotada = false) => consultasDelPlano({rasgos: {niveles: 2, ...rasgos}, pendienteAnotada}).consultas.find((c) => c.clave === 'techoDosAguas');
+  assert.equal(techo({cubierta: true, azotea: true}).recomendado, false);
+  assert.equal(techo({cubierta: true, azotea: true}, true).recomendado, false);
+  assert.equal(techo({cubierta: true}).recomendado, true);
+  assert.equal(techo({cubierta: true}, true), undefined);
+});

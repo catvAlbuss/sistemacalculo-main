@@ -6,6 +6,7 @@
 //  - "/no_think" desactiva el razonamiento largo de Qwen3;
 //  - como máximo 3 rondas de herramientas por pedido.
 
+import {conEfecto, ordenarPorPedido, pedidoSinVerse} from "./efectoDibujo.js";
 import {SKILLS, toolDefinitions} from "./skills/index.js";
 import {memoriaDelAgente} from "./conocimiento.js";
 import {estadoDeSesion} from "./estadoAgente.js";
@@ -16,6 +17,7 @@ import {cambioDelTexto} from './cambiosElementos.js';
 import {registrarPedido} from '../aprendizaje/registro.js';
 import {aceroDeTexto} from './skills/estructuraPlano.js';
 import {REVISION_TRAS_ACCION, controlDeEscrituras} from './cicloEjecucion.js';
+import {resultadoParaIA} from './resultadoParaIA.js';
 
 // memoria: "auto" | "completa" | "corta". En "auto", los modelos grandes o en la nube
 // (ChatGPT, Claude, gpt-oss, >= 14B) reciben la memoria completa del agente
@@ -85,7 +87,7 @@ function parseArguments(raw) {
 // El modelo escribió mal la llamada a la herramienta (Ollama: "XML syntax error…" con 500).
 const LLAMADA_MAL_ESCRITA = /XML syntax error|tool call|function call|unexpected (end|token)|failed to parse/i;
 
-async function chat({settings, messages, tools, fetchImpl, signal, temperature = 0.2, obligar = false}) {
+async function chat({settings, messages, tools, fetchImpl, signal, temperature = 0.2, obligar = false, sinHerramientas = false}) {
   const response = await fetchImpl(`${settings.baseUrl.replace(/\/+$/, "")}/chat/completions`, {
     method: "POST",
     signal,
@@ -94,7 +96,7 @@ async function chat({settings, messages, tools, fetchImpl, signal, temperature =
       ? {"Content-Type": "application/json", Accept: "application/json", "X-Requested-With": "XMLHttpRequest", "X-CSRF-TOKEN": (typeof document !== "undefined" ? document.querySelector('meta[name="csrf-token"]')?.content : "") ?? ""}
       : {"Content-Type": "application/json", ...(settings.apiKey ? {Authorization: `Bearer ${settings.apiKey}`} : {})},
     ...(usaServidor(settings) ? {credentials: "same-origin"} : {}),
-    body: JSON.stringify({model: settings.model, messages, tools, tool_choice: obligar && tools ? "required" : "auto", temperature, stream: false}),
+    body: JSON.stringify({model: settings.model, messages, tools, tool_choice: sinHerramientas ? "none" : obligar && tools ? "required" : "auto", temperature, stream: false}),
   });
   if (!response.ok) {
     const detail = await response.text().catch(() => "");
@@ -375,6 +377,9 @@ export function pideCambio(texto) {
   if (!t || /^[¿]?\s*(por que|porque|como|que|cual|cuanto|cuando|donde|explica\w*|puedes|podrias|sabes)\b/.test(t) && !/\b(cambia|corrige|quita|borra|mueve|agrega|pon)\b/.test(t)) return false;
   return VERBO_DE_CAMBIO.test(t);
 }
+// El plano no quedó distinto: la primera línea de la respuesta, antes que cualquier otra cosa.
+const PLANO_IGUAL = "⚠ El plano sigue IGUAL: comparé el dibujo antes y después y no cambió nada.";
+const CORRIGEN = new Set(["cambiar_elemento", "corregir_estructura", "aplicar_rigidez", "aplicar_diseno", "columnetas"]);
 const SIN_CAMBIO = "⚠ La lámina NO cambió con este pedido: todavía no sé dibujarlo así. Lo dejé registrado para que me lo enseñen (no se pierde). Mientras tanto puedo: agregar cotas, notas o llamadas («acota entre A y C en cimentación», «pon la nota VER DETALLE 1 junto a B/2»); mover, copiar, girar, escalar, borrar o reescribir lo dibujado (selecciónalo y dime qué hacer); o cambiar medidas y decisiones («la viga del eje B es de 30x60», «la losa es maciza», «Hz 0.80»).";
 
 // El agente actúa sobre el dibujo: si el pedido era un cambio y la lámina quedó igual, se dice sin
@@ -385,20 +390,31 @@ export async function runAgent(opciones) {
   // otra cosa («para los planos de losas aligeradas») y le contestaba «¿malla o bastones?». Si el
   // mensaje no responde la pregunta, la construcción guiada queda en pausa y se atiende el pedido.
   const pausada = pausarConstruccionSiCambiaDeTema(text, opciones.accionSolicitada, context?.memoria);
-  const r = await ejecutarPedido(opciones);
+  const {resultado: r, efecto} = await conEfecto(context, (medir) => ejecutarPedido({...opciones, medir}));
   if (pausada) r.reply = `${r.reply ?? ""}\n\n${pausada}`.trim();
-  const cambio = medible && context.revisionDibujo !== antes;
+  // Redibujar lo mismo no es un cambio: manda la comparación del dibujo (efectoDibujo.js); el contador solo
+  // queda para contextos que no se pueden comparar.
+  const corrigio = r.steps.some((s) => CORRIGEN.has(s.tool) && s.result?.ok !== false);
+  const cambio = medible && (efecto ? efecto.cambio && !(efecto.soloRotulo && corrigio) : context.revisionDibujo !== antes);
   const pendiente = r.steps.some((s) => s.result?.cancelado || s.result?.opciones?.length) || Boolean(context?.memoria?.construccion?.pendiente);
   // Si la herramienta ya dijo por qué no se hizo, el consejo general confunde.
   const explicado = r.directa && r.steps.some((s) => s.result?.ok === false && s.result.error);
-  if (medible && pideCambio(text) && !cambio && !pendiente && !explicado && !r.reply.includes(SIN_CAMBIO)) {
-    r.reply = `${r.reply}\n\n${SIN_CAMBIO}`.trim();
+  const igual = medible && !cambio && !pendiente && (corrigio || (explicado && pideCambio(text)));
+  if (medible && pideCambio(text) && !cambio && !pendiente && !explicado && !r.steps.some((s) => s.result?.yaEra) && !r.reply.includes(SIN_CAMBIO)) {
+    if (!igual) r.reply = `${r.reply}\n\n${SIN_CAMBIO}`.trim();
     // Lo que el agente no supo dibujar queda registrado: es la lista real de lo que le falta aprender.
     const pedido = {texto: String(text ?? "").slice(0, 500), herramientas: [...new Set(r.steps.map((s) => s.tool))].slice(0, 10),
       errores: r.steps.map((s) => s.result?.error).filter(Boolean).slice(0, 3).map((e) => String(e).slice(0, 200))};
     try { void Promise.resolve((context.registrarPedido ?? registrarPedido)(pedido)).catch(() => {}); } catch { /* sin servidor */ }
   }
-  return medible ? {...r, dibujoCambiado: cambio} : r;
+  // Una acción que debía cambiar el dibujo y no lo cambió se dice primero, no al final ni entre líneas.
+  if (igual && !r.reply.startsWith("⚠")) {
+    r.reply = `${efecto?.soloRotulo ? "⚠ Solo cambió el rótulo (fecha o cuadro de revisiones): la estructura dibujada sigue igual." : PLANO_IGUAL}\n${r.reply}`.trim();
+  }
+  // Cambió, pero la medida que pidió no se lee en lo nuevo: que lo revise.
+  const sinVerse = cambio && corrigio ? pedidoSinVerse(text, efecto) : [];
+  if (sinVerse.length) r.reply = `${r.reply}\n⚠ Ojo: pediste ${sinVerse.join(" y ")} y no lo encuentro escrito en lo que cambió. Revísalo en el plano.`;
+  return medible ? {...r, dibujoCambiado: cambio, efecto: efecto?.cambio ? ordenarPorPedido(efecto, text) : null} : r;
 }
 
 // Herramientas que calculan y dibujan (pueden tardar en planos grandes): el panel muestra el aviso
@@ -421,7 +437,7 @@ export async function correrHerramienta(skill, args, context, onProgress = () =>
 }
 
 const CAMBIOS_DIRECTOS = new Set(["cambiar_elemento", "editar_laminas", "anotar_lamina", "aplicar_rigidez"]);
-async function ejecutarPedido({text, imagenes = [], history = [], accionSolicitada, settings = DEFAULT_AGENT_SETTINGS, context, skills = SKILLS, fetchImpl = globalThis.fetch?.bind(globalThis), onStep = () => {}, onProgress = () => {}, signal}) {
+async function ejecutarPedido({medir = () => null, text, imagenes = [], history = [], accionSolicitada, settings = DEFAULT_AGENT_SETTINGS, context, skills = SKILLS, fetchImpl = globalThis.fetch?.bind(globalThis), onStep = () => {}, onProgress = () => {}, signal}) {
   const limitacion = limitacionDelPedido(text, history, context?.memoria ?? {});
   if (limitacion && !usaServidor(settings)) return {reply: limitacion, steps: [], usage: {prompt: 0, completion: 0}};
   if (limitacion) {
@@ -435,12 +451,12 @@ async function ejecutarPedido({text, imagenes = [], history = [], accionSolicita
   // Pedido inequívoco y sin fotos: la herramienta corre directo, sin gastar tokens.
   // «la viga del eje B es de 30x60»: inequívoco. Se ejecuta directo (sin IA que pueda contestar con texto).
   // Lo mismo el botón que confirma un cambio: se hace con sus argumentos, no con los que elija el modelo.
-  const boton = CAMBIOS_DIRECTOS.has(accionSolicitada?.herramienta) && !limitacion ? accionSolicitada : null;
+  const boton = (CAMBIOS_DIRECTOS.has(accionSolicitada?.herramienta) || accionSolicitada?.directa) && !limitacion ? accionSolicitada : null;
   const puntual = boton ? boton.args ?? {} : !imagenes.length && !accionSolicitada && !limitacion ? cambioDelTexto(text) : null;
   const skillPuntual = puntual && skills.find((s) => s.name === (boton?.herramienta ?? "cambiar_elemento"));
   if (skillPuntual) {
     onProgress({fase: 'creando', mensaje: 'Rediseñando y redibujando el elemento…'});
-    const args = boton ? {...puntual} : {accion: "cambiar", ...puntual}; // con accion "quitar" si pidió deshacer su último cambio
+    const args = boton ? {...(boton.args ?? {})} : {accion: "cambiar", ...puntual}; // con accion "quitar" si pidió deshacer su último cambio
     let result;
     try { result = await correrHerramienta(skillPuntual, args, context, onProgress); } catch (error) { result = {ok: false, error: error?.message ?? String(error)}; }
     const step = {tool: skillPuntual.name, args, result};
@@ -469,8 +485,10 @@ Análisis: ${analisis}` : hechos, steps: [step], usage: {prompt: 0, completion: 
   if (ultimaCaptura && !recientes.includes(ultimaCaptura)) historial.unshift({role: "user", content: contenidoDelUsuario(ultimaCaptura.content, ultimaCaptura.imagenes, settings)});
   const analizar = usaServidor(settings);
   // El estado de la sesión va en cada pedido (pocos tokens): el modelo no se pierde entre turnos.
+  // Va después del historial: cambia en cada turno y, delante, impedía reutilizar lo que el proveedor
+  // ya tiene en caché (instrucciones + historial), que se cobra más barato.
   const estado = context ? estadoDeSesion(context) : "";
-  const messages = [{role: "system", content: promptDelSistema(settings)}, ...(estado ? [{role: "system", content: estado}] : []), ...historial, {role: "user", content: contenido}];
+  const messages = [{role: "system", content: promptDelSistema(settings)}, ...historial, ...(estado ? [{role: "system", content: estado}] : []), {role: "user", content: contenido}];
   if (limitacion) messages.splice(1, 0, {role: 'system', content: `Capacidad pendiente de implementación: ${limitacion} Investiga las referencias disponibles para precisar qué falta. Este pedido solo permite consultas; no está permitido modificar el CAD ni afirmar que el detalle se generó.`});
   if (accionSolicitada && !limitacion) {
     if (!skills.some((s) => s.name === accionSolicitada.herramienta)) throw new Error('La acción solicitada no está disponible.');
@@ -483,6 +501,8 @@ Análisis: ${analisis}` : hechos, steps: [step], usage: {prompt: 0, completion: 
   let analisisPendiente = false, analisisHecho = false;
   // Pedido de cambio contestado con texto y sin tocar el dibujo: una vez se le exige actuar.
   const revisionInicial = typeof context?.revisionDibujo === "number" ? context.revisionDibujo : null;
+  // ¿Sigue igual el dibujo? Aunque se haya redibujado (compara; no cuenta).
+  const sigueIgual = () => context.revisionDibujo === revisionInicial || medir()?.cambio === false;
   let insistido = false, obligar = false;
   const imagenesDelLote = [];
   const maxRondas = analizar ? MAX_ROUNDS_SERVIDOR : MAX_ROUNDS;
@@ -490,7 +510,9 @@ Análisis: ${analisis}` : hechos, steps: [step], usage: {prompt: 0, completion: 
     let respuesta;
     try {
       onProgress({fase: 'pensando', mensaje: 'Preparando tu proyecto…'});
-      respuesta = await chatConReintento({settings, messages, tools: round < maxRondas ? tools : undefined, fetchImpl, signal, obligar});
+      // Última ronda: solo texto. En el servidor las herramientas siguen declaradas (Claude las exige si el
+      // historial las usó, y así se conserva la caché).
+      respuesta = await chatConReintento({settings, messages, tools: round < maxRondas || analizar ? tools : undefined, sinHerramientas: analizar && round >= maxRondas, fetchImpl, signal, obligar});
       obligar = false;
     } catch (error) {
       if (error?.name === "AbortError") throw error;
@@ -513,7 +535,7 @@ Análisis: ${analisis}` : hechos, steps: [step], usage: {prompt: 0, completion: 
     usage.prompt += used?.prompt_tokens ?? 0;
     usage.completion += used?.completion_tokens ?? 0;
     const calls = message.tool_calls ?? [];
-    if (!calls.length && analizar && !insistido && !limitacion && round < maxRondas && revisionInicial !== null && pideCambio(text) && context.revisionDibujo === revisionInicial
+    if (!calls.length && analizar && !insistido && !limitacion && round < maxRondas && revisionInicial !== null && pideCambio(text) && sigueIgual()
         && !steps.some((s) => s.result?.cancelado || s.result?.opciones?.length)) {
       insistido = true; obligar = true;
       messages.push({role: "assistant", content: message.content ?? ""},
@@ -522,7 +544,7 @@ Análisis: ${analisis}` : hechos, steps: [step], usage: {prompt: 0, completion: 
     }
     if (!calls.length) return {reply: limitacion ? `${steps.length ? `${respuestaHonesta('', steps)}\n\n` : ''}${limitacion}` : respuestaConAnalisis(message.content, steps, analizar), steps, usage};
 
-    messages.push({role: "assistant", content: message.content ?? "", tool_calls: calls});
+    messages.push({role: "assistant", content: message.content ?? "", tool_calls: calls, ...(message.bloques_claude ? {bloques_claude: message.bloques_claude} : {})});
     const revisiones = new Map();
     let repeticion = false;
     for (const call of calls) {
@@ -561,7 +583,7 @@ Análisis: ${analisis}` : hechos, steps: [step], usage: {prompt: 0, completion: 
       const step = {tool: call.function?.name, args, result};
       steps.push(step);
       onStep(step);
-      messages.push({role: "tool", tool_call_id: call.id, content: JSON.stringify(result)});
+      messages.push({role: "tool", tool_call_id: call.id, content: JSON.stringify(resultadoParaIA(result))});
       if (analizar && result?.ok && ANALISIS_TRAS.has(skill?.name)) analisisPendiente = true;
       if (skill?.name === 'analizar_proyecto') analisisHecho = true;
       escrituras.registrar(skill?.name, result);
@@ -586,7 +608,7 @@ Análisis: ${analisis}` : hechos, steps: [step], usage: {prompt: 0, completion: 
         const id = `revision-${steps.length}`;
         // Mensajes completos de herramientas: el proveedor recibe evidencia, no una promesa.
         messages.push({role: 'assistant', content: '', tool_calls: [{id, type: 'function', function: {name: revisor.name, arguments: JSON.stringify(revisionArgs)}}]},
-          {role: 'tool', tool_call_id: id, content: JSON.stringify(revision)});
+          {role: 'tool', tool_call_id: id, content: JSON.stringify(resultadoParaIA(revision))});
         if (revision?.ok === false || esperaRespuesta(revision, context)) return {reply: `${respuestaHonesta('', steps)}\nLa comprobación quedó pendiente; no doy el proyecto por terminado.`, steps, usage};
     }
     // Revisión de ingeniería obligatoria (una por pedido) después de leer, proponer o dibujar:
@@ -601,7 +623,7 @@ Análisis: ${analisis}` : hechos, steps: [step], usage: {prompt: 0, completion: 
       onStep(paso);
       const id = `analisis-${steps.length}`;
       messages.push({role: 'assistant', content: '', tool_calls: [{id, type: 'function', function: {name: analista.name, arguments: '{}'}}]},
-        {role: 'tool', tool_call_id: id, content: JSON.stringify(analisis)});
+        {role: 'tool', tool_call_id: id, content: JSON.stringify(resultadoParaIA(analisis))});
     }
     for (const img of imagenesDelLote.splice(0)) {
       messages.push({role: 'user', content: [{type: 'text', text: `Imagen pedida con mirar_plano — ${img.titulo} Analízala con criterio de ingeniero.`}, {type: 'image_url', image_url: {url: img.url, detail: 'high'}}]});

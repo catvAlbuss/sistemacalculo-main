@@ -46,7 +46,7 @@ export function verificarPlatea({columnas, huella, h, qadm, malla, df = 1.5, fc 
   const s = enServicio(0), e = enServicio(0.8);
   // Presión neta: el EMS da qadm a la profundidad Df; el peso del suelo retirado no la aumenta.
   const qneta = s.q - 1.8 * df, qsismo = e.q - 1.8 * df;
-  if (qneta > qadm + 1e-6) avisos.push(`la presión neta ${(qneta / 10).toFixed(2)} kg/cm² pasa qadm ${(qadm / 10).toFixed(2)}`);
+  if (qneta > qadm + 1e-6) avisos.push(`la presión neta ${(qneta / 10).toFixed(3)} kg/cm² pasa qadm ${(qadm / 10).toFixed(2)} (${Math.ceil(100 * (qneta / qadm - 1))} % más)`);
   if (qsismo > 1.3 * qadm + 1e-6) avisos.push(`la presión neta con sismo ${(qsismo / 10).toFixed(2)} kg/cm² pasa 1.3 qadm`);
   // Cargas últimas: la presión que flexiona la platea es la de las columnas (el peso propio se equilibra solo).
   const Pu = (c) => Math.max(1.4 * c.pd + 1.7 * c.pl, 1.25 * (c.pd + c.pl) + (c.ps ?? 0));

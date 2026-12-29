@@ -78,9 +78,10 @@ test('technical validation preserves sheets; repeated valid generation preserves
     pedirDatos: async (pedido) => { form++; return {decisiones: Object.fromEntries(pedido.consultas.map((q) => [q.clave, q.opciones[0].valor]))}; },
     loadTemplate: async () => ({db: null, config: {modo: 'adaptativa', escalaPlanos: 1}}),
     generaciones: () => generations,
-    borrarGeneracion: (k) => { deletes++; delete generations[k]; return 10; },
+    // Las marcas de «lectura por confirmar» no son láminas: se cuentan aparte.
+    borrarGeneracion: (k) => { if (k === 'propuesta:lectura') return 0; deletes++; delete generations[k]; return 10; },
     iniciarGeneracion: (k) => { clave = k; }, cerrarGeneracion: () => {},
-    draw: (p) => { draws++; primitives = p; generations[clave] = p.length; },
+    draw: (p) => { if (clave === 'propuesta:lectura') return; draws++; primitives = p; generations[clave] = p.length; },
   };
   const skill = SKILLS.find((s) => s.name === 'plano_estructuras');
   const incomplete = await skill.run({}, ctx);

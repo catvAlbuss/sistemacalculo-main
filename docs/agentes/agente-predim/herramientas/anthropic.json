@@ -215,7 +215,7 @@
   },
   {
     "name": "corregir_estructura",
-    "description": "Anota una corrección del ingeniero a una decisión de la estructura propuesta (cimentación, tipo o espesor de losa, losa en el último nivel, f'c, estribos, Hz, Df, acero de la cimentación, espesor de los muros de tabiquería…) y rehace las láminas. El agente la aprende para este plano y los parecidos. Úsalo cuando el ingeniero diga que algo de la propuesta o de las láminas es distinto (ej. 'la losa es maciza', 'usa zapatas', 'el aligerado es de 20'). Diámetro o separación del acero (fierro, varilla) de la platea o las zapatas ('cambia el acero a 5/8', 'Ø1/2 @0.20'): decision=aceroCimentacion con el valor tal cual (no para vigas de cimentación, columnas ni losas: su armado sale del diseño). mallaCimentacion es SOLO si se dibuja la malla completa o solo bastones (sí/no), nunca un diámetro. Espesor de los muros de tabiquería o albañilería ('muros de 13 cm', 'de soga', 'de cabeza'): decision=espesorMuro. Materiales del proyecto (el valor tal cual, con su unidad): f'c de columnas o general ('f'c 280', 'el concreto es 280') → fcColumnas; de vigas, o de vigas y losa juntas ('vigas y losa f'c=280') → fcVigas; solo de la losa → fcLosa; de platea o zapatas → fcCimentacion; de columnetas → fcColumnetas; fluencia del acero ('fy 4200', 'grado 60') → fy; recubrimiento ('recubrimiento de zapatas 7.5 cm') → recubrimientoCimentacion, recubrimientoColumnas, recubrimientoVigas, recubrimientoLosa o recubrimientoColumnetas. Se validan contra la E.060/E.070 y, si están fuera de rango, se rechazan con el motivo. Agregar columnetas NO es una corrección: usa la herramienta columnetas.",
+    "description": "Anota una corrección del ingeniero a una decisión de la estructura propuesta (cimentación, tipo o espesor de losa, losa en el último nivel, f'c, estribos, Hz, Df, acero de la cimentación, espesor de los muros de tabiquería…) y rehace las láminas. El agente la aprende para este plano y los parecidos. Úsalo cuando el ingeniero diga que algo de la propuesta o de las láminas es distinto (ej. 'la losa es maciza', 'usa zapatas', 'el aligerado es de 20'). Losa maciza solo en el sótano o el semisótano ('maciza en el semisótano'): decision=losa con el valor tal cual (el resto sigue aligerado). Diámetro o separación del acero (fierro, varilla) de la platea o las zapatas ('cambia el acero a 5/8', 'Ø1/2 @0.20'): decision=aceroCimentacion con el valor tal cual (no para vigas de cimentación, columnas ni losas: su armado sale del diseño). mallaCimentacion es SOLO si se dibuja la malla completa o solo bastones (sí/no), nunca un diámetro. Espesor de los muros de tabiquería o albañilería ('muros de 13 cm', 'de soga', 'de cabeza'): decision=espesorMuro. Materiales del proyecto (el valor tal cual, con su unidad): f'c de columnas o general ('f'c 280', 'el concreto es 280') → fcColumnas; de vigas, o de vigas y losa juntas ('vigas y losa f'c=280') → fcVigas; solo de la losa → fcLosa; de platea o zapatas → fcCimentacion; de columnetas → fcColumnetas; fluencia del acero ('fy 4200', 'grado 60') → fy; recubrimiento ('recubrimiento de zapatas 7.5 cm') → recubrimientoCimentacion, recubrimientoColumnas, recubrimientoVigas, recubrimientoLosa o recubrimientoColumnetas. Se validan contra la E.060/E.070 y, si están fuera de rango, se rechazan con el motivo. Agregar columnetas NO es una corrección: usa la herramienta columnetas.",
     "input_schema": {
       "type": "object",
       "properties": {
@@ -951,6 +951,73 @@
           "description": "true: llevar el diseño de columnetas y soleras al cuadro de columnetas y al metrado y rehacer las láminas ('aplica el diseño de muros'); false: volver al criterio del despacho"
         }
       }
+    }
+  },
+  {
+    "name": "calcular",
+    "description": "Cálculo exacto: NUNCA saques cuentas de memoria, usa esto. No cambia el dibujo. tipo: operacion (expresion), viga (b,h,mu[,mu_superior,vu]), capacidad_viga (b,h,n,barra), anclaje (barra: desarrollo, gancho, traslape), losa_maciza (luz,largo,h,cm,cv), vigueta (luz,h,cm,cv). m, t, t·m; cargas t/m².",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "tipo": {
+          "type": "string",
+          "enum": [
+            "operacion",
+            "viga",
+            "capacidad_viga",
+            "anclaje",
+            "losa_maciza",
+            "vigueta"
+          ]
+        },
+        "expresion": {
+          "type": "string",
+          "description": "ej. '1.4*0.45+1.7*0.2'"
+        },
+        "b": {
+          "type": "number"
+        },
+        "h": {
+          "type": "number"
+        },
+        "mu": {
+          "type": "number",
+          "description": "momento último que tracciona abajo"
+        },
+        "mu_superior": {
+          "type": "number"
+        },
+        "vu": {
+          "type": "number"
+        },
+        "n": {
+          "type": "integer"
+        },
+        "barra": {
+          "type": "string"
+        },
+        "luz": {
+          "type": "number"
+        },
+        "largo": {
+          "type": "number"
+        },
+        "cm": {
+          "type": "number"
+        },
+        "cv": {
+          "type": "number"
+        },
+        "fc": {
+          "type": "number"
+        },
+        "fy": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "tipo"
+      ]
     }
   }
 ]

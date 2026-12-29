@@ -6,10 +6,12 @@ import {L, line, circle, text, rect} from "../../cad/primitives.js";
 import {detectarColumnas, areasTributarias, deducirEjes, predimensionarZapatas, CARGAS_POR_DEFECTO} from "../../diseno/estructura.js";
 import {ejesDesdeColumnas} from "../../lectura/ejesDeducidos.js";
 import {ejesSinLeer, leerVista, textoPlano, columnasDesdePostes} from "../../lectura/lectorPlano.js";
+import {continuarColumnas} from "../../lectura/continuidadColumnas.js";
+import {firmaDeLectura, marcasDeLectura, modeloDeLectura, textoDeLectura} from "../../lectura/modeloLectura.js";
 import {nivelesBajoTierra, perimetroBajoTierra} from "../../lectura/nivelesBajoTierra.js";
-import {cisternasEnPlanta} from "../../planos/cimentacionPlano.js";
+import {cisternasEnPlanta, murosDelEdificio} from "../../planos/cimentacionPlano.js";
 import {laminaEstructuras} from "../../laminas/laminaEstructuras.js";
-import {laminasConPlantillaPorTramos} from "../../laminas/laminasPlantilla.js";
+import {completarPlanta, laminasConPlantillaPorTramos} from "../../laminas/laminasPlantilla.js";
 import {CAMPOS_TECNICOS, datosTecnicos, parametrosSismicos} from "../../criterios/datosProyecto.js";
 import {cajaTexto, seEncima, desencimarTextos, planearSeparacion} from "../../laminas/cajasTexto.js";
 import {paresCercanos} from "../../laminas/indiceEspacial.js";
@@ -20,8 +22,8 @@ import {metradoEstructuras, aplicarCorrecciones, criteriosMetrado} from "../../m
 import {terminosAprendidos} from "../../metrado/terminologia.js";
 import {descargarPlanilla} from "../../metrado/planillaExcel.js";
 import {ambientesDeLosa, voladosDesdePlanta} from "../../planos/aligeradoPlano.js";
-import {verificarCoherencia} from "../coherencia.js";
-import {consultasDelPlano, aplicarRespuestas, textoConsultas, cimentacionRecomendada} from "../consultas.js";
+import {verificarCoherencia, textoHz} from "../coherencia.js";
+import {consultasDelPlano, aplicarRespuestas, textoConsultas, cimentacionRecomendada, esCubiertaLiviana} from "../consultas.js";
 import {buscarUbicacion, textoUbicacion, categoriaPorUso} from "../../criterios/ubicacion.js";
 import {moduloUnico, numeroModulo, vistasDelModulo, formatoDeReferencia, memoriaParaModulo} from "../referenciasProyecto.js";
 import {datosTecnicosFaltantes, firmaDeGeneracion} from '../contratoDibujo.js';
@@ -30,11 +32,12 @@ import {cargarEstiloDespacho} from './estiloDespacho.js';
 import {preferenciasDe, registroDe} from './justificacion.js';
 import {resumenRegistro} from '../../criterios/justificacion.js';
 import {revisarContraNorma, textoRevisorNorma} from '../../laminas/revisorNorma.js';
+import {efectoEntre, fotoDelDibujo} from "../efectoDibujo.js";
 import {PARAMETROS_MATERIALES, CLAVES_MATERIALES, esMaterial, valorMaterial, validarMaterial, materialesDelProyecto, conMateriales, textoMateriales, textoValorMaterial, avisosDeIntegracion, valoresDeMateriales} from '../../criterios/materiales.js';
 import {estadoDeUso, textoEstadoDeUso} from '../estadoDeUso.js';
 import {dudasDeLectura} from '../../analisis/fidelidad.js';
 import {cambiosDe, columnasConCambios, lecturaConCambios} from '../cambiosElementos.js';
-import {columnetasAgregadasDe} from '../columnetasAgregadas.js';
+import {columnetasAgregadasDe, proponerColumnetas} from '../columnetasAgregadas.js';
 import {anotacionesDe, reaplicarAnotaciones} from './anotaciones.js';
 import {avisoRotulo, identidadDe, revisarIdentidad} from '../identidadPlano.js';
 
@@ -90,10 +93,14 @@ export function correccionesDeSesion(decisiones = []) {
   const o = {};
   if (["zapatas", "platea"].includes(ultimo.cimentacion)) o.cimentacion = ultimo.cimentacion;
   if (Number(ultimo.espesorLosa) > 0) o.espesorLosa = Number(ultimo.espesorLosa);
-  for (const k of ["losaDeTecho", "techoDosAguas", "mallaCimentacion"]) if (typeof ultimo[k] === "boolean") o[k] = ultimo[k];
+  for (const k of ["losaDeTecho", "techoDosAguas", "mallaCimentacion", "cimientoCorrido"]) if (typeof ultimo[k] === "boolean") o[k] = ultimo[k];
   // «Maciza en el semisótano» es solo la losa de ese nivel; lo demás sigue la regla (aligerado salvo pedido).
   if (typeof ultimo.losa === "string" && /s[oó]tano/.test(ultimo.losa)) o.losaSotanos = {[/semi/.test(ultimo.losa) ? "semisotano" : "sotano"]: /maciz/.test(ultimo.losa) ? "maciza" : "aligerada"};
-  else if (typeof ultimo.losa === "string") o.losaMaciza = /maciz/.test(ultimo.losa);
+  else if (typeof ultimo.losa === "string") {
+    o.losaMaciza = /maciz/.test(ultimo.losa);
+    // «maciza» a secas es toda la losa; «aligerada y maciza», solo los baños.
+    o.todaMaciza = o.losaMaciza && !/aligerad/.test(ultimo.losa);
+  }
   if (aceroComoOpcion(ultimo.aceroCimentacion)) o.aceroCimentacion = aceroComoOpcion(ultimo.aceroCimentacion);
   if (Number(ultimo.espesorMuro) > 0) o.espesorMuro = Number(ultimo.espesorMuro);
   // f'c, fy y recubrimientos que fijó el ingeniero (criterios/materiales.js).
@@ -112,16 +119,30 @@ export function materialesDeSesion(ctx) {
   let guardadas = {};
   try { guardadas = soloMateriales(ctx?.datosProyecto?.()?.decisionesAgente?.sesion ?? []); } catch { /* sin datos del proyecto */ }
   const sesion = soloMateriales(ctx?.memoria?.decisionesSesion);
-  return materialesDelProyecto({...delPlano, ...guardadas, ...sesion});
+  const m = materialesDelProyecto({...delPlano, ...guardadas, ...sesion});
+  let lista = [];
+  try { lista = ctx?.datosProyecto?.()?.decisionesAgente?.sesion ?? []; } catch { /* sin datos del proyecto */ }
+  const estribos = estribosDeTexto([...lista, ...(ctx?.memoria?.decisionesSesion ?? [])].findLast((d) => d.clave === "estribos")?.valor);
+  return estribos ? {...m, estribos} : m;
 }
 
-// Lo que hay dibujado, para saber si un cambio se ve: textos (con su lugar) y cantidad de entidades.
-function huellaDelDibujo(ctx) {
-  const es = ctx.entidadesDelAgente?.() ?? [];
-  const r = (v) => Math.round((Number(v) || 0) * 100);
-  return `${es.length}|${es.map((e) => { const p = e.location ?? e.position; return e.contents ?? e.textString ? `${e.contents ?? e.textString}@${r(p?.x)},${r(p?.y)}` : ""; }).filter(Boolean).sort().join("¦")}`;
+// Estribos de columna dichos en el chat → {barra, distribucion} («3/8": 1@.05, 8@.10, resto @.20», «8 a 10 cm,
+// resto a 20»). Sin el resto, el del despacho (0.20 m). null si no hay una distribución.
+export function estribosDeTexto(texto) {
+  const t = String(texto ?? "").toLowerCase().replace(/(\d),(\d)/g, "$1.$2").replace(/(^|[^\d])\.(\d)/g, "$10.$2");
+  const barra = /(1\/4|3\/8|1\/2)/.exec(t)?.[1] ?? (/\b8\s*mm/.test(t) ? "8mm" : null);
+  const q = t.replace(/\d\/\d\s*("|''|pulg\w*)?/g, " ").replace(/\b8\s*mm/g, " ");
+  const metros = (n) => (Number(n) > 1 ? Number(n) / 100 : Number(n));
+  const grupos = [...q.matchAll(/(\d+)\s*(?:estribos?\s*)?(?:@|\ba\b|\bcada\b)\s*(\d+(?:\.\d+)?)/g)].map((m) => ({n: Number(m[1]), s: metros(m[2])}));
+  const resto = /r(?:es)?to\.?\s*(?:@|a|cada)?\s*(\d+(?:\.\d+)?)/.exec(q);
+  const conf = grupos.findLast((g) => g.n > 1);
+  if (!conf || !(conf.s >= 0.03 && conf.s <= 0.3)) return null;
+  const primero = grupos.find((g) => g.n === 1)?.s ?? 0.05, r = resto ? metros(resto[1]) : 0.2, f = (v) => v.toFixed(3).replace(/0$/, "");
+  return {barra: barra && barra !== "8mm" ? `${barra}"` : null, distribucion: `1@${f(primero)}, ${conf.n}@${f(conf.s)}, Rto.@${f(r)} C/E`};
 }
 
+
+const NOMBRE_CUADRO = {cuadroColumnas: "CUADRO DE COLUMNAS Y PLACAS", cuadroVigas: "CUADRO DE VIGAS", cuadroColumnetas: "CUADRO DE COLUMNETAS", notas: "ESPECIFICACIONES TÉCNICAS"};
 // Un cambio pedido por el ingeniero se DIBUJA: si ya hay láminas del agente, se rehacen en su lugar con
 // el cambio (mismo pedido de la última vez). Devuelve null si no hay láminas que rehacer.
 export async function rehacerLaminas(ctx) {
@@ -130,7 +151,7 @@ export async function rehacerLaminas(ctx) {
   if (!hay) return null;
   revisarIdentidad(ctx);
   const plano = ESTRUCTURA_SKILLS.find((x) => x.name === "plano_estructuras");
-  const antes = huellaDelDibujo(ctx);
+  const antes = fotoDelDibujo(ctx);
   // Tras recargar la página la sesión está vacía: se retoma lo que se decidió al generar estas láminas.
   const guardadas = ctx.datosProyecto?.().decisionesAgente;
   if (!ctx.memoria.ultimaGeneracion && guardadas) {
@@ -147,14 +168,14 @@ export async function rehacerLaminas(ctx) {
     ctx.pedirDatos = null;
     const r = await plano.run(args, ctx);
     // Se redibujó, pero quedó idéntico: el generador no dibuja ese cambio. Se dice, no se da por hecho.
-    return r.ok && !r.sinCambios && huellaDelDibujo(ctx) === antes ? {...r, igual: true} : r;
+    return r.ok && !r.sinCambios && efectoEntre(antes, fotoDelDibujo(ctx))?.cambio === false ? {...r, igual: true} : r;
   } catch (error) { console.error("rehacerLaminas:", error); return {ok: false, error: error?.message ?? String(error)}; } finally { ctx.pedirDatos = pedir; }
 }
 // El mensaje dice lo que pasó con el dibujo: rehecho, igual o sin poder rehacerse.
-function conLaminasRehechas(hecho, r) {
+function conLaminasRehechas(hecho, r, {yaEra = false} = {}) {
   if (!r) return {ok: true, mensaje: `${hecho} Aún no hay láminas: pide «genera el plano de estructuras» y saldrán con este cambio.`};
   if (r.ok && r.sinCambios) return {ok: true, sinCambios: true, mensaje: `${hecho} Las láminas no cambian con esto: el dibujo ya lo tenía así.`};
-  if (r.ok && r.igual) return {ok: true, sinCambios: true, mensaje: `${hecho} Rehice las láminas, y salieron IGUALES: o el dibujo ya estaba así, o el generador todavía no dibuja ese cambio. La lámina no cambió.`};
+  if (r.ok && r.igual) return {ok: true, sinCambios: true, yaEra, mensaje: `⚠ El plano NO cambió. ${hecho} Rehice las láminas y salieron iguales: ${yaEra ? "ya estaban así" : "ese dato no cambia nada de lo que se dibuja en este plano"}.`};
   if (r.ok) {
     const m = `${hecho} Rehice las láminas con el cambio${r.laminas?.length ? ` (${r.laminas.join(", ")})` : ""}.`;
     return {...r, rehecho: true, mensaje: `${m}\n${r.mensaje ?? ""}`, ...(r.resumen ? {resumen: `${m}\n${r.resumen}`} : {})};
@@ -213,7 +234,9 @@ async function corregirMaterial(ctx, clave, valor, motivo) {
   const cambio = antes === v.valor ? `${def.corto} ya era ${textoValorMaterial(clave, v.valor)}` : `Cambié ${def.corto} a ${textoValorMaterial(clave, v.valor)} (antes ${textoValorMaterial(clave, antes)})`;
   const pendientes = avisosDeIntegracion(m);
   const hecho = `${cambio}. Sustento: ${v.sustento} Materiales del proyecto: ${textoMateriales(m)}.${pendientes.length ? ` ${pendientes.join(" ")}` : ""}`;
-  return {...conLaminasRehechas(hecho, await rehacerLaminas(ctx)), materiales: m};
+  const r = {...conLaminasRehechas(hecho, await rehacerLaminas(ctx), {yaEra: antes === v.valor}), materiales: m};
+  if (r.ok && !r.sinCambios && antes !== v.valor) r.deshacer = {herramienta: "corregir_estructura", texto: `Deshacer: ${def.corto} vuelve a ${textoValorMaterial(clave, antes)}`, args: {decision: clave, valor: textoValorMaterial(clave, antes)}};
+  return r;
 }
 
 // De qué habla el ingeniero cuando corrige cada decisión (sin tildes, en minúsculas).
@@ -268,6 +291,7 @@ function valorDeDecision(clave, valor) {
     if (!Number.isFinite(n) || n <= 0) return null;
     return clave === "espesorLosa" && n > 1 ? n / 100 : n; // "25 cm" → 0.25
   }
+  if (clave === "estribos") { const e = estribosDeTexto(t); return e ? `${e.barra ? `${e.barra} ` : ""}${e.distribucion}` : null; }
   if (clave === "cimentacion") return /zapat/.test(t) ? "zapatas" : /platea/.test(t) ? "platea" : /corrid/.test(t) ? "cimiento corrido" : null;
   if (clave === "losa") {
     // «Solo aligerado», «sin losa maciza», «no quiero maciza», «todo aligerado»: aligerada, aunque
@@ -552,6 +576,7 @@ export const ESTRUCTURA_SKILLS = [
       distrito: {type: "string", description: "Solo al elegir una opción de ubicación: 'DEPARTAMENTO/PROVINCIA/DISTRITO'"},
     }},
     async run(args, ctx) {
+      const regian = {...(ctx.datosProyecto?.() ?? {})}; // para «Deshacer»
       const {guardados, invalidos} = guardarDatos(args, ctx);
       // Ubicación → zona sísmica por la tabla de la E.030 (sin IA). Si el texto es ambiguo o se
       // contradice (distrito que no está en el departamento nombrado), se pregunta con botones.
@@ -592,14 +617,18 @@ export const ESTRUCTURA_SKILLS = [
       const {tiene, faltan, sismo} = textoDatos(ctx.datosProyecto?.() ?? {});
       // Datos nuevos con láminas ya dibujadas: se rehacen con ellos (sin pregunta de ubicación pendiente).
       const rehechas = guardados.length && !opcionesUbicacion ? await rehacerLaminas(ctx) : null;
+      const redibujado = rehechas?.ok && !rehechas.sinCambios && !rehechas.igual;
+      // Solo si cada dato tenía valor antes: lo que estaba vacío no se puede volver a dejar vacío desde aquí.
+      const volver = redibujado && !args.ubicacion && !args.distrito && guardados.every((k) => String(regian[k] ?? "").trim())
+        ? {deshacer: {herramienta: "datos_proyecto", texto: `Deshacer: ${guardados.map((k) => `${ETIQUETA[k]} vuelve a ${regian[k]}`).join(", ")}`, args: Object.fromEntries(guardados.map((k) => [k, regian[k]]))}} : {};
       return {
-        ok: true, ...(rehechas?.ok && !rehechas.sinCambios ? {rehecho: true, laminas: rehechas.laminas} : {}),
+        ok: true, ...(redibujado ? {rehecho: true, laminas: rehechas.laminas} : {}), ...volver,
         mensaje: `${guardados.length ? `Guardé ${guardados.map((k) => ETIQUETA[k]).join(", ")} en Datos del proyecto. ` : ""}` +
           `${ubic.length ? `${ubic.join(" ")} ` : ""}` +
           `${sugerencia ? `Categoría sugerida: ${sugerencia.categoria} (${sugerencia.porque}); confírmala. ` : ""}` +
           `${tiene.length ? `Datos del proyecto: ${tiene.join(", ")}${sismo.length ? ` (${sismo.join(", ")})` : ""}.` : "Aún no hay datos del proyecto."}` +
           `${faltan.length ? ` Faltan: ${faltan.join(", ")}; sin ellos uso el criterio del despacho y lo aviso.` : ""}` +
-          `${!guardados.length ? "" : !rehechas ? " Aún no hay láminas: saldrán con estos datos al generarlas." : rehechas.ok && rehechas.sinCambios ? " Las láminas no cambian con estos datos." : rehechas.ok ? ` Rehice las láminas con estos datos${rehechas.laminas?.length ? ` (${rehechas.laminas.join(", ")})` : ""}.` : ` NO pude rehacer las láminas: ${rehechas.error ?? "error"}; el dibujo sigue como estaba.`}`,
+          `${!guardados.length ? "" : !rehechas ? " Aún no hay láminas: saldrán con estos datos al generarlas." : rehechas.ok && (rehechas.sinCambios || rehechas.igual) ? " Las láminas no cambian con estos datos." : rehechas.ok ? ` Rehice las láminas con estos datos${rehechas.laminas?.length ? ` (${rehechas.laminas.join(", ")})` : ""}.` : ` NO pude rehacer las láminas: ${rehechas.error ?? "error"}; el dibujo sigue como estaba.`}`,
         avisos: [...(invalidos.length ? [`No guardé (fuera de rango o mal escrito): ${invalidos.join("; ")}.`] : []), ...(ctx.memoria?.avisoInventados ? [ctx.memoria.avisoInventados] : [])],
         ...(opcionesUbicacion ? {opciones: opcionesUbicacion}
           : sugerencia ? {opciones: [{texto: `Sí, categoría ${sugerencia.categoria}`, recomendada: true, herramienta: "datos_proyecto", args: {categoria: sugerencia.categoria}}, ...["A2", "B", "C"].filter((c) => c !== sugerencia.categoria).map((c) => ({texto: `Categoría ${c}`, herramienta: "datos_proyecto", args: {categoria: c}}))]}
@@ -686,7 +715,7 @@ export const ESTRUCTURA_SKILLS = [
       return {
         ok: true,
         mensaje: `${generado}Metrado de estructuras de ${met.proyecto ?? "el proyecto"} (${met.partidas.filter((p) => !p.titulo).length} partidas): ` +
-          `excavación ${r2(met.resumen.excavacion)} m³; concreto ${r2(met.resumen.concreto)} m³ (cimentación ${r2(tot(/^02\.03\.0[12]\.01$/))}, columnas ${r2(tot(/^02\.03\.06\.01\.01$/))}, vigas ${r2(tot(/^02\.03\.07\.01\.01$/))}, losa ${r2(tot(/^02\.03\.11\.01$/))}); ` +
+          `excavación ${r2(met.resumen.excavacion)} m³; concreto ${r2(met.resumen.concreto)} m³ (cimentación ${r2(tot(/^02\.03\.0[12]\.01$/))}, columnas ${r2(tot(/^02\.03\.06\.01\.01$/))}, vigas ${r2(tot(/^02\.03\.07\.01\.01$/))}, losa ${r2(tot(/^02\.03\.1(?:1|2)\.01$/))}); ` +
           `acero ${r2(met.resumen.acero)} kg; encofrado ${r2(met.resumen.encofrado)} m².${corregidas ? ` Apliqué ${corregidas} corrección(es) que el despacho hizo en un plano parecido.` : ""}${excel}`,
         avisos: met.notas,
       };
@@ -723,13 +752,17 @@ export const ESTRUCTURA_SKILLS = [
         return conLaminasRehechas(`Guardé ${ETIQUETA[clave]} = ${valor} en Datos del proyecto (estudio de suelos).`, await rehacerLaminas(ctx));
       }
       const motivo = motivoDelIngeniero(args.motivo, ctx);
+      // Lo que regía antes de esta corrección (para el «ya estaba así» y para deshacer).
+      const previo = ctx.memoria.decisionesSesion?.findLast((d) => d.clave === clave)?.valor;
       const {propuesto} = await aprender(ctx, {clave, valor, motivo});
+      const regia = previo ?? propuesto;
       delete ctx.memoria.propuesta; // la próxima propuesta ya la incluye
       delete ctx.memoria.preguntaAbierta; // si respondía a una pregunta del agente, ya está
       (ctx.memoria.decisionesSesion ??= []).push({clave, valor, porque: motivo});
       const v = typeof valor === "boolean" ? (valor ? "sí" : "no") : valor;
       const rehechas = await rehacerLaminas(ctx);
-      const r = conLaminasRehechas(`Cambié ${DECISIONES[clave].nombre} a ${v}${propuesto !== null && propuesto !== valor ? ` (yo había propuesto ${typeof propuesto === "boolean" ? (propuesto ? "sí" : "no") : propuesto})` : ""}; lo tendré en cuenta en los planos parecidos.`, rehechas);
+      const r = conLaminasRehechas(`Cambié ${DECISIONES[clave].nombre} a ${v}${propuesto !== null && propuesto !== valor ? ` (yo había propuesto ${typeof propuesto === "boolean" ? (propuesto ? "sí" : "no") : propuesto})` : ""}; lo tendré en cuenta en los planos parecidos.`, rehechas, {yaEra: regia === valor});
+      if (r.ok && !r.sinCambios && regia !== null && regia !== undefined && regia !== valor) r.deshacer = {herramienta: "corregir_estructura", texto: `Deshacer: ${DECISIONES[clave].nombre} vuelve a ${typeof regia === "boolean" ? (regia ? "sí" : "no") : regia}`, args: {decision: clave, valor: typeof regia === "boolean" ? (regia ? "sí" : "no") : String(regia)}};
       // Qué acero quedó dibujado (la separación la pone el agente si el ingeniero solo dio el diámetro).
       const cim = rehechas?.ok ? ctx.memoria.modeloEstructural?.cimentacion : null;
       let acero = "";
@@ -907,20 +940,25 @@ export const ESTRUCTURA_SKILLS = [
         const previas = {...(ctx.memoria.respuestasFormulario ?? {}), ...(guiada ?? {}), ...correccionesDeSesion(ctx.memoria.decisionesSesion)};
         const nuevas = c.consultas.filter((q) => !(q.clave in previas));
         // Haber abierto el formulario antes no confirma los campos que siguen vacíos.
-        const abrir = Boolean(ctx.pedirDatos) && (faltanTecnicos.length > 0 || nuevas.length > 0);
+        // Lo dudoso de la lectura se confirma en el mismo formulario (una vez por lectura).
+        const lectura = ctx.pedirDatos ? preguntaDeLectura(ctx, niveles, {vista: args.vista, soloDudas: true}) : null;
+        const abrir = Boolean(ctx.pedirDatos) && (faltanTecnicos.length > 0 || nuevas.length > 0 || Boolean(lectura));
         if (!abrir) respuestas = Object.fromEntries(Object.entries(previas).filter(([k]) => c.consultas.some((q) => q.clave === k)));
         else {
           const faltan = [...faltanTecnicos, ...["proyecto", "entidad", "especialista", "cip"].filter((k) => !String(datosAntes[k] ?? "").trim())];
           const d = propuesta?.decisiones ?? {};
           const sugeridos = {hz: d.hz?.valor, df: d.df?.valor, niveles: rasgos?.niveles};
           // En el formulario solo lo que aún no se respondió.
-          const nuevos = await ctx.pedirDatos({faltan, sugeridos, vista: e.titulo || e.vista, consultas: nuevas, informes: nuevas.length ? c.informes : []});
+          const nuevos = await ctx.pedirDatos({faltan, sugeridos, vista: e.titulo || e.vista, consultas: [...(lectura ? [lectura] : []), ...nuevas], informes: nuevas.length ? c.informes : []});
+          if (!nuevos && lectura) borrarMarcasLectura(ctx);
           if (!nuevos) return {ok: false, cancelado: true, error: "cancelaste los datos del proyecto, así que no dibujé nada"};
-          const {decisiones, ...datos} = nuevos;
+          const {decisiones: todas, ...datos} = nuevos, {lectura: leido, ...decisiones} = todas ?? {};
           respuestas = {...previas, ...decisiones};
           ctx.memoria.respuestasFormulario = {...previas, ...respuestas};
           const llenos = Object.fromEntries(Object.entries(datos).filter(([, v]) => String(v ?? "").trim() !== ""));
           if (Object.keys(llenos).length) ctx.guardarDatosProyecto?.(llenos);
+          if (lectura && leido === "no") return {ok: false, terminal: true, error: "me dijiste que la lectura del plano tiene algo por corregir, así que no dibujé nada. Dejé marcado lo leído en verde y lo dudoso en rojo: dime qué corrijo (por ejemplo «la columna 2/B es de 0.30x0.50») y vuelve a pedirme el plano"};
+          if (lectura) confirmarLectura(ctx, lectura.firma);
         }
         const faltantes = datosTecnicosFaltantes(ctx.datosProyecto?.() ?? {});
         ctx.memoria.formularioConfirmado = faltantes.length === 0;
@@ -936,7 +974,7 @@ export const ESTRUCTURA_SKILLS = [
         }
         if (eventos.length) delete ctx.memoria.propuesta;
         for (const ev of eventos) (ctx.memoria.decisionesSesion ??= []).push({clave: ev.clave, valor: ev.valor, porque: null});
-        ctx.memoria.consultas = {...c, elegido, respondidas: Object.keys(respuestas).length > 0};
+        ctx.memoria.consultas = {...c, elegido, respondidas: Object.keys(respuestas).length > 0, dadas: Object.keys(respuestas).filter((q) => (respuestas[q] ?? "") !== "")};
       }
       // Rehacer en su lugar: se quitan las láminas que el agente dibujó antes para esta
       // vista (marcadas en el dibujo), en vez de apilar otras debajo.
@@ -973,6 +1011,9 @@ export const ESTRUCTURA_SKILLS = [
         if (resultado.ok) {
           ctx.memoria.ultimaGeneracion = {clave, firma, args: {...(args.vista ? {vista: args.vista} : {}), ...(args.cimentacion ? {cimentacion: args.cimentacion} : {})}};
           delete ctx.memoria.metrado;
+          const faltan = columnetasPorProponer(ctx, e);
+          if (faltan) resultado = {...resultado, columnetasFaltan: faltan,
+            avisos: [...(resultado.avisos ?? []), `Hay ${faltan} encuentros o extremos de muro sin columna ni columneta: la arquitectura no las trae. Pídeme «propón las columnetas» y las marco para que elijas; sin ellas faltan en los planos y en el metrado.`]};
           // Con el proyecto: lo decidido para estas láminas (para rehacerlas igual otro día).
           try { ctx.guardarDatosProyecto?.({decisionesAgente: {args: ctx.memoria.ultimaGeneracion.args, respuestas: ctx.memoria.respuestasFormulario ?? null, sesion: ctx.memoria.decisionesSesion ?? []}}); } catch { /* vale para esta sesión */ }
         }
@@ -1013,6 +1054,9 @@ export const ESTRUCTURA_SKILLS = [
         const op = p.opciones.find((o) => String(o.valor).toLowerCase() === String(args.valor ?? "").trim().toLowerCase())
           ?? p.opciones.find((o) => o.texto.toLowerCase().startsWith(String(args.valor ?? "").trim().toLowerCase()));
         if (!op) return {ok: false, error: `"${args.valor}" no es una opción: ${p.opciones.map((o) => o.valor).join(", ")}.`};
+        if (p.clave === "lectura" && op.valor === "no") {
+          return {ok: true, mensaje: "Dime qué está mal, por ejemplo: «la columna B/3 es de 40x60» o «agrega una columneta en el eje 2 entre A y B». Después escribe «sigue el paso a paso» y te muestro la lectura corregida."};
+        }
         registrarRespuesta(ctx, p, op.valor);
         k.hechas.push(`${p.corta ?? p.pregunta} → ${op.texto}`);
       } else if (accion === "dibujar") {
@@ -1045,8 +1089,57 @@ const ETAPAS_CONSTRUCCION = [
 const CLAVES_ETAPA = {suelo: ["cimentacion", "mallaCimentacion"], losas: ["losaMaciza", "espesorLosa", "losaDeTecho", "techoDosAguas"]};
 const CORTAS = {qadm: "Presión admisible", techoDosAguas: "Techo a dos aguas", niveles: "Niveles", categoria: "Categoría", suelo: "Perfil de suelo", cimentacion: "Cimentación", mallaCimentacion: "Malla completa o bastones en la cimentación", aceroCimentacion: "Acero de cimentación", espesorMuro: "Espesor de muros", losaMaciza: "Losa maciza en baños", espesorLosa: "Espesor de aligerado", losaDeTecho: "Losa en el techo"};
 
+// Muros que la arquitectura dejó sin confinar: cuántas columnetas propondría la herramienta. Solo si son
+// muchas frente a las dibujadas (unas pocas sueltas son decisión del arquitecto); 0 si no hay que avisar.
+function columnetasPorProponer(ctx, e) {
+  try {
+    const {items} = planoArq(ctx), hay = [...(e.listaColumnetas ?? []), ...columnetasAgregadasDe(ctx)];
+    const {tramos} = murosDelEdificio({columnas: e.columnas, items, k: e.escala, cerrarPuertas: false});
+    const n = proponerColumnetas({tramos, columnas: e.columnas, columnetas: hay}).length;
+    return n >= 4 && n > hay.length / 2 ? n : 0;
+  } catch { return 0; }
+}
+
+// Antes de diseñar, el ingeniero confirma lo leído sobre su propio plano. Se pregunta una vez por
+// lectura: si cambia (una corrección, otro plano), se vuelve a mostrar.
+const CLAVE_LECTURA = "propuesta:lectura";
+// soloDudas: en un pedido directo se pregunta solo si hay algo dudoso; una lectura limpia no interrumpe.
+export function preguntaDeLectura(ctx, niveles, {vista = ctx.memoria?.construccion?.vista ?? null, soloDudas = false} = {}) {
+  const e = leerEstructura(ctx, "", vista); // de nuevo: trae las correcciones
+  let modelo;
+  try {
+    const {items} = planoArq(ctx);
+    const {tramos} = murosDelEdificio({columnas: e.columnas, items, k: e.escala, cerrarPuertas: false});
+    modelo = modeloDeLectura({estructura: e, muros: tramos, niveles, plantas: plantasDeArriba(ctx, items, e, niveles).plantasNiveles});
+  } catch { return null; } // sin muros legibles la construcción sigue como antes
+  const firma = firmaDeLectura(modelo);
+  if (ctx.datosProyecto?.()?.lecturaConfirmada === firma || ctx.memoria.lecturaConfirmada === firma) return null;
+  if (soloDudas && !modelo.dudas.length) return null;
+  ctx.memoria.modeloLectura = modelo;
+  try {
+    ctx.borrarGeneracion?.(CLAVE_LECTURA);
+    ctx.iniciarGeneracion?.(CLAVE_LECTURA);
+    ctx.draw(marcasDeLectura(modelo), "Agente: lectura por confirmar", {unitsPerMeter: e.escala});
+  } catch { /* sin visor: queda el texto */ } finally { ctx.cerrarGeneracion?.(CLAVE_LECTURA); }
+  return {clave: "lectura", firma, pregunta: `${textoDeLectura(modelo)}\n¿Está bien leído tu plano?`, corta: "Lectura",
+    porque: "Lo marqué en verde sobre tu plano; un error aquí pasa a todas las láminas.", recomendado: "si",
+    opciones: [{valor: "si", texto: "Sí, está bien leído"}, {valor: "no", texto: "No, hay algo por corregir"}]};
+}
+
+const borrarMarcasLectura = (ctx) => { try { ctx.borrarGeneracion?.(CLAVE_LECTURA); } catch { /* sin marcas */ } };
+function confirmarLectura(ctx, firma) {
+  ctx.memoria.lecturaConfirmada = firma;
+  ctx.guardarDatosProyecto?.({lecturaConfirmada: firma});
+  borrarMarcasLectura(ctx);
+}
+
 function registrarRespuesta(ctx, p, valor) {
   const k = ctx.memoria.construccion;
+  if (p.clave === "lectura") {
+    confirmarLectura(ctx, p.firma);
+    k.pendiente = null;
+    return;
+  }
   if (p.dato) {
     // Niveles y suelo son datos del proyecto (los eligió el ingeniero con un botón).
     ctx.guardarDatosProyecto?.({[p.clave]: String(valor)});
@@ -1098,6 +1191,7 @@ async function avanzarConstruccion(ctx) {
           porque: "Define losas de entrepiso, techo y cargas.", recomendado: leidos,
           opciones: [...new Set([leidos, leidos + 1, Math.max(1, leidos - 1)])].map((v) => ({valor: v, texto: `${v} nivel(es)`}))};
       }
+      if (!pregunta) pregunta = preguntaDeLectura(ctx, Number(k.datos.niveles ?? datos.niveles) || k.rasgos?.niveles || 1);
     } else if (etapa.id === "suelo") {
       // Categoría: la propone el uso de la arquitectura (aulas → colegio → A2); la confirma él.
       if (!String(datos.categoria ?? "").trim() && !("categoria" in k.datos)) {
@@ -1163,7 +1257,7 @@ async function avanzarConstruccion(ctx) {
       // Lo que se decidió sin preguntar (etapas sin dudas: con «siempre aligerado» la de losas
       // puede no tener pregunta) va ANTES del paso de dibujo: se decidió antes de dibujar.
       return r.ok === false ? r : {...r, mensaje: [...informe, `Paso ${ETAPAS_CONSTRUCCION.length}/${ETAPAS_CONSTRUCCION.length} · Dibujo`, ...decidido, r.resumen ?? r.mensaje].filter(Boolean).join("\n"), resumen: undefined,
-        opciones: [{texto: "Sacar el metrado", herramienta: "metrar_estructura", args: {}}, {texto: "Revisar las láminas", herramienta: "revisar_laminas", args: {}}]};
+        opciones: [...(r.columnetasFaltan ? [{texto: `Proponer columnetas (${r.columnetasFaltan})`, herramienta: "columnetas", args: {accion: "proponer"}}] : []), {texto: "Sacar el metrado", herramienta: "metrar_estructura", args: {}}, {texto: "Revisar las láminas", herramienta: "revisar_laminas", args: {}}]};
     }
     k.etapa++;
   }
@@ -1181,6 +1275,52 @@ function textoMacizas(losas = []) {
 // Cede el control al navegador entre etapas largas: la pestaña responde, el aviso «Creando…» se pinta y
 // Chrome no la da por colgada. (No entre las ediciones del dibujo: la vista se regeneraría dos veces.)
 const respirar = () => new Promise((r) => (typeof requestAnimationFrame === "function" ? requestAnimationFrame(() => setTimeout(r, 0)) : setTimeout(r, 0)));
+
+// Plantas de los pisos de arriba (tabiquería y modelo de lectura): la vista de cada nivel con más columnas.
+function plantasDeArriba(ctx, items, lectura, niveles) {
+  const plantasNiveles = [], columnasSeguidas = new Set();
+  if (niveles <= 1) return {plantasNiveles, columnasSeguidas, renombradas: []};
+  const {rangos, renombradas} = nivelesDeVistas(ctx.readPlan().vistas, niveles);
+  for (const vista of ctx.readPlan().vistas) {
+    const r = rangos.get(vista);
+    if (!r || r.hasta < 2 || r.desde > niveles) continue;
+    try {
+      const lv = lecturaConCambios(leerVista(items, vista, escalaPorBurbuja(vista.radio)), cambiosDe(ctx));
+      // La misma columna, el mismo nombre en todos los pisos; un muro leído como columna, la de abajo.
+      const seguidas = continuarColumnas(lectura.columnas, lv.columnas);
+      seguidas.corregidas.forEach((eje) => columnasSeguidas.add(eje));
+      const l = completarPlanta({columnas: seguidas.columnas, ejes: lv.ejes, titulo: vista.titulo, columnetas: lv.listaColumnetas}, lectura);
+      for (let nivel = Math.max(2, r.desde); nivel <= Math.min(niveles, r.hasta); nivel++) {
+        const previa = plantasNiveles.find((x) => x.nivel === nivel);
+        if (!previa) plantasNiveles.push({nivel, titulo: vista.titulo, lectura: l, caja: vista.caja, k: escalaPorBurbuja(vista.radio)});
+        else if (l.columnas.length > previa.lectura.columnas.length) Object.assign(previa, {titulo: vista.titulo, lectura: l, caja: vista.caja, k: escalaPorBurbuja(vista.radio)});
+      }
+    } catch { /* una vista ilegible no impide las láminas */ }
+  }
+  return {plantasNiveles, columnasSeguidas, renombradas};
+}
+
+// Piso que cubre cada planta. Una planta típica ("2° A 8° NIVEL") vale para cada piso que cubre. Si
+// falta un piso y el de encima está repetido (módulo 5: «Primer», «Tercer» y «Tercer nivel»), la copia
+// dibujada junto a la planta de abajo es la del piso que falta; se avisa.
+export function nivelesDeVistas(vistas, niveles) {
+  const rangos = new Map(), renombradas = [];
+  for (const v of vistas) {
+    const n = nivelDeTitulo(v.titulo), r = rangoDeNivelesDeTitulo(v.titulo) ?? (n ? {desde: n, hasta: n} : null);
+    if (r) rangos.set(v, r);
+  }
+  const de = (n) => [...rangos].filter(([, r]) => r.desde === n && r.hasta === n).map(([v]) => v);
+  const cubierto = (n) => [...rangos.values()].some((r) => r.desde <= n && r.hasta >= n);
+  const dist = (a, b) => Math.hypot(a.caja.x0 - b.caja.x0, a.caja.y0 - b.caja.y0);
+  for (let n = 2; n < niveles; n++) {
+    const abajo = de(n - 1), repetidas = de(n + 1);
+    if (cubierto(n) || !abajo.length || repetidas.length !== 2) continue;
+    const [copia] = [...repetidas].sort((a, b) => Math.min(...abajo.map((x) => dist(a, x))) - Math.min(...abajo.map((x) => dist(b, x))));
+    rangos.set(copia, {desde: n, hasta: n});
+    renombradas.push({titulo: copia.titulo, nivel: n});
+  }
+  return {rangos, renombradas};
+}
 
 async function generarLaminas(args, ctx, {e, guardados, invalidos, quitadas, materiales = null}) {
   await respirar();
@@ -1226,27 +1366,16 @@ async function generarLaminas(args, ctx, {e, guardados, invalidos, quitadas, mat
         // ingeniero lo confirme; lo que él corrigió en otro plano parecido ya viene en la propuesta.
         // Zapatas recomendadas (no corregidas por el ingeniero): en automático, para que planoCimentacion
         // pase a platea si las zapatas se traslapan o cubren media planta.
-        const recomendada = (cimDecision?.confianza ?? 0) >= 0.6 || datos.suelo ? cimentacionRecomendada(cimDecision, datos.suelo).valor : undefined;
+        const recomendada = (cimDecision?.confianza ?? 0) >= 0.6 || datos.suelo ? cimentacionRecomendada(cimDecision, datos.suelo, {techoLiviano: esCubiertaLiviana(rasgos, niveles, losaTecho)}).valor : undefined;
         const cimentacionAprendida = recomendada === "zapatas" && !/^lo corregiste/.test(cimDecision?.regla ?? "") ? undefined : recomendada;
-        const cimentacionElegida = respondido("cimentacion") ? elegido.cimentacion : undefined;
+        // Zapatas sin que el ingeniero las pidiera: si no caben, platea (lo que promete la consulta).
+        const pedida = Boolean(correccionesDeSesion(ctx.memoria.decisionesSesion).cimentacion || consultas?.dadas?.includes("cimentacion"));
+        const cimentacionElegida = !respondido("cimentacion") ? undefined
+          : elegido.cimentacion === "zapatas" && !pedida ? "zapatas_si_caben" : elegido.cimentacion;
         // Plantas de los niveles de arriba (tabiquería por nivel): la vista de cada nivel con más columnas.
-        const plantasNiveles = [];
-        if (niveles > 1) {
-          for (const vista of ctx.readPlan().vistas) {
-            // Una planta típica ("2° A 8° NIVEL") vale para cada piso que cubre.
-            const r = rangoDeNivelesDeTitulo(vista.titulo) ?? (nivelDeTitulo(vista.titulo) ? {desde: nivelDeTitulo(vista.titulo), hasta: nivelDeTitulo(vista.titulo)} : null);
-            if (!r || r.hasta < 2 || r.desde > niveles) continue;
-            try {
-              const lv = lecturaConCambios(leerVista(items, vista, escalaPorBurbuja(vista.radio)), cambiosDe(ctx));
-              const l = {columnas: lv.columnas, ejes: lv.ejes, titulo: vista.titulo, columnetas: lv.listaColumnetas};
-              for (let nivel = Math.max(2, r.desde); nivel <= Math.min(niveles, r.hasta); nivel++) {
-                const previa = plantasNiveles.find((x) => x.nivel === nivel);
-                if (!previa) plantasNiveles.push({nivel, titulo: vista.titulo, lectura: l, caja: vista.caja, k: escalaPorBurbuja(vista.radio)});
-                else if (l.columnas.length > previa.lectura.columnas.length) Object.assign(previa, {titulo: vista.titulo, lectura: l, caja: vista.caja, k: escalaPorBurbuja(vista.radio)});
-              }
-            } catch { /* una vista ilegible no impide las láminas */ }
-          }
-        }
+        const {plantasNiveles, columnasSeguidas, renombradas} = plantasDeArriba(ctx, items, lectura, niveles);
+        for (const x of renombradas) extra.push(`Hay dos plantas tituladas «${x.titulo}» y ninguna del ${x.nivel}° nivel: tomé como ${x.nivel}° nivel la que está junto a la planta de abajo. Confírmalo.`);
+        if (columnasSeguidas.size) extra.push(`En ${[...columnasSeguidas].join(", ")} los pisos de arriba muestran un muro de menos de 0.15 m sobre la columna: seguí con la columna de la planta base. Confírmalo.`);
         // Azotea (ilo 01–04, 08): parapetos y caseta sobre el último piso, como el "3° nivel" del ingeniero.
         let plantaAzotea = null;
         if (niveles > 1) {
@@ -1299,7 +1428,8 @@ async function generarLaminas(args, ctx, {e, guardados, invalidos, quitadas, mat
           ...(decidirMuroDeContexto(ctx) ? {decidirMuro: decidirMuroDeContexto(ctx)} : {}),
           // Estilo aprendido de los planos terminados del cliente (qué dibuja en cada planta y en qué capa).
           ...(ctx.memoria.estiloDespacho ? {estiloDespacho: ctx.memoria.estiloDespacho} : {}),
-          losaMaciza: "losaMaciza" in elegido ? elegido.losaMaciza : undefined,
+          losaMaciza: "losaMaciza" in elegido ? elegido.losaMaciza : undefined, todaMaciza: elegido.todaMaciza === true,
+          cimientoCorrido: elegido.cimientoCorrido,
           // Los paños que nombró la pregunta: si el ingeniero dijo que sí, esos van macizos.
           panosMacizos: elegido.losaMaciza === true ? consultas?.consultas?.find((c) => c.clave === "losaMaciza")?.ejes ?? null : null,
           mallaCimentacion: "mallaCimentacion" in elegido ? elegido.mallaCimentacion
@@ -1333,7 +1463,9 @@ async function generarLaminas(args, ctx, {e, guardados, invalidos, quitadas, mat
         // Lo que el diseño todavía no toma de los materiales del proyecto se avisa (no se da por hecho).
         if (materiales) extra.push(...avisosDeIntegracion(materiales));
         ctx.memoria.paqueteLaminas = {cantidad: r.laminas.length, codigos: r.laminas.map((l) => l.codigo), formato: r.formato, pendientes: r.avisos.filter((a) => /pendiente|provisional/.test(a)), origen: r.usarPlantilla === false ? 'composición desde el plano actual' : 'plantilla de referencia explícita'};
-        ctx.memoria.paqueteLaminas.secciones = r.secciones ?? [];
+        ctx.memoria.paqueteLaminas.secciones = (r.secciones ?? []).map(({titulo, tipo, lamina, entidades}) => ({titulo, tipo, lamina, entidades}));
+        ctx.memoria.seccionesDibujo = (r.secciones ?? []).filter((x) => x.caja).map((x) => ({titulo: x.titulo ?? NOMBRE_CUADRO[x.tipo] ?? x.tipo, lamina: x.lamina, escala: (x.escala ?? 1) * k,
+          origen: {x: x.origen.x * k, y: x.origen.y * k}, caja: {x0: x.caja.x0 * k, y0: x.caja.y0 * k, x1: x.caja.x1 * k, y1: x.caja.y1 * k}}));
         ctx.memoria.porticosLocales = r.porticosLocales ?? [];
         ctx.memoria.detallesLocales = r.detallesLocales ?? [];
         // Para aprender de las correcciones del ingeniero en la cimentación (aprendizajeCliente.js).
@@ -1399,7 +1531,7 @@ async function generarLaminas(args, ctx, {e, guardados, invalidos, quitadas, mat
         const resumenCorto = [
           textoEstadoDeUso(uso),
           `Listo: láminas ${lista(r.laminas.map((l) => l.codigo))} de ${r.proyecto}${s.niveles > 1 ? ` (${s.niveles} niveles)` : ""}.`,
-          `• Cimentación: ${s.cimentacion} (Hz ${s.hz.toFixed(2)} m, Df ${s.df.toFixed(2)} m) · ${losaTxt}${m.escalera ? ` · escalera de ${m.escalera.contrapasos} contrapasos` : ""}.`,
+          `• Cimentación: ${s.cimentacion} (Hz ${textoHz(s)} m, Df ${s.df.toFixed(2)} m) · ${losaTxt}${m.escalera ? ` · escalera de ${m.escalera.contrapasos} contrapasos` : ""}.`,
           `• ${s.columnas.length} tipos de columna, ${s.porticos.length} pórticos${Object.values(s.porticosSimilares ?? {}).some((x) => x.length) ? " (los iguales, una vez)" : ""}${(m.planos ?? []).some((t) => /TABIQUER/.test(t)) ? ", tabiquería por nivel" : ""}.`,
           ...(notasColocadas.length ? [`• Especificaciones y resumen de parámetros sísmicos: ${[...new Set(notasColocadas.map((s) => s.lamina))].join(', ')}. Estos parámetros no constituyen un análisis sísmico.`] : []),
           ...(cuadrosColocados.length ? [`• Cuadro de columnas: ${[...new Set(cuadrosColocados.map((s) => s.lamina))].join(', ')}.`] : []),
@@ -1412,7 +1544,7 @@ async function generarLaminas(args, ctx, {e, guardados, invalidos, quitadas, mat
         return {
           ok: true,
           mensaje: `${previo ? `${previo} ` : ""}Generé las láminas ${lista(r.laminas.map((l) => `${l.codigo} (${l.plano.toLowerCase()})`))} de ${r.proyecto} debajo de la arquitectura, ${r.usarPlantilla === false ? 'con composición adaptada al contenido del plano actual' : 'con la plantilla de referencia indicada'}: ` +
-            `cimentación con ${s.cimentacion} (Hz = ${s.hz.toFixed(2)} m, Df = ${s.df.toFixed(2)} m), cimiento corrido ${s.anchoCimiento.toFixed(2)} m en ${s.cimientoCorrido} tramos, ${(s.losas ?? []).length ? s.losas.map((l) => `${l.titulo.replace(/^PLANO DE /, "").toLowerCase()} e=${l.espesor.toFixed(2)} m (${l.viguetas} viguetas)`).join(", ") : "techo de cobertura liviana (sin losa)"}, ` +
+            `cimentación con ${s.cimentacion} (Hz = ${textoHz(s)} m, Df = ${s.df.toFixed(2)} m), cimiento corrido ${s.anchoCimiento.toFixed(2)} m en ${s.cimientoCorrido} tramos, ${(s.losas ?? []).length ? s.losas.map((l) => `${l.titulo.replace(/^PLANO DE /, "").toLowerCase()} e=${l.espesor.toFixed(2)} m (${l.viguetas} viguetas)`).join(", ") : "techo de cobertura liviana (sin losa)"}, ` +
             `${s.niveles > 1 ? `${s.niveles} niveles (entrepiso${s.entrepisos.length > 1 ? "s" : ""} NPT +${s.entrepisos.map((z) => z.toFixed(2)).join(", +")}${s.losaTecho ? "" : "; el último nivel solo con cobertura"}), ` : ""}` +
             `pórticos de los ejes ${s.porticos.join(", ")} (${s.techo ? `techo a dos aguas PTE ${Math.round(s.techo.pendiente * 100)}%, alero +${s.altura.toFixed(2)}, cumbrera +${s.techo.cumbrera.toFixed(2)}` : `techo +${s.altura.toFixed(2)}`}) y cuadro de columnas ${s.columnas.map((c) => `${c.tipo} ${c.refuerzo}`).join(", ")}` +
             `${s.sismo?.Z !== undefined || s.sismo?.U !== undefined ? `; parámetros sísmicos ${[s.sismo.Z !== undefined && `Z=${s.sismo.Z}`, s.sismo.U !== undefined && `U=${s.sismo.U}`, s.sismo.S !== undefined && `S=${s.sismo.S}`, s.sismo.Tp !== undefined && `Tp=${s.sismo.Tp}`].filter(Boolean).join(", ")}` : ""}.`,

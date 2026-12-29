@@ -1,7 +1,7 @@
 // resources/js/etabs/main.js
 import { createApp } from 'vue'
 import { i18n, MlCadViewer } from '@mlightcad/cad-viewer'
-import { AcApDocManager, AcApI18n, AcApSettingManager, AcEdCommand, AcEdOpenMode } from '@mlightcad/cad-simple-viewer'
+import { AcApDocManager, AcApDxfConvertor, AcApI18n, AcApSettingManager, AcEdCommand, AcEdOpenMode } from '@mlightcad/cad-simple-viewer'
 import * as dataModel from '@mlightcad/data-model'
 import { AcDbBlockReference, AcDbDatabaseConverterManager, AcDbFileType } from '@mlightcad/data-model'
 import { AcDbLibreDwgConverter } from '@mlightcad/libredwg-converter'
@@ -17,6 +17,8 @@ import { installNovaCadAbout } from './product/installAbout.js'
 import { installNovaCadLabels } from './product/labels.js'
 import { instalarRecorteXclip, recorteDeInsercion } from './visor/recorteXclip.js'
 import { instalarXclipEnDxf } from './visor/xclipDxf.js'
+import { instalarDxfAutocad, instalarPatronesDeDxf } from './visor/dxfAutocad.js'
+import { instalarLecturaDxfRapida } from './visor/lecturaDxfRapida.js'
 import { installDescomponer } from './product/descomponer.js'
 
 // Desde cad-simple-viewer 1.7 el visor ya no registra un lector DWG: sin esto
@@ -32,6 +34,11 @@ instalarRecorteXclip({AcDbLibreDwgConverter, AcDbBlockReference})
 // Y en los DXF: al guardar (Exportar DXF, copia de recuperación) el recorte se escribe como en
 // AutoCAD y al abrir un DXF se vuelve a aplicar; sin esto el plano se reabría con el terreno entero.
 instalarXclipEnDxf({AcDbDatabase: dataModel.AcDbDatabase, AcDbNativeDxfConverter: dataModel.AcDbNativeDxfConverter, AcDbBlockReference})
+// Reabrir un DXF grande (exportado o de recuperación) en segundos y no en minutos.
+instalarLecturaDxfRapida(dataModel.AcDbDxfObjectsReader)
+// «Exportar DXF» que AutoCAD acepta (el de la librería lo rechazaba entero).
+instalarPatronesDeDxf(dataModel.AcDbHatch)
+instalarDxfAutocad({AcApDxfConvertor, AcApDocManager, AcDbHatch: dataModel.AcDbHatch})
 
 // Configurar workers (parsers DXF/DWG y render de MText)
 const originalCreateInstance = AcApDocManager.createInstance.bind(AcApDocManager)

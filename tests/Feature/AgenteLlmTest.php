@@ -132,6 +132,23 @@ class AgenteLlmTest extends TestCase
         $this->postJson(route('software.etabs.agente.llm'), $this->pedido())->assertStatus(503)->assertJsonPath('error.message', fn ($m) => str_contains($m, 'no tiene saldo'));
     }
 
+    public function test_one_user_cannot_spend_the_daily_budget_of_the_others(): void
+    {
+        config(['services.agente_llm' => ['proveedor' => 'openai', 'model' => 'gpt-4.1-mini', 'key' => self::CLAVE, 'tokens_dia' => 1000, 'tokens_dia_usuario' => 100, 'por_minuto' => 50]]);
+        $this->actingAs($primero = User::factory()->create());
+        Http::fake(['api.openai.com/*' => Http::response(['choices' => [['message' => ['role' => 'assistant', 'content' => 'Listo.']]], 'usage' => ['prompt_tokens' => 90, 'completion_tokens' => 20]])]);
+        $this->postJson(route('software.etabs.agente.llm'), $this->pedido())->assertOk();
+        $this->postJson(route('software.etabs.agente.llm'), $this->pedido())->assertStatus(429)->assertJsonPath('error.message', fn ($m) => str_contains($m, 'tu consumo diario'));
+        // Otra persona sigue teniendo lo suyo.
+        $this->actingAs(User::factory()->create());
+        $this->postJson(route('software.etabs.agente.llm'), $this->pedido())->assertOk();
+        // Y al día siguiente el primero vuelve a tener chat.
+        $this->actingAs($primero);
+        $this->travel(1)->days();
+        $this->postJson(route('software.etabs.agente.llm'), $this->pedido())->assertOk();
+        $this->travelBack();
+    }
+
     public function test_a_new_model_that_rejects_a_parameter_is_retried_without_it(): void
     {
         config(['services.agente_llm' => ['proveedor' => 'openai', 'model' => 'gpt-6.2-sol', 'key' => self::CLAVE, 'tokens_dia' => 0]]);

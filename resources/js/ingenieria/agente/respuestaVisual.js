@@ -51,3 +51,12 @@ export function bloquesDeRespuesta(respuesta) {
   }
   return bloques;
 }
+
+// Con la tarjeta de «qué cambió» a la vista, la respuesta se acorta: lo primero, lo que no cumple y el análisis
+// quedan; el resto va a «Ver detalle».
+export function repartirBloques(bloques) {
+  const analisis = bloques.findIndex((b) => b.tipo === "titulo" && b.texto === "Análisis");
+  const visibles = [], detalle = [];
+  bloques.forEach((b, i) => ((i === 0 || b.tipo === "mal" || (analisis >= 0 && i >= analisis)) ? visibles : detalle).push(b));
+  return detalle.length > 1 ? {visibles, detalle} : {visibles: bloques, detalle: []};
+}

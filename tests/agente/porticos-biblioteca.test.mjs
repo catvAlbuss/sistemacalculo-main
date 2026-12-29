@@ -7,6 +7,7 @@ import {readFileSync, readdirSync, existsSync} from 'node:fs';
 import {join} from 'node:path';
 import {elegirPortico, adaptarPortico, porTramos, porticoDesdeBiblioteca, analizarPieza, centroTexto, perfilDestino, transformacion} from '../../resources/js/ingenieria/planos/porticoBiblioteca.js';
 import {planoPortico} from '../../resources/js/ingenieria/planos/porticoPlano.js';
+import {avisoEstribosColumnas} from '../../resources/js/ingenieria/laminas/laminasPlantilla.js';
 import {L} from '../../resources/js/ingenieria/cad/primitives.js';
 
 const linea = (capa, a, b, color) => ({tipo: 'linea', capa, puntos: [{x: a[0], y: a[1]}, {x: b[0], y: b[1]}], ...(color ? {color} : {})});
@@ -225,4 +226,28 @@ test('gable roof: the eave keeps its height and only the slope is stretched up t
   assert.ok(Math.abs(fy(3.8) - 4.4) < 1e-6);
   // Bajo el alero se traslada rígido (no se estira hacia la cumbrera).
   assert.ok(Math.abs((fy(a.alero) - fy(a.alero - 0.3)) - 0.3) < 1e-6);
+});
+
+// Cada piso alto lleva las ventanas y puertas de SU planta, no las del 1er piso ni un muro ciego.
+test('pórtico: los vanos de los pisos altos salen de su propia planta', () => {
+  const col = (x, n) => ({contorno: [{x: x - 0.15, y: -0.15}, {x: x + 0.15, y: -0.15}, {x: x + 0.15, y: 0.15}, {x: x - 0.15, y: 0.15}], nodo: {x, y: 0}, x, y: 0, eje: `1/${n}`, tipo: 'C2', forma: 'rectangular'});
+  const base = {eje: {nombre: '1', p: {x: -1, y: 0}, q: {x: 6, y: 0}}, columnas: [col(0, '7'), col(5, '9')], altura: 9, entrepisos: [3, 6], viga: {b: 0.25, h: 0.4}, cimentacion: {tipo: 'zapatas', df: 1.5, peralte: 0.6}};
+  const ventana = {tipo: 'ventana', nombre: 'V-7', p: {x: 2.5, y: 0}, alcance: 1.2}, puerta = {tipo: 'puerta', nombre: '', p: {x: 2.5, y: 0}, alcance: 0.35, hoja: true};
+  const textos = (p) => p.contenido.primitivas.filter((q) => q.type === 'text').map((q) => q.value);
+  const sin = planoPortico(base), con = planoPortico({...base, vanosNiveles: {2: [ventana], 3: [puerta]}});
+  assert.ok(!textos(sin).includes('V-7'));
+  assert.ok(textos(con).includes('V-7'));
+  assert.deepEqual(con.modelo.vsa.map((v) => [v.nombre, v.nivel]), [['V-7', 2]]);
+  assert.deepEqual(con.modelo.dinteles.map((v) => v.nivel), [3]);
+  const y = con.contenido.primitivas.find((q) => q.type === 'text' && q.value === 'V-7').at[1], y0 = con.contenido.primitivas.find((q) => q.type === 'text' && /^BASE/.test(q.value))?.at[1] ?? 0;
+  assert.ok(y - y0 > 3 && y - y0 < 6, `V-7 a ${y - y0} m de la base`);
+});
+
+test('aviso de estribos: solo las columnas que no cumplen E.060 21.6.4, con la propuesta', () => {
+  const columnas = [{tipo: 'C1', b: 0.3, h: 0.5}, {tipo: 'C2', b: 0.3, h: 0.5}, {tipo: 'PL1', b: 0.3, h: 1.5, clase: 'placa'}];
+  const fila = (tipo, refuerzo) => ({tipo, refuerzo, estribos: '□ 3/8"Ø: 1@0.05, 10@0.10, Rto.@0.20 C/E'});
+  const aviso = avisoEstribosColumnas([fila('C1', '8Ø5/8"'), fila('C2', '8Ø1"'), fila('PL1', '20Ø5/8"')], columnas);
+  assert.match(aviso, /C1 .*Rto\.@0\.15/);
+  assert.doesNotMatch(aviso, /C2|PL1/);
+  assert.equal(avisoEstribosColumnas([fila('C2', '8Ø1"')], columnas), null);
 });

@@ -109,9 +109,9 @@ test("B.8: «maciza en el semisótano» solo cambia esa losa; «solo aligerado»
   };
   assert.deepEqual(await dicho("maciza en el semisótano"), {losaSotanos: {semisotano: "maciza"}});
   assert.deepEqual(await dicho("solo aligerado salvo maciza en el semisótano"), {losaSotanos: {semisotano: "maciza"}});
-  assert.deepEqual(await dicho("sin losa maciza en el sótano"), {losaMaciza: false});
-  assert.deepEqual(await dicho("sin losa maciza"), {losaMaciza: false});
-  assert.deepEqual(await dicho("solo aligerado"), {losaMaciza: false});
+  assert.deepEqual(await dicho("sin losa maciza en el sótano"), {losaMaciza: false, todaMaciza: false});
+  assert.deepEqual(await dicho("sin losa maciza"), {losaMaciza: false, todaMaciza: false});
+  assert.deepEqual(await dicho("solo aligerado"), {losaMaciza: false, todaMaciza: false});
 });
 
 const cache = rutaCache("EUCALIPTO.dwg");

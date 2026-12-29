@@ -58,8 +58,20 @@ export function createDrawingContext({getDatabase, dm, edit, afterDraw, onFounda
     memoria: {},
     // Cuántas veces cambió el dibujo: el ejecutor comprueba con esto que un pedido de cambio se dibujó.
     revisionDibujo: 0,
+    // Cuántas veces se tocó algo que no dibujó el agente (la arquitectura): agente/efectoDibujo.js.
+    revisionUsuario: 0,
+    // Gancho: se llama antes de la primera modificación de un pedido (para guardar cómo estaba).
+    antesDeCambiar: null,
+    tocar(ids = null) {
+      try { this.antesDeCambiar?.(); } catch { /* la foto no impide dibujar */ }
+      // Lo recién dibujado en esta generación aún no lleva la marca (se pone al cerrarla), pero es del agente.
+      const previas = this.memoria.antes?.ids;
+      if (ids?.length) { const s = new Set(ids); if (entities().some((e) => s.has(e.objectId) && marcaDe(e) === null && (!previas || previas.has(e.objectId)))) this.revisionUsuario++; }
+    },
     draw(primitivas, label, opciones = {}) {
+      this.tocar();
       this.revisionDibujo++;
+      if (!this.memoria.antes) this.revisionUsuario++; // fuera de una lámina del agente: no lleva su marca
       const database = getDatabase();
       if (!database) throw new Error("No hay un dibujo abierto.");
       const result = drawPrimitives(database, primitivas, {dm, edit, label, ...opciones});
@@ -157,6 +169,8 @@ export function createDrawingContext({getDatabase, dm, edit, afterDraw, onFounda
       const marcar = () => marcarEntidades(database, nuevas, clave, dm);
       if (edit) edit(database, "Agente: marcar láminas", marcar, {entidades: nuevas.length, sinDeshacerSiGrande: true}); else marcar();
       delete this.memoria.antes;
+      // Marcadas, ya cuentan como del agente: la foto anterior del dibujo no sirve.
+      if (nuevas.length) this.revisionDibujo++;
       return nuevas.length;
     },
     // Quita las entidades marcadas con esa clave (todas las láminas del agente si clave es
@@ -168,6 +182,7 @@ export function createDrawingContext({getDatabase, dm, edit, afterDraw, onFounda
       const modelSpace = database.tables.blockTable.modelSpace;
       const ids = entities().filter((e) => deLaLamina(marcaDe(e), clave)).map((e) => e.objectId);
       if (!ids.length) return 0;
+      this.tocar();
       this.revisionDibujo++;
       const borrar = () => { modelSpace.removeEntity(ids); };
       if (edit) edit(database, "Agente: quitar láminas anteriores", borrar, {entidades: ids.length, sinDeshacerSiGrande: true}); else borrar();
@@ -191,6 +206,7 @@ export function createDrawingContext({getDatabase, dm, edit, afterDraw, onFounda
       const database = getDatabase();
       if (!database) throw new Error("No hay un dibujo abierto.");
       let resultado;
+      this.tocar(ids);
       const hacer = () => {
         const tr = database.transactionManager?.currentTransaction?.();
         const modelSpace = database.tables.blockTable.modelSpace;
@@ -210,6 +226,7 @@ export function createDrawingContext({getDatabase, dm, edit, afterDraw, onFounda
       if (!database) throw new Error("No hay un dibujo abierto.");
       const movs = (movimientos ?? []).filter((m) => m && (m.dx || m.dy));
       if (!movs.length) return 0;
+      this.tocar(movs.map((m) => m.id));
       const hacer = () => {
         const tr = database.transactionManager?.currentTransaction?.();
         const modelSpace = database.tables.blockTable.modelSpace;
@@ -229,6 +246,7 @@ export function createDrawingContext({getDatabase, dm, edit, afterDraw, onFounda
       if (!database) throw new Error("No hay un dibujo abierto.");
       const presentes = new Set(entities().map((e) => e.objectId)), lista = (ids ?? []).filter((id) => presentes.has(id));
       if (!lista.length) return 0;
+      this.tocar(lista);
       const borrar = () => { database.tables.blockTable.modelSpace.removeEntity(lista); };
       if (edit) edit(database, label, borrar, {entidades: lista.length, sinDeshacerSiGrande: true}); else borrar();
       try { onErase?.(); } catch { /* sin visor */ }
@@ -243,6 +261,7 @@ export function createDrawingContext({getDatabase, dm, edit, afterDraw, onFounda
       const database = getDatabase();
       if (!database) throw new Error("No hay un dibujo abierto.");
       const nuevos = [];
+      this.tocar(ids);
       const hacer = () => {
         const tr = database.transactionManager?.currentTransaction?.();
         const modelSpace = database.tables.blockTable.modelSpace;

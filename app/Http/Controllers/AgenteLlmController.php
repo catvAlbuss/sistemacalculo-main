@@ -2,6 +2,9 @@
 
 namespace App\Http\Controllers;
 
+use Anthropic\Core\Exceptions\APIException;
+use Anthropic\Core\Exceptions\APIStatusException;
+use App\Support\AgenteClaude;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Client\ConnectionException;
@@ -19,8 +22,9 @@ use Illuminate\Support\Facades\RateLimiter;
  * las credenciales del despacho.
  *
  * Proveedores con API compatible con OpenAI: openai, gemini, grok y ollama (local, sin clave).
+ * Claude (proveedor `claude`) va con el SDK oficial de Anthropic: App\Support\AgenteClaude.
  * Controles: modelo fijado por el servidor, tope de tokens, tamaño máximo del pedido (fotos
- * incluidas), límite de pedidos por usuario y minuto, tope diario de tokens, registro del consumo.
+ * incluidas), límite de pedidos por usuario y minuto, tope diario de tokens (total y por persona), registro del consumo.
  *
  * Modelo automático (AGENTE_LLM_MODEL=auto): cada pedido va primero al modelo económico de la
  * cadena; solo si su respuesta no sirve (no eligió herramienta, eligió una que no existe o
@@ -36,6 +40,7 @@ class AgenteLlmController extends Controller
         'openai' => ['url' => 'https://api.openai.com/v1', 'clave' => true, 'tokens' => 'max_completion_tokens', 'vision' => true],
         'gemini' => ['url' => 'https://generativelanguage.googleapis.com/v1beta/openai', 'clave' => true, 'tokens' => 'max_tokens', 'vision' => true],
         'grok' => ['url' => 'https://api.x.ai/v1', 'clave' => true, 'tokens' => 'max_tokens', 'vision' => true],
+        'claude' => ['url' => 'https://api.anthropic.com', 'clave' => true, 'tokens' => 'max_tokens', 'vision' => true],
         'ollama' => ['url' => 'http://127.0.0.1:11434/v1', 'clave' => false, 'tokens' => 'max_tokens', 'vision' => false],
     ];
 
@@ -44,6 +49,7 @@ class AgenteLlmController extends Controller
         'openai' => ['gpt-4.1-mini', 'gpt-4.1'],
         'gemini' => ['gemini-2.5-flash', 'gemini-2.5-pro'],
         'grok' => [],
+        'claude' => ['claude-opus-5-6'],
         'ollama' => ['qwen3-cad'],
     ];
 
@@ -52,9 +58,16 @@ class AgenteLlmController extends Controller
     {
         $cfg = config('services.agente_llm', []);
         $nombre = strtolower((string) ($cfg['proveedor'] ?? 'openai'));
+        $nombre = $nombre === 'anthropic' ? 'claude' : $nombre;
         $p = self::PROVEEDORES[$nombre] ?? self::PROVEEDORES['openai'];
         $pedido = trim((string) ($cfg['model'] ?? 'auto'));
         $lista = array_values(array_filter(array_map('trim', explode(',', (string) ($cfg['modelos'] ?? '')))));
+        if ($nombre === 'claude') {
+            // Al cambiar de proveedor suelen quedar en el .env los modelos del anterior: no son de Claude.
+            $deClaude = fn (string $m) => str_starts_with(strtolower($m), 'claude-');
+            $lista = array_values(array_filter($lista, $deClaude));
+            $pedido = $deClaude($pedido) ? $pedido : 'auto';
+        }
         $cadena = $pedido === '' || strtolower($pedido) === 'auto'
             ? ($lista ?: (self::MODELOS_AUTO[$nombre] ?? []))
             : [$pedido];
@@ -77,6 +90,7 @@ class AgenteLlmController extends Controller
             'cadena' => $cadena,
             'razonamiento' => (string) ($cfg['razonamiento'] ?? 'low'),
             'tokens_dia' => max(0, (int) ($cfg['tokens_dia'] ?? 2_000_000)),
+            'tokens_dia_usuario' => max(0, (int) ($cfg['tokens_dia_usuario'] ?? 0)),
             'memoria' => $memoria,
             'vision' => $vision,
             'max_tokens' => max(100, (int) ($cfg['max_tokens'] ?? 1500)),
@@ -136,6 +150,11 @@ class AgenteLlmController extends Controller
         if ($c['tokens_dia'] > 0 && (int) Cache::get($dia, 0) >= $c['tokens_dia']) {
             return $this->error(429, 'Se alcanzó el consumo diario de IA del agente. Las acciones directas del panel siguen funcionando; el chat vuelve mañana.');
         }
+        // Tope por persona: que una sola no agote el consumo de todos.
+        $diaUsuario = $dia . ':' . $request->user()->id;
+        if ($c['tokens_dia_usuario'] > 0 && (int) Cache::get($diaUsuario, 0) >= $c['tokens_dia_usuario']) {
+            return $this->error(429, 'Llegaste a tu consumo diario de IA. Las acciones directas del panel siguen funcionando; tu chat vuelve mañana.');
+        }
 
         $modelo = $c['model'];
         $json = null;
@@ -165,6 +184,8 @@ class AgenteLlmController extends Controller
 
         Cache::add($dia, 0, now()->addDays(2));
         Cache::increment($dia, $usados);
+        Cache::add($diaUsuario, 0, now()->addDays(2));
+        Cache::increment($diaUsuario, $usados);
         Log::info('agente_llm: uso', [
             'usuario' => $request->user()->id,
             'proveedor' => $c['proveedor'],
@@ -183,6 +204,9 @@ class AgenteLlmController extends Controller
     private function pedir(array $c, string $modelo, array $data, Request $request): array|JsonResponse
     {
         $this->falloTransitorio = false;
+        if ($c['proveedor'] === 'claude') {
+            return $this->pedirClaude($c, $modelo, $data, $request);
+        }
         // Modelos de razonamiento (GPT-5, o3…): sin temperature; razonamiento bajo para no gastar.
         $razona = (bool) preg_match('/^(gpt-5|gpt-6|o\d)/i', $modelo);
         $cuerpo = array_filter([
@@ -236,16 +260,47 @@ class AgenteLlmController extends Controller
             $this->falloTransitorio = $respuesta->serverError() || $respuesta->status() === 408;
             $mensaje = (string) data_get($respuesta->json(), 'error.message', 'error del proveedor');
             Log::warning('agente_llm: el proveedor respondió con error', ['usuario' => $request->user()->id, 'proveedor' => $c['proveedor'], 'modelo' => $modelo, 'status' => $respuesta->status(), 'mensaje' => mb_substr($mensaje, 0, 300)]);
-            if (preg_match('/credit|quota|billing|insufficient/i', $mensaje)) {
-                return $this->error(503, 'La cuenta del motor de IA no tiene saldo. El administrador debe recargarla; mientras tanto usa las acciones directas del panel.');
-            }
-            $status = in_array($respuesta->status(), [400, 404, 429], true) ? $respuesta->status() : 502;
 
-            // Al usuario, un mensaje claro; el detalle del proveedor queda en el registro.
-            return $this->error($status, $status === 429 ? 'El motor de IA está saturado. Intenta en unos segundos.' : 'El motor de IA no pudo responder este pedido. Intenta de nuevo; si sigue, avisa al administrador.');
+            return $this->errorDelProveedor($respuesta->status(), $mensaje);
         }
 
         return (array) $respuesta->json();
+    }
+
+    /** El pedido con el SDK de Anthropic; los errores, con los mismos mensajes que los demás proveedores. */
+    private function pedirClaude(array $c, string $modelo, array $data, Request $request): array|JsonResponse
+    {
+        $contexto = ['usuario' => $request->user()->id, 'proveedor' => 'claude', 'modelo' => $modelo];
+        if (! AgenteClaude::disponible()) {
+            Log::error('agente_llm: falta el SDK de Anthropic; corre composer install en el servidor', $contexto);
+
+            return $this->error(503, 'El motor de IA no está instalado en el servidor. Avisa al administrador; mientras tanto usa las acciones directas del panel.');
+        }
+        try {
+            return app(AgenteClaude::class)->responder($c, $modelo, $data['_crudo']->messages ?? [], $data['_crudo']->tools ?? [], $data['tool_choice'] ?? null);
+        } catch (APIStatusException $e) {
+            $this->falloTransitorio = $e->status >= 500 || $e->status === 408;
+            $mensaje = (string) $e->getAPIMessage();
+            Log::warning('agente_llm: el proveedor respondió con error', $contexto + ['status' => $e->status, 'mensaje' => mb_substr($mensaje, 0, 300)]);
+
+            return $this->errorDelProveedor((int) $e->status, $mensaje);
+        } catch (APIException $e) {
+            $this->falloTransitorio = true;
+            Log::warning('agente_llm: sin respuesta del modelo', $contexto + ['error' => mb_substr($e->getMessage(), 0, 300)]);
+
+            return $this->error(504, 'El motor de IA no respondió a tiempo. Intenta de nuevo.');
+        }
+    }
+
+    /** Al usuario, un mensaje claro; el detalle del proveedor queda en el registro. */
+    private function errorDelProveedor(int $estado, string $mensaje): JsonResponse
+    {
+        if ($estado === 402 || preg_match('/credit|quota|billing|insufficient/i', $mensaje)) {
+            return $this->error(503, 'La cuenta del motor de IA no tiene saldo. El administrador debe recargarla; mientras tanto usa las acciones directas del panel.');
+        }
+        $saturado = in_array($estado, [429, 529], true);
+
+        return $this->error($saturado ? 429 : (in_array($estado, [400, 404], true) ? $estado : 502), $saturado ? 'El motor de IA está saturado. Intenta en unos segundos.' : 'El motor de IA no pudo responder este pedido. Intenta de nuevo; si sigue, avisa al administrador.');
     }
 
     /**
@@ -367,7 +422,7 @@ class AgenteLlmController extends Controller
      */
     private function respuestaFloja(array $json, array $data): bool
     {
-        if (empty($data['tools']) || (end($data['messages'])['role'] ?? '') !== 'user') {
+        if (empty($data['tools']) || ($data['tool_choice'] ?? '') === 'none' || (end($data['messages'])['role'] ?? '') !== 'user') {
             return false;
         }
         $llamadas = data_get($json, 'choices.0.message.tool_calls') ?? [];

@@ -2,13 +2,15 @@
 // plano_estructuras) y la metra; se compara partida por partida con el metrado del
 // ingeniero (planilla Excel del despacho). Las diferencias dicen qué criterio ajustar.
 //
-//   node scripts/agente/comparar-metrado.mjs <arquitectura.dwg> <metrado.xlsx> [hoja] [--modulo=N]
+//   node scripts/agente/comparar-metrado.mjs <arquitectura.dwg> <metrado.xlsx> [hoja] [--modulo=N] [--datos=<json>] [--sin-caso=<grupo>:<id>]
 //
+// --datos: datos del proyecto que en el uso real da el ingeniero (zona, suelo, Df del EMS).
+// --sin-caso: quita ese módulo de los casos aprendidos (si no, el agente copia su propia respuesta).
 // La planilla del ingeniero se lee con planilla-metrado.mjs (columnas por sus encabezados; una
 // hoja por módulo o varios módulos en una hoja). El módulo sale de --modulo, de la hoja o del
 // nombre de los archivos.
 
-import {readFileSync} from 'node:fs';
+import {readFileSync, writeFileSync} from 'node:fs';
 import {basename} from 'node:path';
 import * as dm from '@mlightcad/data-model';
 import {AcDbLibreDwgConverter} from '@mlightcad/libredwg-converter';
@@ -16,6 +18,7 @@ import {AcDbLibreDwgMainThreadConverter} from '@mlightcad/libredwg-converter/nod
 import {instalarRecorteXclip} from '../../resources/js/etabs/visor/recorteXclip.js';
 import {createDrawingContext} from '../../resources/js/ingenieria/cad/drawingContext.js';
 import {SKILLS} from '../../resources/js/ingenieria/agente/skills/index.js';
+import {CASOS} from '../../resources/js/ingenieria/aprendizaje/casosAprendidos.js';
 import {metradoEstructuras} from '../../resources/js/ingenieria/metrado/metrado.js';
 import {CATEGORIAS, abrirPlanilla, categoriasDelIngeniero} from './planilla-metrado.mjs';
 import {numeroDeModulo, modulosDeMetrado} from './pares-entrenamiento.mjs';
@@ -23,6 +26,9 @@ import {cargarPlantillaAdaptativa} from './plantilla.mjs';
 
 const argumentos = process.argv.slice(2);
 const moduloArg = argumentos.find((a) => a.startsWith('--modulo='))?.slice(9);
+const datosProyecto = JSON.parse(argumentos.find((a) => a.startsWith('--datos='))?.slice(8) ?? '{}');
+const sinCaso = argumentos.find((a) => a.startsWith('--sin-caso='))?.slice(11);
+if (sinCaso) CASOS.splice(0, CASOS.length, ...CASOS.filter((c) => c.nombre !== sinCaso));
 const [arq, xlsx, hoja] = argumentos.filter((a) => !a.startsWith('--'));
 if (!arq || !xlsx) { console.error('Uso: node scripts/agente/comparar-metrado.mjs <arquitectura.dwg> <metrado.xlsx> [hoja] [--modulo=N]'); process.exit(1); }
 
@@ -43,7 +49,7 @@ instalarRecorteXclip({AcDbLibreDwgConverter, AcDbBlockReference: dm.AcDbBlockRef
 const cargarPlantilla = cargarPlantillaAdaptativa;
 const db = new dm.AcDbDatabase(); const b = readFileSync(arq);
 await db.read(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength), {readOnly: true}, dm.AcDbFileType.DWG);
-const ctx = createDrawingContext({getDatabase: () => db, dm, loadTemplate: cargarPlantilla, getProjectData: () => ({})});
+const ctx = createDrawingContext({getDatabase: () => db, dm, loadTemplate: cargarPlantilla, getProjectData: () => datosProyecto});
 ctx.eventosDeUso = async () => [];
 ctx.registrarAprendizaje = async () => {};
 const r = await SKILLS.find((s) => s.name === 'plano_estructuras').run({}, ctx);
@@ -75,4 +81,7 @@ if (entrenar.length) console.log(`Por entrenar: ${entrenar.map((f) => `${f.nombr
 if (lectura.avisos.length) console.log(`Avisos de la planilla: ${lectura.avisos.join('; ')}.`);
 if (delIngeniero.sinCategoria.length) console.log(`Partidas del ingeniero sin categoría comparable: ${delIngeniero.sinCategoria.length}.`);
 console.log(`Modelo: ${JSON.stringify({niveles: ctx.memoria.modeloEstructural.niveles, techo: ctx.memoria.modeloEstructural.techo, cimentacion: {tipo: ctx.memoria.modeloEstructural.cimentacion.tipo, hz: ctx.memoria.modeloEstructural.cimentacion.hz, df: ctx.memoria.modeloEstructural.cimentacion.df}, columnas: ctx.memoria.modeloEstructural.columnas.length, tramos: ctx.memoria.modeloEstructural.cimientoCorrido.tramos?.length, vigas: ctx.memoria.modeloEstructural.vigas.length, columnetas: ctx.memoria.modeloEstructural.columnetas.length, losa: ctx.memoria.modeloEstructural.losa && {e: ctx.memoria.modeloEstructural.losa.espesor, area: +ctx.memoria.modeloEstructural.losa.areaPanos.toFixed(2)}})}`);
+// --detalle=<ruta>: las filas de las dos planillas (para ver de dónde sale cada diferencia).
+const detalle = argumentos.find((a) => a.startsWith('--detalle='))?.slice(10);
+if (detalle) writeFileSync(detalle, JSON.stringify({agente: met.partidas, modelo: ctx.memoria.modeloEstructural}));
 process.exit(0);

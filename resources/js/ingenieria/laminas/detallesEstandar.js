@@ -104,6 +104,8 @@ const familiaPrincipal = (clave) => [].concat(FAMILIA_ESTANDAR[clave] ?? [])[0] 
 export const GENERAL_ESTANDAR = {empalmes: 1, ganchos: 4, encuentros: 6};
 // Losa maciza: los detalles que solo van cuando la planta lleva paños macizos.
 const DE_MACIZA = new Set(["isometrico_maciza", "recubrimientos_maciza"]);
+// Y los que sobran cuando toda la losa es maciza (el ingeniero pidió «losa maciza»).
+const DE_ALIGERADA = new Set(["aligerado", "isometrico", "recubrimientos"]);
 // Orden de prioridad: lo que más aporta primero (si no cabe todo, quedan los primeros).
 const ORDEN = ["aligerado", "ladrillo", "ladrillo_unidad", "dintel", "pandereta", "columneta_losa", "tabiqueria", "refuerzo", "empalmes", "ganchos", "isometrico", "isometrico_maciza", "estribos", "recubrimientos", "recubrimientos_maciza", "encuentros", "canaleta", "leyenda"];
 // Pie de un detalle que nombra OTRA tabla que la lámina ya trae aparte: en el bloque de ganchos del
@@ -261,6 +263,7 @@ export function contenidoEstandar(pieza, datos = {}, {letra = LETRA_FINAL} = {})
     // composición es la real (antes crecían al colocarlos, pisaban al detalle vecino y el orden
     // final de rótulos bajaba un título encima de otro dibujo).
     for (const p of intento) if (p.type === "text") p.h = r4(Math.max(p.h, letra / s));
+    librarDeLineas(intento, letra / s, marco);
     if (!encimadosDe(intento, letra / s)) return {titulo: reescribir(pieza.titulo, datos), primitivas: intento, marco, sinEscala: true, estandar: true, nominal: s};
   }
   return null;
@@ -292,6 +295,43 @@ function dentroDelDibujo(prim, letra) {
   }
 }
 
+// Notas y niveles atravesados por el dibujo: el ingeniero los escribe a 0.6 mm y, a la letra de la lámina, la
+// nota crecía sobre el ladrillo y la línea del nivel tachaba «N.P.T.». Se corren al sitio libre más cercano
+// (sin líneas ni otros textos); si no hay, quedan donde estaban.
+function librarDeLineas(prim, letra, marco) {
+  const segmentos = prim.flatMap((p) => (p.type === "line" ? [[p.a, p.b]] : p.type === "pline" ? p.points.slice(1).map((q, i) => [p.points[i], q]).concat(p.closed ? [[p.points.at(-1), p.points[0]]] : []) : []));
+  const cruza = ([A, B], c) => {
+    const d = [B[0] - A[0], B[1] - A[1]];
+    let t0 = 0, t1 = 1;
+    for (const [pk, qk] of [[-d[0], A[0] - c.x0], [d[0], c.x1 - A[0]], [-d[1], A[1] - c.y0], [d[1], c.y1 - A[1]]]) {
+      if (Math.abs(pk) < 1e-12) { if (qk <= 0) return false; continue; }
+      if (pk < 0) t0 = Math.max(t0, qk / pk); else t1 = Math.min(t1, qk / pk);
+      if (t0 >= t1) return false;
+    }
+    return true;
+  };
+  const textos = prim.filter((p) => p.type === "text"), aire = 0.1 * Math.max(marco.x1 - marco.x0, marco.y1 - marco.y0);
+  for (const t of textos) {
+    if (t.rot || t.value.trim().split(/\s+|\\P/).length < 3) continue;
+    const c = cajaRevision(t, letra);
+    if (!c) continue;
+    const alcance = 6 * t.h, cerca = segmentos.filter(([A, B]) => Math.min(A[0], B[0]) < c.x1 + alcance && Math.max(A[0], B[0]) > c.x0 - alcance && Math.min(A[1], B[1]) < c.y1 + alcance && Math.max(A[1], B[1]) > c.y0 - alcance);
+    if (!cerca.some((g) => cruza(g, c))) continue;
+    const otros = textos.filter((o) => o !== t).map((o) => cajaRevision(o, letra)).filter(Boolean);
+    const g = 0.3 * t.h;
+    let mejor = null;
+    for (let i = -20; i <= 20; i++) for (let j = -20; j <= 20; j++) {
+      const dx = i * 0.3 * t.h, dy = j * 0.3 * t.h, d = Math.hypot(dx, dy);
+      if (d > alcance || (mejor && d >= mejor.d)) continue;
+      const m = {...c, x0: c.x0 + dx, x1: c.x1 + dx, y0: c.y0 + dy, y1: c.y1 + dy};
+      if (m.x0 < Math.min(c.x0, marco.x0 - aire) || m.x1 > Math.max(c.x1, marco.x1 + aire) || m.y0 < Math.min(c.y0, marco.y0 - aire) || m.y1 > Math.max(c.y1, marco.y1 + aire)) continue;
+      if (cerca.some((g) => cruza(g, m)) || otros.some((o) => m.x0 < o.x1 + g && m.x1 + 0.12 * (m.x1 - m.x0) > o.x0 - g && m.y0 < o.y1 + g && m.y1 > o.y0 - g)) continue; // con aire: aquí se elige el sitio
+      mejor = {d, dx, dy};
+    }
+    if (mejor) t.at = [r4(t.at[0] + mejor.dx), r4(t.at[1] + mejor.dy)];
+  }
+}
+
 const ESCALAS_LEGIBLES = [1, 50 / 40, 50 / 35, 50 / 30, 50 / 25];
 // Pares de textos encimados del detalle con la letra final, medidos como la revisión de la lámina
 // (cajasTexto.js; los textos sin ancla van centrados, como los dibuja cadExecutor).
@@ -310,9 +350,9 @@ function encimadosDe(prim, letra) {
 // letra: alto mínimo de letra de la lámina (laminasPlantilla.letraMinima del marco que se usa).
 // Si la versión preferida de un detalle no queda legible, se prueba la siguiente.
 // conMaciza: la planta lleva paños de losa maciza (datos.espesorMaciza, su espesor).
-export function detallesEstandar(piezas, datos = {}, {conLosa = true, conCanaleta = false, conMaciza = false, letra = LETRA_FINAL} = {}) {
+export function detallesEstandar(piezas, datos = {}, {conLosa = true, conCanaleta = false, conMaciza = false, conAligerada = true, letra = LETRA_FINAL} = {}) {
   return elegirEstandar(piezas)
-    .filter(({clave}) => (conLosa || familiaPrincipal(clave) !== "losa") && (conCanaleta || clave !== "canaleta") && (conMaciza || !DE_MACIZA.has(clave)))
+    .filter(({clave}) => (conLosa || familiaPrincipal(clave) !== "losa") && (conCanaleta || clave !== "canaleta") && (conMaciza || !DE_MACIZA.has(clave)) && (conAligerada || !DE_ALIGERADA.has(clave)))
     .map(({clave, pieza, candidatas}) => {
       let contenido = null;
       for (const p of candidatas ?? [pieza]) if ((contenido = contenidoEstandar(p, datos, {letra}))) break;

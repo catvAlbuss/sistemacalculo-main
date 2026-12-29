@@ -371,7 +371,10 @@ function metrar(modelo, {terminos = {}} = {}) {
   // placas: módulo 1 del proyecto de referencia, placas 37.60 + columnas 28.20 m³).
   const C = M.columnas;
   const todos = gruposColumnas(columnas);
-  const placas = todos.filter((g) => g.clase === "placa"), soloColumnas = todos.filter((g) => g.clase !== "placa");
+  // En sus planillas toda sección en L va en placas aunque el plano la llame columna (VINCHOS 1, 5, 9 y
+  // 10: L 1.00x0.60, 1.00x0.50 y 0.85x0.68); la T 1.00x0.60 sigue en columnas (CT1).
+  const enPlacas = (g) => g.clase === "placa" || (g.forma === "L" && Math.max(g.b ?? 0, g.h ?? 0) >= 0.8);
+  const placas = todos.filter(enPlacas), soloColumnas = todos.filter((g) => !enPlacas(g));
   const elementos = (grupos, base, titulo, etiqueta) => {
     if (!grupos.length) return;
     const nombreG = (g) => (etiqueta === "Columna" ? nombre("columna", {tipo: g.tipo}) : `${etiqueta} ${g.tipo}`);
@@ -476,7 +479,11 @@ function metrar(modelo, {terminos = {}} = {}) {
   // Con los muros leídos: la vigueta corre sobre todos los tabiques de cada nivel (en las planillas del
   // despacho mide 1.06 veces el largo de muros por nivel, mediana de 22 módulos); sin muros, los vanos.
   const vsaVanos = [...(modelo.vsa ?? []), ...(modelo.dinteles ?? []).map((d) => ({eje: d.eje, nombre: d.nombre, largo: d.pano ?? d.largo}))];
-  const vsa = tramos.length ? tramos.map((t) => ({eje: t.eje, largo: t.largo, n: niveles, b: M.ladrillo(t.espesor ?? 0.15)})) : vsaVanos;
+  // Pisos altos: los metros de muro de SU planta en proporción a los del 1er piso. Una planta que no se leyó
+  // (o se leyó a medias: menos de la mitad o bastante más que abajo) cuenta como el 1er piso.
+  const deNivel = (n) => { const q = modelo.muroPorNivel?.[n]; return q >= 0.5 && q <= 1.3 ? q : 1; };
+  const vecesMuro = r4(1 + Array.from({length: Math.max(0, niveles - 1)}, (_, i) => deNivel(i + 2)).reduce((s, q) => s + q, 0));
+  const vsa = tramos.length ? tramos.map((t) => ({eje: t.eje, largo: t.largo, n: vecesMuro, b: M.ladrillo(t.espesor ?? 0.15)})) : vsaVanos;
   if (vsa.length) {
     // Solera del diseño E.070 (la mayor de los muros), si se aplicó; si no, la del despacho.
     const S = modelo.soleraE070 ? {...M.vsa, barras: modelo.soleraE070.barras.n, barra: modelo.soleraE070.barras.barra} : M.vsa;
@@ -534,7 +541,14 @@ function metrar(modelo, {terminos = {}} = {}) {
     // m²; el ingeniero 5.55). Con losa maciza o vacíos, el aligerado es solo la suma de sus paños.
     const areaVigas = (pl.vigas ?? []).reduce((t, v) => t + v.largo * v.b, 0);
     const conCeldas = (losa.maciza ?? 0) > 0 || (losa.vacios ?? 0) > 0;
-    const area = losa.areaNeta > 0 ? losa.areaNeta : Math.max(0, (losa.areaPanos > 0 || conCeldas ? losa.areaPanos : losa.areaBruta) - (conCeldas && !(losa.areaPanos > 0) ? 0 : areaVigas + areaColumnas));
+    // El alero del techo también es losa aligerada: los paños se miden entre vigas y no lo traen, el
+    // contorno de la losa sí (planillas de VINCHOS 1, 2, 5 y 9: el techo mide más que el entrepiso;
+    // en la caseta de un nivel, VINCHOS 14, el ingeniero no lo cuenta: ahí van la canaleta y la viga de borde).
+    const bruta = losa.areaBruta ?? 0, sinCeldas = bruta - (losa.maciza ?? 0) - (losa.vacios ?? 0);
+    const panos = losa.areaPanos > 0 ? (niveles > 1 && sinCeldas <= 1.15 * losa.areaPanos ? Math.max(losa.areaPanos, sinCeldas) : losa.areaPanos) : conCeldas ? losa.areaPanos : bruta;
+    // Las vigas y columnas se descuentan en la parte aligerada, no en la maciza ni en los vacíos.
+    const parte = conCeldas && bruta > 0 ? Math.min(1, panos / bruta) : 1;
+    const area = losa.areaNeta > 0 ? losa.areaNeta : Math.max(0, panos - (conCeldas && !(losa.areaPanos > 0) ? 0 : (areaVigas + areaColumnas) * parte));
     const nombreNivel = pl.nombre ?? (niveles > 1 ? `Nivel ${pl.losas > 1 ? `${desde} a ${desde + pl.losas - 1}` : desde}` : null);
     return {losa, e, area, n: pl.losas, txt: nombreNivel ?? "Paño total", txtM: nombreNivel ?? "Losa maciza", factor: L.factor[e] ?? L.factor[0.2] * (e / 0.2),
       panos: losa.panos?.length ? losa.panos : [{luz: Math.sqrt(area), viguetas: Math.round(Math.sqrt(area) / 0.4), area, ancho: Math.sqrt(area)}]};

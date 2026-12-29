@@ -100,6 +100,8 @@ export function rasgosDeArquitectura(lecturas, textos = []) {
     techoLiviano: /TR-?4|ALUZINC|CALAMINA|TEJA ANDINA|COBERTURA|PTE\s*=\s*\d/.test(todo),
     // Indicios de uso y de techo que mira el ingeniero (para aprender patrones; patrones.js).
     cubierta: /ALUZINC|TR-?4|CALAMINA|POLICARBONATO|TEJA ANDINA|PTE\.?\s*=|PENDIENTE/.test(todo),
+    // Techo plano: azotea escrita en la planta, o solo la pendiente del desagüe («PENDIENTE 1 %», Ilo).
+    azotea: /\bAZOTEA\b/.test(todo) || (/PENDIENTE\s*[:=]?\s*[0-4](?:[.,]\d+)?\s*%/.test(todo) && !/ALUZINC|TR-?4|CALAMINA|TEJA ANDINA|PTE\.?\s*=/.test(todo)),
     falsoCielo: /FALSO CIELO|CIELO RASO|CIELORRASO/.test(todo),
     deportivo: /DEPORTIV|COLISEO|TRIBUNA|LOSA MULTIUSO/.test(todo),
     agua: /CISTERNA|TANQUE ELEVADO|RESERVORIO|CUARTO DE BOMBAS/.test(todo),

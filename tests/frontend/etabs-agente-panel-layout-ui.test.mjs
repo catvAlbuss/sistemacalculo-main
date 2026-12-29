@@ -47,8 +47,12 @@ document.addEventListener('DOMContentLoaded', async () => { try {
   check(q('.ag-feed[aria-label="Conversación con NovaCad"]').scrollWidth <= q('.ag-feed[aria-label="Conversación con NovaCad"]').clientWidth + 1, 'sin desplazamiento horizontal');
   check(document.documentElement.scrollWidth <= innerWidth, 'la página no se desborda');
   // Se ve el inicio de la respuesta (qué pasó con el dibujo), no su última línea.
-  const cambio = box('.ag-cambio'); check(q('.ag-cambio').textContent.includes('El dibujo cambió') && cambio.top >= feed.top - 1 && cambio.bottom <= feed.bottom, 'se ve si el dibujo cambió');
+  const cambio = box('.ag-efecto header'); check(q('.ag-efecto').textContent.includes('El plano cambió') && cambio.top >= feed.top - 1 && cambio.bottom <= feed.bottom, 'se ve si el dibujo cambió');
   // Informativo: por grupos, con lo calculado plegado y las viñetas con su etiqueta.
+  check(/E-01[\\s\\S]*Hz=0\\.60[\\s\\S]*Hz=0\\.70/.test(q('.ag-efecto').textContent), 'dice lámina y antes → ahora');
+  check(box('.ag-efecto').right <= panel.right + 1, 'la tarjeta de cambios no se sale');
+  // Lo largo queda plegado detrás de un enlace; al abrirlo está todo.
+  const todo = [...document.querySelectorAll('.ag-answer button')].find((b) => /detalle completo/i.test(b.textContent)); if (todo) { todo.click(); await pausa(); }
   const grupos = [...document.querySelectorAll('.ag-answer details')]; check(grupos.length === 2 && grupos[0].open && !grupos[1].open, 'lo supuesto abierto y lo calculado plegado');
   check(q('.ag-answer .is-aviso.is-linea').textContent.startsWith('BORRADOR'), 'estado de uso destacado');
   check([...document.querySelectorAll('.ag-answer li b')].map((x) => x.textContent).join() === 'vigas,columnas', 'viñetas con etiqueta');
@@ -62,7 +66,7 @@ const STUBS = {
   contexto: 'export const marcaDe = () => null; export const createDrawingContext = () => ({memoria: {modeloEstructural: true, resultadosSismicos: {}, disenoColumnas: {}}, revisionDibujo: 0});',
   sesion: 'export const crearSesionDeDocumento = () => ({version: () => 1, cambiar: () => false}); export const vincularDocumento = () => () => null;',
   agente: `export const AGENTE_SERVIDOR = {baseUrl: '/x'}; export const pideCambio = () => true; export const rutaDirecta = () => null; export const analizarResultado = async () => null; export const respuestaHonesta = () => ''; export const correrHerramienta = async () => ({ok: true});
-    export const runAgent = async () => ({reply: ${JSON.stringify(RESPUESTA)}, steps: [{tool: 'corregir_estructura', result: {ok: true}}], usage: {}, dibujoCambiado: true});`,
+    export const runAgent = async () => ({reply: ${JSON.stringify(RESPUESTA)}, steps: [{tool: 'corregir_estructura', result: {ok: true}}], usage: {}, dibujoCambiado: true, efecto: {cambio: true, entidades: 9, zonas: [{titulo: 'PLANO DE CIMENTACIÓN', lamina: 'E-01', clase: 'cambia', entidades: 9, textos: [{antes: 'Hz=0.60', ahora: 'Hz=0.70', veces: 1}], caja: null, ids: []}]}});`,
 };
 
 test('panel del agente: la conversación tiene el espacio, en PC, laptop baja, panel angosto y celular', {skip: !existsSync(browser), timeout: 360000}, async () => {

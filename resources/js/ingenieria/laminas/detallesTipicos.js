@@ -139,7 +139,7 @@ export function detalleEmpalmesVigas(filas = []) {
   cotaH(0, L0, yi - 0.75, "L (LUZ LIBRE)", false);
   for (let i = 0; i < 3; i++) cotaH((i * L0) / 3, ((i + 1) * L0) / 3, ys + 0.48, "L/3", true);
   // Tabla «VALORES DE "M"» a la derecha.
-  const xT = L0 + hc + 0.8, fila = 0.26, cols = [["Ø", 0.6], ["M INF.", 1.0], ["M SUP. H≤0.30", 1.25], ["M SUP. H>0.30", 1.25]];
+  const xT = L0 + hc + 0.8, fila = 0.26, cols = [["Ø", 0.6], ["M INF.", 1.0], ["M SUP. H ≤ 0.30", 1.25], ["M SUP. H > 0.30", 1.25]];
   const W = cols.reduce((s, [, w]) => s + w, 0), nf = filas.length + 2, yT = ys + 0.7, H = nf * fila;
   prim.push({type: "pline", layer: L.LAMINA, closed: true, points: [[xT, yT], [xT + W, yT], [xT + W, yT - H], [xT, yT - H]]});
   for (let i = 1; i < nf; i++) prim.push(line(L.LAMINA, [xT, yT - i * fila], [xT + W, yT - i * fila]));
@@ -297,7 +297,9 @@ const llamada = (prim, h, desde, hasta, t) => prim.push(line(L.COTAS_E, desde, h
 export function detalleZapata({hz = 0.6, df = 1.5, solado = 0.1, tipo = null, columna = null, barraColumna = '5/8"'} = {}) {
   const h = 0.045, prim = [], npt = CRITERIOS.terreno.npt, rec = CRITERIOS.cimentacion.recubrimiento;
   const B = tipo?.B ?? 1.4, Lz = tipo?.L ?? B, hzz = tipo?.h ?? hz, yb = -df, yt = -df + hzz;
-  const c = Math.min(B - 0.2, columna?.b ?? 0.3);
+  // Zapata con varias columnas o excéntrica: cada una en su sitio (tipo.apoyos, desde el centro).
+  const apoyos = tipo?.apoyos?.length ? tipo.apoyos : null, primero = apoyos?.[0];
+  const c = primero ? primero.x1 - primero.x0 : Math.min(B - 0.2, columna?.b ?? 0.3), xc = primero ? (primero.x0 + primero.x1) / 2 : 0;
   const ax = leerAcero(tipo?.x) ?? {barra: '5/8"', db: DB['5/8"'], sep: 0.15}, ay = leerAcero(tipo?.y) ?? ax;
   const sup = /en x/.test(tipo?.superior ?? "") ? leerAcero(tipo.superior) : null;
   const nivel = nivelCon(prim, h), cotaV = cotaVCon(prim, h), cotaH = cotaHCon(prim, h);
@@ -306,9 +308,13 @@ export function detalleZapata({hz = 0.6, df = 1.5, solado = 0.1, tipo = null, co
   prim.push(hatch(L.ACHURADO, [[-B / 2 - 0.05, yb - solado], [B / 2 + 0.05, yb - solado], [B / 2 + 0.05, yb], [-B / 2 - 0.05, yb]], {patron: "AR-CONC", escala: 0.008}));
   // Columna (cortada arriba) y sus barras hasta la parrilla con pata de 90°.
   const yc = npt + 0.35, dbc = DB[barraColumna] ?? DB['5/8"'], pata = Math.max(0.25, gancho90(dbc));
-  prim.push(line(L.COLUMNAS, [-c / 2, yt], [-c / 2, yc]), line(L.COLUMNAS, [c / 2, yt], [c / 2, yc]), line(L.COLUMNAS, [-c / 2 - 0.05, yc], [c / 2 + 0.05, yc + 0.06]));
+  prim.push(line(L.COLUMNAS, [xc - c / 2, yt], [xc - c / 2, yc]), line(L.COLUMNAS, [xc + c / 2, yt], [xc + c / 2, yc]), line(L.COLUMNAS, [xc - c / 2 - 0.05, yc], [xc + c / 2 + 0.05, yc + 0.06]));
   const yParrilla = yb + rec + ax.db / 2;
-  for (const s of [-1, 1]) prim.push({type: "pline", layer: L.ESTRIBOS, points: [[s * (c / 2 - 0.05), yc], [s * (c / 2 - 0.05), yParrilla + ax.db], [s * (c / 2 - 0.05 + pata), yParrilla + ax.db]], closed: false});
+  for (const s of [-1, 1]) {
+    // Al ras del borde la pata va hacia adentro: afuera se saldría de la zapata.
+    const x = xc + s * (c / 2 - 0.05), afuera = x + s * pata;
+    prim.push({type: "pline", layer: L.ESTRIBOS, points: [[x, yc], [x, yParrilla + ax.db], [Math.abs(afuera) > B / 2 - rec ? x - s * pata : afuera, yParrilla + ax.db]], closed: false});
+  }
   // Parrilla inferior: barra en B con ganchos de 90° y las de L en punta (a su separación real).
   const gx = Math.min(hzz - 2 * rec, gancho90(ax.db));
   prim.push({type: "pline", layer: L.ESTRIBOS, points: [[-B / 2 + rec, yParrilla + gx], [-B / 2 + rec, yParrilla], [B / 2 - rec, yParrilla], [B / 2 - rec, yParrilla + gx]], closed: false});
@@ -331,7 +337,7 @@ export function detalleZapata({hz = 0.6, df = 1.5, solado = 0.1, tipo = null, co
   cotaV(-B / 2 - 0.85, yb, npt, `Df=${df.toFixed(2)}`);
   cotaH(-B / 2, B / 2, yb - solado - 0.12, `B=${B.toFixed(2)}`);
   const xl = B / 2 + 0.15;
-  const leyendas = [[yt + (npt - yt) * 0.5, "RELLENO COMPACTADO", c / 2 + 0.15], [yb - 0.03, `RECUBRIMIENTO ${cm(rec)} cm (E.060 7.7.1)`, xl],
+  const leyendas = [[yt + (npt - yt) * 0.5, "RELLENO COMPACTADO", xc + c / 2 + 0.15], [yb - 0.03, `RECUBRIMIENTO ${cm(rec)} cm (E.060 7.7.1)`, xl],
     [yb - solado / 2 - 0.05, `SOLADO f'c=100 kg/cm², e=${solado.toFixed(2)} m`, xl], [yb - solado - 0.3, `ZAPATA f'c=${CRITERIOS.concreto.cimentacion} kg/cm², fy=${CRITERIOS.acero.fy} kg/cm² · GANCHOS DE 90° CON EXTENSIÓN DE 12 db (E.060 7.1)`, -B / 2]];
   for (const [y, t, x] of leyendas) prim.push(text(L.TEXTO, [x, y], t, 0.055, 0, "izq"));
   prim.push(text(L.TEXTO, [0, yb - solado - 0.5], "CORTE A-A", h * 1.6));
@@ -343,8 +349,10 @@ export function detalleZapata({hz = 0.6, df = 1.5, solado = 0.1, tipo = null, co
     const X0 = ox - B / 2, X1 = ox + B / 2, Y0 = oy - Lz / 2, Y1 = oy + Lz / 2;
     prim.push(rect(L.ZAPATAS, X0, Y0, X1, Y1));
     const cb = columna?.b ?? 0.3, ch = columna?.h ?? 0.3;
-    prim.push(rect(L.COLUMNAS, ox - cb / 2, oy - ch / 2, ox + cb / 2, oy + ch / 2));
-    prim.push(hatch(L.ACHURADO, [[ox - cb / 2, oy - ch / 2], [ox + cb / 2, oy - ch / 2], [ox + cb / 2, oy + ch / 2], [ox - cb / 2, oy + ch / 2]], {patron: "ANSI31", escala: 0.01}));
+    for (const q of apoyos ?? [{x0: -cb / 2, x1: cb / 2, y0: -ch / 2, y1: ch / 2}]) {
+      const [p0, q0, p1, q1] = [ox + q.x0, oy + q.y0, ox + q.x1, oy + q.y1];
+      prim.push(rect(L.COLUMNAS, p0, q0, p1, q1), hatch(L.ACHURADO, [[p0, q0], [p1, q0], [p1, q1], [p0, q1]], {patron: "ANSI31", escala: 0.01}));
+    }
     // Barras en B (horizontales) a la separación de ax, y en L (verticales) a la de ay.
     // Con más de 15 barras por dirección se dibuja, como el ingeniero, una franja central a la separación
     // real y las barras de borde; la llamada dice la separación de toda la malla.

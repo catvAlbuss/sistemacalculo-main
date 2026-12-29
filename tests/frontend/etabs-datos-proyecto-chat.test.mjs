@@ -53,6 +53,9 @@ test('an unambiguous district gives its E.030 zone; category is proposed from th
   assert.equal(categoriaPorUso(['AULA 01', 'AULA 02', 'SS.HH.', 'DIRECCION'])?.categoria, 'A2');
   assert.equal(categoriaPorUso(['DORMITORIO 1', 'SALA COMEDOR', 'COCINA'])?.categoria, 'C');
   assert.equal(categoriaPorUso(['PATIO']), null);
+  // Un edificio de vivienda salía «colegio»: ejes I y E, superficie, sumideros y la dirección del rótulo.
+  assert.equal(categoriaPorUso(['I', 'E', 'SUPERFICIE', 'SUM.Ø2"', 'DIRECCIÓN: JR. LIMA 123', 'SALIDA DE EMERGENCIA', 'DORMITORIO', 'COCINA'])?.categoria, 'C');
+  assert.equal(categoriaPorUso(['I.E. 38001'])?.categoria, 'A2');
 });
 
 test('Hz or Df sent as a correction are stored as project data, not as a learning event', async () => {

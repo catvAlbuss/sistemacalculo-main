@@ -34,6 +34,69 @@
     "acero": "Ø3/4\" @0.15",
     "preferida": true
   },
+  "zapataCorrida": {
+    "rotulo": "ZAPATA CORRIDA",
+    "prefijo": "ZC"
+  },
+  "zapataCubierta": {
+    "ancho": 3,
+    "luzMinima": 10
+  },
+  "cubiertaMetalicaDesde": 15,
+  "cisterna": {
+    "espesor": 0.2,
+    "fc": 280,
+    "acero": {
+      "barra": "1/2\"",
+      "sep": 0.2,
+      "capas": 2
+    },
+    "muro": 0.2,
+    "techo": 0.2,
+    "tapa": 0.6
+  },
+  "vigaCimentacion": {
+    "prefijo": "VC",
+    "lateral": {
+      "desde": 0.9,
+      "barra": "3/8\"",
+      "separacion": 0.2
+    }
+  },
+  "escalera": {
+    "contrapasoMax": 0.175,
+    "descanso": 1.2,
+    "gargantaMin": 0.15,
+    "cimiento": {
+      "ancho": 0.4,
+      "alto": 0.6,
+      "barras": 6,
+      "barra": "1/2\"",
+      "estribo": "3/8\""
+    },
+    "vigaDescanso": {
+      "b": 0.3,
+      "h": 0.4
+    },
+    "descansoDetalle": 2,
+    "recubrimiento": 0.04,
+    "cargaViva": 200,
+    "aceroLong": {
+      "diametro": "1/2\"",
+      "separacion": 0.2,
+      "kgm": 0.994
+    },
+    "aceroNeg": {
+      "diametro": "3/8\"",
+      "separacion": 0.2,
+      "kgm": 0.56
+    },
+    "aceroTransv": {
+      "diametro": "3/8\"",
+      "separacion": 0.25,
+      "kgm": 0.56
+    }
+  },
   "columnas": {
     "cuantiaMinima": 0.01,
     "barra": "5/8\"",
@@ -42,6 +105,14 @@
     "distribucion": "1@0.05, 9@0.10, Rto.@0.20 C/E",
     "recubrimiento": 0.04,
     "distribucionPorSeccion": "(regla) (c) => `1@0.05, ${c.prefijo === \"CT\" ? 12 : c.clase === \"placa\" || Math.max(c.b, c.h) >= 0.5 ? 10 : 9}@0.10, Rto.@0.20 C/E`"
+  },
+  "placas": {
+    "barraNucleo": "5/8\"",
+    "barraAlma": "1/2\"",
+    "separacion": 0.15,
+    "nucleo": 0.6,
+    "cuantiaAlma": 0.0025,
+    "dosCapasDesde": 0.2
   },
   "columnetas": {
     "estribo": "1/4\"",
@@ -55,7 +126,8 @@
     "peraltaMinimo": 0.4,
     "estribo": "3/8\"",
     "distribucion": "1@0.05, 8@0.10, Rto.@0.20 C/E",
-    "recubrimiento": 0.04
+    "recubrimiento": 0.04,
+    "soloCorridas": true
   },
   "aligerado": {
     "espesor": 0.2,

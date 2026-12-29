@@ -126,6 +126,10 @@
             <small>{{ c.detalle }}</small>
           </button>
         </div>
+        <details v-if="corregibles.length" class="ag-more ag-mas" open>
+          <summary>Corregir el plano</summary>
+          <CorregirPlano class="ag-corregir" :grupos="corregibles" :ocupado="busy" @aplicar="corregirDirecto" />
+        </details>
         <details class="ag-more ag-mas">
           <summary>Más acciones</summary>
           <div class="ag-mas-list">
@@ -152,9 +156,35 @@
           </ol>
           </details>
           <div v-if="run.vivo" class="ag-thinking" role="status" aria-live="polite"><span class="ag-shimmer">{{ run.vivo }}</span></div>
-          <p v-if="run.cambio" class="ag-cambio" :class="`is-${run.cambio}`" role="status">{{ run.cambio === "si" ? "✓ El dibujo cambió" : "El dibujo no cambió" }}</p>
+          <ol v-if="run.vivo && run.pasos.length" class="ag-steps" aria-label="Lo que va haciendo">
+            <li v-for="(p, j) in run.pasos" :key="j" :class="`is-${p.estado}`">
+              <span class="ag-step-ic"><svg viewBox="0 0 24 24"><path :d="ICON[p.icono] || ICON.chispa" /></svg></span>
+              <span class="ag-step-txt">{{ p.titulo }}</span>
+              <span class="ag-step-t">{{ p.estado === "ok" ? "✓" : p.estado === "error" ? "✕" : "–" }} {{ p.seg }}</span>
+            </li>
+          </ol>
+          <!-- Qué cambió de verdad (efectoDibujo.js: el dibujo antes y después), con lo que decía y lo que dice. -->
+          <section v-if="run.efecto" class="ag-efecto" aria-label="Qué cambió en el plano">
+            <header>
+              <strong role="status">✓ El plano cambió</strong>
+              <small>{{ run.efecto.zonas.length === 1 ? "en 1 parte" : `en ${run.efecto.zonas.length} partes` }}</small>
+              <button v-if="run.deshacer" type="button" class="ag-btn is-sm is-ghost" :disabled="busy" @click="deshacer(run)">Deshacer</button>
+            </header>
+            <ul>
+              <li v-for="z in run.verTodo ? run.efecto.zonas : run.efecto.zonas.slice(0, 4)" :key="z.titulo">
+                <button type="button" :disabled="!z.caja" :title="z.caja ? 'Ver en el plano' : ''" @click="verZona(z)">
+                  <span class="ag-efecto-t"><b v-if="z.lamina">{{ z.lamina }}</b>{{ z.titulo }}</span>
+                  <span v-for="(t, q) in z.textos.filter((x) => x.antes && x.ahora).slice(0, 2)" :key="q" class="ag-efecto-v"><s>{{ t.antes }}</s><i aria-hidden="true">→</i><em>{{ t.ahora }}</em></span>
+                  <span v-if="!z.textos.some((x) => x.antes && x.ahora)" class="ag-efecto-v">{{ z.entidades }} {{ z.entidades === 1 ? "elemento distinto" : "elementos distintos" }}</span>
+                  <span v-if="z.caja" class="ag-efecto-ver" aria-hidden="true">Ver</span>
+                </button>
+              </li>
+            </ul>
+            <button v-if="run.efecto.zonas.length > 4" type="button" class="ag-link" @click="run.verTodo = !run.verTodo">{{ run.verTodo ? "Ver menos" : `Ver las ${run.efecto.zonas.length - 4} partes restantes` }}</button>
+          </section>
+          <p v-else-if="run.cambio" class="ag-cambio" :class="`is-${run.cambio}`" role="status">{{ run.cambio === "si" ? "✓ El dibujo cambió" : "El plano sigue igual" }}</p>
           <div v-if="run.respuesta" class="ag-answer">
-            <template v-for="(b, j) in bloquesDeRespuesta(run.respuesta)" :key="j">
+            <template v-for="(b, j) in bloquesVisibles(run)" :key="j">
               <h4 v-if="b.tipo === 'titulo'">{{ b.texto }}</h4>
               <ul v-else-if="b.tipo === 'lista'"><li v-for="(x, q) in b.items" :key="q"><b v-if="x.etiqueta">{{ x.etiqueta }}</b>{{ x.texto }}</li></ul>
               <details v-else-if="b.items" class="ag-grupo" :class="`is-${b.tipo}`" :open="b.tipo !== 'ok'">
@@ -164,6 +194,7 @@
               <p v-else-if="b.tipo !== 'texto'" class="ag-grupo is-linea" :class="`is-${b.tipo}`">{{ b.texto }}</p>
               <p v-else>{{ b.texto }}</p>
             </template>
+            <button v-if="run.efecto && (run.verDetalle || repartirBloques(bloquesDeRespuesta(run.respuesta)).detalle.length)" type="button" class="ag-link" :aria-expanded="Boolean(run.verDetalle)" @click="run.verDetalle = !run.verDetalle">{{ run.verDetalle ? "Ocultar el detalle" : "Ver el detalle completo" }}</button>
           </div>
           <ul v-if="run.avisos.length" class="ag-notes">
             <li v-for="(a, j) in run.avisos" :key="j"><svg viewBox="0 0 24 24"><path :d="ICON.aviso" /></svg>{{ a }}</li>
@@ -188,7 +219,11 @@
       <div v-if="adjuntos.length" class="ag-attach">
         <span v-for="(a, j) in adjuntos" :key="j" class="ag-chip-img"><img :src="a.url" alt="" /><button type="button" aria-label="Quitar foto" @click="adjuntos.splice(j, 1)">✕</button></span>
       </div>
-      <div v-if="runs.length && chipsVisibles.length && !busy" class="ag-chips" role="group" aria-label="Sugerencias">
+      <CorregirPlano v-if="verCorregir && runs.length && corregibles.length" class="ag-corregir" :grupos="corregibles" :ocupado="busy" @aplicar="corregirDirecto" />
+      <p v-if="seleccionados && !busy" class="ag-seleccion" role="status"><span>{{ seleccionados === 1 ? "1 elemento seleccionado" : `${seleccionados} elementos seleccionados` }} en el plano</span>
+        <button type="button" @click="usarSeleccion('Borra lo seleccionado')">Borrar</button><button type="button" @click="usarSeleccion('Mueve lo seleccionado ')">Mover…</button><button type="button" @click="usarSeleccion('Copia lo seleccionado ')">Copiar…</button></p>
+      <div v-if="runs.length && (chipsVisibles.length || corregibles.length) && !busy" class="ag-chips" role="group" aria-label="Sugerencias">
+        <button v-if="corregibles.length" type="button" class="is-corregir" :aria-pressed="verCorregir" @click="verCorregir = !verCorregir">{{ verCorregir ? "Cerrar corrección" : "Corregir el plano" }}</button>
         <button v-for="c in chipsVisibles" :key="c.texto" type="button" @click="accion(c)">{{ c.texto }}</button>
       </div>
       <div class="ag-box">
@@ -366,9 +401,11 @@
 </template>
 
 <script setup>
-import {computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch} from "vue";
-import {AGENTE_SERVIDOR, analizarResultado, correrHerramienta, pideCambio, respuestaHonesta, runAgent, rutaDirecta} from "../../ingenieria/agente/agentRunner.js";
-import {bloquesDeRespuesta} from "../../ingenieria/agente/respuestaVisual.js";
+import {computed, markRaw, nextTick, onBeforeUnmount, onMounted, reactive, ref, shallowRef, watch} from "vue";
+import {AGENTE_SERVIDOR, correrHerramienta, pideCambio, runAgent, rutaDirecta} from "../../ingenieria/agente/agentRunner.js";
+import {bloquesDeRespuesta, repartirBloques} from "../../ingenieria/agente/respuestaVisual.js";
+import {correccionesPosibles} from "../../ingenieria/agente/correccionesPanel.js";
+import CorregirPlano from "./CorregirPlano.vue";
 import {estadoDelProyecto, siguientePaso, sugerencias, accionesPara, ACCIONES_PRINCIPALES, MAS_ACCIONES} from "../../ingenieria/agente/flujoProyecto.js";
 import {CAMPOS_PROYECTO} from "../../ingenieria/laminas/rotulo.js";
 import {CAMPOS_TECNICOS} from "../../ingenieria/criterios/datosProyecto.js";
@@ -819,7 +856,10 @@ onMounted(async () => {
     };
     manager?.events?.documentActivated?.addEventListener(alActivar);
     manager?.events?.documentToBeDestroyed?.addEventListener(alCerrar);
+    // Selección en el plano: la vista se rehace al cambiar de documento, por eso se consulta cada medio segundo.
+    const relojSeleccion = setInterval(() => { try { seleccionados.value = manager?.curView?.selectionSet?.count ?? 0; } catch { seleccionados.value = 0; } }, 500);
     quitarEscucha = () => {
+      clearInterval(relojSeleccion);
       manager?.events?.documentActivated?.removeEventListener(alActivar);
       manager?.events?.documentToBeDestroyed?.removeEventListener(alCerrar);
     };
@@ -917,6 +957,7 @@ async function refrescarFlujo() {
     const m = (await getContext()).memoria ?? {};
     memoriaVista.value = {modeloEstructural: Boolean(m.modeloEstructural), resultadosSismicos: Boolean(m.resultadosSismicos), revisionAnalisis: Boolean(m.revisionAnalisis),
       disenoColumnas: Boolean(m.disenoColumnas), metrado: Boolean(m.metrado), esperandoAnalisis: Boolean(m.esperandoAnalisis)};
+    corregibles.value = correccionesPosibles(m);
     let paquete = null;
     try { paquete = JSON.parse(localStorage.getItem("novacad:diseno-analisis") || "null"); } catch { /* sin almacenamiento */ }
     disenoPendiente.value = Boolean(paquete?.fecha && m.esperandoAnalisis && Date.parse(paquete.fecha) >= m.esperandoAnalisis);
@@ -987,7 +1028,55 @@ function cambiarAncho() {
 // Las sugerencias no repiten el botón principal.
 const chipsVisibles = computed(() => chips.value.filter((c) => c.texto !== paso.value.texto));
 // Qué pasó con el dibujo, a la vista: cambió, o era un pedido de cambio y quedó igual.
-const marcarCambio = (run, pedido, cambio) => { run.cambio = cambio ? "si" : pideCambio(pedido) ? "no" : ""; };
+const CORRIGEN = new Set(["cambiar_elemento", "corregir_estructura", "aplicar_rigidez", "aplicar_diseno", "columnetas"]);
+const marcarCambio = (run, pedido, out) => {
+  const corrigio = out.steps.some((s) => CORRIGEN.has(s.tool) && !s.automatica);
+  run.cambio = out.dibujoCambiado ? "si" : corrigio || pideCambio(pedido) ? "no" : "";
+  // Al crear las láminas por primera vez cambia todo: ahí no hay un «antes» que comparar.
+  const correccion = corrigio || pideCambio(pedido) || out.steps.some((s) => ["datos_proyecto", "editar_laminas", "anotar_lamina", "preferencia_laminas", "ordenar_lamina", "mejorar_cotas"].includes(s.tool));
+  if (!out.efecto || !out.dibujoCambiado || !correccion) return;
+  run.efecto = markRaw(out.efecto);
+  verCorregir.value = false; // la tarjeta de lo que cambió ocupa el lugar del formulario
+  run.deshacer = out.steps.findLast((s) => s.result?.deshacer)?.result.deshacer ?? null;
+  // El plano va a lo que cambió: con todas las láminas a la vista, un cambio de una viga no se nota.
+  const z = out.efecto.zonas.find((x) => x.caja && x.lamina) ?? out.efecto.zonas.find((x) => x.caja);
+  if (z) verZona(z);
+};
+const bloquesVisibles = (run) => { const b = bloquesDeRespuesta(run.respuesta); return run.efecto && !run.verDetalle ? repartirBloques(b).visibles : b; };
+// Encuadra una parte del plano y resalta unos segundos lo que cambió en ella.
+let quitarResalte = null;
+async function verZona(z) {
+  if (!z?.caja) return;
+  const [viewer, dm] = await Promise.all([cargarVisor(), import("@mlightcad/data-model")]);
+  const manager = viewer.AcApDocManager.instance, vista = manager?.curView;
+  if (!vista?.zoomTo) return;
+  irAlModelo(dm, manager.curDocument?.database);
+  const k = z.caja, lado = Math.max(k.x1 - k.x0, k.y1 - k.y0), aire = Math.max(lado * 0.15, 0.5);
+  vista.zoomTo(new dm.AcGeBox2d({x: k.x0 - aire, y: k.y0 - aire}, {x: k.x1 + aire, y: k.y1 + aire}), 1);
+  if (window.__novacadPrueba) window.__novacadPrueba.ultimaVista = {titulo: z.titulo, ...k};
+  quitarResalte?.();
+  // Muchos objetos a la vez detienen el visor: ahí basta el encuadre.
+  const ids = z.ids?.length <= 300 ? z.ids : [];
+  if (!ids.length) return;
+  try {
+    vista.highlight(ids);
+    const reloj = setTimeout(() => quitarResalte?.(), 5000);
+    quitarResalte = () => { clearTimeout(reloj); quitarResalte = null; try { vista.unhighlight(ids); } catch { /* ya no están */ } };
+  } catch { /* sin resalte */ }
+}
+// Correcciones directas (formulario y «Deshacer»): con sus argumentos exactos, sin IA.
+const corregibles = shallowRef([]);
+const verCorregir = ref(false);
+const corregirDirecto = ({herramienta, args, pedido}) => ejecutar(herramienta, args, pedido, {directa: true});
+function deshacer(run) {
+  const d = run.deshacer;
+  if (!d || busy.value) return;
+  run.deshacer = null;
+  return ejecutar(d.herramienta, d.args, d.texto, {directa: true});
+}
+// Lo que el ingeniero tiene marcado en el plano, a la vista en el chat.
+const seleccionados = ref(0);
+function usarSeleccion(texto) { draftText.value = texto; nextTick(() => textoRef.value?.focus()); }
 const reset = () => { runs.value = []; verMenu.value = false; vistaAgente.value = 'asistente'; };
 // Menú de acciones sin perder la conversación (se oculta al elegir una acción o escribir).
 const verMenu = ref(false);
@@ -998,7 +1087,7 @@ const cancel = () => controller.value?.abort();
 function nuevoRun(pedido, fotos = []) {
   vistaAgente.value = 'asistente';
   verMenu.value = false;
-  const run = reactive({pedido, fotos, pasos: [], vivo: "Entendiendo el pedido…", respuesta: "", avisos: [], siguientes: [], opciones: [], metrado: null, meta: "", cambio: ""});
+  const run = reactive({pedido, fotos, pasos: [], vivo: "Entendiendo el pedido…", respuesta: "", avisos: [], siguientes: [], opciones: [], metrado: null, meta: "", cambio: "", efecto: null, deshacer: null, verTodo: false, verDetalle: false});
   runs.value.push(run);
   verLectura.value = lectura.value.estado !== "lista";
   scrollDown();
@@ -1044,10 +1133,10 @@ async function cerrarRun(run, steps, reply, inicio, ctx) {
 }
 
 // Acción directa: la herramienta corre en el navegador, sin el modelo de IA.
-async function ejecutar(herramienta, args = {}, pedido = herramienta) {
+async function ejecutar(herramienta, args = {}, pedido = herramienta, {directa = false} = {}) {
   if (busy.value) return;
   // Las acciones del cliente siguen el mismo ciclo de IA que una instrucción escrita.
-  if (motorListo.value) return send(pedido, {herramienta, args});
+  if (motorListo.value && !directa) return send(pedido, {herramienta, args});
   const run = nuevoRun(pedido);
   busy.value = true;
   const inicio = performance.now();
@@ -1058,22 +1147,13 @@ async function ejecutar(herramienta, args = {}, pedido = herramienta) {
     run.vivo = PASOS[herramienta]?.vivo ?? "Trabajando…";
     if (ctx.memoria) ctx.memoria.ultimoPedido = pedido;
     ctx.ultimoEnvioAprendizaje = null;
-    let result;
-    const antes = ctx.revisionDibujo;
-    try { result = await correrHerramienta(skill, {...args}, ctx, seguirCarga); } catch (error) { result = {ok: false, error: error?.message ?? String(error)}; }
-    const step = {tool: herramienta, args, result};
-    anotarPaso(run, step, inicio);
-    marcarCambio(run, pedido, ctx.revisionDibujo !== antes);
-    let reply = result?.cancelado ? "No dibujé el plano: cancelaste los datos del proyecto." : respuestaHonesta("", [step]);
-    // Con motor de IA listo, el agente analiza lo que acaba de hacer (riesgos y siguiente paso).
-    if (motorListo.value && !result?.cancelado && !result?.opciones?.length && result?.ok !== false) {
-      run.vivo = "Analizando el resultado…";
-      const analisis = await analizarResultado({text: pedido, steps: [step], settings: settings.value, context: ctx}).catch(() => null);
-      if (analisis) reply += `
-
-Análisis: ${analisis}`;
-    }
-    await cerrarRun(run, [step], reply, inicio, ctx);
+    // Por el mismo camino que un pedido escrito (compara el dibujo y dice si cambió), sin pasar por la IA.
+    const out = await runAgent({text: pedido, accionSolicitada: {herramienta, args, directa: true}, settings: settings.value, context: ctx,
+      onProgress: seguirCarga, onStep: (step) => anotarPaso(run, step, inicio)});
+    const result = out.steps[0]?.result;
+    if (!result?.cancelado && !result?.opciones?.length) marcarCambio(run, pedido, out);
+    let reply = result?.cancelado ? "No dibujé el plano: cancelaste los datos del proyecto." : out.reply;
+    await cerrarRun(run, out.steps, reply, inicio, ctx);
   } catch (error) {
     run.respuesta = error?.message ?? String(error);
   } finally {
@@ -1123,7 +1203,7 @@ async function send(text = draftText.value, accionSolicitada = null) {
       onProgress: (pr) => { run.vivo = pr.mensaje; seguirCarga(pr); },
       onStep: (step) => { anotarPaso(run, step, marca); marca = performance.now(); },
     });
-    if (!out.steps.some((x) => x.result?.cancelado || x.result?.opciones?.length)) marcarCambio(run, value, out.dibujoCambiado === true);
+    if (!out.steps.some((x) => x.result?.cancelado || x.result?.opciones?.length)) marcarCambio(run, value, out);
     await cerrarRun(run, out.steps, out.steps.some((s) => s.result?.cancelado) ? "No dibujé el plano: cancelaste los datos del proyecto." : out.reply, inicio, ctx);
     if (fotos.length) run.avisos.unshift((await guardada) ? `Guardé ${fotos.length} imagen(es) como referencia del proyecto.` : "No pude guardar las imágenes de referencia; inténtalo de nuevo.");
   } catch (error) {
@@ -1377,6 +1457,26 @@ async function exportarMetrado() {
 .ag-cambio { display:inline-block;margin:0 0 8px;padding:2px 9px;border-radius:999px;font-size:11.5px;font-weight:600; }
 .ag-cambio.is-si { color:#16a34a;background:rgba(34,197,94,.14); }
 .ag-cambio.is-no { color:#d97706;background:rgba(245,158,11,.16); }
+.ag-efecto { margin:0 0 10px;padding:10px 12px;border:1px solid color-mix(in srgb,#22c55e 40%,var(--pr-line));border-radius:10px;background:color-mix(in srgb,#22c55e 7%,var(--pr-panel)); }
+.ag-efecto header { display:flex;align-items:center;gap:8px;min-height:30px; }
+.ag-efecto header strong { font-size:13px;color:color-mix(in srgb,#22c55e 75%,var(--pr-text)); }
+.ag-efecto header small { flex:1;font-size:11.5px;color:var(--pr-muted); }
+.ag-efecto ul { list-style:none;margin:6px 0 0;padding:0;display:grid; }
+.ag-efecto li + li { border-top:1px solid var(--pr-line); }
+.ag-efecto li button { position:relative;display:grid;gap:3px;width:100%;padding:8px 38px 8px 0;border:0;background:none;color:var(--pr-text);font:inherit;font-size:12px;line-height:1.4;text-align:left;cursor:pointer; }
+.ag-efecto li button:disabled { cursor:default; }
+.ag-efecto-t { font-weight:600;overflow-wrap:anywhere; }
+.ag-efecto-t b { margin-right:6px;color:var(--ag-a);font-variant-numeric:tabular-nums; }
+.ag-efecto-v { display:flex;flex-wrap:wrap;gap:2px 6px;color:var(--pr-muted);overflow-wrap:anywhere; }
+.ag-efecto-v em { font-style:normal;font-weight:600;color:var(--pr-text); }
+.ag-efecto-v i { font-style:normal; }
+.ag-efecto-ver { position:absolute;right:0;top:8px;color:var(--ag-a);font-weight:600; }
+.ag-efecto li button:hover:not(:disabled) .ag-efecto-ver { text-decoration:underline; }
+.ag-corregir { margin:8px 0; }
+.ag-seleccion { display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:0 0 8px;font-size:12px;color:var(--pr-muted); }
+.ag-seleccion span { flex:1;color:var(--pr-text);font-weight:600; }
+.ag-seleccion button { padding:0;border:0;background:none;color:var(--ag-a);font:inherit;cursor:pointer; }
+.ag-chips .is-corregir { border-color:var(--ag-a);color:var(--ag-a);font-weight:600; }
 .ag-notes { list-style:none;margin:10px 0 0;padding:0;display:grid;gap:6px; }
 .ag-notes li { display:flex;gap:7px;align-items:flex-start;padding:7px 9px;border-radius:9px;background:rgba(245,158,11,.1);border:1px solid rgba(245,158,11,.28);font-size:11.8px;line-height:1.4; }
 .ag-notes svg { flex:none;width:15px;height:15px;color:#f59e0b;margin-top:1px; }
@@ -1484,7 +1584,7 @@ async function exportarMetrado() {
 .ag-grid { display:grid;grid-template-columns:1fr 1fr;gap:10px 12px; }
 .ag-consulta-intro { margin:0 0 8px;font-size:12px;color:var(--pr-muted); }
 .ag-consulta { margin:0 0 10px;padding:10px 12px;border:1px solid var(--pr-line);border-radius:10px; }
-.ag-consulta legend { padding:0 4px;font-size:12.5px;font-weight:600; }
+.ag-consulta legend { white-space:pre-line;padding:0 4px;font-size:12.5px;font-weight:600; }
 .ag-opcion { display:flex;gap:8px;align-items:center;padding:3px 0;font-size:12.5px;cursor:pointer; }
 .ag-opcion em { font-style:normal;color:var(--ag-a);font-weight:600; }
 .ag-consulta small { display:block;margin-top:4px;font-size:11.5px;line-height:1.4;color:var(--pr-muted); }

@@ -6,6 +6,7 @@ use App\Models\User;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Tests\Concerns\RefreshPaymentsDatabase;
+use Spatie\Permission\Models\Role;
 use Tests\TestCase;
 
 // Observaciones del ingeniero con fotos: privadas, validadas y listas para entrenar.
@@ -39,6 +40,26 @@ class AgenteObservacionesTest extends TestCase
         $this->get($lista[0]['fotos'][0])->assertOk();
         $this->get(route('software.etabs.agente.observaciones.foto', ['ruta' => '../../.env']))->assertNotFound();
         $this->assertNotEmpty($r->json('id'));
+    }
+
+    public function test_each_user_sees_only_their_own_observations_and_a_reviewer_sees_all(): void
+    {
+        Role::findOrCreate('root', 'web');
+        $this->post(route('software.etabs.agente.observaciones.guardar'), [
+            'texto' => 'Del primer cliente', 'fotos' => [UploadedFile::fake()->image('a.jpg')],
+        ])->assertOk();
+        $foto = $this->getJson(route('software.etabs.agente.observaciones.listar'))->json('observaciones.0.fotos.0');
+        $this->get($foto)->assertOk();
+
+        $this->actingAs(User::factory()->create());
+        $this->assertSame([], $this->getJson(route('software.etabs.agente.observaciones.listar'))->assertOk()->json('observaciones'));
+        $this->get($foto)->assertNotFound();
+
+        $revisor = User::factory()->create();
+        $revisor->assignRole('root');
+        $this->actingAs($revisor);
+        $this->assertCount(1, $this->getJson(route('software.etabs.agente.observaciones.listar'))->assertOk()->json('observaciones'));
+        $this->get($foto)->assertOk();
     }
 
     public function test_empty_observations_and_non_images_are_rejected(): void

@@ -120,11 +120,11 @@ function toEntity(p, k, origin, dm) {
   entity.layer = p.layer;
   // Color propio de la entidad (estilo del despacho: p. ej. contorno de columna en azul
   // sobre la capa 0); sin él, el de la capa.
-  if (Number.isInteger(p.color) && p.color !== 256) {
-    const color = new dm.AcCmColor();
-    color.colorIndex = p.color;
-    entity.color = color;
-  }
+  // Va dicho aunque sea PorCapa: si no, toma el «color actual» guardado en el plano (CECOLOR) y en uno
+  // guardado con PorBloque las láminas salían negras.
+  const color = new dm.AcCmColor();
+  color.colorIndex = Number.isInteger(p.color) ? p.color : 256;
+  entity.color = color;
   return entity;
 }
 

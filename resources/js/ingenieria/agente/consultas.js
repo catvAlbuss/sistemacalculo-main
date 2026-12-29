@@ -6,6 +6,7 @@
 // Sin panel (chat o scripts) no se espera respuesta: se dibuja con la recomendación y las
 // consultas salen en el mensaje, para que el ingeniero corrija por chat.
 
+import {CRITERIOS} from "../criterios/criteriosEstructurales.js";
 import {nombreVisible} from "../aprendizaje/casos.js";
 
 const MAX_CONSULTAS = 4;
@@ -26,13 +27,18 @@ const necesitaExperto = (d) => !d || Boolean(d.ingeniero) || (d.confianza ?? 0) 
 // Suelo blando (perfil S3 o S4 de la E.030): platea, que reparte la carga y controla los
 // asentamientos diferenciales (Módulo 3 INICIAL: S3, un nivel, platea), por encima del área.
 export const sueloBlando = (suelo) => /^S[34]$/i.test(String(suelo ?? "").trim());
-export function cimentacionRecomendada(decision, suelo) {
+// Un nivel, sin losa de techo y con la luz grande de una cubierta autoportante (criterios: zapataCubierta).
+export const esCubiertaLiviana = (rasgos, niveles, losaTecho) => niveles <= 1 && losaTecho === false && (rasgos?.luzMax ?? 0) >= CRITERIOS.zapataCubierta.luzMinima;
+export function cimentacionRecomendada(decision, suelo, {techoLiviano = false} = {}) {
+  // Techo de cobertura liviana en un nivel: sin losa que cargar, el despacho no usa platea ni en suelo S3
+  // (VINCHOS 7, 12 y 13); planoCimentacion pone la zapata corrida por línea de columnas si la luz es grande.
+  if (techoLiviano && !/^lo corregiste/.test(decision?.regla ?? "")) return {valor: "zapatas", porque: "Un nivel con cobertura liviana (sin losa): zapatas por línea de columnas, como en los proyectos del despacho con cubierta autoportante."};
   if (sueloBlando(suelo)) return {valor: "platea", porque: `Suelo ${String(suelo).toUpperCase()} (blando): la platea reparte la carga y controla los asentamientos diferenciales.`};
   // Lo que corrigió el ingeniero manda. Si no, se busca primero zapata aislada (observación del
   // especialista del 09/12/2026): la platea del despacho sale de expedientes en suelo S3, y en los
-  // demás suelos solo va si las zapatas se traslapan o cubren media planta (planoCimentacion).
+  // demás suelos solo va si las zapatas cubren media planta (planoCimentacion, "zapatas_si_caben").
   if (/^lo corregiste/.test(decision?.regla ?? "") && ["platea", "zapatas"].includes(decision.valor)) return {valor: decision.valor, porque: porque(decision)};
-  return {valor: "zapatas", porque: `${suelo ? `Suelo ${String(suelo).toUpperCase()}` : "Sin perfil de suelo"}: zapatas aisladas con cimiento corrido; si se traslapan o cubren más de la mitad de la planta, platea.`};
+  return {valor: "zapatas", porque: `${suelo ? `Suelo ${String(suelo).toUpperCase()}` : "Sin perfil de suelo"}: zapatas aisladas con cimiento corrido; si cubren más de la mitad de la planta, platea.`};
 }
 
 // pendienteAnotada: la arquitectura escribe la pendiente del techo (PTE=33 %…): entonces no se pregunta.
@@ -42,7 +48,7 @@ export function consultasDelPlano({rasgos = {}, propuesta = {}, ambientes = [], 
 
   const cim = d.cimentacion;
   if (necesitaExperto(cim)) {
-    const rec = cimentacionRecomendada(cim, suelo);
+    const rec = cimentacionRecomendada(cim, suelo, {techoLiviano: esCubiertaLiviana(rasgos, niveles, d.losaDeTecho?.valor)});
     consultas.push({
       clave: "cimentacion", pregunta: "¿Qué cimentación uso?",
       opciones: [{valor: "platea", texto: "Platea de cimentación"}, {valor: "zapatas", texto: "Zapatas aisladas con cimiento corrido"}],
@@ -76,7 +82,16 @@ export function consultasDelPlano({rasgos = {}, propuesta = {}, ambientes = [], 
   // Techo a dos aguas o plano: solo es dudoso si la arquitectura anota cobertura liviana pero no
   // escribe la pendiente (con PTE escrita es inclinado; sin cobertura anotada, plano). En la sierra
   // el despacho lo hace a dos aguas (medido en los pórticos de los proyectos estudiados).
-  if (!pendienteAnotada && rasgos.cubierta) {
+  // Con azotea el techo es plano (Ilo: «AZOTEA» y «PENDIENTE 1 %», que es la del desagüe); si además se anota
+  // una cobertura inclinada, puede ser solo de la escalera o de un patio: se pregunta.
+  if (rasgos.azotea && (pendienteAnotada || rasgos.cubierta)) {
+    consultas.push({
+      clave: "techoDosAguas", pregunta: "La arquitectura dibuja azotea y también anota una cobertura o pendiente. ¿La losa de techo es plana o a dos aguas?",
+      opciones: [{valor: false, texto: "Plana (azotea)"}, {valor: true, texto: "A dos aguas (cumbrera al centro, a lo largo)"}],
+      recomendado: false,
+      porque: "El plano rotula «AZOTEA» o solo la pendiente del desagüe: el techo es plano.",
+    });
+  } else if (!pendienteAnotada && rasgos.cubierta) {
     consultas.push({
       clave: "techoDosAguas", pregunta: "La arquitectura anota cobertura pero no su pendiente. ¿El techo es a dos aguas o plano?",
       opciones: [{valor: true, texto: "A dos aguas (cumbrera al centro, a lo largo)"}, {valor: false, texto: "Plano"}],

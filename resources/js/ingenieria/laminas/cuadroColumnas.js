@@ -87,10 +87,17 @@ export function varillasDeSeccion(alas, n, rec) {
 
 // Renglones centrados en (x, yc), cada uno un texto propio, con la letra ajustada para
 // que el más largo quepa en `ancho` (sin MTEXT: no se encima con la columna vecina).
-function renglones(lineas, x, yc, ancho, hMax) {
+// Con `franja` = [yArriba, yAbajo] la lista tampoco se sale por alto: con 9 pisos la columna NIVEL
+// subía hasta pisar la escala del encabezado.
+function renglones(lineas, x, yc, ancho, hMax, franja = null) {
   const lista = lineas.filter((l) => String(l).trim());
   // Con la holgura del visor (□, Ø y comillas se dibujan más anchos que la estimación).
-  const h = Math.min(hMax, ...lista.map((l) => ancho / Math.max(0.1, anchoTexto(l, 1) * 1.2)));
+  let h = Math.min(hMax, ...lista.map((l) => ancho / Math.max(0.1, anchoTexto(l, 1) * 1.2)));
+  if (franja) {
+    h = Math.min(h, (franja[0] - franja[1]) / (lista.length * 1.45));
+    const medio = (lista.length * h * 1.45) / 2;
+    yc = Math.max(franja[1] + medio, Math.min(franja[0] - medio, yc));
+  }
   const paso = h * 1.45;
   return lista.map((l, i) => text(L.LAMINA, [r4(x), r4(yc + ((lista.length - 1) / 2 - i) * paso)], l, r4(h)));
 }
@@ -291,7 +298,7 @@ function dibujarPlaca(c, a, {S, fs, out, x0, wTipo, xm, y, hT, C}) {
   for (const [g, etiqueta, arriba] of [[a.barrasNucleo, etiquetaN, true], [a.barrasAlma, etiquetaA, false]]) {
     if (!g.length) continue;
     const wL = anchoTexto(etiqueta, hL) * HOLGURA_VISOR;
-    const yG = arriba ? r4(Math.min(y[2] - hL * 1.6, yMax + hT * 0.5)) : r4(Math.max(y[3] + hL * 0.6, yMin - hT * 0.55));
+    const yG = arriba ? r4(Math.min(y[2] - hL * 1.6, yMax + hT * 0.5)) : r4(Math.max(y[3] + hL * 0.6, yMin - hT * 0.75));
     const quiebre = [r4(xFinL - wL), yG];
     const cercana = g.reduce((m, p) => { const d = (q) => Math.hypot(S(q)[0] - quiebre[0], S(q)[1] - quiebre[1]); return d(p) < d(m) ? p : m; }, g[0]);
     out.push(...llamadaAbanico([cercana], etiqueta, {S, fs, db: arriba ? a.dN : a.dA, quiebre, fin: [xFinL, yG], h: hL}));
@@ -371,8 +378,8 @@ export function cuadroColumnas(columnas, {escala = 2, niveles = 1, diseno = null
   const medida = (c) => { const xs = c.contorno.map((p) => p.x), ys = c.contorno.map((p) => p.y); return {w: Math.max(...xs) - Math.min(...xs), h: Math.max(...ys) - Math.min(...ys)}; };
   const fs = escala; // la escala del encabezado, sin achicar
   const anchos = tipos.map((t) => Math.max(F.celdaMin, medida(t.muestra).w * fs + F.margenCelda));
-  // Las placas llevan sus llamadas por fuera de las cotas: 0.5 más de alto.
-  const altoSeccion = Math.max(F.seccion, ...tipos.map((t) => medida(t.muestra).h * fs + F.margenFila + (t.muestra.clase === "placa" ? 0.5 : 0)));
+  // Las placas llevan sus llamadas por fuera de las cotas (con 0.5 la del alma tocaba la cota de abajo).
+  const altoSeccion = Math.max(F.seccion, ...tipos.map((t) => medida(t.muestra).h * fs + F.margenFila + (t.muestra.clase === "placa" ? 1 : 0)));
   const c0 = F.c0, c1 = F.c1;
   const W = c0 + c1 + anchos.reduce((s, w) => s + w, 0);
   const filas = [F.titulo, F.nombres, altoSeccion, F.refuerzo, F.despiece];
@@ -394,7 +401,7 @@ export function cuadroColumnas(columnas, {escala = 2, niveles = 1, diseno = null
   out.push(...renglones(["ESCALA", `1/${Math.round(50 / escala)}`], c0 / 2, (y[0] + y[1]) / 2, c0 * 0.85, hT * 0.2));
   out.push(text(L.LAMINA, [r4(c0 + (W - c0) / 2), r4((y[0] + y[1]) / 2)], tituloDelCuadro(tipos.map((t) => t.muestra)), Math.min(hT * 0.38, (W - c0) * 0.8 / Math.max(1, anchoTexto(tituloDelCuadro(tipos.map((t) => t.muestra)), 1) * HOLGURA_VISOR))));
   const pisos = Array.from({length: Math.max(1, niveles)}, (_, i) => `${i + 1}° Piso`);
-  out.push(...renglones(["NIVEL", ...pisos], c0 / 2, y[1] - (y[1] - y[3]) * (pisos.length > 2 ? 0.4 : 0.3), c0 * 0.85, hT * 0.28));
+  out.push(...renglones(["NIVEL", ...pisos], c0 / 2, y[1] - (y[1] - y[3]) * (pisos.length > 2 ? 0.4 : 0.3), c0 * 0.85, hT * 0.28, [y[1], y[3]]));
   out.push(...renglones(["CONCRETO", "f'c (kg/cm²)"], c0 + c1 / 2, y[1] - (y[1] - y[2]) / 2, c1 * 0.88, hT * 0.24));
   out.push(text(L.LAMINA, [r4(c0 + c1 / 2), r4((y[2] + y[3]) / 2)], String(CRITERIOS.concreto.columnas), hT * 0.32));
   out.push(...renglones(["Refuerzo", "y estribaje"], c0 + c1 / 2, (y[3] + y[4]) / 2, c1 * 0.88, hT * 0.24));
@@ -515,10 +522,10 @@ export function cuadroColumnetas(columnetas, {alto = 2.9, niveles = 1, disenos =
   out.push(line(L.LAMINA, [c0, y[0]], [c0, 0]), line(L.LAMINA, [c0 + c1, y[1]], [c0 + c1, 0]));
   for (let i = 1; i < tipos.length; i++) out.push(line(L.LAMINA, [r4(inicios[i]), y[1]], [r4(inicios[i]), 0]));
   // Encabezados ajustados al ancho de su columna (en el visor la letra es más ancha).
-  const ajusta = (lineas, x, yc, ancho, hMax) => renglones(lineas, x, yc, ancho / HOLGURA_VISOR, hMax);
+  const ajusta = (lineas, x, yc, ancho, hMax, franja) => renglones(lineas, x, yc, ancho / HOLGURA_VISOR, hMax, franja);
   out.push(...ajusta(["ESCALA", `1/${den}`], c0 / 2, (y[0] + y[1]) / 2, c0 * 0.8, hT * 0.42));
   out.push(text(L.LAMINA, [c0 + (W - c0) / 2, (y[0] + y[1]) / 2], "CUADRO DE COLUMNETAS", Math.min(hT * 0.85, (W - c0) * 0.8 / (anchoTexto("CUADRO DE COLUMNETAS", 1) * HOLGURA_VISOR))));
-  out.push(...ajusta(["NIVEL", ...Array.from({length: Math.max(1, niveles)}, (_, i) => `${i + 1}° Piso`)], c0 / 2, (y[1] + y[3]) / 2, c0 * 0.8, hT * 0.55));
+  out.push(...ajusta(["NIVEL", ...Array.from({length: Math.max(1, niveles)}, (_, i) => `${i + 1}° Piso`)], c0 / 2, (y[1] + y[3]) / 2, c0 * 0.8, hT * 0.55, [y[1], y[3]]));
   out.push(...ajusta(["CONCRETO", "f'c (kg/cm²)"], c0 + c1 / 2, y[1] - (y[1] - y[2]) * 0.5 - hT * 0.55, c1 * 0.84, hT * 0.45));
   out.push(text(L.LAMINA, [c0 + c1 / 2, (y[2] + y[3]) / 2 - hT * 0.6], String(CRITERIOS.concreto.columnetas), hT * 0.7));
   out.push(...ajusta(["Refuerzo y", "estribaje"], c0 + c1 / 2, (y[3] + y[4]) / 2, c1 * 0.84, hT * 0.48));
@@ -618,10 +625,10 @@ export function cuadroVigas(vigas, {niveles = 1, armado = {barras: 6, barra: '5/
   out.push(line(L.LAMINA, [0, y[1]], [W, y[1]]), line(L.LAMINA, [c0 + c1, y[2]], [W, y[2]]), line(L.LAMINA, [c0, y[3]], [W, y[3]]));
   out.push(line(L.LAMINA, [c0, y[0]], [c0, 0]), line(L.LAMINA, [c0 + c1, y[1]], [c0 + c1, 0]));
   for (let i = 1; i < tipos.length; i++) out.push(line(L.LAMINA, [r4(inicios[i]), y[1]], [r4(inicios[i]), 0]));
-  const ajusta = (lineas, x, yc, ancho, hm) => renglones(lineas, x, yc, ancho / HOLGURA_VISOR, hm);
+  const ajusta = (lineas, x, yc, ancho, hm, franja) => renglones(lineas, x, yc, ancho / HOLGURA_VISOR, hm, franja);
   out.push(...ajusta(["ESCALA", `1/${den}`], c0 / 2, (y[0] + y[1]) / 2, c0 * 0.8, hT * 0.42));
   out.push(text(L.LAMINA, [c0 + (W - c0) / 2, (y[0] + y[1]) / 2], "CUADRO DE VIGAS", Math.min(hT * 0.85, (W - c0) * 0.8 / (anchoTexto("CUADRO DE VIGAS", 1) * HOLGURA_VISOR))));
-  out.push(...ajusta(["NIVEL", ...Array.from({length: Math.max(1, niveles)}, (_, i) => `${i + 1}° Piso`)], c0 / 2, (y[1] + y[3]) / 2, c0 * 0.8, hT * 0.55));
+  out.push(...ajusta(["NIVEL", ...Array.from({length: Math.max(1, niveles)}, (_, i) => `${i + 1}° Piso`)], c0 / 2, (y[1] + y[3]) / 2, c0 * 0.8, hT * 0.55, [y[1], y[3]]));
   out.push(...ajusta(["CONCRETO", "f'c (kg/cm²)"], c0 + c1 / 2, y[1] - (y[1] - y[2]) * 0.5, c1 * 0.84, hT * 0.45));
   out.push(text(L.LAMINA, [c0 + c1 / 2, (y[2] + y[3]) / 2], String(CRITERIOS.concreto.vigas), hT * 0.7));
   out.push(...ajusta(["Refuerzo y", "estribaje"], c0 + c1 / 2, (y[3] + y[4]) / 2, c1 * 0.84, hT * 0.48));

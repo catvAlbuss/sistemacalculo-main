@@ -1,6 +1,6 @@
 // Cambiar un elemento puntual de la estructura: se rediseña, se redibuja, se metra y va al modelo de
 // análisis con la medida del ingeniero. La medida se respeta: si no cumple, se dice (no se agranda sola).
-import {agregarCambio, cambiosDe, claveCruce, guardarCambios, medidas, mismoCruce, nombreEje, textoCambio} from "../cambiosElementos.js";
+import {agregarCambio, cambiosDe, claveCruce, destino, guardarCambios, medidas, mismoCruce, nombreEje, textoCambio} from "../cambiosElementos.js";
 import {orientacionColumna} from "../../analisis/orientacionColumna.js";
 import {aumentosDe} from "../../analisis/holguraPlacas.js";
 import {leerEstructura, rehacerLaminas} from "./estructuraPlano.js";
@@ -157,11 +157,16 @@ export const ELEMENTOS_SKILLS = [
       // Con la fecha: va al cuadro de revisiones de las láminas.
       const c = {...r.cambio, fecha: hoy()};
       const modeloAntes = ctx.memoria?.modeloEstructural ?? null;
+      const mio = lista.findLast((q) => destino(q) === destino(c));
       const hecho = await rehacer(agregarCambio(lista, c), `Cambié la ${textoCambio(c)}.`.replace("Cambié la vigas", "Cambié las vigas").replace(/Cambié la (columnas|zapatas)/, "Cambié las $1"),
         {invalida: ["viga", "columna"].includes(c.elemento), texto: () => verificacion(c, ctx.memoria.modeloEstructural)});
       // La corrección es un dato para aprender a dimensionar (pendiente hasta que la apruebe un revisor):
       // lo que había propuesto el agente, lo que puso el ingeniero y el contexto numérico del elemento.
       if (hecho.ok && !hecho.sinCambios) void registrarEvento(eventoDeCambio(c, modeloAntes, ctx.memoria?.propuesta?.rasgos)).catch(() => {});
+      // Volver atrás: a la medida que él había puesto antes o, si no había, a lo que propone el agente.
+      if (hecho.ok && !hecho.sinCambios) hecho.deshacer = {herramienta: "cambiar_elemento", texto: `Deshacer: ${textoCambio(c)}`, args: mio
+        ? {accion: "cambiar", elemento: mio.elemento, seccion: `${mio.b}x${mio.h}`, ...(mio.eje ? {eje: mio.eje} : {}), ...(mio.entre ? {entre: mio.entre} : {}), ...(mio.planta ? {planta: mio.planta} : {}), ...(mio.cruces ? {cruces: mio.cruces} : {})}
+        : {accion: "quitar"}};
       return hecho;
     },
   },

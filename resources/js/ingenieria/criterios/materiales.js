@@ -164,16 +164,20 @@ export const valoresDeMateriales = aPlano;
 // Si dos generaciones se solapan (una espera mientras corre otra), los valores del despacho se guardan al
 // entrar la primera y se restauran al salir la última: CRITERIOS nunca queda con los de un proyecto.
 let anidadas = 0, delDespacho = null;
+const estribosAhora = () => ({estribo: CRITERIOS.columnas.estribo, distribucionPorSeccion: CRITERIOS.columnas.distribucionPorSeccion});
 export function conMateriales(materiales, fn) {
   if (!materiales?.fc) return fn();
   const nuevos = aPlano(materiales);
-  const antes = Object.fromEntries(Object.entries(RUTAS).map(([k, r]) => [k, leer(r)]));
+  const antes = {...Object.fromEntries(Object.entries(RUTAS).map(([k, r]) => [k, leer(r)])), estribos: estribosAhora()};
   if (anidadas++ === 0) delDespacho = antes;
+  // Estribos de columna que fijó el ingeniero: rigen el cuadro, los pórticos y el metrado.
+  if (materiales.estribos) Object.assign(CRITERIOS.columnas, {...(materiales.estribos.barra ? {estribo: materiales.estribos.barra} : {}), distribucionPorSeccion: () => materiales.estribos.distribucion});
   for (const [k, [a, b]] of Object.entries(RUTAS)) if (Number(nuevos[k]) > 0) CRITERIOS[a][b] = nuevos[k];
   // Anidadas: cada una devuelve lo que había al entrar; la última en salir, siempre los del despacho.
   const restaurar = () => {
     const vuelta = --anidadas > 0 ? antes : delDespacho;
     for (const [k, [a, b]] of Object.entries(RUTAS)) CRITERIOS[a][b] = vuelta[k];
+    Object.assign(CRITERIOS.columnas, vuelta.estribos);
     if (anidadas === 0) delDespacho = null;
   };
   let r;

@@ -25,6 +25,7 @@ import {CAPAS_DESPACHO} from "../criterios/estiloLaminas.js";
 import {porTramos, excluida} from "../planos/porticoBiblioteca.js";
 import {CRITERIOS_ESCALERA} from "../planos/escaleraPlano.js";
 import {cota as cotaCorte} from "./corteCimiento.js";
+import {anchoTexto} from "./rotulo.js";
 
 const r4 = (v) => Math.round(v * 10000) / 10000;
 const CAPA_CANONICA = new Map(Object.keys(CAPAS_DESPACHO).map((c) => [c.toLowerCase(), c]));
@@ -239,6 +240,20 @@ export function parecidoCorte(destino, pieza) {
 
 export const elegirCorte = (destino, piezas, opciones) => elegir(destino, piezas, parecidoCorte, opciones);
 
+// «N.T.N. = +0.00m» y «Nivel de terreno Nivelado» vienen a 5 cm uno de otro: con la letra del visor se
+// tocaban. Entre dos renglones horizontales seguidos queda al menos media letra; sube el de arriba.
+export function separarRenglones(primitivas) {
+  const textos = primitivas.filter((p) => p.type === "text" && !p.rot && String(p.value ?? "").trim()).sort((a, b) => a.at[1] - b.at[1]);
+  const x = (p) => { const w = anchoTexto(String(p.value), p.h); return p.align === "izq" ? [p.at[0], p.at[0] + w] : [p.at[0] - w / 2, p.at[0] + w / 2]; };
+  const y = (p) => (p.align === "izq" ? p.at[1] + p.h / 2 : p.at[1]);
+  textos.forEach((b, i) => {
+    for (const a of textos.slice(0, i)) {
+      const [a0, a1] = x(a), [b0, b1] = x(b), falta = (a.h + b.h) / 2 + 0.5 * Math.max(a.h, b.h) - (y(b) - y(a));
+      if (a1 > b0 && b1 > a0 && y(b) - y(a) > 0.3 * a.h && falta > 1e-6) b.at = [b.at[0], b.at[1] + falta];
+    }
+  });
+}
+
 export function adaptarCorte(pieza, destino) {
   const a = analizarCorte(pieza);
   if (!a) throw new Error("corte sin cimiento medible");
@@ -288,6 +303,7 @@ export function adaptarCorte(pieza, destino) {
   // Cotas de la sección (observación del especialista del 09/12/2026, «verificar secciones de
   // sobrecimiento»): los cortes del despacho se guardan sin cotas; se ponen las de ESTE proyecto.
   if (!reemplazos.cotas) primitivas.push(...cotasDelCorte(a, segs, fx, fy));
+  separarRenglones(primitivas);
   return {
     contenido: {titulo: destino.numero != null ? `CORTE ${destino.numero}-${destino.numero}` : pieza.titulo, primitivas, marco: cajaPrimitivas(primitivas), h: 0.1, notas: []},
     reemplazos,

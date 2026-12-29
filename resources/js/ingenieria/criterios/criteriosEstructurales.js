@@ -57,6 +57,14 @@ export const CRITERIOS = {
   // El ancho no es un criterio: sale de la carga de la placa y del qadm (diseno/zapataCorrida.js).
   zapataCorrida: {rotulo: "ZAPATA CORRIDA", prefijo: "ZC"},
 
+  // Cubierta liviana de gran luz en un nivel (techo autoportante, sin losa): no lleva platea aunque el
+  // suelo sea S3. Una zapata corrida por cada línea de columnas que recibe la cubierta, de 3.00 m de
+  // ancho mínimo, con la cara exterior al ras de las columnas (planillas de VINCHOS 7, 12 y 13: 3 de 3).
+  zapataCubierta: {ancho: 3.0, luzMinima: 10},
+  // Hasta esta luz el despacho salva la cubierta con viga de concreto (VINCHOS 11, 12 y 13: 12 a 14 m); en
+  // VINCHOS 7 (23.5 m) la salva la estructura metálica. Criterio del despacho, no de norma.
+  cubiertaMetalicaDesde: 15,
+
   // Losa de fondo de la cisterna rotulada en la planta. Medido en los planos del despacho:
   // edificio9 «CORTE A-A DE CISTERNA»: fondo y muros de 0.20 m con «Ø 1/2" @ 0.20» en dos capas y
   // «F'c=280kg/cm2»; VINCHOS 15 «PLANO DE LOSA MACIZA CISTERNA»: «E=20CM Ø1/2"@0.20m» y

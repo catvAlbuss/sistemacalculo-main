@@ -9,6 +9,9 @@ import {CRITERIOS} from '../../resources/js/ingenieria/criterios/criteriosEstruc
 import {createDrawingContext} from '../../resources/js/ingenieria/cad/drawingContext.js';
 import {SKILLS} from '../../resources/js/ingenieria/agente/skills/index.js';
 import {plano} from '../../scripts/agente/planos.mjs';
+import {instalarLecturaDxfRapida} from '../../resources/js/etabs/visor/lecturaDxfRapida.js';
+
+instalarLecturaDxfRapida(dm.AcDbDxfObjectsReader); // como en el visor (etabs/main.js)
 
 const m03 = plano('estructuras', 'Modulo 3 INICIAL arquitectura.dwg');
 const plantillaDxf = 'public/assets/plantillas/estructuras-laminas.dxf';

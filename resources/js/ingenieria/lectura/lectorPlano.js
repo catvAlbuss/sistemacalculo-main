@@ -1,4 +1,6 @@
 import {bloquesDeColumnas} from "./bloques.js";
+import {quitarTarrajeo} from "./tarrajeo.js";
+import {cercanos, centroDe, puntosDeLinea, puntosDeTrazo, puntosPQ} from "./indicePuntos.js";
 // Lector "global" de planos de arquitectura: explota bloques anidados, encuentra
 // los ejes con su nombre (burbujas 8, 10, Y´, Z´… incluso inclinados), separa las
 // vistas del archivo (cada planta con su grilla) y reconoce columnas como los
@@ -152,7 +154,7 @@ const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 // la une con el eje real. El eje pasa por la punta de la bandera, no por el centro del círculo.
 function anclaDeBandera(c, banderas, minimo = 2.5) {
   let mejor = null;
-  for (const it of banderas) {
+  for (const it of cercanos(banderas, puntosDeTrazo, c.centro, c.radio * 1.6)) {
     const [p, q] = it.puntos;
     const dp = dist(p, c.centro), dq = dist(q, c.centro);
     const cerca = Math.min(dp, dq), lejos = Math.max(dp, dq);
@@ -218,7 +220,7 @@ function burbujasPorForma(items, textos, quiebres = false) {
   const candidatos = [], rotulo = new Map();
   for (const c of items) {
     if (c.tipo !== "circulo" || !(c.radio > 0) || esDeEje(c) || CAPAS_NO_BURBUJA.test(c.capa)) continue;
-    const enRango = textos.filter((x) => dist(x.centro, c.centro) <= c.radio * 1.3 && (!x.alto || (x.alto >= c.radio * 0.4 && x.alto <= c.radio * 1.6)));
+    const enRango = cercanos(textos, centroDe, c.centro, c.radio * 1.3).filter((x) => dist(x.centro, c.centro) <= c.radio * 1.3 && (!x.alto || (x.alto >= c.radio * 0.4 && x.alto <= c.radio * 1.6)));
     const t = enRango.sort((a, b) => dist(a.centro, c.centro) - dist(b.centro, c.centro))[0];
     if (t) { candidatos.push(c); rotulo.set(c, nombreDeRotulo(t.texto)); }
   }
@@ -229,7 +231,7 @@ function burbujasPorForma(items, textos, quiebres = false) {
     .map((it) => ({p: it.puntos[0], q: it.puntos.at(-1)})).filter(({p, q}) => dist(p, q) >= rMin * 3);
   // El trazo nace en la burbuja (o entra hasta su centro), se aleja ≥ 3 r y su recta pasa por el
   // centro (± 0.35 r): radial. Un eje punteado se dibuja en tramos cortos: basta el primero.
-  const trazoDe = (c) => trazos.find(({p, q}) => {
+  const trazoDe = (c) => cercanos(trazos, puntosPQ, c.centro, c.radio * 1.35).find(({p, q}) => {
     const largo = dist(p, q);
     if (largo < c.radio * 3 || largo > c.radio * 2000) return false;
     const [cerca, lejos] = dist(p, c.centro) <= dist(q, c.centro) ? [p, q] : [q, p];
@@ -244,7 +246,7 @@ function burbujasPorForma(items, textos, quiebres = false) {
   const porBandera = (c) => {
     const punta = anclaDeBandera(c, cortos, 1.9);
     if (punta === c.centro) return null;
-    return trazos.find(({p, q}) => {
+    return cercanos(trazos, puntosPQ, punta, c.radio * 0.15).find(({p, q}) => {
       if (Math.min(dist(p, punta), dist(q, punta)) > c.radio * 0.15) return false;
       const ang = Math.abs(Math.atan2(q.y - p.y, q.x - p.x)) % (Math.PI / 2);
       const [cerca, lejos] = dist(p, punta) <= dist(q, punta) ? [p, q] : [q, p];
@@ -273,12 +275,12 @@ function direccionSuelta(b, items) {
   // Burbuja corrida: su eje nace justo en la punta del quiebre. El de la columna gemela, al otro lado de
   // la junta, nace a 5 cm: tomarlo torcía el cruce.
   if (b.corrida) {
-    const punta = items.filter((it) => it.tipo === "linea" && it.puntos.some((p) => dist(p, b.centro) < 0.05 * b.radio));
+    const punta = cercanos(items, puntosDeLinea, b.centro, 0.05 * b.radio).filter((it) => it.tipo === "linea" && it.puntos.some((p) => dist(p, b.centro) < 0.05 * b.radio));
     const propio = punta.length ? direccionSuelta({...b, corrida: false}, punta) : null;
     if (propio) return propio;
   }
   let mejor = null;
-  for (const it of items) {
+  for (const it of cercanos(items, puntosDeLinea, b.centro, b.radio * 1.6)) {
     if (it.tipo !== "linea" || !(CAPAS_EJE.test(it.capa) || (b.capa && it.capa === b.capa))) continue;
     const [p, q] = it.puntos;
     const dp = dist(p, b.centro), dq = dist(q, b.centro);
@@ -580,7 +582,17 @@ function formaDeContorno(pts) {
 }
 
 // Contornos cerrados (o casi: las copias de tarrajeo suelen quedar abiertas).
+// Son los mismos para todas las vistas del plano: se calculan una vez por lectura (en un edificio se
+// recorrían 340 000 elementos por cada vista). Quien llama filtra o recorre; no los modifica.
+const contornosLeidos = new WeakMap();
 function contornos(items, k, {largoMax = null} = {}) {
+  let r = contornosLeidos.get(items);
+  if (!r || r.n !== items.length) contornosLeidos.set(items, r = {n: items.length, listas: new Map()});
+  const clave = `${k}|${largoMax}`;
+  if (!r.listas.has(clave)) r.listas.set(clave, calcularContornos(items, k, largoMax));
+  return r.listas.get(clave);
+}
+function calcularContornos(items, k, largoMax) {
   const lista = [];
   for (const it of items) {
     if (it.tipo !== "poli" || it.puntos.length < 3 || CAPAS_NO_COLUMNA_SALVO_MURO.test(it.capa)) continue;
@@ -876,6 +888,7 @@ export function leerVista(items, vista, k = 1) {
   // Orden de lectura de abajo hacia arriba e izquierda a derecha; id por posición.
   columnas.sort((p, q) => (Math.abs(p.y - q.y) > 0.3 ? p.y - q.y : p.x - q.x));
   columnas.forEach((c, i) => { c.id = `C${i + 1}`; });
+  const conTarrajeo = quitarTarrajeo(columnas);
   const tipos = tiposDeColumna(columnas);
   const ejes = vista.ejes.map((e) => ({nombre: e.nombre, p: {x: e.p.x / k, y: e.p.y / k}, q: {x: e.q.x / k, y: e.q.y / k}, inclinado: (() => { const a = Math.abs(Math.atan2(e.q.y - e.p.y, e.q.x - e.p.x)) % (Math.PI / 2); return Math.min(a, Math.PI / 2 - a) > 0.01; })()})); // > 0.6°: un trazo apenas torcido no es eje inclinado
   // Bloque de cada columna: una junta sísmica separa el módulo en edificios distintos.
@@ -884,6 +897,7 @@ export function leerVista(items, vista, k = 1) {
     titulo: vista.titulo,
     ejes,
     columnas, tipos,
+    ...(conTarrajeo ? {tarrajeo: conTarrajeo} : {}), // columnas dibujadas con su tarrajeo, ya descontado
     listaColumnetas: columnetasEnVista(items, vista, columnas, k),
     get columnetas() { return this.listaColumnetas.length; },
     // Solo sin columnas: lo que hay en los cruces, dudoso (postes de una estructura liviana).

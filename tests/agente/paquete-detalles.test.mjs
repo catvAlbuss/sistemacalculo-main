@@ -81,3 +81,8 @@ test('composición: familia por preferencia y tablas generales repetidas en cada
     }
   }
 });
+
+test('con toda la losa maciza no van los detalles de la aligerada; el ladrillo (de muros) se queda', () => {
+  const p = [['aligerado', 'DETALLE TIPICO ALIGERADO h=0.20m'], ['isometrico_maciza', 'DETALLE ISOMÉTRICO DE LOSA MACIZA H=0.20'], ['ladrillo', 'DETALLE DE LADRILLO']].map(([c, t]) => pieza(c, t, [texto(2, 0.3, t)]));
+  assert.deepEqual(detallesEstandar(p, {espesor: 0.2}, {conMaciza: true, conAligerada: false}).map((d) => d.clave).sort(), ['isometrico_maciza', 'ladrillo']);
+});

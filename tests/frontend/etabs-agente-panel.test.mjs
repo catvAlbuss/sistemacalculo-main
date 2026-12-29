@@ -5,7 +5,7 @@ import {parse} from '@vue/compiler-sfc';
 import {compile} from '@vue/compiler-dom';
 import * as Vue from 'vue';
 import {renderToString} from '@vue/server-renderer';
-import {bloquesDeRespuesta, partirLista} from '../../resources/js/ingenieria/agente/respuestaVisual.js';
+import {repartirBloques, bloquesDeRespuesta, partirLista} from '../../resources/js/ingenieria/agente/respuestaVisual.js';
 import {estadoDelProyecto, siguientePaso, sugerencias, accionesPara, ACCIONES_PRINCIPALES, MAS_ACCIONES} from '../../resources/js/ingenieria/agente/flujoProyecto.js';
 
 const flujoDe = (m, l, o = {}) => ({flujo: estadoDelProyecto(m, l), paso: siguientePaso(m, l, o), chips: sugerencias(m, l), planoListo: ['lista', 'parcial'].includes(l), lectura: {estado: l}});
@@ -26,7 +26,9 @@ async function panel(overrides = {}) {
     modal: {abierto: false}, met: {abierto: false}, carga: {visible: false, titulo: '', segundos: 0},
     emit: noop, irAlMenu: noop, abrirDatos: noop, reset: noop, cargarPendientes: noop,
     revisarEvento: noop, ejecutar: noop, send: noop, adjuntar: noop, autoAlto: noop,
-    pegar: noop, cancel: noop, amplio: false, cambiarAncho: noop, textoRef: null, bloquesDeRespuesta, ...overrides,
+    pegar: noop, cancel: noop, amplio: false, cambiarAncho: noop, textoRef: null, bloquesDeRespuesta, repartirBloques,
+    corregibles: [], verCorregir: false, seleccionados: 0, verZona: noop, deshacer: noop, corregirDirecto: noop, usarSeleccion: noop,
+    bloquesVisibles: (run) => (run.efecto && !run.verDetalle ? repartirBloques(bloquesDeRespuesta(run.respuesta)).visibles : bloquesDeRespuesta(run.respuesta)), ...overrides,
   };
   state.chipsVisibles ??= state.chips.filter((c) => c.texto !== state.paso.texto);
   const ssr = {};
@@ -89,12 +91,12 @@ test('collapsed plan keeps status and problem count visible without listing ever
   assert.doesNotMatch(html, /ag-views/);
 });
 
-test('the client sees creating progress while internal tool activity stays collapsed', async () => {
+test('the client sees creating progress step by step, and the activity stays collapsed once finished', async () => {
   const run = {pedido: 'Crear módulo VIII', respuesta: '', fotos: [], pasos: [{titulo: 'Consulta interna de referencias', estado: 'ok', icono: 'chispa', seg: '1 s'}], avisos: [], opciones: [], siguientes: [], vivo: 'Creando tu proyecto…'};
   const creating = await panel({busy: true, runs: [run]});
   assert.match(creating, /role="status"/);
   assert.match(creating, /Creando tu proyecto/);
-  assert.doesNotMatch(creating, /Consulta interna de referencias/);
+  assert.match(creating, /ag-steps[\s\S]*Consulta interna de referencias/, 'mientras trabaja se ve qué va haciendo');
   const done = await panel({busy: false, runs: [{...run, vivo: '', respuesta: 'Proyecto comprobado.'}]});
   assert.match(done, /<details[^>]*class="ag-activity"[^>]*>/);
   assert.doesNotMatch(done, /<details[^>]*class="ag-activity"[^>]*open/);
@@ -168,4 +170,16 @@ test('mientras el agente dibuja, un aviso pide esperar (no parece un error ni un
   assert.match(html, /Espera, por favor/);
   assert.match(html, /elige <b>«Esperar»<\/b>/);
   assert.match(html, /12 s/);
+});
+
+test('tras una corrección se ve qué cambió en el plano, con Ver y Deshacer; si no cambió, se dice', async () => {
+  const run = {pedido: 'Zapatas de 0.70', respuesta: 'Listo.', fotos: [], pasos: [], avisos: [], opciones: [], siguientes: [], deshacer: {texto: 'volver a 0.60'},
+    efecto: {cambio: true, entidades: 12, zonas: [{titulo: 'PLANO DE CIMENTACIÓN', lamina: 'E-01', clase: 'cambia', entidades: 12, textos: [{antes: 'Hz=0.60', ahora: 'Hz=0.70', veces: 1}], caja: {x0: 0, y0: 0, x1: 1, y1: 1}, ids: []}]}};
+  const html = await panel({runs: [run]});
+  assert.match(html, /El plano cambió/);
+  assert.match(html, /E-01[\s\S]*Hz=0\.60[\s\S]*Hz=0\.70/);
+  assert.match(html, /Deshacer/);
+  const igual = await panel({runs: [{...run, deshacer: null, efecto: null, cambio: 'no'}]});
+  assert.match(igual, /El plano sigue igual/);
+  assert.doesNotMatch(igual, /El plano cambió/);
 });

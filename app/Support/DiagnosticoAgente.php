@@ -133,6 +133,9 @@ class DiagnosticoAgente
         $c = (array) config('services.agente_llm', []);
         $hay = filled($c['key'] ?? null);
         $this->fila($hay ? 'ok' : 'aviso', 'IA del agente', $hay ? 'clave configurada ('.($c['proveedor'] ?? '?').', modelo '.($c['model'] ?? '?').')' : 'sin clave', 'Sin clave el agente atiende solo los pedidos directos. Define AGENTE_LLM_KEY en .env del servidor (nunca en Git).');
+        if (in_array(strtolower((string) ($c['proveedor'] ?? '')), ['claude', 'anthropic'], true) && ! AgenteClaude::disponible()) {
+            $this->fila('falla', 'IA del agente', 'proveedor Claude sin su librería (anthropic-ai/sdk)', 'composer install --no-dev --optimize-autoloader en el servidor.');
+        }
         if ($hay && ! (int) ($c['tokens_dia'] ?? 0)) {
             $this->fila('aviso', 'Gasto de IA', 'sin tope diario de tokens', 'Define AGENTE_LLM_TOKENS_DIA para acotar el gasto.');
         }

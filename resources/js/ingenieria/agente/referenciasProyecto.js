@@ -64,9 +64,10 @@ export function memoriaParaModulo(memoria, identidad) {
   return memoria;
 }
 
+// Solo la regla: el inventario por módulo (26 líneas) viajaba en CADA ronda con la IA sin servir para
+// decidir. El del módulo abierto lo da resumen_plano (referenciaHistorica) cuando hace falta.
 export function resumenReferenciasAprendidas() {
   return ['### Variantes de láminas estudiadas (referencias históricas, no requisitos del plano actual)',
-    ...PERFILES_LAMINAS.filter((p) => p.inventarioDocumentado).map((p) => `- Serie ${p.serie}, ${p.id}: ${p.laminas.length} láminas en la referencia, ${p.titulos.length} títulos inventariados; ${p.detalles.length} detalles. Marcos candidatos en metros de dibujo: ${[...new Set((p.marcos ?? []).map((m) => `${m.ancho}x${m.alto}`))].slice(0, 3).join(', ') || 'sin medir'}. Papel físico y cargas no confirmados.`),
     '- Un caso parecido no identifica el módulo actual. No copies sus láminas, cantidades, cargas, rótulo o geometría. Confirma identidad y utiliza lo leído en el documento actual.',
   ].join('\n');
 }

@@ -17,6 +17,7 @@ import {APRENDIZAJE_SKILLS} from "./aprendizajeDibujo.js";
 import {ESTILO_SKILLS} from "./estiloDespacho.js";
 import {JUSTIFICACION_SKILLS} from "./justificacion.js";
 import {NORMAS_SKILLS} from "./normas.js";
+import {CALCULO_SKILLS} from "./calculo.js";
 
 const r2 = (value) => Math.round(value * 100) / 100;
 const num = (value, fallback) => (Number.isFinite(Number(value)) ? Number(value) : fallback);
@@ -137,6 +138,7 @@ export const SKILLS = [
   ...ELEMENTOS_SKILLS,
   ...COLUMNETAS_SKILLS,
   ...ALBANILERIA_SKILLS,
+  ...CALCULO_SKILLS,
 ];
 
 export const toolDefinitions = (skills = SKILLS) => skills.map(({name, description, parameters}) => ({

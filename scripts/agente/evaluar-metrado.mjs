@@ -25,6 +25,15 @@ const BASE = join(PLANOS, 'estructuras');
 const pares = paresDelManifiesto(BASE, JSON.parse(readFileSync(join(BASE, 'pares.json'), 'utf8')), existsSync)
   .filter((p) => p.rutaMetrado && (!filtro.length || filtro.includes(p.id)) && (!grupo || p.grupo === grupo));
 
+// Datos del estudio de suelos y de sitio que el ingeniero da en cada proyecto, como figuran en las
+// especificaciones de sus planos (perfil y zona: cuadro sísmico; Df y qadm: nota de cimentación).
+// No va Hz: es resultado del diseño, no dato.
+const DATOS_EMS = {
+  vinchos: {todos: {zona: '2', suelo: 'S3', df: '2.00'}, 'modulo-06': {df: '6.00'}, 'modulo-08': {df: '2.50'}, 'modulo-09': {df: '1.50'}, 'modulo-15': {df: '0.12', qadm: '0.75'}},
+  ilo: {todos: {zona: '4', suelo: 'S1', df: '1.50'}},
+};
+const datosDe = (par) => ({...DATOS_EMS[par.grupo]?.todos, ...DATOS_EMS[par.grupo]?.[par.id]});
+
 const filas = [];
 const libros = new Map(); // una planilla puede servir a varios módulos
 for (const par of pares) {
@@ -40,7 +49,7 @@ for (const par of pares) {
   // (evaluación honesta: el módulo medido no enseña la regla con la que se lo mide).
   // --sin-reglas: sin ninguna regla aprendida (los criterios de siempre), para medir el antes.
   const env = {...process.env, NODE_OPTIONS: '--max-old-space-size=12000', ...(sinModulo ? {AGENTE_REGLAS_SIN: claveModulo(par.grupo, n)} : sinReglas ? {AGENTE_REGLAS_SIN: '*'} : {})};
-  const r = spawnSync(process.execPath, ['scripts/agente/comparar-metrado.mjs', par.rutaArquitectura, par.rutaMetrado, hoja, `--modulo=${n}`], {encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, env});
+  const r = spawnSync(process.execPath, ['scripts/agente/comparar-metrado.mjs', par.rutaArquitectura, par.rutaMetrado, hoja, `--modulo=${n}`, `--datos=${JSON.stringify(datosDe(par))}`, ...(process.env.METRADO_DETALLE ? [`--detalle=${join(process.env.METRADO_DETALLE, `${par.grupo}-${par.id}.json`)}`] : []), ...(sinModulo ? [`--sin-caso=${par.grupo}:${par.id}`] : [])], {encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, env});
   const salida = r.stdout ?? '';
   const m5 = /Nivel ingeniero \(±5 %\): (\d+)\/(\d+)/.exec(salida), m15 = /(\d+)\/(\d+) partidas dentro de ±15 %/.exec(salida);
   const porEntrenar = /Por entrenar: (.*)\.$/m.exec(salida)?.[1] ?? '';
