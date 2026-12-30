@@ -670,6 +670,20 @@
       "missingPackageNotices": false
     },
     {
+      "name": "docx",
+      "version": "9.15.0",
+      "license": "MIT",
+      "repository": "https://github.com/dolanmiu/docx",
+      "files": [
+        {
+          "name": "LICENSE",
+          "url": "/build/licenses/texts/docx-9.15.0/LICENSE"
+        }
+      ],
+      "reviewRequired": false,
+      "missingPackageNotices": false
+    },
+    {
       "name": "earcut",
       "version": "3.2.4",
       "license": "ISC",
