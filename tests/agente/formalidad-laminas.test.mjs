@@ -36,9 +36,9 @@ test('viga: un tramo con luz libre menor que 4h no manda en la sección (E.060 2
   assert.equal(tipos['0.25x0.40'].cortos, 1);
 });
 
-test('letra mínima impresa: 1.1 mm en un marco A1', () => {
-  assert.equal(LETRA_MINIMA_MM, 1.1);
-  assert.ok(Math.abs(letraMinima(41) - (1.1 * 41) / 841) < 1e-12);
+test('letra mínima impresa: 1.8 mm en un marco A1 (decisión del usuario, 30/12)', () => {
+  assert.equal(LETRA_MINIMA_MM, 1.8);
+  assert.ok(Math.abs(letraMinima(41) - (1.8 * 41) / 841) < 1e-12);
 });
 
 test('rótulo: proyectista, revisor y dibujante con su CIP, revisión y lámina', () => {

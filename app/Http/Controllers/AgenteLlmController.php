@@ -116,6 +116,8 @@ class AgenteLlmController extends Controller
             // Quien aprueba correcciones (la misma regla de la ruta de pendientes): al resto el panel no
             // le pide esa lista, que respondía 403 en su consola cada vez que abría un plano.
             'revisor' => AgenteAprendizajeController::esRevisor($request->user()),
+            // Memoria de cálculo: solo root por ahora; al resto el panel le dice que estará disponible pronto.
+            'memoria_calculo' => AgenteMemoriaController::puedeVer($request->user()),
             'mensaje' => $listo ? null : 'El agente aún no tiene un motor de IA configurado. El administrador debe completarlo en el servidor.',
         ]);
     }

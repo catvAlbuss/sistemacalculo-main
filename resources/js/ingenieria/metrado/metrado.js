@@ -11,8 +11,11 @@
 import {CRITERIOS, posicionesEstribos} from "../criterios/criteriosEstructurales.js";
 import {conMateriales, DESPACHO as MATERIALES_DESPACHO} from "../criterios/materiales.js";
 import {nombreElemento} from "./terminologia.js";
+import {longitudTraslape} from "../diseno/viga.js";
+import {posicionesColumna, posicionesNudo} from "../diseno/estribosColumna.js";
 import {REFERENCIA_DESPACHO} from "./referenciaDespacho.js";
 import {reglasPara} from "./reglasDespacho.js";
+import {altoCimientoCorrido, varillasPorCaraColumneta} from "../criterios/porCimentacion.js";
 
 const aprendido = (v, respaldo) => (typeof v === "number" && Number.isFinite(v) && v > 0 ? v : respaldo);
 
@@ -51,14 +54,11 @@ export const CRITERIOS_METRADO = {
   // Lo que sigue sale de la planilla del ingeniero del módulo de referencia XIV (partidas
   // 02.03.07 a 02.05): secciones y criterios del despacho para lo que la arquitectura no acota.
   vsa: {b: 0.13, h: 0.2, barras: 4, barra: '3/8"', anclaje: 0.4, estribo: '1/4"', ganchoEstribo: 0.12, recubrimiento: 0.025}, // "Eje 8 Vsa-(0.13X0.20M)": 4Ø3/8", estribos Ø1/4"
-  // Armado de viga de borde y cumbrera: el mismo en los 15 módulos del proyecto del despacho.
-  // Borde: Ø1/2" (6 varillas casi siempre), gancho 0.60, estribos Ø3/8" cada ~0.14 m (mediana).
-  // Cumbrera: Ø1/2" (7 varillas; 10-11 solo en módulos muy largos), gancho 0.50, estribos
-  // Ø3/8" cada ~0.07 m; el estribo mide el perímetro de su sección menos 0.15.
-  vigaBorde: {b: 0.3, h: 0.45, barras: 6, barra: '1/2"', gancho: 0.6, separacionEstribo: 0.14},  // "Viga de Borde (0.30X0.45M)"
-  cumbrera: {area: 0.08, perimetro: 0.71, barras: 7, barra: '1/2"', gancho: 0.5, separacionEstribo: 0.07}, // sección reducida del detalle
   canaleta: {area: 0.09, perimetro: 1.62, longitudinales: 5, barra: '3/8"', transversal: 1.35, separacion: 0.125}, // 5Ø3/8" long. y 31 Ø3/8" de 1.35 en 3.79 m
-  correas: {separacion: 0.9, aleroLateral: 0.47, descripcion: 'TUBO ASTM A500 LAC y GALV CUADRADO DE F° 2"X2"X2.00mm'}, // 8 correas de 4.73 m (3.79 + 2 × 0.47)
+  // En los edificios lo más repetido (5 de 10 módulos) es una canaleta más chica; la de arriba, en la caseta del módulo 14.
+  canaletaEdificio: {area: 0.073, perimetro: 1.27, longitudinales: 5, barra: '3/8"', transversal: 1.17, separacion: 0.15},
+  // Edificios: la correa va entre hastiales, 0.30 m menos que la cubierta (5 módulos); una cada 1.00 m como máximo.
+  correas: {separacion: 1, aleroLateral: 0.47, menosEdificio: 0.3, descripcion: 'TUBO ASTM A500 LAC y GALV CUADRADO DE F° 2"X2"X2.00mm'}, // 8 correas de 4.73 m (3.79 + 2 × 0.47)
   columnetaParapeto: CRITERIOS.vanos.alfeizar + CRITERIOS.cimientoCorrido.sobrecimientoAlto, // "Eje 8 y 10 C-pa … 1.30": junto a las ventanas, hasta el alféizar
   losa: {
     factor: {0.17: 0.08, 0.2: 0.0875, 0.25: 0.1, 0.3: 0.1125}, // m³ de concreto por m² de aligerado
@@ -168,13 +168,13 @@ function metrar(modelo, {terminos = {}} = {}) {
   const ap = platea && lp ? areaPlatea / lp : 0;
   const tramos = modelo.cimientoCorrido?.tramos ?? [];
   const largoCim = (t) => t.cimiento ?? t.largo; // sin lo que ocupan las zapatas
-  const cc = {ancho: modelo.cimientoCorrido?.ancho ?? CRITERIOS.cimientoCorrido.ancho, alto: CRITERIOS.cimientoCorrido.alto};
+  const cc = {ancho: modelo.cimientoCorrido?.ancho ?? CRITERIOS.cimientoCorrido.ancho, alto: modelo.cimientoCorrido?.alto ?? altoCimientoCorrido(modelo.cimentacion?.tipo)};
   const columnas = modelo.columnas ?? [];
   const areaColumnas = columnas.reduce((s, c) => s + (c.area ?? 0), 0);
-  const areaMuros = tramos.reduce((s, t) => s + t.largo * (t.espesor ?? 0.13), 0);
+  const areaMuros = tramos.filter((t) => !t.amarre).reduce((s, t) => s + t.largo * (t.espesor ?? 0.13), 0);
   // El piso no depende de la losa: con paños macizos o vacíos la suma de paños de aligerado dejaba
   // sin metrar casi todo el piso (ILO módulo 4: 11 m² en lugar de 287).
-  const areaPlanta = cim.area > 0 ? cim.area : (modelo.losa?.areaBruta ?? modelo.losa?.areaPanos ?? 0);
+  const areaPlanta = cim.area > 0 ? cim.area : (modelo.losa?.areaPiso ?? modelo.losa?.areaBruta ?? modelo.losa?.areaPanos ?? 0);
   const vigasCim = platea ? [] : (cim.vigas ?? []).filter((v) => v.largo > 0);
   const vcB = (v) => v.b ?? 0.25, vcH = (v) => v.h ?? 0.5;
   const areaInterior = Math.max(0, (platea ? areaPlatea : areaPlanta) - areaMuros - areaColumnas);
@@ -202,12 +202,15 @@ function metrar(modelo, {terminos = {}} = {}) {
     platea ? [fila(nombreCim, {largo: lp, ancho: ap, alto: df + M.solado, ...cimF()})]
       : (cim.zapatas ?? []).map((z, i) => filaZapata(z, i, {alto: df + M.solado})),
     `Largo y ancho: ${planta}. Alto = Df ${m2(df)} (${F.df}) + solado ${m2(M.solado)}.`);
+  // Parasoles de concreto (C-Z): placas de fachada con su propio tramo de cimiento, como las planillas de ILO 7 y 8.
+  const PZ = CRITERIOS.parasoles, parasoles = grupoParasoles(modelo.parasoles);
+  const filasCimP = (extra) => parasoles.map((g) => propuesta(fila(`Cimiento de parasol ${PZ.codigo}`, {simil: g.n, largo: g.b, alto: PZ.cimiento.alto, ...extra}), `${m2(PZ.cimiento.ancho)} × ${m2(PZ.cimiento.alto)} de las planillas del despacho`));
   const nombreTramo = (t, i, base) => (t.eje ? nombre(`${base}Eje`, {eje: t.eje, n: i + 1}) : nombre(base, {n: i + 1}));
   const terminoTramo = (t, i, base) => ({termino: t.eje ? `${base}Eje` : base, vars: {eje: t.eje ?? "", n: i + 1}});
   // Con zapatas, las vigas de cimentación y el cimiento corrido van en su propia zanja.
   const excavaciones = platea ? [] : [
     ...(vigasCim.length ? [partida("02.01.02.01.02", "EXCAVACION DE ZANJAS PARA VIGA DE CIMENTACION", "m3", vigasCim.map((v) => propuesta(fila(`Viga de cimentación${v.eje ? ` eje ${v.eje}` : ""}`, {largo: v.largo, ancho: vcB(v), alto: df}), "fondo de la viga al nivel de la zapata (N.F.Z.)")), `Largo entre zapatas medido en la planta × ancho de la viga × Df ${m2(df)}.`)] : []),
-    ...(tramos.length ? [partida("02.01.02.01.04", "EXCAVACION DE ZANJAS PARA CIMIENTO CORRIDO", "m3", tramos.map((t, i) => fila(nombreTramo(t, i, "cimiento"), {largo: largoCim(t), ancho: cc.ancho, alto: cc.alto, ...terminoTramo(t, i, "cimiento")})), `Largo de los tramos × ${m2(cc.ancho)} × ${m2(cc.alto)} (cortes del expediente).`)] : []),
+    ...(tramos.length ? [partida("02.01.02.01.04", "EXCAVACION DE ZANJAS PARA CIMIENTO CORRIDO", "m3", tramos.map((t, i) => fila(nombreTramo(t, i, "cimiento"), {largo: largoCim(t), ancho: cc.ancho, alto: cc.alto, ...terminoTramo(t, i, "cimiento")})).concat(filasCimP({ancho: PZ.cimiento.ancho})), `Largo de los tramos × ${m2(cc.ancho)} × ${m2(cc.alto)} (cortes del expediente).`)] : []),
   ];
   const relleno = partida("02.01.03.02", "RELLENO CON MATERIAL PROPIO AFIRMADO Y COMPACTADO", "m3", [
     fila(nombreCim, {largo: platea ? lp : null, ancho: platea ? ap : null, alto: df - hz, parcial: platea ? null : (cim.zapatas ?? []).reduce((s, z) => s + z.B * z.L * (df - hzDe(z)), 0), ...cimF(),
@@ -262,14 +265,16 @@ function metrar(modelo, {terminos = {}} = {}) {
     const sc = M.sobrecimiento.alto;
     // Con la regla del despacho: fracción del cimiento con sobrecimiento (ya sin columnas, placas
     // ni puertas); sin ella, el tramo menos la puerta.
-    const fraccion = M.sobrecimiento.largoSobreCimiento;
+    // La medida en la planta (muro sin sus puertas) manda sobre la fracción media del despacho.
+    const medida = modelo.cimientoCorrido?.fraccionSobrecimiento ?? null;
+    const fraccion = medida ?? M.sobrecimiento.largoSobreCimiento;
     const largoSC = (t) => (fraccion ? r4(largoCim(t) * fraccion) : Math.max(0, largoCim(t) - (t.conPuerta ? M.anchoPuerta : 0)));
     const cimObs = `Tramos de muro medidos en la planta (sobre el eje cuando lo hay); sección ${m2(cc.ancho)} × ${m2(cc.alto)} de los cortes del expediente.`;
-    const scObs = `${fraccion ? `Largo = ${m2(fraccion)} del cimiento corrido (en las planillas del despacho el sobrecimiento cubre esa fracción: descuenta columnas, placas y puertas)` : `Largo del tramo (sin la puerta: −${m2(M.anchoPuerta)} m)`}; ancho = ladrillo (soga ${m2(M.ladrillo(0.15))}, cabeza ${m2(M.ladrillo(0.25))}); alto ${m2(sc)} de la planilla del despacho.`;
+    const scObs = `${medida ? `Largo = ${m2(medida)} del cimiento corrido: el muro sin sus puertas, medido en la planta` : fraccion ? `Largo = ${m2(fraccion)} del cimiento corrido (en las planillas del despacho el sobrecimiento cubre esa fracción: descuenta columnas, placas y puertas)` : `Largo del tramo (sin la puerta: −${m2(M.anchoPuerta)} m)`}; ancho = ladrillo (soga ${m2(M.ladrillo(0.15))}, cabeza ${m2(M.ladrillo(0.25))}); alto ${m2(sc)} de la planilla del despacho.`;
     const tramoSC = (t, i, extra) => fila(`${nombreTramo(t, i, "sobrecimiento")}${t.conPuerta && !fraccion ? " (sin la puerta)" : ""}`, {...extra, ...terminoTramo(t, i, "sobrecimiento")});
     partidas.push(titulo("02.02.03", "CIMIENTOS CORRIDOS"),
-      partida("02.02.03.01", `CONCRETO EN CIMIENTO CORRIDO, ${CRITERIOS.concreto.cimientoCorrido.toUpperCase()}`, "m3", tramos.map((t, i) => fila(nombreTramo(t, i, "cimiento"), {largo: largoCim(t), ancho: cc.ancho, alto: cc.alto, ...terminoTramo(t, i, "cimiento")})), cimObs),
-      partida("02.02.03.02", "ENCOFRADO Y DESENCOFRADO EN CIMIENTO CORRIDO", "m2", tramos.map((t, i) => fila(nombreTramo(t, i, "cimiento"), {largo: largoCim(t), alto: cc.alto, veces: 2, ...terminoTramo(t, i, "cimiento")})), `${cimObs} Dos caras.`),
+      partida("02.02.03.01", `CONCRETO EN CIMIENTO CORRIDO, ${CRITERIOS.concreto.cimientoCorrido.toUpperCase()}`, "m3", tramos.map((t, i) => fila(nombreTramo(t, i, "cimiento"), {largo: largoCim(t), ancho: cc.ancho, alto: cc.alto, ...terminoTramo(t, i, "cimiento")})).concat(filasCimP({ancho: PZ.cimiento.ancho})), cimObs),
+      partida("02.02.03.02", "ENCOFRADO Y DESENCOFRADO EN CIMIENTO CORRIDO", "m2", tramos.map((t, i) => fila(nombreTramo(t, i, "cimiento"), {largo: largoCim(t), alto: cc.alto, veces: 2, ...terminoTramo(t, i, "cimiento")})).concat(filasCimP({veces: 2})), `${cimObs} Dos caras.`),
       titulo("02.02.04", "SOBRECIMIENTOS"),
       partida("02.02.04.01", `CONCRETO EN SOBRECIMIENTO, ${CRITERIOS.concreto.sobrecimiento.toUpperCase()}`, "m3", tramos.map((t, i) => tramoSC(t, i, {largo: largoSC(t), ancho: M.ladrillo(t.espesor ?? 0.15), alto: sc})), scObs),
       partida("02.02.04.02", "ENCOFRADO Y DESENCOFRADO EN SOBRECIMIENTOS", "m2", tramos.map((t, i) => tramoSC(t, i, {largo: largoSC(t), alto: sc, veces: 2})), `${scObs} Dos caras.`),
@@ -291,14 +296,14 @@ function metrar(modelo, {terminos = {}} = {}) {
       partida("02.03.01.03", "CURADO DEL CONCRETO EN LOSA DE CIMENTACION", "m2", [fila(nombreCim, {largo: lp, ancho: ap, ...cimF()})], `Cara superior de la platea: ${planta}.`));
   } else if (cim.zapatas?.length) {
     const nombreZ = (z, i) => (z.corrida ? `Zapata corrida ${z.tipo ?? i + 1}${z.placas?.length ? ` (${z.placas.join("+")})` : ""}` : z.tipo ? `Zapata ${i + 1} (${z.tipo})` : `Zapata ${i + 1}`);
-    const recZ = CRITERIOS.cimentacion.recubrimiento, ganchoZ = 0.3;
+    const recZ = CRITERIOS.cimentacion.recubrimiento, ganchoZ = 2 * CRITERIOS.cimentacion.ganchoZapata;
     // Acero de cada zapata: el del cuadro de zapatas (diseno/zapata.js), con gancho en los dos extremos.
     const barrasZ = (lado, a) => Math.floor((lado - 2 * recZ) / a.sep + 1e-9) + 1;
     const filasZ = cim.zapatas.flatMap((z, i) => [["x", "B", z.B, z.L, "inferior"], ["y", "L", z.L, z.B, "inferior"], ["supX", "B", z.B, z.L, "superior"], ["supY", "L", z.L, z.B, "superior"]]
       .filter(([k]) => z.acero?.[k]).map(([k, n, largo, otro, cara]) => filaAcero(`${nombreZ(z, i)}: ${cara} en ${n}, Ø${z.acero[k].barra} @${m2(z.acero[k].sep)}`, {longitud: largo - 2 * recZ, gancho: ganchoZ, varillas: barrasZ(otro, z.acero[k]), diametro: z.acero[k].barra})));
     partidas.push(titulo("02.03.02", "ZAPATAS"),
       partida("02.03.02.01", `CONCRETO EN ZAPATAS F'C=${FC.cimentacion} KG/CM2`, "m3", cim.zapatas.map((z, i) => fila(nombreZ(z, i), {largo: z.L, ancho: z.B, alto: hzDe(z), ...(z.corrida ? {obs: corridaObs(z)} : {})}))),
-      ...(filasZ.length ? [partida("02.03.02.02", `ACERO EN ZAPATAS CON F'Y=${FY} KG/CM2`, "kg", filasZ, `Acero del cuadro de zapatas; recubrimiento ${recZ} y gancho 0.30 por varilla (los dos extremos).`)] : []),
+      ...(filasZ.length ? [partida("02.03.02.02", `ACERO EN ZAPATAS CON F'Y=${FY} KG/CM2`, "kg", filasZ, `Acero del cuadro de zapatas; recubrimiento ${recZ} y gancho de 0.30 en cada extremo.`)] : []),
       partida("02.03.02.03", "CURADO DEL CONCRETO EN ZAPATAS", "m2", cim.zapatas.map((z, i) => fila(nombreZ(z, i), {largo: z.L, ancho: z.B}))));
     if (!filasZ.length) notas.push("Acero de zapatas: no se metra porque estas láminas no traen su armado.");
     const noCumplen = cim.zapatas.filter((z) => z.cumple === false).length;
@@ -370,29 +375,75 @@ function metrar(modelo, {terminos = {}} = {}) {
   // Columnas y placas: el despacho las metra en partidas separadas (02.03.06 columnas, 02.03.05.01
   // placas: módulo 1 del proyecto de referencia, placas 37.60 + columnas 28.20 m³).
   const C = M.columnas;
-  const todos = gruposColumnas(columnas);
+  const cotasPiso = [0, ...(modelo.entrepisos ?? []).filter((z) => z > 0 && z < (modelo.techo ?? 3)), modelo.techo ?? 3];
+  // Bajo un techo a dos aguas cada columna sube hasta su faldón (como en los pórticos): un grupo por altura.
+  const techoBase = modelo.techo ?? 3, altoDe = (g) => r4(altoColumna - techoBase + (g.alto ?? techoBase));
+  // Peralte de la viga que cruza el nudo: el que más se repite entre las vigas de ejes.
+  const peraltes = (modelo.plantas?.length ? modelo.plantas.flatMap((p) => p.vigas ?? []) : modelo.vigas ?? []).filter((v) => v.eje && v.h > 0).map((v) => v.h);
+  const vigaDelNudo = peraltes.length ? peraltes.reduce((m, h) => (peraltes.filter((x) => x === h).length > peraltes.filter((x) => x === m).length ? h : m)) : 0.4;
+  const tramosDe = (g) => cotasPiso.slice(1).map((z, i) => z - cotasPiso[i] + (i ? 0 : altoColumna - techoBase) + (i === cotasPiso.length - 2 ? (g.alto ?? techoBase) - techoBase : 0));
+  const todos = gruposColumnas(columnas, true);
   // En sus planillas toda sección en L va en placas aunque el plano la llame columna (VINCHOS 1, 5, 9 y
   // 10: L 1.00x0.60, 1.00x0.50 y 0.85x0.68); la T 1.00x0.60 sigue en columnas (CT1).
   const enPlacas = (g) => g.clase === "placa" || (g.forma === "L" && Math.max(g.b ?? 0, g.h ?? 0) >= 0.8);
-  const placas = todos.filter(enPlacas), soloColumnas = todos.filter((g) => !enPlacas(g));
+  const placas = [...todos.filter(enPlacas), ...parasoles], soloColumnas = todos.filter((g) => !enPlacas(g));
+  // Bordes confinados y alma por separado, si el ingeniero lo eligió: el alma es lo que queda entre los bordes, así
+  // la suma es la misma placa y los cruces no se cuentan dos veces.
+  const porPartes = (g) => {
+    if (!modelo.bordePlaca || !g.alma) return [g];
+    const caras = r4(2 * g.alma.largo);
+    return [{...g, parte: `borde ${modelo.bordePlaca}`, area: r4(g.area - g.alma.area), perimetro: r4(g.perimetro - caras)}, ...(g.alma.area > 0 ? [{...g, parte: "alma", area: g.alma.area, perimetro: caras}] : [])];
+  };
+  let extraPlacas = null; // muros de concreto, en las mismas partidas de placas
   const elementos = (grupos, base, titulo, etiqueta) => {
-    if (!grupos.length) return;
-    const nombreG = (g) => (etiqueta === "Columna" ? nombre("columna", {tipo: g.tipo}) : `${etiqueta} ${g.tipo}`);
+    const mas = etiqueta === "Placa" && extraPlacas ? extraPlacas : {concreto: [], caras: [], acero: []};
+    if (!grupos.length && !mas.concreto.length) return;
+    const partes = grupos.flatMap(porPartes);
+    const variasAlturas = new Set(grupos.map((g) => g.alto ?? 0)).size > 1;
+    const nombreG = (g) => (etiqueta === "Columna" ? nombre("columna", {tipo: g.tipo}) : `${etiqueta} ${g.tipo}${g.parte ? ` ${g.parte}` : ""}`) + (variasAlturas ? ` (h=${m2(altoDe(g))})` : "");
     const term = (g) => (etiqueta === "Columna" ? {termino: "columna", vars: {tipo: g.tipo}} : {});
     partidas.push(titulo,
-      partida(`${base}.01`, `CONCRETO EN ${etiqueta === "Placa" ? "PLACAS" : "COLUMNAS"} F'C=${CRITERIOS.concreto.columnas} KG/CM2`, "m3", grupos.map((g) => fila(nombreG(g), {simil: g.n, ancho: g.area, alto: altoColumna, ...term(g)}))),
-      partida(`${base}.02`, `ENCOFRADO Y DESENCOFRADO EN ${etiqueta === "Placa" ? "PLACAS" : "COLUMNAS"}`, "m2", grupos.map((g) => fila(nombreG(g), {simil: g.n, largo: g.perimetro, alto: altoColumna, ...term(g)}))),
+      partida(`${base}.01`, `CONCRETO EN ${etiqueta === "Placa" ? "PLACAS" : "COLUMNAS"} F'C=${CRITERIOS.concreto.columnas} KG/CM2`, "m3", partes.map((g) => fila(nombreG(g), {simil: g.n, ancho: g.area, alto: altoDe(g), ...term(g)})).concat(mas.concreto)),
+      partida(`${base}.02`, `ENCOFRADO Y DESENCOFRADO EN ${etiqueta === "Placa" ? "PLACAS" : "COLUMNAS"}`, "m2", partes.map((g) => fila(nombreG(g), {simil: g.n, largo: g.perimetro, alto: altoDe(g), ...term(g)})).concat(mas.caras)),
       partida(`${base}.03`, `ACERO EN ${etiqueta === "Placa" ? "PLACAS" : "COLUMNAS"} CON F'Y=${FY} KG/CM2`, "kg", grupos.flatMap((g) => {
-        const ref = barrasDeRefuerzo(modelo.refuerzoColumnas?.find((r) => r.tipo === g.tipo)?.refuerzo);
+        const ref = g.parasol ? [{n: PZ.barras, d: PZ.barra}] : barrasDeRefuerzo(modelo.refuerzoColumnas?.find((r) => r.tipo === g.tipo)?.refuerzo);
+        const parteDe = (b) => (!modelo.bordePlaca || !g.alma ? "" : b.d === CRITERIOS.placas.barraAlma ? " alma" : ` borde ${modelo.bordePlaca}`);
         const rectangular = g.forma === "rectangular";
-        const nEstribos = posicionesEstribos(CRITERIOS.columnas.distribucionPorSeccion?.({prefijo: String(g.tipo).replace(/\d+$/, ""), clase: g.clase, b: g.b, h: g.h}) ?? CRITERIOS.columnas.distribucion, altoColumna).length;
+        const dist = g.parasol ? PZ.distribucion : modelo.refuerzoColumnas?.find((r) => r.tipo === g.tipo)?.distribucion ?? CRITERIOS.columnas.distribucionPorSeccion?.({prefijo: String(g.tipo).replace(/\d+$/, ""), clase: g.clase, b: g.b, h: g.h}) ?? CRITERIOS.columnas.distribucion;
+        // Cada piso con su confinamiento abajo y arriba (E.060 21.6.4), como se dibuja en los pórticos.
+        // Con el estribado de E.060 21.6.4: la altura libre, el empalme (21.6.3.2) y el nudo (21.7.3.1), como en el pórtico.
+        const est = g.parasol ? null : modelo.refuerzoColumnas?.find((r) => r.tipo === g.tipo)?.estribado, barraEst = est?.estribo ?? CRITERIOS.columnas.estribo;
+        const Ls = est ? longitudTraslape(ref[0]?.d ?? CRITERIOS.columnas.barra, {fc: CRITERIOS.concreto.columnas, fy: FY}).largo : 0;
+        const nEstribos = tramosDe(g).reduce((s, t, i, ts) => {
+          if (!est) return s + posicionesEstribos(dist, t).length;
+          const libre = Math.max(0.5, t - vigaDelNudo);
+          return s + posicionesColumna(posicionesEstribos(dist, libre), libre, {traslape: i < ts.length - 1 ? Ls : 0, s: est.empalme}).length + posicionesNudo(vigaDelNudo, est.nudo).length;
+        }, 0);
+        const piezas = modelo.refuerzoColumnas?.find((r) => r.tipo === g.tipo)?.piezas;
+        const porMedida = [...(piezas ?? []).reduce((m, p) => { const k = `${p.tipo}|${p.largo.toFixed(2)}`; m.set(k, {...p, n: (m.get(k)?.n ?? 0) + 1}); return m; }, new Map()).values()];
         return [
-          ...ref.map((b) => filaAcero(`${g.tipo}: longitudinal ${b.n}Ø${b.d}`, {simil: g.n, longitud: altoColumna + C.anclaje, gancho: C.gancho, varillas: b.n, diametro: b.d})),
-          filaAcero(`${g.tipo}: estribos Ø${CRITERIOS.columnas.estribo}`, {simil: g.n, longitud: g.perimetro - (rectangular ? 8 : 16) * C.recubrimiento, gancho: C.ganchoEstribo, varillas: nEstribos * (rectangular ? 1 : 2), diametro: CRITERIOS.columnas.estribo}),
+          ...ref.map((b) => filaAcero(`${g.tipo}${parteDe(b)}: longitudinal ${b.n}Ø${b.d}`, {simil: g.n, longitud: r4(altoDe(g) + C.anclaje), gancho: C.gancho, varillas: b.n, diametro: b.d})),
+          ...(porMedida.length ? porMedida.map((p) => filaAcero(`${g.tipo}: ${p.tipo === "gancho" ? "ganchos" : "estribos"} Ø${barraEst}`, {simil: g.n, longitud: p.largo, gancho: C.ganchoEstribo, varillas: nEstribos * p.n, diametro: barraEst}))
+            : [filaAcero(`${g.tipo}: estribos Ø${CRITERIOS.columnas.estribo}`, {simil: g.n, longitud: g.perimetro - (rectangular ? 8 : 16) * C.recubrimiento, gancho: C.ganchoEstribo, varillas: nEstribos * (rectangular ? 1 : 2), diametro: CRITERIOS.columnas.estribo})]),
         ];
-      })),
-      partida(`${base}.04`, `CURADO DEL CONCRETO EN ${etiqueta === "Placa" ? "PLACAS" : "COLUMNAS"}`, "m2", grupos.map((g) => fila(nombreG(g), {simil: g.n, largo: g.perimetro, alto: altoColumna, ...term(g)}))));
+      }).concat(mas.acero)),
+      partida(`${base}.04`, `CURADO DEL CONCRETO EN ${etiqueta === "Placa" ? "PLACAS" : "COLUMNAS"}`, "m2", partes.map((g) => fila(nombreG(g), {simil: g.n, largo: g.perimetro, alto: altoDe(g), ...term(g)})).concat(mas.caras)));
   };
+  // Muros de concreto del 1er piso (contención de un desnivel): van en PLACAS, como las planillas firmadas de
+  // VINCHOS 6, 9 y 10: largo × espesor × alto del piso desde la cimentación, y dos mallas.
+  const MC = CRITERIOS.muroConcreto, altoMC = r4((df - hz) + prof + (cotasPiso[1] ?? modelo.techo ?? 3));
+  const murosC = [...tramos.filter((t) => t.concreto).reduce((m, t) => { const k = `${t.eje ?? ""}|${t.concreto}`, g = m.get(k) ?? {eje: t.eje, e: t.concreto, largo: 0}; g.largo = r4(g.largo + t.largo); return m.set(k, g); }, new Map()).values()];
+  if (murosC.length) {
+    const nombreMC = (g) => `Muro de concreto${g.eje ? ` eje ${g.eje}` : ""}`, porque = "muro de contención anotado en la arquitectura: confirma su altura y verifícalo por empuje";
+    const filasMC = (extra) => murosC.map((g) => propuesta(fila(nombreMC(g), {largo: g.largo, alto: altoMC, ...extra(g)}), porque));
+    extraPlacas = {
+      concreto: filasMC((g) => ({ancho: g.e})), caras: filasMC(() => ({veces: 2})),
+      acero: murosC.flatMap((g) => [
+        filaAcero(`${nombreMC(g)}: vertical Ø${MC.barra} @${m2(MC.separacion)}`, {simil: MC.capas, longitud: altoMC, gancho: MC.gancho, varillas: Math.floor(g.largo / MC.separacion + 1e-9) + 1, diametro: MC.barra}),
+        filaAcero(`${nombreMC(g)}: horizontal Ø${MC.barra} @${m2(MC.separacion)}`, {simil: MC.capas, longitud: g.largo, gancho: MC.gancho, varillas: Math.floor(altoMC / MC.separacion + 1e-9) + 1, diametro: MC.barra}),
+      ]),
+    };
+  }
   elementos(placas, "02.03.05.01", titulo("02.03.05", "PLACAS"), "Placa");
   elementos(soloColumnas, "02.03.06.01", titulo("02.03.06", "COLUMNAS"), "Columna");
 
@@ -405,24 +456,22 @@ function metrar(modelo, {terminos = {}} = {}) {
   const vigas = plantas.flatMap((pl) => (pl.vigas ?? []).map((v) => ({...v, n: pl.niveles, largo: v.largo + (v.alero ?? 0), largoPano: v.largo})));
   const esCumbrera = (v) => /CUMBRERA/i.test(v.tipo ?? "");
   if (vigas.length) {
-    const nombreViga = (v) => (esCumbrera(v) ? "Viga cumbrera (sección reducida)" : `${v.eje ? `Eje ${v.eje} ` : ""}${v.tipo} (${v.b.toFixed(2)}x${v.h.toFixed(2)})${v.alero ? " con alero" : ""}`);
-    // Viga cumbrera: sección reducida del detalle (área y perímetro), no la de las vigas.
-    const concretoViga = (v) => (esCumbrera(v) ? fila(nombreViga(v), {simil: v.n, largo: v.largo, ancho: M.cumbrera.area}) : fila(nombreViga(v), {simil: v.n, largo: v.largo, ancho: v.b, alto: v.h}));
-    const caraViga = (v) => fila(nombreViga(v), {simil: v.n, largo: v.largo, ancho: esCumbrera(v) ? M.cumbrera.perimetro : v.b + 2 * v.h});
-    // Viga de borde en el alero (con la canaleta), sección de la plantilla.
-    const B = M.vigaBorde;
-    const borde = modelo.cubierta && platea && lp ? [propuesta(fila(`Viga de borde (${B.b.toFixed(2)}x${B.h.toFixed(2)})`, {largo: r4(lp), ancho: B.b, alto: B.h}), "sección de la viga de borde de la plantilla; va en el alero con la canaleta")] : [];
-    const bordeCara = borde.length ? [propuesta(fila(borde[0].descripcion, {largo: r4(lp), ancho: B.b + 2 * B.h}), "sección de la viga de borde de la plantilla")] : [];
+    const nombreViga = (v) => (esCumbrera(v) ? `Viga cumbrera (${v.b.toFixed(2)}x${v.h.toFixed(2)})` : v.canal ? `Eje ${v.eje} ${v.tipo} (${v.b.toFixed(2)}x${v.h.toFixed(2)}), viga canal` : `${v.eje ? `Eje ${v.eje} ` : ""}${v.tipo} (${v.b.toFixed(2)}x${v.h.toFixed(2)})${v.alero ? " con alero" : ""}`);
+    // La cumbrera, con la sección calculada que dibujan la planta y el pórtico (diseno/cumbrera.js).
+    // La viga canal, con el área y el perímetro de su forma real (menos los cantos libres del labio y del ala).
+    const masAlto = (v) => v.b * Math.max(0, v.h - v.canal.nucleo.h);
+    const concretoViga = (v) => (v.canal ? fila(nombreViga(v), {simil: v.n, largo: v.largo, ancho: r4(v.canal.area + masAlto(v))}) : fila(nombreViga(v), {simil: v.n, largo: v.largo, ancho: v.b, alto: v.h}));
+    const caraViga = (v) => fila(nombreViga(v), {simil: v.n, largo: v.largo, ancho: v.canal ? r4(v.canal.encofrado + 2 * Math.max(0, v.h - v.canal.nucleo.h)) : v.b + 2 * v.h});
+    const alasCanal = (v) => (v.canal?.acero ? [
+      filaAcero(`${nombreViga(v)}: ${v.canal.acero.longitudinal.n}Ø${v.canal.acero.longitudinal.barra} a lo largo del labio y del ala`, {simil: v.n, longitud: v.largo, gancho: 0, varillas: v.canal.acero.longitudinal.n, diametro: v.canal.acero.longitudinal.barra}),
+      filaAcero(`${nombreViga(v)}: transversal del labio y del ala Ø${v.canal.acero.transversal.barra} @${m2(v.canal.acero.transversal.sep)}`, {simil: v.n, longitud: v.canal.acero.transversal.largo, gancho: 0, varillas: Math.floor(v.largo / v.canal.acero.transversal.sep + 1e-9) + 1, diametro: v.canal.acero.transversal.barra}),
+    ] : []);
     partidas.push(titulo("02.03.07", "VIGAS"),
-      partida("02.03.07.01.01", `CONCRETO EN VIGAS F'C=${FC.vigas} KG/CM2`, "m3", [...vigas.map(concretoViga), ...borde]),
-      partida("02.03.07.01.02", "ENCOFRADO Y DESENCOFRADO EN VIGAS", "m2", [...vigas.map(caraViga), ...bordeCara]),
-      partida("02.03.07.01.03", `ACERO EN VIGAS CON F'Y=${FY} KG/CM2`, "kg", [...vigas.flatMap((v) => v.secundaria?.sup && v.secundaria?.inf && !esCumbrera(v) ? [
+      partida("02.03.07.01.01", `CONCRETO EN VIGAS F'C=${FC.vigas} KG/CM2`, "m3", vigas.map(concretoViga)),
+      partida("02.03.07.01.02", "ENCOFRADO Y DESENCOFRADO EN VIGAS", "m2", vigas.map(caraViga)),
+      partida("02.03.07.01.03", `ACERO EN VIGAS CON F'Y=${FY} KG/CM2`, "kg", [...vigas.flatMap(alasCanal), ...vigas.flatMap((v) => v.secundaria?.sup && v.secundaria?.inf ? [
         ...[["superior", v.secundaria.sup], ["inferior", v.secundaria.inf]].map(([cara, a]) => filaAcero(`${nombreViga(v)}: ${a.n}Ø${a.barra} ${cara}`, {simil: v.n, longitud: v.largo, gancho: V.gancho, varillas: a.n, diametro: a.barra})),
         filaAcero(`${nombreViga(v)}: estribos Ø${v.secundaria.estribo}`, {simil: v.n, longitud: 2 * (v.b + v.h) - 8 * V.recubrimiento, gancho: V.ganchoEstribo, varillas: posicionesEstribos(v.secundaria.distribucion, v.largo).length, diametro: v.secundaria.estribo}),
-      ] : esCumbrera(v) ? [
-        // Cumbrera: su armado propio (planillas del despacho), no el de las vigas.
-        filaAcero(`${nombreViga(v)}: ${M.cumbrera.barras}Ø${M.cumbrera.barra}`, {simil: v.n, longitud: v.largo, gancho: M.cumbrera.gancho, varillas: M.cumbrera.barras, diametro: M.cumbrera.barra}),
-        filaAcero(`${nombreViga(v)}: estribos Ø${CRITERIOS.vigas.estribo}`, {simil: v.n, longitud: M.cumbrera.perimetro - 0.15, gancho: V.ganchoEstribo, varillas: Math.ceil(v.largo / M.cumbrera.separacionEstribo) + 1, diametro: CRITERIOS.vigas.estribo}),
       ] : [
         ...(v.armado ? [
           filaAcero(`${nombreViga(v)}: ${2 * v.armado.corridas.n}Ø${v.armado.corridas.barra} corridos`, {simil: v.n, longitud: v.largo + V.anclaje, gancho: V.gancho, varillas: 2 * v.armado.corridas.n, diametro: v.armado.corridas.barra}),
@@ -436,42 +485,43 @@ function metrar(modelo, {terminos = {}} = {}) {
           obs: `${Math.round(V.bastones * 100)} % de las varillas corridas (planillas del despacho).`})] : []),
         filaAcero(`${nombreViga(v)}: estribos Ø${CRITERIOS.vigas.estribo}`, {simil: v.n, longitud: 2 * (v.b + v.h) - 8 * V.recubrimiento, gancho: V.ganchoEstribo, varillas: posicionesEstribos(CRITERIOS.vigas.distribucion, v.largo).length, diametro: CRITERIOS.vigas.estribo}),
         ]),
-      ]), ...(borde.length ? [
-          propuesta(filaAcero(`${borde[0].descripcion}: ${B.barras}Ø${B.barra}`, {longitud: lp, gancho: B.gancho, varillas: B.barras, diametro: B.barra}), "armado de la viga de borde del despacho (6Ø1/2\")"),
-          propuesta(filaAcero(`${borde[0].descripcion}: estribos Ø${CRITERIOS.vigas.estribo}`, {longitud: 2 * (B.b + B.h) - 8 * V.recubrimiento, gancho: V.ganchoEstribo, varillas: Math.ceil(lp / B.separacionEstribo) + 1, diametro: CRITERIOS.vigas.estribo}), "estribos de la viga de borde del despacho (cada ~0.14 m)"),
-      ] : [])]),
-      partida("02.03.07.01.04", "CURADO DE CONCRETO EN VIGAS", "m2", [...vigas.map(caraViga), ...bordeCara]));
+      ])]),
+      partida("02.03.07.01.04", "CURADO DE CONCRETO EN VIGAS", "m2", vigas.map(caraViga)));
   }
 
   // Columnetas de amarre: por eje, código y alto real (el del pórtico donde se dibujan, bajo el
   // techo inclinado; junto a una ventana, hasta el alféizar). Las que no caen en un pórtico
   // llevan el alto del muro.
   const CC = M.columnetas;
-  const ctas = gruposColumnetas(modelo.columnetas ?? [], {muro: altoMuros, parapeto: M.columnetaParapeto});
+  const ctas = gruposColumnetas(columnetasPorPiso(modelo, {niveles, vh: peralteTipico(modelo, vh)}), {parapeto: M.columnetaParapeto});
   if (ctas.length) {
-    const nombre = (g) => `${g.eje ? `Eje ${g.eje} ` : ""}C-${g.codigo ?? ""} (${g.b.toFixed(2)}x${g.h.toFixed(2)})${g.fuente === "muro" ? " · alto del muro" : g.fuente === "parapeto" ? " · junto a ventana" : ""}`;
+    const nombre = (g) => `${g.eje ? `Eje ${g.eje} ` : ""}C-${g.codigo ?? ""} (${g.b.toFixed(2)}x${g.h.toFixed(2)})${g.fuente === "muro" ? " · alto del muro" : g.fuente === "parapeto" ? " · junto a ventana" : ""}${g.piso === "azotea" ? " · parapeto de azotea" : g.piso ? ` · ${g.piso}° piso` : ""}`;
     const OBS_CTA = {
-      portico: (g) => `Alto ${m2(g.alto)} del pórtico del eje ${g.eje}: del piso al fondo de la viga, siguiendo el techo inclinado.`,
-      parapeto: () => `Junto a la ventana: hasta el alféizar (${m2(CRITERIOS.vanos.alfeizar)} + sobrecimiento ${m2(CRITERIOS.cimientoCorrido.sobrecimientoAlto)}), como la planilla del despacho.`,
-      muro: () => `Alto del muro (${m2(altoMuros)} = techo − viga): la columneta no cae en un pórtico dibujado.`,
+      portico: (g) => `Alto ${m2(g.alto)} por piso, del pórtico del eje ${g.eje}: del piso al fondo de la viga (el último piso sigue el techo inclinado).`,
+      parapeto: (g) => `Junto a la ventana: hasta el alféizar (${m2(g.alto - CRITERIOS.cimientoCorrido.sobrecimientoAlto)} + sobrecimiento ${m2(CRITERIOS.cimientoCorrido.sobrecimientoAlto)}), como la planilla del despacho.`,
+      muro: (g) => g.piso === "azotea" ? `Planta de tabiquería de la azotea; alto del parapeto ${m2(g.alto)}: confírmalo.` : g.piso ? `Planta de tabiquería del ${g.piso}° piso; alto del muro de ese piso (${m2(g.alto)} = entrepiso − viga).` : `Alto del muro por piso (${m2(g.alto)} = entrepiso − viga): la columneta no cae en un pórtico dibujado.`,
     };
     const marcar = (g, f) => {
       const conObs = {...f, obs: OBS_CTA[g.fuente](g)};
-      return g.fuente === "muro" ? propuesta(conObs, "alto del muro: la columneta no cae en un pórtico dibujado") : conObs;
+      return g.fuente === "muro" && !g.piso ? propuesta(conObs, "alto del muro: la columneta no cae en un pórtico dibujado") : conObs;
     };
     // Con el diseño E.070 aplicado, el refuerzo y los estribos del cuadro; si no, el criterio del despacho.
-    const barras = (g) => g.diseno?.barras ?? 2 * CRITERIOS.columnetas.varillasPorCara(Math.max(g.b, g.h));
+    const barras = (g) => g.diseno?.barras ?? 2 * varillasPorCaraColumneta(Math.max(g.b, g.h), modelo.cimentacion?.tipo);
+    // Encofrado: las dos caras del muro y un canto (el otro lo cierra el muro o la columna). Es lo que miden 8 de las
+    // planillas del despacho: 2 × 0.20 + 0.13 = 0.53 m por metro (ILO 5 y 6; VINCHOS 2, 3, 4, 8, 11 y 14).
+    const encofrado = (g) => r4(2 * Math.max(g.b, g.h) + Math.min(g.b, g.h));
     const barra = (g) => g.diseno?.barra ?? CC.barra, estribo = (g) => g.diseno?.estribo ?? CC.estribo;
     partidas.push(titulo("02.03.08", "COLUMNETAS DE AMARRE"),
       partida("02.03.08.01", `CONCRETO PARA COLUMNETAS DE AMARRE F'C=${CRITERIOS.concreto.columnetas} KG/CM2`, "m3", ctas.map((g) => marcar(g, fila(nombre(g), {simil: g.n, largo: g.b, ancho: g.h, alto: g.alto})))),
-      partida("02.03.08.02", "ENCOFRADO Y DESENCOFRADO NORMAL EN COLUMNETAS", "m2", ctas.map((g) => marcar(g, fila(nombre(g), {simil: g.n, largo: r4(2 * (g.b + g.h) - Math.min(g.b, g.h)), alto: g.alto})))),
+      partida("02.03.08.02", "ENCOFRADO Y DESENCOFRADO NORMAL EN COLUMNETAS", "m2", ctas.map((g) => marcar(g, fila(nombre(g), {simil: g.n, largo: encofrado(g), alto: g.alto})))),
       partida("02.03.08.03", `ACERO EN COLUMNETA FY=${FY} KG/CM2`, "kg", ctas.flatMap((g) => [
         marcar(g, filaAcero(`${nombre(g)}: ${barras(g)}Ø${barra(g)}`, {simil: g.n, longitud: r4(g.alto + CC.extraVarilla), gancho: CC.anclaje, varillas: barras(g), diametro: barra(g)})),
         // Estribos: los que el despacho metra por metro de varilla (si se aprendió); si no, la distribución del cuadro.
-        marcar(g, filaAcero(`${nombre(g)}: estribos Ø${estribo(g)}`, {simil: g.n, longitud: 2 * (g.b + g.h) - 8 * CRITERIOS.columnetas.recubrimiento, gancho: CC.ganchoEstribo,
+        marcar(g, filaAcero(`${nombre(g)}: estribos Ø${estribo(g)}`, {simil: g.n, // con alas, un estribo por ala que se cruzan en la esquina: 2 (L1 + t) + 2 (L2 + t), con L1 + L2 = b + t
+          longitud: g.alas ? 2 * g.b + 6 * g.h - 16 * CRITERIOS.columnetas.recubrimiento : 2 * (g.b + g.h) - 8 * CRITERIOS.columnetas.recubrimiento, gancho: (g.alas ? 2 : 1) * CC.ganchoEstribo,
           varillas: g.diseno ? posicionesEstribos(g.diseno.distribucion, g.alto).length : CC.estribosPorMetro ? Math.round((g.alto + CC.extraVarilla) * CC.estribosPorMetro) : posicionesEstribos(CRITERIOS.columnetas.distribucion, g.alto).length, diametro: estribo(g)})),
       ])),
-      partida("02.03.08.04", "CURADO EN COLUMNETAS", "m2", ctas.map((g) => marcar(g, fila(nombre(g), {simil: g.n, largo: r4(2 * (g.b + g.h) - Math.min(g.b, g.h)), alto: g.alto})))));
+      partida("02.03.08.04", "CURADO EN COLUMNETAS", "m2", ctas.map((g) => marcar(g, fila(nombre(g), {simil: g.n, largo: encofrado(g), alto: g.alto})))));
   }
 
   // Viguetas de amarre (VSa): sobre las ventanas y, como en el módulo de referencia, también
@@ -481,9 +531,17 @@ function metrar(modelo, {terminos = {}} = {}) {
   const vsaVanos = [...(modelo.vsa ?? []), ...(modelo.dinteles ?? []).map((d) => ({eje: d.eje, nombre: d.nombre, largo: d.pano ?? d.largo}))];
   // Pisos altos: los metros de muro de SU planta en proporción a los del 1er piso. Una planta que no se leyó
   // (o se leyó a medias: menos de la mitad o bastante más que abajo) cuenta como el 1er piso.
-  const deNivel = (n) => { const q = modelo.muroPorNivel?.[n]; return q >= 0.5 && q <= 1.3 ? q : 1; };
+  const deNivel = (n) => (plantaLeida(modelo, n) ? modelo.muroPorNivel[n] : 1);
   const vecesMuro = r4(1 + Array.from({length: Math.max(0, niveles - 1)}, (_, i) => deNivel(i + 2)).reduce((s, q) => s + q, 0));
-  const vsa = tramos.length ? tramos.map((t) => ({eje: t.eje, largo: t.largo, n: vecesMuro, b: M.ladrillo(t.espesor ?? 0.15)})) : vsaVanos;
+  // La vigueta se mide libre entre columnetas (el cruce ya va en la columneta). Y el parapeto de la azotea lleva
+  // la suya, como en las planillas de ILO (27 a 92 m por módulo).
+  const muro1 = tramos.reduce((s, t) => s + t.largo, 0), ocupan = (l) => (l ?? []).reduce((s, c) => s + Math.max(c.b, c.h), 0);
+  const libreVsa = muro1 > 0 ? Math.min(1, Math.max(0.7, 1 - ocupan(modelo.columnetas) / muro1)) : 1;
+  const libreAzotea = r4(Math.max(0, (modelo.murosAzotea ?? 0) - ocupan(modelo.columnetasAzotea)));
+  const vsa = tramos.length ? [...tramos.map((t) => ({eje: t.eje, largo: r4(t.largo * libreVsa), n: vecesMuro, b: M.ladrillo(t.espesor ?? 0.15)})),
+    // Hastial alto: la segunda solera que dibuja el pórtico, a la altura del alero.
+    ...(modelo.vsa ?? []).filter((v) => v.hastial).map((v) => ({eje: v.eje, nombre: "hastial", largo: v.largo, n: 1})),
+    ...(libreAzotea > 1 ? [{eje: null, nombre: "parapeto de azotea", largo: libreAzotea, n: 1}] : [])] : vsaVanos;
   if (vsa.length) {
     // Solera del diseño E.070 (la mayor de los muros), si se aplicó; si no, la del despacho.
     const S = modelo.soleraE070 ? {...M.vsa, barras: modelo.soleraE070.barras.n, barra: modelo.soleraE070.barras.barra} : M.vsa;
@@ -504,23 +562,29 @@ function metrar(modelo, {terminos = {}} = {}) {
   // la planta; faldón = medio ancho + alero, inclinado con la pendiente.
   const cub = modelo.cubierta;
   const metalicas = []; // 02.04 y 02.05 van después de las losas
-  const plantaTecho = platea && lp ? {largo: lp, ancho: ap} : modelo.losa?.areaPanos ? {largo: Math.sqrt(modelo.losa.areaPanos), ancho: Math.sqrt(modelo.losa.areaPanos)} : null;
+  const plantaTecho = platea && lp ? {largo: lp, ancho: ap} : modelo.losa?.areaPanos ? {largo: Math.sqrt(modelo.losa.areaPanos), ancho: Math.sqrt(modelo.losa.areaPanos)}
+    : cub?.largo > 0 && cub?.ancho > 0 ? {largo: cub.largo, ancho: cub.ancho} : null; // zapatas y solo cubierta liviana
   if (cub && plantaTecho) {
-    const K = M.canaleta;
-    const largo = r4(plantaTecho.largo);
-    partidas.push(titulo("02.03.10", "CANALETA EN TECHO"),
-      partida("02.03.10.01", "CANALETA EN TECHO CONCRETO F'C=210 KG/CM2", "m3", [propuesta(fila("Canaleta en el alero (sección del detalle)", {largo, ancho: K.area}), "sección del detalle de canaleta del despacho; confirma el largo")]),
-      partida("02.03.10.02", "CANALETA EN TECHO ENCOFRADO Y DESENCOFRADO", "m2", [propuesta(fila("Canaleta en el alero (perímetro del detalle)", {largo, ancho: K.perimetro}), "perímetro del detalle de canaleta")]),
+    // A lo largo de la cumbrera (que puede ser el lado corto de la planta). Dos aguas = dos aleros, una
+    // canaleta en cada uno (9 de 10 módulos del despacho); en una caseta chica (< 15 m²), solo la del frente.
+    const caseta = plantaTecho.largo * plantaTecho.ancho < 15;
+    const largo = r4((caseta ? null : cub.largo) ?? plantaTecho.largo), anchoTecho = (caseta ? null : cub.ancho) ?? plantaTecho.ancho;
+    const nCanaletas = caseta ? 1 : 2, K = caseta ? M.canaleta : M.canaletaEdificio;
+    // Una viga canal ya es la canaleta: su concreto, encofrado y acero van con las vigas (no se cuenta dos veces).
+    const conCanal = (modelo.plantas ?? []).some((q) => (q.vigas ?? q.modelo?.vigas ?? []).some((v) => v.canal));
+    if (!conCanal) partidas.push(titulo("02.03.10", "CANALETA EN TECHO"),
+      partida("02.03.10.01", "CANALETA EN TECHO CONCRETO F'C=210 KG/CM2", "m3", [propuesta(fila("Canaleta en el alero (sección del detalle)", {simil: nCanaletas, largo, ancho: K.area}), "sección del detalle de canaleta del despacho; confirma el largo")]),
+      partida("02.03.10.02", "CANALETA EN TECHO ENCOFRADO Y DESENCOFRADO", "m2", [propuesta(fila("Canaleta en el alero (perímetro del detalle)", {simil: nCanaletas, largo, ancho: K.perimetro}), "perímetro del detalle de canaleta")]),
       partida("02.03.10.03", `ACERO PARA CANALETA EN TECHO F'Y=${FY} KG/CM2`, "kg", [
-        propuesta(filaAcero(`Longitudinal ${K.longitudinales}Ø${K.barra}`, {longitud: largo + 0.44, gancho: 0.4, varillas: K.longitudinales, diametro: K.barra}), "armado del detalle de canaleta"),
-        propuesta(filaAcero(`Transversal Ø${K.barra} @${K.separacion}`, {longitud: K.transversal, varillas: Math.floor(largo / K.separacion) + 1, diametro: K.barra}), "armado del detalle de canaleta"),
+        propuesta(filaAcero(`Longitudinal ${K.longitudinales}Ø${K.barra}`, {simil: nCanaletas, longitud: r4(caseta ? largo + 0.44 : largo - 0.08), gancho: 0.4, varillas: K.longitudinales, diametro: K.barra}), "armado del detalle de canaleta"),
+        propuesta(filaAcero(`Transversal Ø${K.barra} @${K.separacion}`, {simil: nCanaletas, longitud: K.transversal, varillas: Math.floor(largo / K.separacion) + 1, diametro: K.barra}), "armado del detalle de canaleta"),
       ]),
-      partida("02.03.10.04", "CURADO DE CANALETA EN TECHO", "m2", [propuesta(fila("Canaleta en el alero", {largo, ancho: K.perimetro}), "perímetro del detalle de canaleta")]));
-    const R = M.correas;
-    const faldon = r4((plantaTecho.ancho / 2 + cub.alero) * Math.sqrt(1 + cub.pendiente ** 2));
-    const porFaldon = Math.ceil(faldon / R.separacion) + 1;
-    const largoCorrea = r4(largo + 2 * R.aleroLateral);
-    const motivo = `${porFaldon} correas por faldón de ${faldon.toFixed(2)} m (separación ≤ ${R.separacion.toFixed(2)} m), largo con aleros laterales de ${R.aleroLateral.toFixed(2)} m`;
+      partida("02.03.10.04", "CURADO DE CANALETA EN TECHO", "m2", [propuesta(fila("Canaleta en el alero", {simil: nCanaletas, largo, ancho: K.perimetro}), "perímetro del detalle de canaleta")]));
+    const R = M.correas, separacion = caseta ? 0.9 : R.separacion;
+    const faldon = r4((anchoTecho / 2 + cub.alero) * Math.sqrt(1 + cub.pendiente ** 2));
+    const porFaldon = Math.ceil(faldon / separacion) + 1;
+    const largoCorrea = r4(caseta ? largo + 2 * R.aleroLateral : largo - R.menosEdificio);
+    const motivo = `${porFaldon} correas por faldón de ${faldon.toFixed(2)} m (separación ≤ ${separacion.toFixed(2)} m), ${caseta ? `largo con aleros laterales de ${R.aleroLateral.toFixed(2)} m` : `largo de la cubierta menos ${R.menosEdificio.toFixed(2)} m`}`;
     metalicas.push(titulo("02.04", "ESTRUCTURAS METALICAS"), titulo("02.04.01", "CORREAS METALICAS"),
       partida("02.04.01.01", `ARMADO DE CORREA METÁLICA ${R.descripcion}`, "m", [propuesta(fila("Correas de los dos faldones", {simil: 2 * porFaldon, largo: largoCorrea}), motivo)]),
       partida("02.04.01.02", `MONTAJE DE CORREA METÁLICA ${R.descripcion}`, "m", [propuesta(fila("Correas de los dos faldones", {simil: 2 * porFaldon, largo: largoCorrea}), motivo)]),
@@ -539,13 +603,16 @@ function metrar(modelo, {terminos = {}} = {}) {
     const losa = pl.losa, e = Math.round((losa.espesor ?? 0.2) * 100) / 100, L = M.losa;
     // Área neta: los paños menos lo que ocupan vigas y columnas (módulo 14: 8.89 − 2.93 − 0.52 = 5.44
     // m²; el ingeniero 5.55). Con losa maciza o vacíos, el aligerado es solo la suma de sus paños.
-    const areaVigas = (pl.vigas ?? []).reduce((t, v) => t + v.largo * v.b, 0);
     const conCeldas = (losa.maciza ?? 0) > 0 || (losa.vacios ?? 0) > 0;
     // El alero del techo también es losa aligerada: los paños se miden entre vigas y no lo traen, el
     // contorno de la losa sí (planillas de VINCHOS 1, 2, 5 y 9: el techo mide más que el entrepiso;
     // en la caseta de un nivel, VINCHOS 14, el ingeniero no lo cuenta: ahí van la canaleta y la viga de borde).
     const bruta = losa.areaBruta ?? 0, sinCeldas = bruta - (losa.maciza ?? 0) - (losa.vacios ?? 0);
     const panos = losa.areaPanos > 0 ? (niveles > 1 && sinCeldas <= 1.15 * losa.areaPanos ? Math.max(losa.areaPanos, sinCeldas) : losa.areaPanos) : conCeldas ? losa.areaPanos : bruta;
+    // La viga de borde del alero solo se descuenta si el alero está en el área: en VINCHOS 14 no lo está y restarla
+    // quitaba 1.26 m² de losa que sí existe (el expediente la dibuja fuera de los ejes 8 y 10 y mide 5.55 m²).
+    const conAlero = !(losa.areaPanos > 0) || panos > losa.areaPanos + 1e-6;
+    const areaVigas = (pl.vigas ?? []).reduce((t, v) => t + (v.enAlero && !conAlero ? 0 : v.largo * v.b), 0);
     // Las vigas y columnas se descuentan en la parte aligerada, no en la maciza ni en los vacíos.
     const parte = conCeldas && bruta > 0 ? Math.min(1, panos / bruta) : 1;
     const area = losa.areaNeta > 0 ? losa.areaNeta : Math.max(0, panos - (conCeldas && !(losa.areaPanos > 0) ? 0 : (areaVigas + areaColumnas) * parte));
@@ -594,7 +661,15 @@ function metrar(modelo, {terminos = {}} = {}) {
   }
   // Escalera: cada tramo del detalle (corte × ancho), por cada entrepiso.
   const esc = modelo.escalera;
-  if (esc?.porTramo) {
+  if (esc?.partes) {
+    // Lo que dibuja su detalle, parte por parte: tramos, vigas que los apoyan y cimiento.
+    const filas = (c) => esc.partes.filter((p) => p[c] > 0).map((p) => fila(`${p.nombre}${/^Tramo/.test(p.nombre) ? ` (corte del detalle × ancho ${esc.ancho.toFixed(2)})` : ""}`, {veces: p.veces, parcial: r4(p[c] * p.veces)}));
+    partidas.push(titulo("02.03.13", "ESCALERAS"),
+      partida("02.03.13.01", "CONCRETO PARA ESCALERAS F'C=210 KG/CM2", "m3", filas("concreto")),
+      partida("02.03.13.02", "ENCOFRADO Y DESENCOFRADO EN ESCALERAS", "m2", filas("encofrado")),
+      partida("02.03.13.03", `ACERO DE REFUERZO FY=${FY} KG/CM2, GRADO ${FY === 2800 ? 40 : 60}`, "kg", filas("acero")),
+      partida("02.03.13.04", "CURADO DEL CONCRETO EN ESCALERAS F´C=210 KG/CM2", "m2", filas("encofrado")));
+  } else if (esc?.porTramo) {
     const veces = esc.tramosPorNivel * esc.niveles;
     const desc = `${veces} tramo(s): ${esc.porTramo.concreto.toFixed(3)} m³ por tramo (corte del detalle × ancho ${esc.ancho.toFixed(2)})`;
     partidas.push(titulo("02.03.13", "ESCALERAS"),
@@ -615,8 +690,8 @@ function metrar(modelo, {terminos = {}} = {}) {
     "02.03.06.01.02": `Perímetro de la sección dibujada × alto ${m2(altoColumna)}.`,
     "02.03.06.01.03": `Refuerzo del cuadro de columnas; longitudinal con anclaje ${m2(M.columnas.anclaje)} y gancho ${m2(M.columnas.gancho)}; estribos según la distribución del cuadro.`,
     "02.03.06.01.04": `Perímetro de la sección dibujada × alto ${m2(altoColumna)}.`,
-    "02.03.07.01.01": "Largo entre caras de columnas medido en la planta (+ alero donde lo hay) × sección del cuadro de vigas; cumbrera con su sección reducida del detalle.",
-    "02.03.07.01.02": "Largo × (fondo + 2 costados); cumbrera con el perímetro de su detalle.",
+    "02.03.07.01.01": "Largo entre caras de columnas medido en la planta (+ alero donde lo hay) × sección del cuadro de vigas; la cumbrera, con la sección calculada que dibujan la planta y el pórtico.",
+    "02.03.07.01.02": "Largo × (fondo + 2 costados).",
     "02.03.07.01.03": `${M.vigas.barras}Ø${M.vigas.barra} con anclaje ${m2(M.vigas.anclaje)} y gancho ${m2(M.vigas.gancho)}; estribos Ø${CRITERIOS.vigas.estribo} ${CRITERIOS.vigas.distribucion}.`,
     "02.03.07.01.04": "Largo × (fondo + 2 costados).",
     "02.03.08.01": "Sección de la columneta dibujada × su alto (ver cada fila).",
@@ -807,26 +882,71 @@ export function aplicarCorrecciones(met, eventos = [], rasgos = null) {
 
 const areaPoligono = (P = []) => Math.abs(P.reduce((s, p, i) => s + p.x * P[(i + 1) % P.length].y - P[(i + 1) % P.length].x * p.y, 0)) / 2;
 
-function gruposColumnas(columnas) {
+// porAlto: separa las del mismo tipo que llegan a distinta altura (a 5 cm).
+// Los parasoles son todos la misma lámina; los de las puntas, cortados en chaflán, se miden como los demás.
+function grupoParasoles(lista) {
+  if (!lista?.length) return [];
+  const veces = (p) => lista.filter((q) => q.b === p.b && q.h === p.h).length;
+  const g = lista.reduce((m, p) => (veces(p) > veces(m) ? p : m));
+  return [{tipo: CRITERIOS.parasoles.codigo, n: lista.length, area: g.area, perimetro: g.perimetro, forma: "rectangular", clase: "placa", b: g.b, h: g.h, parasol: true}];
+}
+
+function gruposColumnas(columnas, porAlto = false) {
   const m = new Map();
   for (const c of columnas) {
-    const g = m.get(c.tipo) ?? {tipo: c.tipo, n: 0, area: 0, perimetro: 0, forma: c.forma, clase: c.clase, b: c.b, h: c.h};
+    const alto = porAlto && c.alto ? Math.round(c.alto * 20) / 20 : null, k = `${c.tipo}|${alto ?? ""}`;
+    const g = m.get(k) ?? {...(alto ? {alto} : {}), tipo: c.tipo, n: 0, area: 0, perimetro: 0, forma: c.forma, clase: c.clase, b: c.b, h: c.h, ...(c.alma ? {alma: c.alma} : {})};
     g.n++; g.area += c.area ?? c.b * c.h; g.perimetro += c.perimetro ?? 2 * (c.b + c.h);
-    m.set(c.tipo, g);
+    m.set(k, g);
   }
   return [...m.values()].map((g) => ({...g, area: r4(g.area / g.n), perimetro: r4(g.perimetro / g.n)}));
 }
 
-// Grupos por eje, código, sección y alto. Alto: el del pórtico; junto a una ventana, el del
+// Parapeto de azotea: 0.80 y 1.00 m en las planillas del despacho; se toma el menor hasta que haya más casos.
+const ALTO_PARAPETO_AZOTEA = CRITERIOS.parapeto.alto;
+
+// Planta de un piso alto leída completa: sus muros miden entre la mitad y 1.3 veces los del 1er piso.
+const plantaLeida = (modelo, n) => modelo.muroPorNivel?.[n] >= 0.5 && modelo.muroPorNivel[n] <= 1.3;
+
+// Viga que cierra por arriba un muro que no cae en un pórtico dibujado: la típica del módulo (mediana por
+// metro de viga de eje), no la más peraltada. Con esa, un solo tramo de 1.20 m acortaba todas las columnetas.
+function peralteTipico(modelo, mayor) {
+  const vs = (modelo.plantas?.length ? modelo.plantas.flatMap((p) => p.vigas ?? []) : modelo.vigas ?? []).filter((v) => v.eje && v.h > 0 && v.largo > 0).sort((a, b) => a.h - b.h);
+  const mitad = vs.reduce((s, v) => s + v.largo, 0) / 2;
+  let s = 0;
+  for (const v of vs) { s += v.largo; if (s >= mitad) return Math.min(v.h, mayor); }
+  return mayor;
+}
+
+// Columnetas piso por piso, como las planillas del despacho: cada piso con las de su planta (la de tabiquería
+// que se dibuja) y su alto libre; un piso que no se leyó repite las del 1er piso.
+function columnetasPorPiso(modelo, {niveles, vh}) {
+  const abajo = modelo.columnetas ?? [], techo = modelo.techo ?? 3;
+  const pisos = (modelo.entrepisos ?? []).filter((z) => z > 0 && z < techo);
+  const cotas = pisos.length === niveles - 1 ? [0, ...pisos, techo] : Array.from({length: niveles + 1}, (_, i) => (techo * i) / niveles);
+  const libre = cotas.slice(1).map((z, i) => Math.max(0.5, z - cotas[i] - vh));
+  const previos = libre.slice(0, -1).reduce((s, h) => s + h, 0);
+  return libre.flatMap((h, i) => {
+    const n = i + 1, propias = n > 1 && modelo.muroPorNivel?.[n] >= 0.5 ? // aunque tenga bastantes más muros que abajo: son piezas contadas, no una proporción
+      modelo.columnetasPorNivel?.[n] : null;
+    if (propias?.length >= 0.5 * abajo.length && propias.length) return propias.map((c) => ({...c, eje: null, alto: null, muro: h, piso: n}));
+    return abajo.map((c) => ({...c, muro: h, ...(c.alto ? {alto: n < niveles ? h : Math.max(0.5, c.alto - previos)} : {})}));
+  }).concat((modelo.columnetasAzotea ?? []).map((c) => ({...c, eje: null, alto: null, muro: ALTO_PARAPETO_AZOTEA, piso: "azotea"})));
+}
+
+const enEle = ({b, h, area}) => { const s = b + h, t = (s - Math.sqrt(Math.max(0, s * s - 4 * area))) / 2; return [r4(area / t), r4(t)]; };
+
+// Grupos por eje, código, sección, piso (si trae su planta) y alto. Alto: el del pórtico; junto a una ventana, el del
 // parapeto; fuera de los pórticos, el del muro.
-function gruposColumnetas(columnetas, {muro = 3, parapeto = 1.3} = {}) {
+function gruposColumnetas(columnetas, {parapeto = 1.3} = {}) {
   const m = new Map();
   for (const c of columnetas) {
-    const [b, h] = [c.b, c.h].sort((x, y) => y - x);
+    // En L o T: el espesor y el largo desarrollado que dan su área (largo × ancho = concreto real).
+    const [b, h] = c.area > 0 ? enEle(c) : [c.b, c.h].sort((x, y) => y - x);
     const fuente = c.juntoVentana ? "parapeto" : c.alto ? "portico" : "muro";
-    const alto = r4(fuente === "parapeto" ? parapeto : fuente === "portico" ? c.alto : muro);
-    const k = `${c.eje ?? ""}|${c.codigo ?? ""}|${b.toFixed(2)}x${h.toFixed(2)}|${alto.toFixed(2)}|${c.diseno ? `${c.diseno.barras}${c.diseno.barra}${c.diseno.distribucion}` : ""}`;
-    const g = m.get(k) ?? {codigo: c.codigo, eje: c.eje ?? null, n: 0, b, h, alto, fuente, ...(c.diseno ? {diseno: c.diseno} : {})};
+    const alto = r4(fuente === "parapeto" ? (c.alfeizar != null ? c.alfeizar + CRITERIOS.cimientoCorrido.sobrecimientoAlto : parapeto) : fuente === "portico" ? c.alto : c.muro);
+    const k = `${c.piso ?? ""}|${c.eje ?? ""}|${c.codigo ?? ""}|${b.toFixed(2)}x${h.toFixed(2)}|${alto.toFixed(2)}|${c.diseno ? `${c.diseno.barras}${c.diseno.barra}${c.diseno.distribucion}` : ""}`;
+    const g = m.get(k) ?? {codigo: c.codigo, eje: c.eje ?? null, piso: c.piso ?? null, n: 0, b, h, alto, fuente, ...(c.area > 0 ? {alas: true} : {}), ...(c.diseno ? {diseno: c.diseno} : {})};
     g.n++;
     m.set(k, g);
   }

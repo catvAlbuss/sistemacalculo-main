@@ -10,6 +10,8 @@ import {anchoTexto} from "./rotulo.js";
 import {textoPlano} from "../lectura/lectorPlano.js";
 import {L} from "../cad/primitives.js";
 import {celdaPara, crearIndice, paresCercanos} from "./indiceEspacial.js";
+// (Ciclo a propósito: colocarTextos usa estas cajas; aquí sus dos funciones solo se llaman al dibujar.)
+import {cajaComoVisor, segmentoCruzaCaja} from "./colocarTextos.js";
 
 // Rótulos de elementos que SÍ se pueden reubicar (como separarTextos, pero sobre entidades del
 // dibujo): mover un nombre de viga o un código a un hueco no lo descoloca. Los textos fijos
@@ -29,6 +31,8 @@ const DIRS = [[0, 1], [0, -1], [1, 0], [-1, 0], [1, 1], [1, -1], [-1, 1], [-1, -
 // Planea reubicar los rótulos de elementos que se enciman con otro texto, al hueco libre más
 // cercano (busca perpendicular, a lo largo y en diagonal, a pasos crecientes). No mueve los
 // textos fijos; los usa de obstáculo. factorDe(e): ancho de la letra del estilo del texto.
+// Si la lista trae también las líneas y polilíneas de la lámina, el hueco se busca libre de ellas, y el
+// rótulo que una línea tacha se corre al sitio libre que tenga al lado (sin líneas, todo sigue igual).
 // Devuelve {moves:[{entidad, dx, dy}], quedan} sin tocar el dibujo: el que mueve es el llamador.
 export function planearSeparacion(entidades, factorDe = () => 1, {movibles = MOVIBLES} = {}) {
   const textos = entidades.map((e) => ({e, caja: cajaTexto(e, factorDe(e)), h: e.height ?? 0.1})).filter((t) => t.caja);
@@ -42,17 +46,26 @@ export function planearSeparacion(entidades, factorDe = () => 1, {movibles = MOV
   const margen = (c) => 0.3 * (c.h ?? 0);
   const indice = crearIndice(celdaPara(textos.map((t) => t.caja)));
   for (const c of colocadas) indice.agregar(c, c, margen(c));
-  const libre = (caja, holgura) => !indice.cerca(caja, holgura + margen(caja)).some((it) => choca(caja, it.caja, holgura));
+  const inclinados = entidades.map((e) => esquinasInclinado(e, factorDe(e))).filter(Boolean);
+  const libre = (caja, holgura) => !indice.cerca(caja, holgura + margen(caja)).some((it) => choca(caja, it.caja, holgura)) && !inclinados.some((q) => pisaInclinado(q, caja));
+  const lineas = rejillaDeEntidades(entidades);
+  const tachada = (c) => { if (!lineas) return false; const l = cajaLetras(c, -0.05 * c.h); return lineas.en(l).some((q) => segmentoCruzaCaja(q.s, l)); };
   const colocar = (c) => { colocadas.push(c); indice.agregar(c, c, margen(c)); };
   for (const t of textos.filter(esMovible).sort((a, b) => b.h - a.h)) {
     const holgura = t.h * 0.15;
-    if (libre(t.caja, holgura)) { colocar(t.caja); continue; }
-    let elegido = null;
+    const encimado = !libre(t.caja, holgura);
+    if (!encimado && !tachada(t.caja)) { colocar(t.caja); continue; }
+    let elegido = null, conLinea = null;
     const paso = t.h * 0.6;
-    for (let k = 1; k <= 14 && !elegido; k++) for (const [ux, uy] of DIRS) {
+    // Solo tachado: a lo más 3 letras, para no alejarlo de su elemento.
+    for (let k = 1; k <= (encimado ? 14 : 5) && !elegido; k++) for (const [ux, uy] of DIRS) {
       const dx = ux * paso * k, dy = uy * paso * k, prueba = trasladar(t.caja, dx, dy);
-      if (libre(prueba, holgura)) { elegido = {dx, dy, caja: prueba}; break; }
+      if (!libre(prueba, holgura)) continue;
+      if (tachada(prueba)) { conLinea ??= {dx, dy, caja: prueba}; continue; }
+      elegido = {dx, dy, caja: prueba};
+      break;
     }
+    if (encimado) elegido ??= conLinea;
     if (elegido) { moves.push({entidad: t.e, dx: r4(elegido.dx), dy: r4(elegido.dy)}); colocar(elegido.caja); }
     else colocar(t.caja);
   }
@@ -117,6 +130,26 @@ function cajaSinMargen(e, factor) {
   return {x0: Math.min(pts[0][0], pts[1][0]), y0: Math.min(pts[0][1], pts[1][1]), x1: Math.max(pts[0][0], pts[1][0]), y1: Math.max(pts[0][1], pts[1][1]), h: derecha.h, girado: cuartos % 2 !== 0};
 }
 
+// Texto inclinado (las notas de un pórtico a dos aguas): sus cuatro esquinas, o null si está derecho o a 90°.
+// Es un obstáculo para los textos derechos, que antes se corrían encima de él.
+export function esquinasInclinado(e, factor = 1) {
+  const r = e?.rotation ?? 0;
+  if (!e || Math.abs(Math.sin(2 * r)) < 0.08) return null;
+  const c = cajaDerecha({dxfTypeName: e.dxfTypeName, textString: e.textString, contents: e.contents, height: e.height, width: e.width, widthFactor: e.widthFactor,
+    attachmentPoint: e.attachmentPoint, horizontalMode: e.horizontalMode, verticalMode: e.verticalMode, alignmentPoint: e.alignmentPoint, position: e.position, location: e.location}, factor);
+  if (!c) return null;
+  const {x, y} = String(e.dxfTypeName ?? "").toUpperCase() === "MTEXT" ? (e.location ?? e.position) : ((e.horizontalMode || e.verticalMode) && e.alignmentPoint) || (e.position ?? e.location);
+  return [[c.x0, c.y0], [c.x1, c.y0], [c.x1, c.y1], [c.x0, c.y1]].map(([a, b]) => [x + (a - x) * Math.cos(r) - (b - y) * Math.sin(r), y + (a - x) * Math.sin(r) + (b - y) * Math.cos(r)]);
+}
+// ¿Se pisan el inclinado y una caja derecha? (ejes separadores; un roce menor a una décima de letra no cuenta)
+export function pisaInclinado(q, c) {
+  const k = [[c.x0, c.y0], [c.x1, c.y0], [c.x1, c.y1], [c.x0, c.y1]], aire = 0.1 * (c.h ?? 0);
+  return [q, k].every((r) => [0, 1].every((i) => {
+    const d = [r[i + 1][0] - r[i][0], r[i + 1][1] - r[i][1]], l = Math.hypot(...d) || 1, a = q.map((v) => (v[0] * d[0] + v[1] * d[1]) / l), b = k.map((v) => (v[0] * d[0] + v[1] * d[1]) / l);
+    return Math.min(Math.max(...a), Math.max(...b)) - Math.max(Math.min(...a), Math.min(...b)) > aire;
+  }));
+}
+
 function cajaDerecha(e, factor) {
   const tipo = String(e.dxfTypeName ?? "").toUpperCase();
   if (tipo !== "MTEXT" && tipo !== "TEXT") return null;
@@ -145,7 +178,7 @@ function cajaDerecha(e, factor) {
   const hm = e.horizontalMode ?? 0, vm = e.verticalMode ?? 0;
   const x0 = hm === 2 ? p.x - w : hm === 0 ? p.x : p.x - w / 2;
   const y0 = vm === 3 ? p.y - h : vm === 2 ? p.y - h / 2 : vm === 1 ? p.y : p.y - 0.2 * h;
-  return {x0, y0, x1: x0 + w, y1: y0 + (vm === 0 ? 1.2 * h : h), h};
+  return {x0, y0, x1: x0 + w, y1: y0 + (vm === 0 ? 1.2 * h : h), h, ...(vm === 0 ? {pie: 0.2 * h} : {})}; // pie: sitio de las colas, ya dentro de la caja
 }
 
 // Se encima si comparten más que un roce (fracción del área del más chico). Las letras
@@ -153,8 +186,11 @@ function cajaDerecha(e, factor) {
 // de su altura de letra del lado donde sobresale (5 % si no: un título en mayúsculas sin
 // acentos), así dos renglones que se tocan cuentan como encimados. A lo
 // ancho, un roce menor a 0.2 alturas de letra no cuenta (un rótulo "a.-" pegado a su nota).
+// Dos renglones que se tocan (menos de un sexto de letra entre uno y otro, a lo largo de una letra o más)
+// también se leen encimados, aunque compartan poca área: «Ø3/4"@15cm» pegado sobre «SUPERIOR».
 export function seEncima(a, b, minimo = 0.08) {
-  const h0 = a.h ?? 0, h1 = b.h ?? 0;
+  const h0 = a.h ?? 0, h1 = b.h ?? 0, hm = Math.min(h0, h1);
+  if (hm > 0 && !a.girado && !b.girado && Math.max(a.y0 + (a.pie ?? 0), b.y0 + (b.pie ?? 0)) - Math.min(a.y1, b.y1) < 0.16 * hm && Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0) > hm) return true;
   a = {...a, y0: a.y0 - h0 * (a.mb ?? 0.25), y1: a.y1 + h0 * (a.ma ?? 0.25)};
   b = {...b, y0: b.y0 - h1 * (b.mb ?? 0.25), y1: b.y1 + h1 * (b.ma ?? 0.25)};
   const w = Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0), h = Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0);
@@ -221,6 +257,8 @@ function partirEncimados(entidades, factorDe) {
 export function desencimarTextos(entidades, factorDe = () => 1, {minimo = 0.7, paso = 0.94} = {}) {
   const textos = entidades.map((e) => ({e, h0: e.height})).filter(({e}) => cajaTexto(e, factorDe(e)));
   const achicados = new Set();
+  // Nunca por debajo de la letra más chica que ya había: es la mínima impresa de la lámina (laminasPlantilla).
+  const piso = Math.min(...textos.map((t) => t.h0));
   // Pares candidatos por índice espacial (antes, todos contra todos en cada vuelta: minutos en un plano grande).
   // Se recorren en el mismo orden (i, luego j) que antes, así el resultado es idéntico.
   const margen = (c) => 0.3 * (c.h ?? 0);
@@ -232,7 +270,7 @@ export function desencimarTextos(entidades, factorDe = () => 1, {minimo = 0.7, p
       if (!cajas[i] || !cajas[j] || !seEncima(cajas[i], cajas[j])) continue;
       for (const k of [i, j]) {
         const t = textos[k];
-        if (t.e.height > t.h0 * minimo) { t.e.height *= paso; achicados.add(t.e); cambio = true; }
+        if (t.e.height > Math.max(t.h0 * minimo, piso) * 1.0001) { t.e.height = Math.max(t.e.height * paso, piso); achicados.add(t.e); cambio = true; }
       }
     }
     if (!cambio) break;
@@ -351,4 +389,401 @@ export function escalaParaCasilla(texto, entidades, factor = 1, {minimo = 0.7, b
   else s = Math.min((der - cx) * 2 / w, (cx - izq) * 2 / w);
   if (!(s < 1) || s < minimo) return null;
   return s;
+}
+
+// ---- Textos tachados por líneas -------------------------------------------------------------------
+// Las reglas de arriba separan texto de texto; aquí, texto de línea: «Cimiento corrido» montado en el
+// borde de su cimiento, «C1» sobre los estribos, «NFP» cruzado por la cara de la columna. Trabaja sobre
+// las primitivas de la lámina ya compuesta, justo antes de dibujarla, como lo haría el dibujante:
+//  1. corre el texto lo justo a un sitio libre de líneas, textos y rellenos, sin saltar por encima de
+//     ninguna línea que no lo cruzara ya (así no cambia de paño, de casilla ni de elemento);
+//  2. si no hay sitio, interrumpe la línea bajo el texto, solo donde un hueco no se confunde con otra cosa:
+//     las series de trazos iguales (estribos, malla) y las líneas de extensión de una cota, que se siguen
+//     viendo a los lados. Nunca un contorno de columna, muro o viga, una barra longitudinal, un eje ni un cuadro;
+//  3. si no, lo parte en dos o tres renglones y prueba otra vez;
+//  4. si tampoco se puede, lo aleja hasta 7 letras con una directriz corta que vuelve a su lugar;
+//  5. y si no, lo deja y lo cuenta en `quedan`. Nunca borra un texto ni achica su letra.
+const SIN_TACHAR = {eje: /EJES?\b|AXIS/i, cuadro: /CUADRO/i, marco: /^E-LAMINA$/i,
+  // Capas que no se interrumpen nunca: barras longitudinales (cortadas parecerían de otro largo) y contornos.
+  entera: /LONG|COLUMNA|PLACA|MURO|VIGA|ZAPATA|CIMIENTO|CONCRETO/i};
+// Número de una medida: va junto a su línea de cota y casi no se mueve.
+const ES_MEDIDA = /^[-+]?\d*[.,]\d+$/;
+// Código de un elemento: C1, PL2, CT1, PA, pb.
+const ES_CODIGO = /^(?:C|PL|CT)-?\d+$|^P[A-Z]$/i;
+const ES_CODIGO_Z = /^Z-?\d+$/;
+// Distancia de un punto a una caja, y los contornos chicos (columna, placa, columneta, zapata) de unos tramos.
+const aCaja = ([x, y], c) => Math.hypot(Math.max(c.x0 - x, 0, x - c.x1), Math.max(c.y0 - y, 0, y - c.y1));
+function elementosDe(tramos) {
+  const r = [];
+  for (const q of new Set(tramos.map((t) => t.p))) {
+    if (!(q.closed || q.type === "hatch") || !(q.points?.length > 2)) continue;
+    const X = q.points.map((v) => v[0]), Y = q.points.map((v) => v[1]), c = {x0: Math.min(...X), y0: Math.min(...Y), x1: Math.max(...X), y1: Math.max(...Y), capa: q.layer};
+    const w = c.x1 - c.x0, a = c.y1 - c.y0;
+    if (Math.max(w, a) < 4 && Math.min(w, a) > 0.08) r.push(c);
+  }
+  return r;
+}
+// El texto con su renglón más largo partido en dos (por el « · » o entre palabras), o null si no se debe.
+function partirRenglon(valor) {
+  const r = String(valor).split("\\P");
+  if (/[{}]|\\[A-OQ-Za-z]/.test(valor) || r.length > 4) return null;
+  const i = r.reduce((m, x, k) => (x.length > r[m].length ? k : m), 0), partes = r[i].split(" · ");
+  if (partes.length > 1) r.splice(i, 1, partes[0], partes.slice(1).join(" · "));
+  else {
+    if (r[i].length < 16 || /^V[-(C ]/.test(r[i])) return null;
+    // Por el espacio que deja más corto el renglón más largo («LOSA ALIGERADA / E=20CM»).
+    const w = r[i].split(" "), dos = w.slice(1).map((_, k) => [w.slice(0, k + 1).join(" "), w.slice(k + 1).join(" ")]).sort((a, b) => Math.max(...a.map((x) => x.length)) - Math.max(...b.map((x) => x.length)))[0];
+    if (!dos) return null;
+    r.splice(i, 1, ...dos);
+  }
+  return r.join("\\P");
+}
+
+// Lo que ocupan las letras: la caja medida sin su holgura (a lo ancho) ni sus márgenes de acentos.
+// La Arial que imprime AutoCAD sale un 9 % más ancha que anchoTexto (medido en los rótulos de los pórticos).
+const LETRA_REAL = 1.1;
+function cajaLetras(c, aire = 0) {
+  const lado = (0.5 * (1 - LETRA_REAL / HOLGURA)) * (c.girado ? c.y1 - c.y0 : c.x1 - c.x0);
+  // A 90° la caja trae 0.25 h de más a cada lado de la letra (cajaTexto).
+  const m = c.girado ? 0.25 * c.h : 0;
+  return c.girado ? {x0: c.x0 + m - aire, x1: c.x1 - m + aire, y0: c.y0 + lado - aire, y1: c.y1 - lado + aire}
+    : {x0: c.x0 + lado - aire, x1: c.x1 - lado + aire, y0: c.y0 - aire, y1: c.y1 + aire};
+}
+const tramosDe = (p) => {
+  if (p.type === "line") return [[p.a, p.b]];
+  if (p.type === "circle" || p.type === "arc") {
+    const a0 = p.type === "arc" ? p.a0 : 0, a1 = p.type === "arc" ? (p.a1 < p.a0 ? p.a1 + 2 * Math.PI : p.a1) : 2 * Math.PI;
+    const n = p.r < 0.03 ? 6 : 24, q = Array.from({length: n + 1}, (_, i) => [p.c[0] + p.r * Math.cos(a0 + ((a1 - a0) * i) / n), p.c[1] + p.r * Math.sin(a0 + ((a1 - a0) * i) / n)]);
+    return q.slice(1).map((b, i) => [q[i], b]);
+  }
+  const q = p.points ?? [], r = q.slice(1).map((b, i) => [q[i], b]);
+  if ((p.closed || p.type === "hatch") && q.length > 2) r.push([q.at(-1), q[0]]);
+  return r;
+};
+// Rejilla de tramos: cada uno solo en las celdas por donde pasa (un borde largo en diagonal no llena
+// su rectángulo). Consultar una caja cuesta lo que hay cerca de ella, no la lámina entera.
+function rejillaTramos(celda) {
+  const g = new Map();
+  let consulta = 0;
+  return {
+    poner(t) {
+      const [a, b] = t.s, n = Math.max(1, Math.ceil((2 * Math.hypot(b[0] - a[0], b[1] - a[1])) / celda));
+      if (!(n < 20000)) return;
+      let previa = null;
+      for (let j = 0; j <= n; j++) {
+        const k = `${Math.floor((a[0] + ((b[0] - a[0]) * j) / n) / celda)},${Math.floor((a[1] + ((b[1] - a[1]) * j) / n) / celda)}`;
+        if (k !== previa) { (g.get(k) ?? g.set(k, []).get(k)).push(t); previa = k; }
+      }
+    },
+    en(c) {
+      const r = [];
+      consulta++;
+      for (let x = Math.floor(c.x0 / celda) ; x <= Math.floor(c.x1 / celda); x++) for (let y = Math.floor(c.y0 / celda); y <= Math.floor(c.y1 / celda); y++) {
+        for (const t of g.get(`${x},${y}`) ?? []) if (!t.muerto && t.visto !== consulta) { t.visto = consulta; r.push(t); }
+      }
+      return r;
+    },
+  };
+}
+// Las líneas y polilíneas de una lista de entidades del dibujo (sin los ejes), en la rejilla; null si no hay.
+function rejillaDeEntidades(entidades) {
+  let g = null;
+  const poner = (a, b) => { if (a && b) (g ??= rejillaTramos(0.5)).poner({s: [[a.x, a.y], [b.x, b.y]]}); };
+  for (const e of entidades) {
+    const tipo = String(e.dxfTypeName ?? "").toUpperCase();
+    if (SIN_TACHAR.eje.test(String(e.layer ?? ""))) continue;
+    if (tipo === "LINE") poner(e.startPoint, e.endPoint);
+    else if (/POLYLINE/.test(tipo) && Number.isInteger(e.numberOfVertices)) {
+      const leer = e.getPoint3dAt ?? e.getPointAt;
+      if (!leer) continue;
+      const pts = Array.from({length: e.numberOfVertices}, (_, i) => leer.call(e, i));
+      for (let i = 0; i + 1 < pts.length; i++) poner(pts[i], pts[i + 1]);
+      if (e.closed && pts.length > 2) poner(pts.at(-1), pts[0]);
+    }
+  }
+  return g;
+}
+const seCortan = ([a, b], [c, d]) => {
+  const lado = (p, q, r) => (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]);
+  return lado(a, b, c) * lado(a, b, d) < 0 && lado(c, d, a) * lado(c, d, b) < 0;
+};
+const adentro = (x, y, q) => {
+  let si = false;
+  for (let i = 0, j = q.length - 1; i < q.length; j = i++) if ((q[i][1] > y) !== (q[j][1] > y) && x < ((q[j][0] - q[i][0]) * (y - q[i][1])) / (q[j][1] - q[i][1]) + q[i][0]) si = !si;
+  return si;
+};
+// Parte del tramo a–b que cae dentro de la caja, en fracción de su largo [t0, t1], o null.
+function dentroDeCaja([a, b], c) {
+  const dx = b[0] - a[0], dy = b[1] - a[1];
+  let t0 = 0, t1 = 1;
+  for (const [p, q] of [[-dx, a[0] - c.x0], [dx, c.x1 - a[0]], [-dy, a[1] - c.y0], [dy, c.y1 - a[1]]]) {
+    if (Math.abs(p) < 1e-12) { if (q < 0) return null; continue; }
+    const t = q / p;
+    if (p < 0) t0 = Math.max(t0, t); else t1 = Math.min(t1, t);
+  }
+  return t0 < t1 ? [t0, t1] : null;
+}
+// Una línea o polilínea sin la parte que cae en la caja: los trozos que quedan (abiertos), con su estilo.
+function interrumpir(p, caja) {
+  const r5 = (v) => Math.round(v * 1e5) / 1e5, trozos = [];
+  let actual = null;
+  for (const [a, b] of tramosDe(p)) {
+    const d = dentroDeCaja([a, b], caja), en = (t) => [r5(a[0] + (b[0] - a[0]) * t), r5(a[1] + (b[1] - a[1]) * t)];
+    const seguir = (desde, hasta) => { if (actual) actual.push(hasta); else trozos.push(actual = [desde, hasta]); };
+    if (!d) { seguir(a, b); continue; }
+    if (d[0] > 1e-6) seguir(a, en(d[0]));
+    actual = null;
+    if (d[1] < 1 - 1e-6) seguir(en(d[1]), b);
+  }
+  // Contorno cerrado: el último trozo sigue en el primero.
+  if (p.closed && trozos.length > 1 && trozos.at(-1).at(-1).every((v, i) => v === p.points[0][i]) && trozos[0][0].every((v, i) => v === p.points[0][i])) trozos[0] = [...trozos.pop(), ...trozos[0].slice(1)];
+  return trozos.map((q) => (p.type === "line" ? {...p, a: q[0], b: q[1]} : {...p, points: q, closed: false}));
+}
+const largoDe = (p) => tramosDe(p).reduce((s, [a, b]) => s + Math.hypot(b[0] - a[0], b[1] - a[1]), 0);
+
+// Los achurados sin el sitio de esas cajas: cada uno partido en piezas alrededor (igual que el alzado del pórtico).
+function abrirAchurado(primitivas, cajas) {
+  if (!cajas.length) return primitivas;
+  const area = (P) => Math.abs(P.reduce((s, a, i) => { const b = P[(i + 1) % P.length]; return s + a[0] * b[1] - b[0] * a[1]; }, 0)) / 2;
+  // La parte del polígono donde f ≥ 0.
+  const parte = (P, f) => P.flatMap((a, i) => {
+    const b = P[(i + 1) % P.length], da = f(a), db = f(b), t = da / (da - db);
+    return [...(da >= 0 ? [a] : []), ...((da >= 0) !== (db >= 0) ? [[a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]] : [])];
+  });
+  return primitivas.flatMap((p) => {
+    if (p?.type !== "hatch" || p.solido || !(p.points?.length > 2)) return [p];
+    // Coordenadas respecto de su primer punto: las láminas van a decenas de miles de metros del origen.
+    const [ox, oy] = p.points[0], X = p.points.map((q) => q[0]), Y = p.points.map((q) => q[1]);
+    const suyas = cajas.filter((c) => c.x0 < Math.max(...X) && c.x1 > Math.min(...X) && c.y0 < Math.max(...Y) && c.y1 > Math.min(...Y));
+    let piezas = [p.points.map(([x, y]) => [x - ox, y - oy])], abierto = false;
+    for (const c of suyas) piezas = piezas.flatMap((P) => {
+      const lados = [(q) => q[1] - (c.y0 - oy), (q) => c.y1 - oy - q[1], (q) => q[0] - (c.x0 - ox), (q) => c.x1 - ox - q[0]];
+      if (area(lados.reduce((Q, f) => (Q.length ? parte(Q, f) : Q), P)) < 1e-5) return [P];
+      abierto = true;
+      const fuera = [];
+      let dentro = P;
+      for (const f of lados) { fuera.push(parte(dentro, (q) => -f(q))); dentro = parte(dentro, f); }
+      return fuera.filter((Q) => Q.length > 2 && area(Q) > 5e-4);
+    });
+    return abierto ? piezas.map((P) => ({...p, points: P.map(([x, y]) => [x + ox, y + oy])})) : [p];
+  });
+}
+
+// primitivas: las de las láminas ya compuestas. No toca las dadas: devuelve otra lista.
+// Devuelve {primitivas, tachados, movidos, interrumpidas (textos), directrices, partidos, quedan}.
+export function destacharTextos(primitivas) {
+  const out = primitivas.map((p) => (p?.type === "text" ? {...p} : p));
+  const textos = [];
+  const clase = (v) => String(v).replace(/[\d.]+/g, "#").toUpperCase();
+  for (const p of out) { const caja = cajaComoVisor(p); if (caja) textos.push({p, caja, origen: [(caja.x0 + caja.x1) / 2, (caja.y0 + caja.y1) / 2], clase: clase(p.value)}); }
+  // Los inclinados no se mueven, pero ningún texto puede correrse encima de ellos.
+  const inclinados = out.filter((p) => p?.type === "text" && p.rot && p.h > 0).map((p) => esquinasInclinado({dxfTypeName: "MTEXT", contents: p.value, height: p.h, width: 0, location: {x: p.at[0], y: p.at[1]}, attachmentPoint: p.ancla ?? (p.align === "izq" ? 7 : 5), rotation: (p.rot * Math.PI) / 180})).filter(Boolean);
+  const resumen = {tachados: 0, movidos: 0, interrumpidas: 0, directrices: 0, quedan: 0, partidos: 0};
+  if (!textos.length) return {primitivas: out, ...resumen};
+  const lineas = rejillaTramos(0.5), indice = crearIndice(celdaPara(textos.map((t) => t.caja))), margen = (c) => 0.3 * (c.h ?? 0);
+  for (const t of textos) indice.agregar(t.caja, t, margen(t.caja));
+  const ponerLinea = (p, extra = {}) => { for (const s of tramosDe(p)) lineas.poner({s, p, ...extra}); };
+  for (const p of out) {
+    if (p?.type === "hatch") { if (p.points?.length > 2) ponerLinea(p, {relleno: p.solido ? 2 : 1}); }
+    else if (["line", "pline", "circle", "arc"].includes(p?.type)) ponerLinea(p, {eje: SIN_TACHAR.eje.test(p.layer)});
+  }
+  // Línea de cota: lleva en sus dos extremos la marca corta a 45° (la de extensión, a lo más en uno).
+  const memoCota = new Map();
+  const marcas = (p) => {
+    if (p.type !== "line") return 0;
+    if (!memoCota.has(p)) memoCota.set(p, [p.a, p.b].filter(([x, y]) => lineas.en({x0: x - 0.12, y0: y - 0.12, x1: x + 0.12, y1: y + 0.12}).some((t) => {
+      if (t.p === p || t.p.type !== "line" || t.p.layer !== p.layer) return false;
+      const [a, b] = t.s, dx = Math.abs(a[0] - b[0]), dy = Math.abs(a[1] - b[1]);
+      return dx > 1e-4 && dx < 0.25 && Math.abs(dx - dy) < 0.1 * dx && Math.hypot((a[0] + b[0]) / 2 - x, (a[1] + b[1]) / 2 - y) < 0.12;
+    })).length);
+    return memoCota.get(p);
+  };
+  const esCota = (p) => marcas(p) === 2;
+  const choques = (letras, cerca) => cerca.filter((t) => !t.eje && !t.relleno && segmentoCruzaCaja(t.s, letras));
+
+  const tachados = [];
+  // Largo de la barra o trazo del que salió cada pedazo ya interrumpido: sigue siendo de su serie.
+  const entero = new Map(), largoEntero = (q) => entero.get(q) ?? largoDe(q);
+  for (const t of textos) {
+    // Una línea que apenas roza el pie o la cabeza de las letras (un subrayado) no las tacha.
+    const m = 0.12 * t.caja.h, c = cajaLetras(t.caja), roce = t.caja.girado ? {...c, x0: c.x0 + m, x1: c.x1 - m} : {...c, y0: c.y0 + m, y1: c.y1 - m};
+    if (choques(roce, lineas.en(roce)).length) tachados.push(t);
+  }
+  resumen.tachados = tachados.length;
+  const orden = (t) => (ES_MEDIDA.test(String(t.p.value).trim()) ? 0 : 1);
+  tachados.sort((a, b) => orden(a) - orden(b) || b.caja.h - a.caja.h);
+
+  const enAchurado = new Set(), agregadas = [], cambiadas = new Map(); // primitiva → trozos que la reemplazan
+  // Un intento con un texto; true si dejó de estar tachado. guia: también vale alejarlo con directriz;
+  // partido: acaba de partirse en renglones y puede quedar donde está.
+  const intentar = (t, {guia = false, partido = false} = {}) => {
+    const {p, caja} = t, h = caja.h, medida = orden(t) === 0;
+    const largo = (caja.girado ? caja.y1 - caja.y0 : caja.x1 - caja.x0) / h;
+    const u = caja.girado ? [0, 1] : [1, 0], n = [u[1], u[0]];
+    const centro = [(caja.x0 + caja.x1) / 2, (caja.y0 + caja.y1) / 2];
+    // El nombre de una viga se corre a lo largo de ella; una nota de varios renglones no se aleja de su sitio.
+    const deViga = /^V[-(C ]/.test(p.value), alargado = largo > 4 && (deViga || !/\\P/.test(p.value));
+    // Todo lo que hay a su alrededor, una sola vez.
+    const lejos = Math.max(7.5, largo / 2 + 4.5) * h, zona = {x0: caja.x0 - lejos, y0: caja.y0 - lejos, x1: caja.x1 + lejos, y1: caja.y1 + lejos};
+    const cerca = lineas.en(zona), vecinos = indice.cerca(zona, margen(caja)).map((it) => it.dato).filter((o) => o !== t);
+    const propias = choques(cajaLetras(caja), cerca);
+    if (!propias.length && !partido) return true; // la liberó otro texto (línea ya interrumpida)
+    const suyas = new Set(propias), hermanos = vecinos.filter((o) => o.clase === t.clase), rellenos = [...new Set(cerca.filter((q) => q.relleno).map((q) => q.p))];
+    const enSolido = (c) => rellenos.some((q) => q.solido && (adentro((c.x0 + c.x1) / 2, (c.y0 + c.y1) / 2, q.points) || adentro(c.x0, c.y0, q.points) || adentro(c.x1, c.y1, q.points)));
+    // El achurado se dibujó con un hueco a la medida de su texto: al correrlo no puede quedar más sobre la
+    // trama de lo que ya estaba (muestra de 7 × 3 puntos de sus letras).
+    const tramas = rellenos.filter((q) => !q.solido);
+    const sobreTrama = (c) => {
+      let k = 0;
+      if (tramas.length) for (let i = 0; i <= 6; i++) for (let j = 0; j <= 2; j++) { const x = c.x0 + ((c.x1 - c.x0) * i) / 6, y = c.y0 + ((c.y1 - c.y0) * j) / 2; if (tramas.some((q) => adentro(x, y, q.points))) k++; }
+      return k;
+    };
+    const tramaAntes = t.trama ??= sobreTrama(cajaLetras(caja)), enCuadro = propias.some((q) => SIN_TACHAR.cuadro.test(q.p.layer));
+    // El elemento que nombra un código (la columneta, la zapata más cercana a él) y los demás de su capa.
+    const suCapa = ES_CODIGO.test(p.value) || ES_CODIGO_Z.test(p.value) ? elementosDe(cerca) : [];
+    const suyos = new Map();
+    for (const e of suCapa) { e.d = aCaja(t.origen, e); if (!(suyos.get(e.capa)?.d <= e.d)) suyos.set(e.capa, e); }
+    const ajenos = suCapa.filter((e) => !tocan(e, suyos.get(e.capa), 0));
+    const libre = (dx, dy, aire, {conGuia, cortando, enTrama} = {}) => {
+      const c = trasladar(caja, dx, dy), letras = cajaLetras(c, aire);
+      for (const q of cerca) if (!q.muerto && !q.eje && q.relleno !== 1 && segmentoCruzaCaja(q.s, letras) && !(cortando && q.relleno !== 2)) return null;
+      if (vecinos.some((o) => seEncima(c, o.caja) || tocan(c, o.caja, 0.1 * h)) || inclinados.some((q) => pisaInclinado(q, c))) return null;
+      if (enSolido(letras) || (!enTrama && sobreTrama(cajaLetras(c)) > tramaAntes)) return null;
+      // Sin saltar otra línea: del lugar viejo al nuevo solo se cruza lo que ya tachaba el texto.
+      // Más cerca de su lugar que del de otro rótulo de su clase (otro C1, otro pa): no cambia de elemento.
+      const x = (c.x0 + c.x1) / 2, y = (c.y0 + c.y1) / 2, suya = Math.hypot(x - t.origen[0], y - t.origen[1]);
+      if (!(medida && conGuia) && hermanos.some((o) => Math.hypot(x - o.origen[0], y - o.origen[1]) < 1.5 * suya)) return null; // una medida con directriz ya dice cuál es
+      if (ajenos.some((e) => { const k = aCaja([x, y], e); return k < e.d && k < aCaja([x, y], suyos.get(e.capa)); })) return null;
+      // En un alzado los códigos van a 90° sobre su columna: no entra en la franja donde ya está otro código.
+      if (caja.girado && ES_CODIGO.test(p.value) && vecinos.some((o) => o.caja.girado && o.clase !== t.clase && ES_CODIGO.test(o.p.value) && Math.abs((o.caja.x0 + o.caja.x1) / 2 - x) < h)) return null;
+      if (conGuia) return vecinos.some((o) => segmentoCruzaCaja([centro, [(c.x0 + c.x1) / 2, (c.y0 + c.y1) / 2]], {x0: o.caja.x0 - 0.3 * h, y0: o.caja.y0 - 0.3 * h, x1: o.caja.x1 + 0.3 * h, y1: o.caja.y1 + 0.3 * h})) ? null : c;
+      const paso = [centro, [centro[0] + dx, centro[1] + dy]];
+      if (cerca.some((q) => !q.muerto && !q.eje && !q.relleno && (!suyas.has(q) || SIN_TACHAR.cuadro.test(q.p.layer)) && !(medida && esCota(q.p)) && seCortan(paso, q.s))) return null;
+      return c;
+    };
+    const cruzaEje = (c) => cerca.some((q) => q.eje && segmentoCruzaCaja(q.s, cajaLetras(c)));
+    // Cuánto se puede correr: una medida, casi nada; un código, 2.5 letras; un rótulo largo (viga, cimiento)
+    // puede deslizarse más a lo largo de su elemento, que es paralelo a él.
+    const buscar = (aLoLargo, aLoAlto, aires, peso, modo = {}) => {
+      const paso = 0.2 * h, fino = modo.fino ?? 1, opciones = [];
+      for (let i = -Math.floor(aLoLargo / 0.2); i <= aLoLargo / 0.2; i += fino) for (let j = -Math.floor(aLoAlto / 0.2); j <= aLoAlto / 0.2; j++) if (i || j) opciones.push([i, j, Math.hypot(i * peso, j)]);
+      opciones.sort((x, y) => x[2] - y[2]);
+      for (const aire of aires) {
+        let conEje = null;
+        for (const [i, j, costo] of opciones) {
+          if (conEje && costo > conEje.costo + 4) break;
+          const dx = (u[0] * i + n[0] * j) * paso, dy = (u[1] * i + n[1] * j) * paso, c = libre(dx, dy, aire * h, modo);
+          if (!c || (modo.cortando && !modo.cortando(c))) continue;
+          if (!cruzaEje(c)) return {dx, dy, c};
+          conEje ??= {dx, dy, c, costo};
+        }
+        if (conEje) return conEje;
+      }
+      return null;
+    };
+    const mover = ({dx, dy, c}) => {
+      p.at = [r4(p.at[0] + dx), r4(p.at[1] + dy)];
+      t.caja = c;
+      indice.agregar(c, t, margen(c));
+      if (sobreTrama(cajaLetras(c)) > 0) enAchurado.add(t);
+    };
+    const cerquita = (aires, modo) => (medida ? buscar(1.2, 1.6, aires, 1) : buscar(enCuadro ? 5 : !alargado ? 2.5 : deViga ? Math.max(6, largo / 2 + 2) : 6, enCuadro ? 1 : 2.5, aires, alargado ? 0.5 : 1, modo));
+    if (guia) {
+      // Más lejos, con directriz hasta donde estaba.
+      // Un código de un alzado, no: la directriz saldría de la columna vecina y nombraría a la que no es.
+      const tramoCorto = medida && Math.abs(Number(String(p.value).replace(",", "."))) < 0.15; // la medida de un tramo más corto que su letra: afuera, con directriz
+      const conGuia = (medida && !tramoCorto) || enCuadro || (caja.girado && ES_CODIGO.test(p.value)) ? null : buscar(Math.min(12, Math.max(7, largo / 2 + 4)), 7, [0.15], 1, {conGuia: true});
+      if (!conGuia) return false;
+      const c = cajaLetras(conGuia.c, 0.15 * h), a = [Math.min(Math.max(centro[0], c.x0), c.x1), Math.min(Math.max(centro[1], c.y0), c.y1)];
+      const linea = {type: "line", layer: p.layer, a: a.map(r4), b: centro.map(r4), ...(p.color !== undefined ? {color: p.color} : {})};
+      mover(conGuia);
+      agregadas.push(linea);
+      ponerLinea(linea);
+      resumen.directrices++;
+      return true;
+    }
+    if (partido && libre(0, 0, 0.07 * h)) { mover({dx: 0, dy: 0, c: caja}); return true; }
+    let sitio = cerquita([0.15, 0.07]);
+    if (sitio) { mover(sitio); resumen.movidos++; return true; }
+    // Interrumpir la línea bajo el texto. Bajo el número de una cota, solo la que lo atraviesa (la extensión
+    // de otra cadena, la cara de una columna: el corte de cota de AutoCAD), no la suya, que va a lo largo.
+    const iguales = (q, total) => new Set(cerca.filter((x) => !x.muerto && x.p !== q && x.p.type === "line" && x.p.layer === q.layer && Math.abs(largoEntero(x.p) - largoEntero(q)) < 0.02 * largoEntero(q)
+      && Math.abs((x.p.b[0] - x.p.a[0]) * (q.b[1] - q.a[1]) - (x.p.b[1] - x.p.a[1]) * (q.b[0] - q.a[0])) < 0.02 * largoDe(x.p) * total).map((x) => x.p)).size;
+    // Malla: barras de una capa en dos direcciones, tres o más en cada una junto al texto.
+    const enMalla = (q) => {
+      if (q.type !== "line" || !/LONG|ACERO/i.test(q.layer)) return false;
+      const l = largoDe(q), v = [(q.b[0] - q.a[0]) / l, (q.b[1] - q.a[1]) / l], juntas = [...new Set(cerca.map((x) => x.p))].filter((p) => p.type === "line" && p.layer === q.layer && largoEntero(p) > 10 * h);
+      const cruz = (p) => Math.abs((p.b[0] - p.a[0]) * v[1] - (p.b[1] - p.a[1]) * v[0]) / largoDe(p);
+      return juntas.filter((p) => cruz(p) < 0.05).length >= 3 && juntas.filter((p) => cruz(p) > 0.95).length >= 3;
+    };
+    const cortesEn = (c, aire) => {
+      const cruzan = choques(cajaLetras(c, 0.02 * h), cerca.filter((q) => !q.muerto)), debajo = [...new Set(cruzan.map((q) => q.p))];
+      if (medida && !cruzan.every(({s: [a, b]}) => Math.abs((b[0] - a[0]) * u[0] + (b[1] - a[1]) * u[1]) < 0.3 * Math.hypot(b[0] - a[0], b[1] - a[1]))) return null;
+      const partes = new Map();
+      for (const q of debajo) {
+        if (!["line", "pline"].includes(q.type) || SIN_TACHAR.cuadro.test(q.layer) || SIN_TACHAR.marco.test(q.layer)) return null;
+        const quedan = interrumpir(q, cajaLetras(c, aire * h)).filter((x) => largoDe(x) > 1e-3), total = largoDe(q), resto = quedan.reduce((s, x) => s + largoDe(x), 0);
+        // Una línea de cota se interrumpe solo si sigue leyéndose entera (tres cuartos a la vista).
+        if (esCota(q) && resto < 0.75 * total) return null;
+        // Solo una línea de cota o de extensión, o un trazo de una serie (estribo, malla) entre otros iguales:
+        // el hueco se lee como sitio del rótulo (la malla de una platea, también). Un contorno o una barra cortados dirían otra cosa.
+        if (!marcas(q) && !enMalla(q) && (q.type !== "line" || SIN_TACHAR.entera.test(q.layer) || iguales(q, total) < 4)) return null;
+        // Y tiene que quedar a la vista: un estribo tapado entero ya no se contaría.
+        if ((resto < Math.min(0.08 * total, 0.5 * h) || resto <= 0.01) && !entero.has(q)) return null;
+        partes.set(q, quedan);
+      }
+      return partes;
+    };
+    const cortar = (partes) => {
+      for (const [q, trozos] of partes) {
+        for (const x of cerca) if (x.p === q) x.muerto = true;
+        cambiadas.set(q, trozos);
+        for (const x of trozos) { entero.set(x, largoEntero(q)); ponerLinea(x); }
+      }
+      resumen.interrumpidas++;
+    };
+    const aqui = cortesEn(caja, 0.2) ?? cortesEn(caja, 0.05);
+    if (aqui && (!partido || libre(0, 0, 0.05 * h, {cortando: true}))) { cortar(aqui); return true; }
+    // Muy justo (el nombre del dintel dentro del dintel), o sobre la trama de un muro, que después se abre
+    // alrededor del texto como en los rótulos del alzado.
+    sitio = cerquita([0.02], {fino: 0.25}) ?? (medida ? null : cerquita([0.1], {enTrama: true}));
+    if (sitio) { mover(sitio); resumen.movidos++; return true; }
+    // Las dos cosas: correrlo un poco para salir de lo que no se corta (la marca de una cota, una flecha,
+    // un contorno, un estribo que quedaría tapado entero) e interrumpir lo demás.
+    let partes = null;
+    sitio = buscar(medida ? 1.2 : 2.5, medida ? 1.6 : 2.5, [0.05], 1, {cortando: (c) => (partes = cortesEn(c, 0.1))});
+    if (sitio) { partes = cortesEn(sitio.c, 0.1); mover(sitio); cortar(partes); return true; }
+    return false;
+  };
+  for (const t of tachados) {
+    if (intentar(t)) continue;
+    // En dos o tres renglones ocupa menos a lo largo y suele caber en su mismo sitio («V-101 (0.30x0.60)» y
+    // debajo «LOSA E=25CM»). El nombre de la viga con su sección no se separa.
+    const entero = t.p.value, caja = t.caja;
+    const volver = () => { t.p.value = entero; t.caja = caja; };
+    let listo = false;
+    for (let n = 1, v = partirRenglon(entero); v && n <= 2 && !listo; n++, v = partirRenglon(v)) {
+      t.p.value = v;
+      t.caja = cajaComoVisor(t.p);
+      if ((listo = intentar(t, {partido: true}))) resumen.partidos++;
+    }
+    if (listo) continue;
+    volver();
+    if (!intentar(t, {guia: true})) resumen.quedan++;
+  }
+  // El achurado se abrió a la medida de la letra con que se dibujó: donde un texto creció o lo corrió la composición,
+  // la trama (ladrillo, piedras del concreto) lo cruzaba.
+  const conTrama = crearIndice(celdaPara(textos.map((t) => t.caja)));
+  for (const p of out) if (p?.type === "hatch" && !p.solido && p.points?.length > 2) {
+    const X = p.points.map((q) => q[0]), Y = p.points.map((q) => q[1]), c = {x0: Math.min(...X), x1: Math.max(...X), y0: Math.min(...Y), y1: Math.max(...Y)};
+    conTrama.agregar(c, p.points);
+  }
+  for (const t of textos) {
+    if (enAchurado.has(t)) continue;
+    const c = cajaLetras(t.caja, 0.12 * t.caja.h), tramas = conTrama.cerca(c);
+    if (tramas.some(({dato}) => [0, 0.25, 0.5, 0.75, 1].some((i) => [0, 0.5, 1].some((j) => adentro(c.x0 + (c.x1 - c.x0) * i, c.y0 + (c.y1 - c.y0) * j, dato))))) enAchurado.add(t);
+  }
+  // Un trozo pudo interrumpirse otra vez bajo otro texto.
+  const finales = (p) => (cambiadas.has(p) ? cambiadas.get(p).flatMap(finales) : [p]);
+  return {primitivas: [...abrirAchurado(out.flatMap(finales), [...enAchurado].map((t) => cajaLetras(t.caja, 0.12 * t.caja.h))), ...agregadas], ...resumen};
 }

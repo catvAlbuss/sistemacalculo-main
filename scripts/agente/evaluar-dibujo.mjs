@@ -139,7 +139,7 @@ function cubiertos(desde, hacia, conClase = false) {
   }
   return n / desde.length;
 }
-const escalaDe = (radio) => (radio >= 40 ? 1000 : radio >= 4 ? 100 : 1);
+const escalaDe = (radio) => (radio >= 80 ? 1000 : radio >= 4 ? 100 : 1);
 
 const filas = [];
 const estilos = new Map();

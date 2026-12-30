@@ -11,7 +11,7 @@
 import {aceroFlexion, FI_CORTE, FI_FLEXION, VARILLAS} from "./zapata.js";
 import {envolvente} from "./vigueta.js";
 // fy y recubrimientos del proyecto (criterios/materiales.js los pone en CRITERIOS; por defecto, los del despacho).
-import {CRITERIOS} from "../criterios/criteriosEstructurales.js";
+import {CRITERIOS, posicionesEstribos} from "../criterios/criteriosEstructurales.js";
 // Cuadros de la lámina (empalmes, ganchos y desarrollo): el despiece usa los mismos valores.
 import {EMPALMES_DESPACHO, DESARROLLO_DESPACHO} from "../laminas/detallesTipicos.js";
 
@@ -165,7 +165,7 @@ export const aceroMaximo = (b, d, {fc = 210, fy = 4200} = {}) => {
 // Momento nominal (t·m) de As (cm²) en tracción.
 export const momentoNominal = (As, b, d, {fc = 210, fy = 4200} = {}) => (As * fy * (d * 100 - (As * fy) / (1.7 * fc * b * 100))) / 1e5;
 
-// Momentos de diseño de una línea de vigas por gravedad. tramos: [{luz, libre, wcm, wcv}] en t/m, continuos
+// Momentos de diseño de una línea de vigas por gravedad. tramos: [{luz, libre, wcm, wcv, I?}] en t/m, continuos
 // sobre sus columnas. Apoyos simples con la viva alternada; en los extremos, como mínimo w·ln²/16.
 // Momento sísmico aproximado en las vigas del primer entrepiso (el que manda en el cuadro, que es uno por
 // sección para todos los pisos), cuando aún no hay análisis: cortante basal estático E.030 V = ZUCS/R·P
@@ -191,12 +191,12 @@ export function conSismo(demanda, {Ms, wcm, wcv, libre}) {
   return {...demanda, fuente: "gravedad + sismo aproximado (portal)", neg, pos, V, Ms};
 }
 
-export function demandaGravedad(tramos) {
-  const env = envolvente(tramos.map((t) => t.luz), tramos.map((t) => 1.4 * t.wcm), tramos.map((t) => 1.7 * t.wcv));
+export function demandaGravedad(tramos, {columnas = null} = {}) {
+  const env = envolvente(tramos.map((t) => t.luz), tramos.map((t) => 1.4 * t.wcm), tramos.map((t) => 1.7 * t.wcv), tramos.every((t) => t.I > 0) ? tramos.map((t) => t.I) : null, columnas);
   return tramos.map((t, i) => {
     const wu = 1.4 * t.wcm + 1.7 * t.wcv, cara = (t.luz - t.libre) / 2;
     const enCara = (apoyo, V0, extremo) => {
-      const M = Math.max(0, -env.apoyos[apoyo] - (V0 * cara * 2) / 3);
+      const M = Math.max(0, -env.lados[i][apoyo - i] - (V0 * cara * 2) / 3);
       return extremo ? Math.max(M, (wu * t.libre ** 2) / 16) : M;
     };
     const [Vi, Vd] = env.cortes[i];
@@ -293,15 +293,35 @@ export function disenarVigas(tramos, {fc = fcVigas(), fy = fyProyecto(), recubri
     // Solo corridas (criterio del despacho): las corridas cubren el mayor momento de la sección, arriba y
     // abajo, en una capa; si no entran así, quedan las corridas de arriba y los bastones que falten.
     if (soloCorridas && corr) {
-      const todas = lista.flatMap((t) => (t.libre < 4 * h ? [] : [...t.demanda.neg, ...t.demanda.pos])).map((M) => Math.max(min, aceroFlexion(M, b, d, op) ?? Infinity));
+      // La que recibe la escalera lleva sus bastones: sus corridas no se reparten a todas las de su sección.
+      const comunes = lista.some((t) => !t.escalera) ? lista.filter((t) => !t.escalera) : lista;
+      const todas = comunes.flatMap((t) => (t.libre < 4 * h ? [] : [...t.demanda.neg, ...t.demanda.pos])).map((M) => Math.max(min, aceroFlexion(M, b, d, op) ?? Infinity));
       const necesitaTodo = Math.max(min, ...todas);
       if (Number.isFinite(necesitaTodo)) {
         for (const barra of ['5/8"', '3/4"', '1"'].filter((x) => V(x).area >= V(corr.barra).area - 1e-9)) {
-          const n = Math.max(corr.n, Math.ceil(necesitaTodo / V(barra).area - 1e-6));
+          // 1 % de una barra de tolerancia, como en los bastones: 20.41 cm² pedidos con 4Ø1" (20.40) no cambian el armado.
+          const n = Math.max(corr.n, Math.ceil(necesitaTodo / V(barra).area - 0.01));
           if (n <= capa(b, barra)) { corr = {n, barra}; break; }
         }
       }
     }
+    // Si con esas corridas los bastones que faltan no entran en su capa (vigas de gran luz), corridas más gruesas o
+    // más numerosas: las menores con las que todas las caras y tramos entran en dos capas, sin pasar el máximo.
+    const momentos = lista.flatMap((t) => (t.libre < 4 * h ? [] : [...t.demanda.neg, ...t.demanda.pos]));
+    const tope = aceroMaximo(b, d, op) + 0.05;
+    const cuantas = (c) => momentos.filter((M) => { const As = pide(M, c), x = Number.isFinite(As) ? bastonesPara(As, c, b, undefined, rec) : null; return x && x.As <= tope; }).length;
+    const antes = cuantas(corr);
+    if (!avisosTipo.length && antes < momentos.length) {
+      const otra = ['5/8"', '3/4"', '1"'].filter((x) => V(x).area >= V(corr.barra).area - 1e-9)
+        .flatMap((barra) => Array.from({length: capa(b, barra)}, (_, i) => ({n: i + 1, barra}))).filter((c) => c.n >= 2 && c.n * V(c.barra).area > corr.n * V(corr.barra).area)
+        .sort((p, q) => p.n * V(p.barra).area - q.n * V(q.barra).area).map((c) => ({c, n: cuantas(c)})).reduce((m, x) => (x.n > m.n ? x : m), {c: corr, n: antes});
+      corr = otra.c;
+    }
+    // La sección no alcanza: se dibuja lo más que entra (no solo las corridas) y el aviso queda igual.
+    const loQueEntra = () => {
+      const base = corr.n * V(corr.barra).area, n = Math.min(capa(b, corr.barra), Math.floor((tope - base) / V(corr.barra).area));
+      return {n: Math.max(0, n), barra: corr.barra, As: base + Math.max(0, n) * V(corr.barra).area};
+    };
     let s0 = Math.min(d / 4, 8 * V(corr.barra).db, 24 * ESTRIBO.db, 0.3), s1 = d / 2, zona = 2 * h;
     for (const t of lista) {
       const avisos = [...avisosTipo];
@@ -317,15 +337,15 @@ export function disenarVigas(tramos, {fc = fcVigas(), fy = fyProyecto(), recubri
           observaciones: [`luz libre ${t.libre.toFixed(2)} m menor que 4h = ${(4 * h).toFixed(2)} m (E.060 21.5.1.2): une los dos apoyos o revísalo como viga de gran peralte (E.060 10.7 y 11.8)`]});
         continue;
       }
-      const cara = (M) => { const As = pide(M, corr), x = Number.isFinite(As) ? bastonesPara(As, corr, b, undefined, rec) : null; if (!x) avisos.push("el acero no entra en la sección"); return x ?? {n: 0, barra: corr.barra, As: corr.n * V(corr.barra).area}; };
+      const cara = (M) => { const As = pide(M, corr), x = Number.isFinite(As) ? bastonesPara(As, corr, b, undefined, rec) : null; if (!x) avisos.push("el acero no entra en la sección"); return x ?? loQueEntra(); };
       const sup = {izq: cara(t.demanda.neg[0]), der: cara(t.demanda.neg[2])};
       // El positivo en cada cara: la demanda y la mitad del negativo puesto ahí (21.5.2.2).
-      const infCara = (M, s) => { const As = Math.max(pide(M, corr), s.As / 2), x = Number.isFinite(As) ? bastonesPara(As, corr, b, undefined, rec) : null; if (!x) avisos.push("el acero no entra en la sección"); return x ?? {n: 0, barra: corr.barra, As: corr.n * V(corr.barra).area}; };
+      const infCara = (M, s) => { const As = Math.max(pide(M, corr), s.As / 2), x = Number.isFinite(As) ? bastonesPara(As, corr, b, undefined, rec) : null; if (!x) avisos.push("el acero no entra en la sección"); return x ?? loQueEntra(); };
       const inf = {izq: infCara(t.demanda.pos[0], sup.izq), med: cara(t.demanda.pos[1]), der: infCara(t.demanda.pos[2], sup.der)};
       const max = aceroMaximo(b, d, op), puesto = Math.max(sup.izq.As, sup.der.As, inf.izq.As, inf.med.As, inf.der.As);
       if (puesto > max + 0.05) avisos.push(`acero de ${puesto.toFixed(1)} cm² mayor que el máximo ${max.toFixed(1)} cm² (E.060 10.3.4)`);
       // Cortante por capacidad, en los dos sentidos del sismo, y el del análisis o la gravedad.
-      const Mpr = (As) => 1.25 * momentoNominal(As, b, d, op), Vg = (1.25 * (t.wcm + t.wcv) * t.libre) / 2;
+      const Mpr = (As) => 1.25 * momentoNominal(As, b, d, op), Vg = (1.25 * (t.wcm + t.wcv) * t.libre) / 2 + Math.max(0, ...(t.escalera?.efectos?.V ?? [])); // con la escalera, si llega a ella
       const Vcap = Math.max(Mpr(sup.izq.As) + Mpr(inf.der.As), Mpr(inf.izq.As) + Mpr(sup.der.As)) / t.libre + Vg;
       const Vu = Math.max(Vcap, ...t.demanda.V);
       const Vc = 0.17 * raizMPa(fc) * T_M2 * b * d, Vs = Vu / FI_CORTE - Vc, VsMax = 0.66 * raizMPa(fc) * T_M2 * b * d;
@@ -379,6 +399,26 @@ export function disenarSecundaria({b, h, Msup = 0, Minf = 0, Vu = 0, fc = 210, f
   return {sup, inf, estribo: ESTRIBO.d, distribucion: `1@0.05, Rto.@${Math.max(0.05, paso).toFixed(3).replace(/0$/, "")} C/E`, Vu, avisos, cumple: !avisos.length};
 }
 
+// Clase de una viga secundaria: la cumbrera, las chatas y las demás no se mezclan aunque midan lo mismo.
+export const claseSecundaria = (v) => (/CUMBRERA/i.test(v.tipo ?? "") ? "CUMBRERA" : /^VCH/i.test(v.tipo ?? "") ? "VCH" : /VARIABLE/i.test(v.tipo ?? "") ? "VOLADO" : "V");
+export const claveSecundaria = (v) => `${claseSecundaria(v)}|${v.b.toFixed(2)}x${v.h.toFixed(2)}`;
+
+// Una secundaria lleva el mismo acero en todas las plantas (un solo cuadro): por clase y sección gobierna el mayor
+// acero de cada cara y la menor separación de estribos. Como cada viga cumplía con menos y la sección es la misma,
+// sigue cumpliendo mínimo, máximo y espaciamiento (E.060 10.3.4, 10.5.2 y 11.5.5): cada juego ya entró en una capa de
+// esa sección. Cambia el objeto `secundaria` en su sitio: es el mismo que lee el pórtico en los volados.
+export function uniformarSecundarias(vigas) {
+  const grupos = new Map();
+  for (const v of vigas) if (v.secundaria?.sup && v.secundaria?.inf) { const k = claveSecundaria(v); grupos.set(k, [...(grupos.get(k) ?? []), v.secundaria]); }
+  for (const g of grupos.values()) {
+    const mayor = (cara) => g.map((s) => s[cara]).reduce((p, q) => (q.As > p.As + 1e-9 ? q : p));
+    const est = g.reduce((p, q) => (posicionesEstribos(q.distribucion, 5).length > posicionesEstribos(p.distribucion, 5).length ? q : p));
+    const juego = {sup: mayor("sup"), inf: mayor("inf"), estribo: est.estribo, distribucion: est.distribucion};
+    for (const s of g) Object.assign(s, juego);
+  }
+  return grupos.size;
+}
+
 // Viga de cimentación entre dos zapatas. excentricidades: {M0, M1} = Pu·e en cada extremo (t·m, con el signo
 // que tracciona arriba); la viga lo toma y lo lleva al otro extremo (varía linealmente). wu: peso propio y
 // muro (t/m), que además la flexiona hacia abajo como continua. Pu: la mayor carga de sus columnas, para el
@@ -391,7 +431,7 @@ export function disenarVigaCimentacion({b, h, libre, entreColumnas, M0 = 0, M1 =
   for (const k of ["sup", "inf"]) if (r[k] && r[k].As < amarre) r[k] = {...r[k], n: Math.ceil(amarre / V(r[k].barra).area - 0.01), As: Math.ceil(amarre / V(r[k].barra).area - 0.01) * V(r[k].barra).area};
   const minima = Math.min(0.4, (entreColumnas ?? libre) / 20);
   if (Math.min(b, h) < minima - 1e-6) { r.avisos.push(`el ancho ${b.toFixed(2)} m es menor que L/20 = ${minima.toFixed(2)} m (E.060 21.12.3.2)`); r.cumple = false; }
-  return {...r, M, minima, recubrimiento};
+  return {...r, M, Msup: M + q, Minf: Math.max(q, M / 2), minima, recubrimiento};
 }
 
 // Acero lateral (superficial) de una viga peraltada: E.060 9.9.6 lo pide con h > 900 mm, repartido en las dos

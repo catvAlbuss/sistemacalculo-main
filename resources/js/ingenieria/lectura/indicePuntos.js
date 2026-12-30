@@ -47,5 +47,7 @@ export function cercanos(lista, puntosDe, p, radio) {
 
 export const puntosDeTrazo = (it) => [it.puntos[0], it.puntos[1]];
 export const puntosDeLinea = (it) => (it.tipo === "linea" ? it.puntos : []);
+// Extremos de las líneas y de las polilíneas abiertas (un eje puede ser cualquiera de las dos).
+export const puntosDeEje = (it) => (it.tipo === "linea" ? it.puntos : it.tipo === "poli" && !it.cerrada && it.puntos.length >= 2 ? [it.puntos[0], it.puntos.at(-1)] : []);
 export const puntosPQ = (it) => [it.p, it.q];
 export const centroDe = (it) => [it.centro];

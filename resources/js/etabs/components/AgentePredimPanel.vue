@@ -21,7 +21,7 @@
     <!-- En qué va el proyecto y qué conviene hacer ahora (flujoProyecto.js): un solo botón. -->
     <section v-show="vistaAgente === 'asistente'" class="ag-flow" aria-label="Etapas del proyecto">
       <ol class="ag-flow-steps">
-        <li v-for="e in flujo.etapas" :key="e.id" :class="`is-${e.estado}`" :aria-current="e.estado === 'actual' ? 'step' : undefined">
+        <li v-for="e in flujo.etapas" :key="e.id" :class="`is-${e.estado}`" :aria-current="e.estado === 'actual' ? 'step' : undefined" :title="e.estado === 'pronto' ? 'Disponible pronto' : undefined">
           <span class="ag-flow-dot" aria-hidden="true">{{ e.estado === 'hecho' ? '✓' : '' }}</span>{{ e.titulo }}
         </li>
       </ol>
@@ -122,7 +122,7 @@
         <div class="ag-caps">
           <button v-for="c in accionesPara(ACCIONES_PRINCIPALES, flujo.conAnalisis).filter((a) => a.herramienta !== paso.herramienta && !(paso.alternativas ?? []).some((x) => x.texto === a.texto))" :key="c.texto" type="button" class="ag-cap" :disabled="busy || !planoListo" @click="accion(c)">
             <span class="ag-cap-ic"><svg viewBox="0 0 24 24"><path :d="ICON[ICONO_ACCION[c.herramienta] ?? 'chispa']" /></svg></span>
-            <strong>{{ c.texto }}</strong>
+            <strong>{{ c.texto }}<span v-if="c.herramienta === 'memoria_calculo' && !puedeMemoria" class="ag-pronto">Pronto</span></strong>
             <small>{{ c.detalle }}</small>
           </button>
         </div>
@@ -210,6 +210,7 @@
           <div v-if="run.siguientes.length && !busy" class="ag-next">
             <button v-for="s in run.siguientes" :key="s.texto" type="button" @click="ejecutar(s.herramienta, s.args, s.texto)">{{ s.texto }} →</button>
           </div>
+          <button v-if="run.puedeIA && !busy" type="button" class="ag-link" title="Usa la IA de pago del despacho" @click="analizarConIA(run)">Analizar con IA</button>
           <small v-if="run.meta" class="ag-meta">{{ run.meta }}</small>
         </div>
       </article>
@@ -450,7 +451,7 @@ const ICON = {
 // esperar al motor). El texto libre del cuadro de abajo sí va al modelo.
 // Acciones del menú: la principal (paso a paso) arriba y destacada; el resto, cortas.
 // Ícono de cada acción del menú.
-const ICONO_ACCION = {ciclo_completo: "estructura", plano_estructuras: "estructura", metrar_estructura: "metrado", revisar_norma: "revisar", revisar_laminas: "revisar", construir_estructura: "estructura", proponer_estructura: "analizar"};
+const ICONO_ACCION = {ciclo_completo: "estructura", plano_estructuras: "estructura", metrar_estructura: "metrado", memoria_calculo: "metrado", revisar_norma: "revisar", revisar_laminas: "revisar", construir_estructura: "estructura", proponer_estructura: "analizar"};
 const GENERAR = {texto: "Generar el plano de estructuras", herramienta: "plano_estructuras"};
 const REVISAR = {texto: "Revisar las láminas", herramienta: "revisar_laminas"};
 
@@ -459,6 +460,7 @@ const PASOS = {
   proponer_estructura: {titulo: "Analicé la estructura", vivo: "Analizando la arquitectura…", icono: "analizar", siguientes: [GENERAR]},
   plano_estructuras: {titulo: "Generé las láminas de estructuras", vivo: "Leyendo la arquitectura y preparando los datos…", icono: "estructura", siguientes: [REVISAR]},
   metrar_estructura: {titulo: "Saqué el metrado", vivo: "Metrando la estructura…", icono: "metrado", siguientes: [REVISAR]},
+  memoria_calculo: {titulo: "Memoria de cálculo", vivo: "Verificando cada elemento contra las láminas y el metrado…", icono: "metrado", siguientes: []},
   revisar_laminas: {titulo: "Revisé las láminas", vivo: "Revisando las láminas…", icono: "revisar", siguientes: []},
   corregir_estructura: {titulo: "Apliqué la corrección y redibujé", vivo: "Redibujando con tu corrección…", icono: "corregir", siguientes: [REVISAR]},
   aplicar_rigidez: {titulo: "Apliqué la propuesta de rigidez", vivo: "Rediseñando y redibujando…", icono: "corregir", siguientes: []},
@@ -501,6 +503,8 @@ const limpiarDeshacer = (db) => { try { db?.transactionManager?.clearUndoStack?.
 // Solo quien puede aprobar correcciones pide la lista (el servidor lo dice en el estado del motor). A los
 // demás les respondía 403 en la consola cada vez que abrían un plano. Sin el dato (servidor anterior), se pide.
 let puedeRevisar = null, estadoMotor = null;
+// Memoria de cálculo: el servidor la habilita (hoy, solo root); a los demás se les muestra como «Pronto».
+const puedeMemoria = ref(false);
 const cargarPendientesSiPuede = async (...a) => { await estadoMotor; return puedeRevisar === false ? {sinPermiso: true, eventos: []} : cargarEventosPendientes(...a); };
 const revisionPlano = crearRevisionDePlano({estado: revision, cargar: cargarPendientesSiPuede, resolver: resolverEventoPendiente});
 async function cargarPendientes() {
@@ -529,10 +533,11 @@ async function consultarMotor() {
     const r = await fetch("/software/etabs/agente/llm/estado", {headers: {Accept: "application/json"}, credentials: "same-origin"});
     const e = r.ok ? await r.json() : {listo: false, mensaje: "No pude consultar el motor del agente."};
     motor.value = {cargando: false, listo: Boolean(e.listo), mensaje: e.mensaje ?? ""};
-    settings.value = {...AGENTE_SERVIDOR, memoria: e.memoria ?? "completa", vision: Boolean(e.vision), sinRazonar: e.memoria === "corta", analizarResultados: true};
+    settings.value = {...AGENTE_SERVIDOR, memoria: e.memoria ?? "completa", vision: Boolean(e.vision), sinRazonar: e.memoria === "corta", analizarResultados: false};
     bibliotecaActiva = Boolean(e.biblioteca);
     estandarActivo = Boolean(e.estandar);
     if (typeof e.revisor === "boolean") puedeRevisar = e.revisor;
+    puedeMemoria.value = Boolean(e.memoria_calculo);
   } catch {
     motor.value = {cargando: false, listo: false, mensaje: "No pude consultar el motor del agente."};
   }
@@ -956,7 +961,7 @@ async function refrescarFlujo() {
   try {
     const m = (await getContext()).memoria ?? {};
     memoriaVista.value = {modeloEstructural: Boolean(m.modeloEstructural), resultadosSismicos: Boolean(m.resultadosSismicos), revisionAnalisis: Boolean(m.revisionAnalisis),
-      disenoColumnas: Boolean(m.disenoColumnas), metrado: Boolean(m.metrado), esperandoAnalisis: Boolean(m.esperandoAnalisis)};
+      disenoColumnas: Boolean(m.disenoColumnas), metrado: Boolean(m.metrado), memoriaCalculo: Boolean(m.memoriaCalculo), esperandoAnalisis: Boolean(m.esperandoAnalisis)};
     corregibles.value = correccionesPosibles(m);
     let paquete = null;
     try { paquete = JSON.parse(localStorage.getItem("novacad:diseno-analisis") || "null"); } catch { /* sin almacenamiento */ }
@@ -967,8 +972,8 @@ async function refrescarFlujo() {
 const CLAVE_ANALISIS = "novacad:agente-analisis";
 const conAnalisis = ref((() => { try { return localStorage.getItem(CLAVE_ANALISIS) === "1"; } catch { return false; } })());
 watch(conAnalisis, (v) => { try { localStorage.setItem(CLAVE_ANALISIS, v ? "1" : "0"); } catch { /* solo esta sesión */ } });
-const flujo = computed(() => estadoDelProyecto(memoriaVista.value, lectura.value.estado, {conAnalisis: conAnalisis.value}));
-const paso = computed(() => siguientePaso(memoriaVista.value, lectura.value.estado, {disenoPendiente: disenoPendiente.value, conAnalisis: conAnalisis.value}));
+const flujo = computed(() => estadoDelProyecto(memoriaVista.value, lectura.value.estado, {conAnalisis: conAnalisis.value, memoriaCalculo: puedeMemoria.value}));
+const paso = computed(() => siguientePaso(memoriaVista.value, lectura.value.estado, {disenoPendiente: disenoPendiente.value, conAnalisis: conAnalisis.value, memoriaCalculo: puedeMemoria.value}));
 const chips = computed(() => sugerencias(memoriaVista.value, lectura.value.estado, {conAnalisis: conAnalisis.value}));
 const planoListo = computed(() => ["lista", "parcial"].includes(lectura.value.estado));
 const accion = (a) => (a?.herramienta ? ejecutar(a.herramienta, a.args ?? {}, a.pedido ?? a.texto) : null);
@@ -1132,11 +1137,17 @@ async function cerrarRun(run, steps, reply, inicio, ctx) {
   refrescarFlujo();
 }
 
+const SOLO_IA = new Set(["mirar_plano", "analizar_proyecto"]);
+// El análisis con IA se pide aparte (cuesta): sobre lo que se acaba de hacer, que ya va en el historial.
+const analizarConIA = (run) => { run.puedeIA = false; return send("Con IA: analiza a fondo este resultado; dime los riesgos y qué mejorarías."); };
+const PARA_ANALIZAR = new Set(["plano_estructuras", "proponer_estructura", "metrar_estructura", "informe_arquitectura", "cambiar_elemento", "corregir_estructura", "verificar_albanileria", "leer_estructura"]);
+const ofrecerIA = (run, out) => { run.puedeIA = Boolean(motorListo.value && out.directa && out.steps.some((s) => PARA_ANALIZAR.has(s.tool) && s.result?.ok !== false && !s.result?.cancelado && !s.result?.opciones?.length)); };
+
 // Acción directa: la herramienta corre en el navegador, sin el modelo de IA.
 async function ejecutar(herramienta, args = {}, pedido = herramienta, {directa = false} = {}) {
   if (busy.value) return;
-  // Las acciones del cliente siguen el mismo ciclo de IA que una instrucción escrita.
-  if (motorListo.value && !directa) return send(pedido, {herramienta, args});
+  // Los botones hacen su acción aquí, sin gastar IA; solo lo que necesita ver o razonar va al modelo.
+  if (motorListo.value && !directa && SOLO_IA.has(herramienta)) return send(pedido, {herramienta, args});
   const run = nuevoRun(pedido);
   busy.value = true;
   const inicio = performance.now();
@@ -1154,6 +1165,7 @@ async function ejecutar(herramienta, args = {}, pedido = herramienta, {directa =
     if (!result?.cancelado && !result?.opciones?.length) marcarCambio(run, pedido, out);
     let reply = result?.cancelado ? "No dibujé el plano: cancelaste los datos del proyecto." : out.reply;
     await cerrarRun(run, out.steps, reply, inicio, ctx);
+    ofrecerIA(run, out);
   } catch (error) {
     run.respuesta = error?.message ?? String(error);
   } finally {
@@ -1171,6 +1183,7 @@ async function send(text = draftText.value, accionSolicitada = null) {
   if (!motorListo.value) {
     draftText.value = "";
     const ruta = rutaDirecta(value);
+    if (ruta?.respuesta) { const run = nuevoRun(value); run.vivo = ""; run.respuesta = ruta.respuesta; return; }
     if (ruta) return ejecutar(ruta.tool, ruta.args ?? {}, value);
     const run = nuevoRun(value);
     run.vivo = "";
@@ -1205,6 +1218,7 @@ async function send(text = draftText.value, accionSolicitada = null) {
     });
     if (!out.steps.some((x) => x.result?.cancelado || x.result?.opciones?.length)) marcarCambio(run, value, out);
     await cerrarRun(run, out.steps, out.steps.some((s) => s.result?.cancelado) ? "No dibujé el plano: cancelaste los datos del proyecto." : out.reply, inicio, ctx);
+    ofrecerIA(run, out);
     if (fotos.length) run.avisos.unshift((await guardada) ? `Guardé ${fotos.length} imagen(es) como referencia del proyecto.` : "No pude guardar las imágenes de referencia; inténtalo de nuevo.");
   } catch (error) {
     run.respuesta = error?.name === "AbortError" ? "Pedido detenido." : error?.message ?? String(error);
@@ -1523,6 +1537,8 @@ async function exportarMetrado() {
 .ag-mas-list button:hover:not(:disabled) { background:var(--pr-soft); }
 .ag-mas-list button:disabled { opacity:.55;cursor:default; }
 .ag-mas-list strong { font-size:12.5px; }
+.ag-pronto { margin-left:6px;padding:1px 6px;border-radius:999px;background:var(--pr-soft);border:1px solid var(--pr-line);color:var(--pr-muted);font-size:10px;font-weight:600; }
+.ag-flow-steps li.is-pronto { opacity:.6; }
 .ag-mas-list small { font-size:11px;color:var(--pr-muted);line-height:1.35; }
 .ag-chips { display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px; }
 .ag-chips button { padding:5px 10px;border:1px solid var(--pr-line);border-radius:999px;background:var(--pr-panel);color:var(--pr-text);font:inherit;font-size:11.5px;cursor:pointer; }

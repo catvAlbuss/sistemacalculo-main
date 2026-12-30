@@ -7,6 +7,7 @@
 // Citas: "confirmada" = artículo leído en el texto de la norma (normasVerificadas.js, con la copia de
 // donde sale); "investigada" = del resumen investigado (normativa.js), falta cotejarla con el texto.
 
+import {ladosDe} from "../analisis/orientacionColumna.js";
 import {CITAS, NORMAS_RNE, versionE030} from "./normativa.js";
 import {VERIFICADAS, fuenteDeCita} from "./normasVerificadas.js";
 import {CRITERIOS} from "./criteriosEstructurales.js";
@@ -146,7 +147,7 @@ export function registroDeDecisiones({modelo, propuesta = null, decisionesSesion
   }
 
   // ---- Columnas ----
-  const cols = modelo.columnas ?? [];
+  const cols = (modelo.columnas ?? []).map((c) => ({...c, ...ladosDe(c)})); // girada: sus lados, no su caja
   if (cols.length) {
     const ing = delIngeniero("columnasComoArquitectura");
     agregar({tema: "Columnas", elemento: "secciones de columnas", valor: [...new Set(cols.map((c) => `${c.tipo} ${m2(c.b)}x${m2(c.h)}`))].join(", "), claves: ["columna", "columnas", "placa", "placas"],
@@ -162,8 +163,14 @@ export function registroDeDecisiones({modelo, propuesta = null, decisionesSesion
       alternativas: verificadas.length ? [] : ["correr el ciclo con Análisis Estructural para verificar el armado"]});
     const estribos = cols.map((c) => ({c, dist: CRITERIOS.columnas.distribucionPorSeccion({prefijo: String(c.tipo ?? "").replace(/\d+$/, ""), clase: c.clase, b: c.b, h: c.h})}))
       .map((x) => ({...x, r: verificarEstribosColumna(Math.min(x.c.b, x.c.h), x.dist, {barra: CRITERIOS.columnas.barra})})).filter((x) => x.r);
-    const mal = estribos.filter((x) => !x.r.cumple);
-    agregar({tema: "Columnas", elemento: "estribos de columnas", valor: [...new Set(estribos.map((x) => x.dist))].join(" · ") || CRITERIOS.columnas.distribucion, claves: ["estribo", "estribos", "confinamiento", "columna"],
+    const mal = estribos.filter((x) => !x.r.cumple), cal = (modelo.refuerzoColumnas ?? []).filter((r) => r.estribado);
+    if (cal.length) agregar({tema: "Columnas", elemento: "estribos de columnas", valor: cal.map((r) => `${r.tipo}: □ ${r.estribado.estribo} ${r.estribado.distribucion}`).join(" · "), claves: ["estribo", "estribos", "confinamiento", "columna"],
+      fuente: cal.some((r) => r.estribado.fuente === "ingeniero") ? "ingeniero" : "norma",
+      porque: "Calculados por columna con E.060 21.6.4: separación, longitud de confinamiento, cantidad de acero (21-3 y 21-4), resto, nudo y empalme, y con el cortante por capacidad de 21.6.5.1; redondeados hacia abajo a medidas de obra.",
+      cita: cita("estribosColumnas"), norma: "Confinamiento de columnas de pórticos y duales tipo II.",
+      verificacion: {cumple: cal.every((r) => r.estribado.cumple), texto: cal.map((r) => `${r.tipo}: ${r.estribado.cumple ? `límite por separación ${r.estribado.sLimite} m y por acero ${r.estribado.sAsh} m${r.estribado.sCorte ? `, por cortante ${r.estribado.sCorte} m` : ""}${r.estribado.cambio ? ` (${r.estribado.cambio})` : ""}` : r.estribado.fallas.join("; ")}`).join(" | ")},
+      alternativas: ["la costumbre del despacho (1@0.05, 9@0.10, Rto.@0.20): incumple la norma y no se puede emitir para construcción", ...cal.map((r) => (r.estribado.cumple ? null : r.estribado.propuesta)).filter(Boolean)]});
+    else agregar({tema: "Columnas", elemento: "estribos de columnas", valor: [...new Set(estribos.map((x) => x.dist))].join(" · ") || CRITERIOS.columnas.distribucion, claves: ["estribo", "estribos", "confinamiento", "columna"],
       fuente: "despacho", porque: "Estribos de confinamiento en los extremos según la sección (más estribos en placas y columnas de 0.50 m o más), como en los cuadros del despacho.",
       cita: cita("estribosColumnas"), norma: "Confinamiento de columnas de pórticos.",
       verificacion: {cumple: !mal.length, texto: mal.length ? [...new Map(mal.map((x) => [x.c.tipo, `${x.c.tipo} ${m2(x.c.b)}x${m2(x.c.h)}: ${x.r.fallas.join("; ")} → según la norma: ${x.r.propuesta}`])).values()].join(" | ") : "Cumple la separación máxima de confinamiento."},

@@ -17,6 +17,7 @@ const mismaSeccion = (p, q) => {
 // base: columnas de la planta que arma el cuadro; piso: las de un nivel de arriba. Devuelve
 // {columnas, corregidas: [ejes]}; no cambia las listas que recibe.
 export function continuarColumnas(base = [], piso = []) {
+  piso = conNudoDeAbajo(base, piso);
   const libres = new Set(base), corregidas = [];
   // Posición respecto del cruce de ejes: cada planta está en otro lugar de la hoja.
   const lejos = (p, q) => (p.nodo && q.nodo ? Math.hypot(p.x - p.nodo.x - (q.x - q.nodo.x), p.y - p.nodo.y - (q.y - q.nodo.y)) : 0);
@@ -51,4 +52,21 @@ export function continuarColumnas(base = [], piso = []) {
     columnas[i] = {...c, tipo: nombres.get(c.tipo)};
   }
   return {columnas, corregidas};
+}
+
+// Columna fuera de cruce en alguna de las dos plantas (la de arriba no dibuja el eje 14A, o la prima salió distinta):
+// se reconoce por su sitio y toma el nudo y el nombre de la de abajo. El corrimiento entre plantas sale de los cruces
+// que comparten; sin al menos dos que coincidan no se toca nada.
+function conNudoDeAbajo(base, piso) {
+  if (![...base, ...piso].some((c) => c.fueraDeCruce)) return piso;
+  const pares = piso.filter((c) => c.nodo && !c.fueraDeCruce).flatMap((c) => base.filter((b) => b.nodo && !b.fueraDeCruce && b.eje === c.eje).slice(0, 1).map((b) => ({x: c.nodo.x - b.nodo.x, y: c.nodo.y - b.nodo.y})));
+  if (pares.length < 2) return piso;
+  const medio = (k) => pares.map((p) => p[k]).sort((a, b) => a - b)[pares.length >> 1], d = {x: medio("x"), y: medio("y")};
+  if (pares.filter((p) => Math.hypot(p.x - d.x, p.y - d.y) < 0.1).length < 2) return piso;
+  return piso.map((c) => {
+    const b = base.filter((b) => b.nodo && (b.fueraDeCruce || c.fueraDeCruce)).map((b) => ({b, l: Math.hypot(c.x - b.x - d.x, c.y - b.y - d.y)})).sort((p, q) => p.l - q.l)[0];
+    if (!b || b.l > 0.3 || b.b.eje === c.eje) return c;
+    const {fueraDeCruce, ...resto} = c;
+    return {...resto, eje: b.b.eje, nodo: {x: b.b.nodo.x + d.x, y: b.b.nodo.y + d.y}, ...(b.b.fueraDeCruce ? {fueraDeCruce: true} : {})};
+  });
 }

@@ -25,8 +25,20 @@ test('el siguiente paso acompaña al proyecto de punta a punta', () => {
 
 test('etapas: hecho, en curso, actual y pendiente', () => {
   const e = estadoDelProyecto({modeloEstructural: {}, esperandoAnalisis: 1}, 'lista');
-  assert.deepEqual(e.etapas.map((x) => x.estado), ['hecho', 'hecho', 'en_curso', 'pendiente', 'pendiente']);
+  assert.deepEqual(e.etapas.map((x) => x.estado), ['hecho', 'hecho', 'en_curso', 'pendiente', 'pendiente', 'pronto']);
   assert.equal(e.actual, 'analisis');
+});
+
+test('la memoria de cálculo va después del metrado: root la saca, los demás la ven como «pronto»', () => {
+  const m = {informeArquitectura: {}, modeloEstructural: {}, metrado: {}}, sin = {conAnalisis: false};
+  const etapa = (op, mem = m) => estadoDelProyecto(mem, 'lista', op).etapas.at(-1);
+  assert.deepEqual([etapa(sin).id, etapa(sin).estado], ['memoria', 'pronto']);
+  assert.equal(siguientePaso(m, 'lista', sin).herramienta, 'revisar_norma', 'al cliente no se le ofrece como siguiente paso');
+  const root = {...sin, memoriaCalculo: true};
+  assert.equal(etapa(root).estado, 'actual');
+  assert.equal(siguientePaso(m, 'lista', root).herramienta, 'memoria_calculo');
+  assert.equal(siguientePaso({...m, metrado: null}, 'lista', root).herramienta, 'metrar_estructura', 'primero el metrado');
+  assert.equal(etapa(root, {...m, memoriaCalculo: {}}).estado, 'hecho');
 });
 
 test('sugerencias cortas según la etapa, y todas son herramientas que existen', () => {

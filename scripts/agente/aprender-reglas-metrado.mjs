@@ -19,9 +19,40 @@ import ExcelJS from 'exceljs';
 import {PLANOS} from './planos.mjs';
 import {paresDelManifiesto} from './pares-entrenamiento.mjs';
 import {partidasDeHoja} from './leer-planilla.mjs';
+import {CATEGORIAS, leerPlanillaMetrado, leerHoja, usaCodigoDelDespacho, categoriaPorDescripcion, moduloDeTitulo} from './planilla-metrado.mjs';
 
 // Clave anónima del módulo: hash corto del grupo + número (la misma en evaluar-metrado.mjs).
 export const claveModulo = (grupo, n) => `${createHash('sha1').update(String(grupo)).digest('hex').slice(0, 6)}/${n}`;
+
+// Planillas con otra codificación (cada proyecto numera a su manera, o trae varios módulos en una hoja): las
+// filas del módulo se llevan al código del despacho por la descripción de su partida. El orden de las
+// columnas es el mismo: elementos, largo, ancho (o gancho), alto (o empalme), veces (o varillas).
+const CODIGO = {'Cimiento corrido: concreto': '02.02.03.01', 'Sobrecimiento: concreto': '02.02.04.01', 'Sobrecimiento: encofrado': '02.02.04.02', 'Cimentación: concreto': '02.03.02.01',
+  'Columnas: concreto': '02.03.06.01.01', 'Columnas: acero': '02.03.06.01.03', 'Placas: concreto': '02.03.05.01.01', 'Vigas: concreto': '02.03.07.01.01', 'Vigas: acero': '02.03.07.01.03',
+  'Columnetas: concreto': '02.03.08.01', 'Columnetas: acero': '02.03.08.03'};
+const celda = (c) => { const v = c?.value; return v && typeof v === 'object' ? v.result ?? v.text ?? v.richText?.map((t) => t.text).join('') ?? null : v ?? null; };
+export function partidasPorDescripcion(libro, modulo) {
+  const lec = leerPlanillaMetrado(libro, {modulo});
+  if (lec.error || usaCodigoDelDespacho(lec.partidas)) return null;
+  const ws = libro.getWorksheet(lec.hoja), h = leerHoja(ws), c = h.columnas, u = c.unidad ?? c.descripcion + 1;
+  const porItem = new Map();
+  let actual = null, mio = true;
+  ws.eachRow((r, i) => {
+    if (i <= c.filaEncabezado) return;
+    const item = String(celda(r.getCell(c.item)) ?? '').replace(/,/g, '.').trim(), d = String(celda(r.getCell(c.descripcion)) ?? '').replace(/\s+/g, ' ').trim();
+    if (/^\d\d(\.\d\d)+$/.test(item)) {
+      const cat = categoriaPorDescripcion(d, String(celda(r.getCell(u)) ?? '')), codigo = CODIGO[cat];
+      actual = codigo ? porItem.get(codigo) ?? {item: codigo, descripcion: d, filas: []} : null;
+      if (actual) porItem.set(codigo, actual);
+      mio = !h.varios; return;
+    }
+    const m = h.varios && moduloDeTitulo(d); if (m) mio = m.numero === modulo;
+    if (!actual || !mio || !d) return;
+    const [simil, largo, ancho, alto, veces, ...otras] = [1, 2, 3, 4, 5, 6, 7, 8].map((k) => { const v = celda(r.getCell(u + k)); return typeof v === 'number' && Number.isFinite(v) ? v : null; });
+    actual.filas.push([simil, largo, ancho, alto, veces].every((v) => v === null) ? {descripcion: d, grupo: true} : {descripcion: d, simil, largo, ancho, alto, veces, area: otras.find((v) => v > 0) ?? null});
+  });
+  return [...porItem.values()];
+}
 
 const SECCION = /(\d?\.\d+)\s*[xX×]\s*(\d?\.\d+)/;
 const seccionDe = (d) => { const m = SECCION.exec(d ?? ''); return m ? [Number(m[1]), Number(m[2])] : null; };
@@ -35,14 +66,15 @@ const veces = (f) => (n(f.simil) ?? 1) * (n(f.veces) ?? 1);
 export function muestrasDeHoja(partidas) {
   const p = (item) => partidas.find((x) => x.item === item);
   const filas = (item) => (p(item)?.filas ?? []).filter((f) => !f.grupo);
+  const filas0 = (item) => p(item)?.filas ?? [];
   const m = {};
   // Tipo de cimentación del módulo (separa el sistema estructural: platea con muros / zapatas con pórticos).
   m.tipo = p('02.03.01.01') ? 'platea' : p('02.03.02.01') ? 'zapatas' : null;
 
   // ---- Vigas: secciones (de la denominación) por clase y luz ----
   const vc = filas('02.03.07.01.01');
-  const vigas = vc.map((f) => ({clase: clase(f.descripcion), sec: seccionDe(f.descripcion), largo: n(f.largo), b: n(f.ancho), h: n(f.alto), cuenta: veces(f)}));
-  const ejes = vigas.filter((v) => (v.clase === 'eje' || v.clase === 'techo') && v.sec && v.largo);
+  const vigas = vc.map((f) => ({clase: clase(f.descripcion), sec: seccionDe(f.descripcion) ?? (n(f.ancho) >= 0.1 && n(f.ancho) <= 1.5 && n(f.alto) >= 0.15 && n(f.alto) <= 1.5 ? [n(f.ancho), n(f.alto)] : null), largo: n(f.largo), b: n(f.ancho), h: n(f.alto), cuenta: veces(f)}));
+  const ejes = vigas.filter((v) => (v.clase === 'eje' || v.clase === 'techo') && v.sec && v.largo && Math.max(...v.sec) > 0.2); // 0.20: chata aunque la llame viga
   if (ejes.length) {
     const hs = ejes.map((v) => Math.max(...v.sec));
     const hMax = Math.max(...hs), hMin = Math.min(...hs);
@@ -79,8 +111,14 @@ export function muestrasDeHoja(partidas) {
       if (!esEstribo(f) && n(f.largo) >= 4) ultima = f;
       else if (esEstribo(f) && ultima && n(f.veces) > 0) porMetro.push(r3(n(f.veces) / n(ultima.largo)));
     }
+    // Unas planillas ponen las corridas de arriba y de abajo en filas separadas (3 (+) y 3 (−)): se suman
+    // las del mismo diámetro y casi el mismo largo de cada viga (hasta sus estribos o el título siguiente).
+    const porViga = []; let grupo = [];
+    const cerrar = () => { if (grupo.length) { const L = Math.max(...grupo.map((f) => n(f.largo))); porViga.push(grupo.filter((f) => n(f.largo) >= 0.9 * L).reduce((s, f) => s + (n(f.veces) ?? 0), 0)); } grupo = []; };
+    for (const f of (filas0('02.03.07.01.03'))) { if (f.grupo || esEstribo(f)) cerrar(); else if (corridas.includes(f)) grupo.push(f); }
+    cerrar();
     if (corridas.length) m.vigaAcero = {
-      corridas: corridas.map((f) => n(f.veces)).filter(Boolean),
+      corridas: porViga.filter((v) => v >= 4),
       gancho: corridas.map((f) => n(f.ancho)).filter((v) => v > 0),
       // Bastones: metros de varilla corta por metro de varilla corrida.
       bastones: r3(metros(largas.filter((f) => !corridas.includes(f))) / (metros(corridas) || 1)),
@@ -101,9 +139,23 @@ export function muestrasDeHoja(partidas) {
     };
   }
 
+  // Sección del cimiento corrido, por metro (la zanja bajo las placas, más ancha, pesa poco).
+  if (cc.length) m.cimiento = cc.filter((f) => n(f.largo) && n(f.ancho) && n(f.alto)).map((f) => [n(f.ancho), n(f.alto), r3(n(f.largo) * veces(f))]);
+
   // ---- Columnas y placas: altura de cálculo (una por módulo) ----
   const altos = [...filas('02.03.06.01.01'), ...filas('02.03.05.01.01')].map((f) => n(f.alto)).filter((v) => v > 2);
   if (altos.length) m.columnas = {altura: Math.max(...altos)};
+
+  // Armado de la columna rectangular típica (la primera de la planilla): [lado menor, lado mayor, [[n, Ø]…]].
+  const c1 = filas('02.03.06.01.01').find((f) => n(f.largo) >= 0.2 && n(f.largo) <= 1.2 && n(f.ancho) >= 0.2 && n(f.ancho) <= 1.2) ?? null;
+  const ca = filas('02.03.06.01.03'), hasta = ca.findIndex((f) => /estrib/i.test(f.descripcion));
+  const longitudinales = ca.slice(0, Math.max(0, hasta)).filter((f) => n(f.largo) > 2 && n(f.veces) >= 2 && /\d\s*\/\s*\d|1\s*['"]/.test(f.descripcion))
+    .map((f) => [n(f.veces), /(\d\/\d)/.exec(f.descripcion)?.[1] ?? '1']);
+  // El estribo exterior dice los lados cuando la planilla solo da el área (1.28 = 4 × 0.32 → 0.40 × 0.40).
+  const est = ca[hasta] ? n(ca[hasta].largo) : null, area = [...filas('02.03.06.01.01')].flatMap((f) => [f.largo, f.ancho, f.alto, f.area]).map(n).find((v) => v && v < 0.6) ?? null;
+  const cuadrada = est && area && Math.abs((est / 4 + 0.08) ** 2 - area) < 0.006 ? Math.round((est / 4 + 0.08) * 20) / 20 : null;
+  const seccion = c1 ? [n(c1.largo), n(c1.ancho)].sort((x, y) => x - y) : cuadrada ? [cuadrada, cuadrada] : null;
+  if (seccion && longitudinales.length) m.columnaAcero = [...seccion, longitudinales.sort((x, y) => (y[1] > x[1] ? 1 : -1))];
 
   // ---- Columnetas: largo de varilla sobre el alto y estribos por metro de varilla ----
   const ctc = filas('02.03.08.01'), cta = filas('02.03.08.03');
@@ -115,7 +167,11 @@ export function muestrasDeHoja(partidas) {
     // Estribos: cada fila de estribos sigue a la de varillas del mismo grupo.
     const pares = [];
     cta.forEach((f, i) => { const a = cta[i - 1]; if (/estrib/i.test(f.descripcion) && a && !/estrib/i.test(a.descripcion) && n(a.largo) > 0) pares.push(n(f.veces) / n(a.largo)); });
+    // Columneta típica (la más repetida, hasta 0.30 m): lado largo y varillas.
+    const tipica = ctc.filter((f) => n(f.largo) && n(f.largo) <= 0.3 && n(f.ancho) <= 0.2).sort((a, b) => veces(b) - veces(a))[0];
+    const armada = [...largas].sort((a, b) => (n(b.simil) ?? 1) - (n(a.simil) ?? 1))[0];
     m.columnetas = {
+      ...(tipica && armada && n(armada.veces) >= 4 ? {tipica: [n(tipica.largo), n(armada.veces)]} : {}),
       extraVarilla: nl ? r3(barraMedia - altoMedio) : null,
       gancho: largas.map((f) => n(f.ancho)).filter((v) => v > 0),
       estribosPorMetro: pares.filter((v) => v > 0).map(r3),
@@ -177,7 +233,20 @@ function reglasSinMinimo(ms) {
       caras: moda(de((m) => m.sobrecimiento?.caras).map((c) => [Math.round(c), 1])),
       n: de((m) => m.sobrecimiento).length,
     },
+    cimiento: {
+      ancho: moda(de((m) => m.cimiento).flat().map(([a, , l]) => [a, l])),
+      // El alto que usa cada módulo en más metros; de ellos, el más repetido.
+      alto: moda(de((m) => m.cimiento).map((f) => [moda(f.map(([, h, l]) => [h, l])), 1])),
+      n: de((m) => m.cimiento).filter((f) => f.length).length,
+    },
+    // Armado por sección de columna: solo el que repiten al menos 3 módulos.
+    columnas: {
+      armados: Object.values(de((m) => m.columnaAcero).reduce((o, [b, h, v]) => { const k = JSON.stringify([b, h, v]); (o[k] ??= {b, h, varillas: v, n: 0}).n++; return o; }, {})).filter((a) => a.n >= 3),
+      n: de((m) => m.columnaAcero).length,
+    },
     columnetas: {
+      // Lado hasta el que la columneta típica lleva solo las 4 varillas de las esquinas.
+      cuatroHasta: Math.max(0, ...de((m) => m.columnetas?.tipica).filter(([, v]) => v === 4).map(([l]) => l)) || null,
       extraVarilla: r3(mediana(de((m) => m.columnetas?.extraVarilla))),
       gancho: moda(de((m) => m.columnetas?.gancho).flat().map((v) => [v, 1])),
       estribosPorMetro: r3(mediana(de((m) => m.columnetas?.estribosPorMetro).flat())),
@@ -193,14 +262,15 @@ if (import.meta.url === `file:///${process.argv[1].replace(/\\/g, '/').replace(/
   const BASE = join(PLANOS, 'estructuras');
   const pares = paresDelManifiesto(BASE, JSON.parse(readFileSync(join(BASE, 'pares.json'), 'utf8')), existsSync)
     .filter((p) => p.rutaMetrado && (!grupo || p.grupo === grupo));
-  const muestras = {};
+  const muestras = {}, libros = new Map();
   for (const par of pares) {
     const num = Number(/(\d+)/.exec(par.id)?.[1]);
-    const libro = new ExcelJS.Workbook();
-    await libro.xlsx.readFile(par.rutaMetrado);
+    if (!libros.has(par.rutaMetrado)) { const l = new ExcelJS.Workbook(); await l.xlsx.readFile(par.rutaMetrado); libros.set(par.rutaMetrado, l); }
+    const libro = libros.get(par.rutaMetrado);
     const ws = libro.worksheets.find((w) => new RegExp(`m[oó]dulo\\s*0*${num}\\b`, 'i').test(w.name));
-    if (!ws) continue; // otro formato de planilla
-    const m = muestrasDeHoja(partidasDeHoja(ws));
+    const otra = partidasPorDescripcion(libro, num);
+    if (!otra && !ws) { console.warn(`${par.grupo}/${par.id}: planilla sin hoja legible, no enseña`); continue; }
+    const m = muestrasDeHoja(otra ?? partidasDeHoja(ws));
     if (Object.keys(m).length) muestras[claveModulo(par.grupo, num)] = m;
   }
   const salida = 'resources/js/ingenieria/metrado/reglasDespacho.js';

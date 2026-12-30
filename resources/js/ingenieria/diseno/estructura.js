@@ -3,6 +3,9 @@
 // ({layer, a:{x,y}, b:{x,y}}) para no depender del CAD y poder probarse con
 // los planos reales. Todo lo que devuelve está en metros.
 
+import {ladosDe} from "../analisis/orientacionColumna.js";
+import {CRITERIOS} from "../criterios/criteriosEstructurales.js";
+
 export const CAPAS_ESTRUCTURALES = /col|placa|estruc/i;
 // Capas con "columna" que no son planta: elevaciones, cuadros, existentes.
 export const CAPAS_EXCLUIDAS = /elevaci|cuadro|corte|detalle|existente/i;
@@ -140,15 +143,15 @@ export function predimensionarZapatas(columnas, opciones = {}) {
     // Con reacciones del análisis (c.reaccion, t): CM + CV en servicio y, con sismo, CM + CV + 0.8·PS
     // contra 1.3·qadm (E.060 15.2.4 / práctica E.050). Sin ellas, área tributaria × pisos × cargas.
     const r = c.reaccion;
-    const pesoColumna = c.b * c.h * o.alturaPiso * 2.4 * o.pisos;
+    const pesoColumna = (c.area > 0 ? c.area : c.b * c.h) * o.alturaPiso * 2.4 * o.pisos;
     const pd = r ? r.pd : c.at * o.pisos * o.cargaMuerta + pesoColumna;
     const pl = r ? r.pl : c.at * o.pisos * o.cargaViva;
     const ps = r ? r.ps || 0 : 0;
     // 10 % adicional por peso propio de zapata y relleno; volados iguales.
     const area = Math.max((1.1 * (pd + pl)) / o.qadm, (1.1 * (pd + pl + 0.8 * ps)) / (1.3 * o.qadm));
-    const lado = Math.sqrt(area);
+    const lado = Math.sqrt(area), m = ladosDe(c);
     const redondear = (v) => Math.max(0.8, Math.ceil(v / 0.05) * 0.05);
-    const B = redondear(lado + (c.b - c.h) / 2), L = redondear(lado + (c.h - c.b) / 2);
+    const B = redondear(lado + (m.b - m.h) / 2), L = redondear(lado + (m.h - m.b) / 2);
     return {...c, pd: r2(pd), pl: r2(pl), ...(r ? {ps: r2(ps), fuente: "análisis"} : {}), B: r2(B), L: r2(L), x0: r3(c.x - B / 2), y0: r3(c.y - L / 2), x1: r3(c.x + B / 2), y1: r3(c.y + L / 2)};
   });
   const traslapes = [];
@@ -190,7 +193,7 @@ export function segmentosDesdeEntidades(entidades, capas, leerPolilinea) {
 // Espesor de una columna o placa (m): rectangular → su lado menor; en L o T, el espesor t de
 // las alas, de (b + h)·t − t² = área (módulo 1: placa L 1.50x1.00 de 0.66 m² → 0.30).
 export function espesorDeApoyo(c) {
-  const b = Number(c?.b), h = Number(c?.h), area = Number(c?.area);
+  const m = ladosDe(c), b = Number(m.b), h = Number(m.h), area = Number(c?.area);
   if (!(b > 0 && h > 0)) return null;
   const lado = Math.min(b, h);
   if (!(area > 0) || /rect|trapecio/i.test(c.forma ?? "rect") || area >= 0.95 * b * h) return lado;
@@ -220,6 +223,17 @@ export function seccionVigaPorLuz({luz, cargaLosa = true, apoyos = [], peralteMi
   // Peraltes del despacho en múltiplos de 0.10 (0.40, 0.50, 0.60, 0.70).
   const h = cargaLosa ? Math.max(hSecundaria, redondear(luz / reglas.luzSobrePeralte, 0.1)) : hSecundaria;
   return {b: r2v(b), h: r2v(Math.max(h, peralteMinimo))};
+}
+
+// Caseta de un nivel (todas las luces cortas): la sección de edificio (0.40, o 0.50 en zona 4) sobre columnas de
+// 0.25 deja la viga más fuerte que la columna. Peralte = max(0.25, L/16 a 5 cm (E.060 Tabla 9.1, simplemente
+// apoyada), el menor entre la secundaria del proyecto y el lado mayor de sus columnas). ILO 9 y 10: columnas de
+// 0.25 → 0.25; VINCHOS 14: columnas de hasta 0.51 → 0.40. Es la sección de partida: si flexión, cortante o las
+// cargas del análisis piden más, sube como las demás. null si no es caseta.
+export function peralteCaseta({pisos, luces = [], secundaria = 0.4, ladoColumna = 0}, C = CRITERIOS.vigas.caseta) {
+  const luz = Math.max(0, ...luces);
+  if (!(pisos <= C.pisos) || !(luz > 0) || luz > C.luzMaxima + 1e-9) return null;
+  return r2v(Math.max(C.peralteMinimo, Math.ceil(luz / C.luzSobrePeralte / 0.05 - 1e-6) * 0.05, Math.min(secundaria, Math.floor(ladoColumna / 0.05 + 1e-6) * 0.05)));
 }
 
 // Peralte de vigas como el despacho (medido en 511 tramos de sus plantas de losa: 29.9 % → 56.8 %

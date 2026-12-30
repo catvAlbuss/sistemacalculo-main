@@ -145,7 +145,7 @@ test('tras dibujar se encuadran las laminas: el margen de zoomTo es un factor, n
 
 test('sin vincular con Análisis Estructural el flujo es plano → láminas → metrado, y la casilla está a la vista', async () => {
   const sin = {conAnalisis: false}, conLaminas = {informeArquitectura: {}, modeloEstructural: {}};
-  assert.deepEqual(estadoDelProyecto(conLaminas, 'lista', sin).etapas.map((e) => e.id), ['plano', 'laminas', 'metrado']);
+  assert.deepEqual(estadoDelProyecto(conLaminas, 'lista', sin).etapas.map((e) => e.id), ['plano', 'laminas', 'metrado', 'memoria']);
   assert.equal(siguientePaso({}, 'lista', sin).herramienta, 'informe_arquitectura');
   assert.equal(siguientePaso({informeArquitectura: {}}, 'lista', sin).herramienta, 'plano_estructuras');
   assert.equal(siguientePaso(conLaminas, 'lista', sin).herramienta, 'metrar_estructura');
@@ -153,7 +153,7 @@ test('sin vincular con Análisis Estructural el flujo es plano → láminas → 
   const ofrecidas = [siguientePaso({}, 'lista', sin), siguientePaso(conLaminas, 'lista', sin)].flatMap((p) => [p, ...(p.alternativas ?? [])]).concat(sugerencias({}, 'lista', sin), sugerencias(conLaminas, 'lista', sin), accionesPara(ACCIONES_PRINCIPALES, false), accionesPara(MAS_ACCIONES, false));
   assert.deepEqual(ofrecidas.filter((a) => ['ciclo_completo', 'aplicar_diseno', 'abrir_analisis'].includes(a.herramienta)), []);
   // Un análisis ya hecho o en curso no desaparece al desmarcar la casilla.
-  assert.equal(estadoDelProyecto({...conLaminas, resultadosSismicos: {}}, 'lista', sin).etapas.length, 5);
+  assert.equal(estadoDelProyecto({...conLaminas, resultadosSismicos: {}}, 'lista', sin).etapas.length, 6);
   assert.equal(siguientePaso({...conLaminas, esperandoAnalisis: 1}, 'lista', {...sin, disenoPendiente: true}).herramienta, 'aplicar_diseno');
   const f = estadoDelProyecto(conLaminas, 'lista', sin);
   const html = await panel({flujo: f, paso: siguientePaso(conLaminas, 'lista', sin), chips: sugerencias(conLaminas, 'lista', sin), conAnalisis: false, planoListo: true, lectura: {estado: 'lista'}});

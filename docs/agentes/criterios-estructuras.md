@@ -47,7 +47,7 @@ Este documento resume los criterios que usa el agente para pasar de una planta d
   - columna de 0.40 × 0.37 × 0.25: 8Ø5/8".
 
   Coincide con el cuadro del ingeniero.
-- **Estribos:** □ 3/8"Ø: 1@0.05, 9@0.10, Rto.@0.20 C/E. Las columnas en L, T o irregulares llevan **2 estribos**.
+- **Estribos:** con placas (muros o dual tipo I), □ 3/8"Ø: 1@0.05, 9@0.10, Rto.@0.20 C/E. En pórticos y dual tipo II se calculan con E.060 21.6.4 (ver la tabla de reglas). Las columnas en L, T o irregulares llevan **2 estribos**.
 - **Recubrimiento:** 4 cm.
 - **Columnetas:** estribos de 1/4"Ø: 1@0.05, 4@0.10, Rto.@0.20 C/E. Se codifican pa, pb, pc… según su tamaño.
 
@@ -146,6 +146,39 @@ Se probaron con `scripts/agente/leer-arquitectura.mjs` (qué entiende el agente)
 
 **Datos del proyecto, no reglas:** la altura de columnas sale de Df (estudio de suelos) y del NPT del techo. El despacho la mide desde el fondo de la cimentación (módulos 1, 2, 5, 8, 9, 10: H − Df ≈ techo). Cuando el agente no conoce Df, usa 2.00 y lo avisa: esa diferencia no se corrige con una regla.
 
+## Reglas de vigas, losas, columnas y platea (30/12/2026)
+
+«Despacho» es costumbre medida en sus expedientes; «norma» es obligatorio. Toda sección de partida se calcula después y sube si no cumple. Es una propuesta que revisa un ingeniero colegiado.
+
+| Regla | Criterio | Origen | Ejemplos |
+|---|---|---|---|
+| Tramo corto de un eje | Si su luz es menos de 0.70 de la mayor de su línea, lleva el peralte de su propia luz | Despacho; las barras se anclan o empalman según E.060 12 y 21.5 | ILO 3 y 4 |
+| Viga secundaria que no alcanza | Sube la línea que falla, no todas las de su sección. Las que suben comparten el peralte, y el tramo corto conserva el suyo si le alcanza | Despacho; la resistencia es norma (E.060 10 y 11) | ILO 2: 0.70 en 8 m y 0.50 en 5.5 m |
+| Caseta de un nivel (luces hasta 4.50 m) | h = mayor de 0.25, L/16 y el menor entre la viga secundaria y el lado de sus columnas | L/16: norma (E.060 Tabla 9.1). El lado de la columna: despacho | ILO 9 y 10 (0.25 a 0.30); VINCHOS 14 (0.40) |
+| Viga con cobertura liviana | h parte de L/16 | Norma (E.060 Tabla 9.1) | VINCHOS 11, 12 y 13 |
+| Viga cumbrera | h parte de L/12, mínimo 0.30 m | Despacho; se verifica con E.060 10 y 11 | VINCHOS 3 y 10 |
+| Alero sin viga de borde | Solo si la losa cumple sola en flexión, cortante y peralte. Sin comprobación, el sello se niega | Norma (E.060 10, 11 y Tabla 9.1). El peralte de la viga chata hasta 0.50 m: despacho | VINCHOS 1, 2, 5 y 9 |
+| Viga canal | La forma se lee del corte de la arquitectura; labio y ala con 0.0018bh. Sin la reacción de la cubierta queda PENDIENTE | Norma (E.060 9.7.2) | VINCHOS 7 |
+| Confinamiento de columnas | Lo = mayor de hn/6, el lado mayor y 0.50 m | Norma (E.060 21.4.5.3) | VINCHOS 7 (columnas de 8 m); ILO 8 |
+| Trabas de columnas | Barras alternadas apoyadas y ninguna a más de 0.15 m libres de una apoyada, también en secciones de lados inclinados. Dibujamos un estribo interior cerrado; un gancho suplementario también cumple | Norma (E.060 7.10.5.3). El estribo cerrado: despacho | ILO 1 (0.40x0.40); ILO 8 (C4, trapecio) |
+| Columnetas | Encofrado de 2 caras y 1 canto | Despacho | ILO 5 y 6; VINCHOS 2, 3, 4, 8, 11 y 14 |
+| Platea de obra pequeña (un nivel, hasta 60 m²) | Hz = mayor de: cálculo; recubrimiento, dos capas de malla y gancho de la barra de columna; 0.30 m sobre el refuerzo inferior. Malla = mayor entre flexión y mínimo. La lámina dice cuál manda | Norma (E.060 15.7, 12.5.2, 9.7.2, 10.5.4 y 11). El límite de 60 m²: propuesta, por confirmar | ILO 9 y VINCHOS 14: 0.50 m |
+| Viga interior sobre muro | Bajo cobertura liviana no se dibuja (no hay losa que apoyar), salvo la cumbrera. Con losa y peralte menor que L/16 sale «no cumple» hasta calcular la flecha | L/16: norma (E.060 Tabla 9.1); lo demás, criterio propuesto | VINCHOS 13: salía una viga de 14.03 m con 0.40 m |
+| Viga de borde del alero en el área de losa | Se resta solo si el área medida incluye el alero | Planilla y plano del despacho | VINCHOS 14 no lo incluye (5.55 m²); VINCHOS 1 y 9 sí |
+| Columna rectangular girada en planta | Se calcula y se rotula con sus lados reales y su giro; la caja que la envuelve solo sirve para dibujar. Un trapecio no se convierte en rectángulo | Geometría de la arquitectura | ILO 8, C3: 0.43x0.43 a 23°, no 0.56x0.56; VINCHOS 14, C3: trapecio |
+| Peso de columna o placa sobre su zapata | Área real de la sección x altura, no la caja | Geometría | ILO 5, PL1 en L: 35.4 t pasan a 14.7 t |
+| Estribos de columnas de pórtico | Calculados por columna: s en Lo ≤ 1/3 del lado menor, 6 db y 100 mm; Lo ≥ lado mayor, hn/6 y 0.50 m; Ash con 21-3 y 21-4 contando las ramas dibujadas; ramas a 0.35 m; resto ≤ 10 db y 0.25 m; nudo y empalme como Lo. Se redondea hacia abajo a 0.10, 0.09, 0.08, 0.075… Si queda más junto que 0.075 m se agrega traba y, si no basta, estribo de 1/2" | Norma (E.060 21.6.4, 21.7.3.1 y 21.6.3.2). Los 0.075 m y el cambio de estribo son criterio de obra, por confirmar | ILO 9, C1 0.25x0.25: □ 1/2" 1@0.05, 6@0.08, Rto.@0.15 (con 3/8" saldría a 0.05) · VINCHOS 12, C1 0.60x0.60: □ 3/8" 1@0.05, 15@0.08, Rto.@0.15 |
+| Cortante de columna de pórtico por capacidad | Vu = ΣMpr / altura libre de cada piso (Mpr = 1.25 Mn), en las dos direcciones. En cada extremo, el menor entre el de la columna (el mayor con cualquier carga axial) y el de las vigas del nudo; en la base, el de la columna; nunca menor que el del análisis. En L y T solo cuenta el ala paralela al sismo. Entra como un límite más de la separación en Lo y en el resto (s ≤ Av·fy·d/Vs y d/2). Si la sección no alcanza (Vs > 0.66√f'c·bw·d), «no cumple» y no se sella | Norma (E.060 21.6.5.1, 9.3.2.3, 11.3.1.1, 11.5.5.1, 11.5.5.3, 11.5.7.2, 11.5.7.9) | ILO 9 y 10: C1 0.25x0.25, resto de 0.15 a 0.08 (d/2) · VINCHOS 8, C2 0.30x0.30: de 0.15 a 0.10 · VINCHOS 9, L y T de 1.00 m: de 0.15 a 0.10 y 0.09 |
+| Costumbre anterior de estribos (Rto.@0.20) | En pórticos incumple: solo si el ingeniero la escribe («estribos 1@0.05, 9@0.10, resto a 0.20»), con aviso y sin poder emitir para construcción. Con placas sigue vigente | Norma (E.060 21.6.4.5 contra 21.4.5) | VINCHOS 6 a 9 y 12 a 15 cambian · ILO 1 a 8 quedan igual |
+| Dual tipo II (placas con menos del 60 % del cortante de la base) | Pasa las columnas a 21.6.4 y 21.6.5. La regla está lista (`sistemaDeColumnas`, `estructura.cortanteEnPlacas`), pero Análisis Estructural todavía no calcula esa fracción: hoy solo da el cortante basal total y la envolvente por barra. Mientras tanto, con placas rige 21.4.5 y el ingeniero lo declara antes de emitir | Norma (E.060 21.2) | Pendiente de dato: ILO 1 a 8 · VINCHOS 1 a 5, 10 y 11 |
+| Viga que recibe la escalera | La viga de piso por la que llega toma la reacción de la losa de la escalera (Vu = wu·Ln/2 por metro, en el ancho de la caja), sumada a su carga. La sección no crece sola: si no cumple se declara «no cumple», se propone un peralte y no se sella. Si no se reconoce la viga, queda como supuesto | Norma (E.060 9.2.1) y regla de cálculo (`diseno/vigaEscalera.js`) | ILO 1, 3 y 4 · edificio9 eje 2 A-B, 0.30x0.40 · sin viga reconocida: VINCHOS 1, 3 y 5 |
+| Edificio con sótano | Los pórticos todavía nacen en ±0.00. Cada uno dice qué niveles le faltan, el cuadro de columnas los nombra y el estado de uso impide el sello | Límite conocido (`modelo.porticosSinSotano`) | edificio9 (sótano, semisótano y piso +1.67) |
+| Columna fuerte – viga débil | ΣMnc ≥ 1.2 ΣMnv en cada nudo y dirección, con el acero dibujado y el de la losa en el ancho efectivo. Se exige si Pu > 0.1 f'c Ag; con menos carga se avisa y no bloquea. No cambia secciones: propone | Norma (E.060 21.6.2). Sin el análisis la axial es la de gravedad: supuesto | VINCHOS 8, C2 0.30x0.30: 0.28, no exigida · VINCHOS 15, C1: 2.34 |
+| Trapecio en el análisis y punzonamiento | Rectángulo de igual área e inercias (se aparta menos de 1 %), girado con sus ejes; en L, T y trapecio el perímetro crítico es la envolvente corrida d/2 | Norma (E.060 11.12.1.2) y equivalencia geométrica | ILO 8, C4 · VINCHOS 14, C3 |
+| Acero de la zapata en planta | El texto del cuadro, una vez por tipo y solo donde entra sin tocar columnas, vigas ni otros textos | Criterio de dibujo | Todos los módulos con zapatas |
+
+**Por confirmar con el ingeniero:** en VINCHOS 14 el despacho entregó la platea de 0.60 m, y en ILO 9 usó zapatas. La regla da 0.50 m en ambos.
+
 ## Pendiente
 
 - Edificios de 2 niveles: el módulo 09 tiene 2.º nivel. Falta la losa de entrepiso y los pórticos con dos niveles (NPN −3.05 / −0.05).
@@ -163,7 +196,15 @@ Se probaron con `scripts/agente/leer-arquitectura.mjs` (qué entiende el agente)
 - puertas con DINTEL y ventanas con VSa, leídas de la hoja de puerta y de los rótulos V-n;
 - columnetas del eje medidas contra la línea de columnas.
 
-**Vanos:** la altura usa el criterio por defecto (puerta 2.10, ventana 0.90–2.10) porque la arquitectura no la acota.
+**Viga solera (30/12, como la dibuja el ingeniero en VINCHOS 1, 11 y 14 e ILO 2, 5 y 8):** en el muro ciego corona el muro, a 2.5 cm de la viga; en la ventana corona el alféizar y el vano sube libre hasta la viga; en un hastial de 1 m o más va otra a la altura del alero. Muro de más de 5 m sin columneta (E.070 20.1b): se avisa y no se puede sellar.
+
+**Vanos:** alféizar, ancho y alto salen del cuadrito junto al código (derecha, debajo y diagonal) y el sitio, del dibujo de la ventana. Sin cuadrito, puerta 2.10 y ventana 0.90–2.10, y se dice en los supuestos.
+
+**Muros fuera de eje:** el ingeniero solo dibuja la elevación de los exteriores; los de 2.50 m o más se listan como supuesto por arriostrar.
+
+**Estructura liviana de postes:** el cimiento corrido une cada poste con el siguiente en las dos direcciones, haya o no muro (planilla de ILO 11).
+
+**Edificio con sótano:** los pórticos nacen en el piso más profundo si todas las cotas y losas de sótano se leyeron y el techo es plano; si no, en ±0.00 con la nota INCOMPLETO y sin sello. La cimentación cuenta una losa más por cada nivel bajo tierra. Cada columna se revisa con la gravedad de todos los pisos, Pu = 1.4 CM + 1.7 CV ≤ 0.80·0.70·Po (E.060 10.3.6), sin reducir la sobrecarga y sin sismo.
 
 **Cimiento corrido:** muebles empotrados dibujados con capas de muro (por ejemplo, un poyo) aparecen como muro.
 

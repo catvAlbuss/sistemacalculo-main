@@ -25,7 +25,7 @@ import {CAPAS_DESPACHO} from "../criterios/estiloLaminas.js";
 import {porTramos, excluida} from "../planos/porticoBiblioteca.js";
 import {CRITERIOS_ESCALERA} from "../planos/escaleraPlano.js";
 import {cota as cotaCorte} from "./corteCimiento.js";
-import {anchoTexto} from "./rotulo.js";
+import {anchoArial} from "./rotulo.js";
 
 const r4 = (v) => Math.round(v * 10000) / 10000;
 const CAPA_CANONICA = new Map(Object.keys(CAPAS_DESPACHO).map((c) => [c.toLowerCase(), c]));
@@ -200,6 +200,9 @@ function cotasDelCorte(a, segs, fx, fy) {
   const h = 0.06, f = (v) => (v < 1 ? `.${String(Math.round(v * 100)).padStart(2, "0")}` : v.toFixed(2));
   const xa = fx(a.xa), xb = fx(a.xb), yF = fy(a.yFondo), yT = fy(a.yTapa);
   const prim = [...cotaCorte([xa, yF], [xb, yF], f(xb - xa), h, -1)];
+  // Con piso a los dos lados la cadena vertical va por fuera del piso izquierdo: junto al muro cruzaba «INTERIOR»
+  // y su N.P.T.
+  const afuera = a.interior ? Math.min(xa, ...segs.filter(([p, q]) => Math.max(p.y, q.y) > a.yFondo + 0.3).flatMap(([p, q]) => [fx(p.x), fx(q.x)])) : xa;
   if (a.muro) {
     const m0 = fx(a.muro.x0), m1 = fx(a.muro.x1), w = a.muro.x1 - a.muro.x0;
     const tapaSc = segs.map(([p, q]) => ({y: (p.y + q.y) / 2, x0: Math.min(p.x, q.x), x1: Math.max(p.x, q.x), hz: Math.abs(p.y - q.y) < 0.004}))
@@ -208,15 +211,15 @@ function cotasDelCorte(a, segs, fx, fy) {
     // Cadena de abajo, un escalón más afuera: lo que queda a cada lado del muro y el muro.
     if (m0 - xa > 0.02 || xb - m1 > 0.02) {
       const yc = yF - 0.22;
-      for (const [p, q] of [[xa, m0], [m0, m1], [m1, xb]]) if (q - p > 0.02) prim.push(...cotaCorte([p, yc], [q, yc], f(q - p), h, -1));
+      for (const [p, q] of [[xa, m0], [m0, m1], [m1, xb]]) if (q - p > 0.02) prim.push(...cotaCorte([p, yc], [q, yc], f(q - p), q - p < 0.18 ? h * 0.75 : h, -1));
     }
     if (tapaSc) {
       const ySc = fy(tapaSc.y);
-      prim.push(...cotaCorte([Math.min(xa, m0), yT], [Math.min(xa, m0), ySc], f(ySc - yT), h, -1));
+      prim.push(...cotaCorte([Math.min(afuera, m0), yT], [Math.min(afuera, m0), ySc], f(ySc - yT), h, -1));
       if (!(m0 - xa > 0.02 || xb - m1 > 0.02)) prim.push(...cotaCorte([m0, ySc], [m1, ySc], f(m1 - m0), h, 1));
     }
   }
-  prim.push(...cotaCorte([xa, yF], [xa, yT], f(yT - yF), h, -1));
+  prim.push(...cotaCorte([afuera, yF], [afuera, yT], f(yT - yF), h, -1));
   return prim;
 }
 
@@ -244,7 +247,7 @@ export const elegirCorte = (destino, piezas, opciones) => elegir(destino, piezas
 // tocaban. Entre dos renglones horizontales seguidos queda al menos media letra; sube el de arriba.
 export function separarRenglones(primitivas) {
   const textos = primitivas.filter((p) => p.type === "text" && !p.rot && String(p.value ?? "").trim()).sort((a, b) => a.at[1] - b.at[1]);
-  const x = (p) => { const w = anchoTexto(String(p.value), p.h); return p.align === "izq" ? [p.at[0], p.at[0] + w] : [p.at[0] - w / 2, p.at[0] + w / 2]; };
+  const x = (p) => { const w = anchoArial(String(p.value), p.h); return p.align === "izq" ? [p.at[0], p.at[0] + w] : [p.at[0] - w / 2, p.at[0] + w / 2]; };
   const y = (p) => (p.align === "izq" ? p.at[1] + p.h / 2 : p.at[1]);
   textos.forEach((b, i) => {
     for (const a of textos.slice(0, i)) {
@@ -252,6 +255,38 @@ export function separarRenglones(primitivas) {
       if (a1 > b0 && b1 > a0 && y(b) - y(a) > 0.3 * a.h && falta > 1e-6) b.at = [b.at[0], b.at[1] + falta];
     }
   });
+}
+
+// Niveles y título del corte en su sitio: cada N.P.T., N.T.N. y N.F.C. sobre su propia línea (la del triángulo),
+// «INTERIOR» encima de su N.P.T., «Nivel de terreno nivelado» bajo la línea del N.T.N., y el título con su escala
+// a la derecha de las cotas de abajo. En las piezas los niveles vienen centrados cerca de la línea y, a la letra
+// de la lámina, el triángulo los cruzaba, tapaban el relleno o caían sobre el N.P.T. del otro lado.
+function ordenarNiveles(prim, {x, y}) {
+  // Símbolo de nivel del despacho: una polilínea con su línea horizontal, el asta y el triángulo.
+  const lineas = prim.filter((p) => p.type === "pline" && p.points.length >= 4 && p.points.length <= 9).map((p) => {
+    const t = p.points.slice(1).map((q, i) => [p.points[i], q]), hz = t.filter(([a, b]) => Math.abs(a[1] - b[1]) < 0.003).sort((u, v) => Math.abs(v[0][0] - v[1][0]) - Math.abs(u[0][0] - u[1][0]))[0];
+    const inc = t.filter(([a, b]) => Math.abs(a[0] - b[0]) > 0.01 && Math.abs(a[1] - b[1]) > 0.03 && Math.hypot(a[0] - b[0], a[1] - b[1]) < 0.25);
+    if (!hz || inc.length < 2 || Math.abs(hz[0][0] - hz[1][0]) < 0.2 || Math.abs(hz[0][0] - hz[1][0]) > 1.6) return null;
+    return {y: hz[0][1], x0: Math.min(hz[0][0], hz[1][0]), x1: Math.max(hz[0][0], hz[1][0]), tx: Math.max(...inc.flat().map((q) => q[0]))};
+  }).filter(Boolean);
+  const textos = prim.filter((p) => p.type === "text"), sobre = (t, l, n = 0) => { t.at = [r4(l.x0), r4(l.y + 0.02 + n)]; t.align = "izq"; delete t.ancla; };
+  const lineaDe = (t) => lineas.filter((l) => t.at[0] > l.x0 - 0.5 && t.at[0] < l.x1 + 0.4 && Math.abs(l.y - t.at[1]) < 0.3).sort((p, q) => Math.abs(p.y - t.at[1]) - Math.abs(q.y - t.at[1]))[0];
+  const deNivel = [];
+  for (const t of textos) if (/^\s*N\.?\s*[PTF]\.?\s*[TNC]\b/i.test(t.value)) { const l = lineaDe(t); if (l) deNivel.push({t, l, x: t.at[0]}); }
+  for (const {t, l} of deNivel) sobre(t, l);
+  for (const t of textos.filter((q) => /^\s*INTERIOR\s*$/i.test(q.value))) {
+    const n = deNivel.filter((q) => /^\s*N\.?\s*P/i.test(q.t.value)).sort((p, q) => Math.abs(p.x - t.at[0]) - Math.abs(q.x - t.at[0]))[0];
+    if (n && Math.abs(n.x - t.at[0]) < 0.6) sobre(t, n.l, n.t.h * 1.8);
+  }
+  const ntn = deNivel.find((q) => /^\s*N\.?\s*T/i.test(q.t.value));
+  for (const t of textos.filter((q) => /nivel de terreno/i.test(q.value))) if (ntn) { t.at = [r4(ntn.l.tx + 0.04), r4(ntn.l.y - 0.02 - t.h)]; t.align = "izq"; delete t.ancla; }
+  const titulo = textos.find((t) => /^\s*CORTE\s/i.test(t.value));
+  if (titulo) {
+    titulo.at = [r4(x), r4(y)]; titulo.align = "izq"; delete titulo.ancla;
+    let esc = textos.find((t) => /^\s*ESC/i.test(t.value));
+    if (!esc) prim.push(esc = {...titulo, value: "ESC: 1/25", h: r4(titulo.h * 0.6)});
+    esc.at = [r4(x), r4(y - esc.h * 1.9)]; esc.align = "izq"; delete esc.ancla;
+  }
 }
 
 export function adaptarCorte(pieza, destino) {
@@ -303,6 +338,7 @@ export function adaptarCorte(pieza, destino) {
   // Cotas de la sección (observación del especialista del 09/12/2026, «verificar secciones de
   // sobrecimiento»): los cortes del despacho se guardan sin cotas; se ponen las de ESTE proyecto.
   if (!reemplazos.cotas) primitivas.push(...cotasDelCorte(a, segs, fx, fy));
+  ordenarNiveles(primitivas, {x: fx(a.xb) + 0.12, y: fy(a.yFondo) - 0.3});
   separarRenglones(primitivas);
   return {
     contenido: {titulo: destino.numero != null ? `CORTE ${destino.numero}-${destino.numero}` : pieza.titulo, primitivas, marco: cajaPrimitivas(primitivas), h: 0.1, notas: []},

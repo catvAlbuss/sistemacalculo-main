@@ -44,3 +44,11 @@ test('sin losa el plano no trae aligerado; la decisión de losa maciza se ve en 
 test('texto limpio de MTEXT', () => {
   assert.equal(textoLimpio('{\\fArial|b0;Paño 01}\\PLOSA E=20CM'), 'Paño 01 LOSA E=20CM');
 });
+
+test('la pendiente se compara como número: 42.74 % es el 43 % del mensaje y 40 % no', () => {
+  const de = (texto) => verificarCoherencia({techo: {pendiente: 0.4274, cumbrera: 4.44}}, [texto]);
+  const falta = (r) => r.faltan.some((x) => x.includes('PTE 43%'));
+  assert.equal(falta(de('PTE = 40 %')), true);
+  assert.equal(falta(de('PTE = 42.74 %')), false);
+  assert.equal(falta(de('PTE=43%')), false);
+});

@@ -21,7 +21,8 @@ function ordenarTextos(ctx, label) {
   const propias = textos();
   if (!propias.length) return {hay: false};
   const antes = paresEncimados(propias);
-  const {moves} = planearSeparacion(propias);
+  // Con todo lo dibujado, no solo los textos: así no pone un rótulo encima de una línea.
+  const {moves} = planearSeparacion(ctx.entidadesDelAgente?.() ?? []);
   const movidos = moves.length && ctx.moverEntidades
     ? ctx.moverEntidades(label, moves.map((m) => ({id: m.entidad.objectId, dx: m.dx, dy: m.dy})))
     : 0;

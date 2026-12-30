@@ -4,6 +4,7 @@
 // (E.030, E.060, criterio del despacho o lo aprendido) y es una recomendación, no una
 // verificación estructural: el diseño final lo firma el ingeniero.
 
+import {ladosDe} from "../analisis/orientacionColumna.js";
 import {CRITERIOS, espesorPorLuz} from "../criterios/criteriosEstructurales.js";
 import {parametrosSismicos} from "../criterios/datosProyecto.js";
 import {versionE030, CITAS} from "../criterios/normativa.js";
@@ -83,8 +84,8 @@ export function analizarProyecto(ctx = {}) {
   for (const c of e.columnas) {
     if (!c.at || !c.b || !c.h) continue;
     const req = areaColumnaRequerida({at: c.at, pisos, w, perimetral: c.aislada});
-    const tiene = c.b * c.h * 1e4;
-    if (tiene < req * 0.95) chicas.push(`${c.id ?? c.tipo ?? "col"} ${c.b}x${c.h} (At ${c.at} m² → ${Math.ceil(req)} cm²)`);
+    const m = ladosDe(c), tiene = (c.area > 0 ? c.area : m.b * m.h) * 1e4;
+    if (tiene < req * 0.95) chicas.push(`${c.id ?? c.tipo ?? "col"} ${m.b}x${m.h} (At ${c.at} m² → ${Math.ceil(req)} cm²)`);
   }
   if (chicas.length) add("alto", "columnas", `${chicas.length} columna(s) con sección menor a la de predimensionamiento para ${pisos} nivel(es): ${chicas.slice(0, 4).join("; ")}${chicas.length > 4 ? "…" : ""}.`, {herramienta: "corregir_estructura"}, "predim. P/(0.45 f'c)");
   else add("info", "columnas", `Secciones de columna suficientes por gravedad para ${pisos} nivel(es) (w=${w} t/m²).`, null, "predim. P/(0.45 f'c)");

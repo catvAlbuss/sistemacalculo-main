@@ -2,7 +2,7 @@
 //  - varillas al diámetro real;
 //  - estribo a doble línea (se ve el grosor de la varilla), con las esquinas dobladas: el
 //    radio del doblez abraza la varilla de esquina, que queda tangente al estribo;
-//  - cierre con dos ganchos a 135° (E.060: 6 db, mínimo 7.5 cm) que siguen el doblez y
+//  - cierre con dos ganchos a 135° (gancho sísmico, E.060 21.1: 8 db, mínimo 7.5 cm) que siguen el doblez y
 //    entran al núcleo, con la punta redondeada;
 //  - llamadas en abanico: una etiqueta ("6Ø5/8\"") con una línea a cada varilla del grupo.
 // Todo en metros de la sección; S(p) lleva cada punto a la lámina.
@@ -65,7 +65,7 @@ export function estriboDetallado(eje, S, {de = DIAMETRO['3/8"'], db = DIAMETRO['
   const d0 = redondear(q, R).dobleces[0];
   if (!d0) return out;
   const nucleo = Math.min(...[1, 2].map((k) => Math.hypot(q[k].x - q[k - 1].x, q[k].y - q[k - 1].y))) - 2 * R;
-  const largo = largoGancho ?? Math.max(0.02, Math.min(Math.max(6 * de, 0.075), 0.75 * nucleo));
+  const largo = largoGancho ?? Math.max(0.02, Math.min(Math.max(8 * de, 0.075), 0.75 * nucleo));
   const barrido = d0.a1 - d0.a0; // ±90°
   for (const [desde, sentido] of [[d0.a1, Math.sign(barrido)], [d0.a0, -Math.sign(barrido)]]) {
     const hasta = desde + sentido * Math.PI / 4;
@@ -87,9 +87,42 @@ export function estriboDetallado(eje, S, {de = DIAMETRO['3/8"'], db = DIAMETRO['
   return out;
 }
 
+// Gancho suplementario (una rama): recto de cara a cara y doblado en los dos extremos hacia la varilla
+// que sujeta. eje: [a, b], a la derecha de la varilla en el sentido a→b.
+export function ganchoDetallado([a, b], S, {de = DIAMETRO['3/8"'], db = DIAMETRO['5/8"'], capa = L.ESTRIBOS} = {}) {
+  const u = unit({x: b.x - a.x, y: b.y - a.y}), izq = {x: -u.y, y: u.x}, R = (db + de) / 2, cola = Math.max(6 * de, 0.05);
+  const lado = (t) => {
+    const extremo = (p, d) => { // d: sentido hacia afuera
+      const o = {x: p.x - d.x * R + izq.x * R, y: p.y - d.y * R + izq.y * R}, rr = R + (t * de) / 2, pts = [];
+      for (let k = 0; k <= 8; k++) { const g = (k / 8) * Math.PI * 0.75; pts.push({x: o.x + rr * (-izq.x * Math.cos(g) + d.x * Math.sin(g)), y: o.y + rr * (-izq.y * Math.cos(g) + d.y * Math.sin(g))}); }
+      const g = Math.PI * 0.75, tan = {x: izq.x * Math.sin(g) + d.x * Math.cos(g), y: izq.y * Math.sin(g) + d.y * Math.cos(g)}, f = pts.at(-1);
+      return [...pts, {x: f.x + tan.x * cola, y: f.y + tan.y * cola}];
+    };
+    return [...extremo(a, {x: -u.x, y: -u.y}).reverse(), ...extremo(b, u)];
+  };
+  return [-1, 1].map((t) => pline(capa, lado(t).map(S), false));
+}
+
 // Eje del estribo de un contorno de concreto: a recubrimiento + medio estribo de las caras.
 export function ejeDelEstribo(contorno, recubrimiento, de) {
   try { return desplazarPoligono(contorno, -(recubrimiento + de / 2)); } catch { return contorno; }
+}
+
+// Acero de una sección rectangular b x h (origen en su esquina inferior izquierda): estribo de doble línea
+// con sus esquinas dobladas y sus dos ganchos a 135°, y las varillas de arriba y de abajo a su diámetro,
+// tangentes por dentro. filas: {sup: {n, barra}, inf: {n, barra}}. Devuelve las primitivas y el centro de
+// cada varilla (para las llamadas).
+export function aceroDeSeccion({b, h, rec, estribo, sup, inf}, S, fs = 1) {
+  const de = diametro(estribo), db = Math.max(diametro(sup.barra), diametro(inf.barra)), e = rec + de / 2;
+  const esquinas = [{x: b - e, y: h - e}, {x: e, y: h - e}, {x: e, y: e}, {x: b - e, y: e}];
+  const prim = estriboDetallado(esquinas, S, {de, db});
+  const fila = ({n, barra}, arriba) => {
+    const d = diametro(barra), v = rec + de + d / 2;
+    return Array.from({length: n}, (_, i) => ({x: n > 1 ? v + (i * (b - 2 * v)) / (n - 1) : b / 2, y: arriba ? h - v : v, db: d}));
+  };
+  const arriba = fila(sup, true), abajo = fila(inf, false);
+  prim.push(...[...arriba, ...abajo].map((p) => varilla(p, p.db, S, fs)));
+  return {prim, sup: arriba, inf: abajo};
 }
 
 // Varillas dibujadas a su diámetro real.
@@ -107,6 +140,9 @@ export function llamadaAbanico(barras, etiqueta, {S, fs, db, quiebre, fin, h, ca
   }
   out.push(line(capa, quiebre, fin));
   const izq = Math.min(quiebre[0], fin[0]);
-  out.push(text(capa, [r4(izq + h * 0.2), r4(quiebre[1] + h * 0.35)], etiqueta, h, 0, "izq"));
+  // La etiqueta va del lado contrario al abanico: si las barras están arriba de la línea, debajo.
+  const barrasArriba = barras.length && barras.every((p) => S(p)[1] > quiebre[1]);
+  // Con dos diámetros, un renglón por cada uno.
+  [etiqueta].flat().forEach((e, i) => out.push(text(capa, [r4(izq + h * 0.2), r4(quiebre[1] + (barrasArriba ? -h * (1.35 + 1.3 * i) : h * (0.35 + 1.3 * i)))], e, h, 0, "izq")));
   return out;
 }

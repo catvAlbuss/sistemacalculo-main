@@ -343,6 +343,9 @@ export const DECISIONES = {
   aceroCimentacion: {nombre: "Acero de la cimentación (diámetro y separación)", opcional: true},
   // Espesor de los muros de albañilería (m): 0.13 de soga, 0.23 de cabeza. Opcional, como el acero.
   espesorMuro: {nombre: "Espesor de los muros de tabiquería (m)", tolerancia: 0.011, opcional: true},
+  // Las dos lecturas de «C-Z» (consultas.js): parasoles de fachada y bordes confinados de las placas.
+  parasoles: {nombre: "Parasoles de la fachada en concreto armado", opcional: true},
+  bordePlaca: {nombre: "Placas: entera, o bordes confinados y alma por separado", opcional: true},
   // Materiales: datos del proyecto que corrige el ingeniero (rango y norma en criterios/materiales.js).
   // f'c de columnas es el general (el despacho escribe uno solo «en el resto»); los demás, opcionales,
   // solo cuando el ingeniero los indica aparte: sin casos que los resuelvan no se le pregunta en cada plano.

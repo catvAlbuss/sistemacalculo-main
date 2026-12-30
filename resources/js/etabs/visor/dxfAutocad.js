@@ -19,6 +19,8 @@
 //  - las cotas traen los puntos con otros códigos (la línea de cota en 15, el centro en 13);
 //  - los sombreados con borde curvo traen puntos de ajuste que esa versión no tiene;
 //  - el primer contorno de cada sombreado va marcado como exterior;
+//  - la definición de una imagen (IMAGEDEF) sale con el alto de su píxel en 12, y va en 21; sin su tamaño
+//    no se puede escribir: se omite con las imágenes que la usan;
 //  - OBJECTS trae XRECORD sin dueño y diccionarios que apuntan a objetos que no se escribieron.
 // Objetos que la librería escribe a medias y nadie usa en el archivo.
 const SOBRAN = new Set(["XRECORD", "MLEADERSTYLE"]);
@@ -63,6 +65,13 @@ export function dxfParaAutocad(texto) {
   }
   const semilla = l.findIndex((v, i) => i % 2 === 1 && v.trim() === "$HANDSEED");
   if (semilla > 0) mayor = Math.max(mayor, parseInt(l[semilla + 2], 16) || 0);
+  // Imágenes: la definición sin tamaño de píxel no se escribe, ni la imagen que la usa, ni su reactor.
+  const rotas = new Set();
+  for (const {que, h, pares} of registrosDeImagen(l)) if (que === "IMAGEDEF" && !definicionDeImagen(pares)) rotas.add(h);
+  if (rotas.size) for (const {que, h, pares} of registrosDeImagen(l)) {
+    if (que !== "IMAGEDEF" && pares.some((p) => p[0] === "340" && rotas.has(p[1].trim().toUpperCase()))) for (const p of [["", h], ...pares.filter((p) => p[0] === "360")]) rotas.add(p[1].trim().toUpperCase());
+  }
+  for (const h of rotas) vivos.delete(h);
   const nuevo = () => (++mayor).toString(16).toUpperCase();
   // Un DXF reabierto anuncia el diccionario de estilos de trazado, pero la librería no lo vuelve a
   // escribir: solo cuenta si el objeto está; si no, se crea (sin él AutoCAD rechaza las capas).
@@ -83,6 +92,7 @@ export function dxfParaAutocad(texto) {
     if (que === "SECTION") seccion = pares.find((p) => p[0] === "2")?.[1].trim() ?? "";
     if (seccion === "CLASSES" && !hayProxy) continue;
     if (SOBRAN.has(que)) continue;
+    if (rotas.size && DE_IMAGEN.has(que) && rotas.has(pares.find((p) => p[0] === "5")?.[1].trim().toUpperCase())) continue;
     if (grosorEnIndice) for (const p of pares) if (p[0] === "370") p[1] = String(grosorDeIndice(Number(p[1])));
     const ajeno = pares.findIndex((p) => p[0] === "1001");
     if (ajeno >= 0) {
@@ -157,6 +167,7 @@ export function dxfParaAutocad(texto) {
       continue;
     }
     else if (que === "HATCH") salen = sombreado(pares);
+    else if (que === "IMAGEDEF") salen = definicionDeImagen(pares);
     else if (seccion === "OBJECTS" && que === "DICTIONARY") {
       salen = [];
       for (let k = 0; k < pares.length; k++) {
@@ -178,6 +189,30 @@ export function dxfParaAutocad(texto) {
   const s = out.findIndex((v, i) => i % 2 === 1 && v.trim() === "$HANDSEED");
   if (s > 0) out[s + 2] = (mayor + 1).toString(16).toUpperCase();
   return `${out.join("\r\n")}\r\n`;
+}
+
+const DE_IMAGEN = new Set(["IMAGE", "IMAGEDEF", "IMAGEDEF_REACTOR"]);
+
+// Registros de imagen del DXF: tipo, handle y pares. (Un plano sin imágenes no se vuelve a recorrer entero
+// por pares: solo se buscan sus nombres.)
+function registrosDeImagen(l) {
+  const salen = [];
+  for (let i = 0; i + 1 < l.length; i += 2) {
+    if (l[i].trim() !== "0" || !DE_IMAGEN.has(l[i + 1].trim())) continue;
+    const pares = [];
+    for (let k = i + 2; k + 1 < l.length && l[k].trim() !== "0"; k += 2) pares.push([l[k].trim(), l[k + 1]]);
+    salen.push({que: l[i + 1].trim(), h: (pares.find((p) => p[0] === "5")?.[1] ?? "").trim().toUpperCase(), pares});
+  }
+  return salen;
+}
+
+// Tamaño del píxel de una imagen: ancho en 11 y alto en 21 (la librería escribe el alto en 12). Sin el 21
+// AutoCAD descartaba el dibujo entero. Devuelve los pares corregidos, o null si no se conoce el tamaño.
+function definicionDeImagen(pares) {
+  const i = pares.findIndex((p) => p[0] === "11"), alto = pares.find((p, k) => k > i && (p[0] === "21" || p[0] === "12"));
+  if (i < 0 || !alto || !(Number(pares[i][1]) > 0) || !(Number(alto[1]) > 0)) return null;
+  const resto = pares.filter((p) => p !== alto);
+  return [...resto.slice(0, i + 1), ["21", alto[1]], ...resto.slice(i + 1)];
 }
 
 // Tramos con dibujo (74 ≠ 0) sin su estilo (340): se deja el tramo sin el dibujo.

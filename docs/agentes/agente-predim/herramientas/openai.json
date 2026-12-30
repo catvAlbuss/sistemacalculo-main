@@ -268,6 +268,8 @@
               "mallaCimentacion",
               "aceroCimentacion",
               "espesorMuro",
+              "parasoles",
+              "bordePlaca",
               "fcColumnas",
               "fcColumnetas",
               "fcVigas",
@@ -1149,6 +1151,64 @@
         "required": [
           "tipo"
         ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "capas_plano",
+      "description": "Capas del plano abierto cuando otro despacho usa nombres propios: sin argumentos dice qué se leyó en cada una; con capa y papel la corrige (y lo recuerda para los próximos planos). Solo con lo que diga el ingeniero.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "capa": {
+            "type": "string",
+            "description": "nombre de la capa, tal como está en el plano"
+          },
+          "papel": {
+            "type": "string",
+            "enum": [
+              "eje",
+              "columna",
+              "muro",
+              "puerta",
+              "ventana",
+              "texto",
+              "cota",
+              "mueble",
+              "piso",
+              "proyeccion",
+              "otro"
+            ]
+          },
+          "olvidar": {
+            "type": "boolean",
+            "description": "borra lo confirmado antes"
+          }
+        }
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "emitir_construccion",
+      "description": "Comprueba si las láminas están listas para construcción y lista lo que falta. Si no falta nada, el ingeniero responsable lo declara con el botón y el sello pasa a PARA CONSTRUCCIÓN. Nunca afirmes que un plano es apto para construir sin esta herramienta.",
+      "parameters": {
+        "type": "object",
+        "properties": {}
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "memoria_calculo",
+      "description": "Genera la memoria de cálculo de estructuras en Word después del metrado, con las mismas secciones y acero de las láminas. Si el usuario todavía no la tiene habilitada, dile que estará disponible pronto. No afirmes que la generaste sin el resultado de esta herramienta.",
+      "parameters": {
+        "type": "object",
+        "properties": {}
       }
     }
   }

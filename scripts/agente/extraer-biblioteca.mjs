@@ -212,7 +212,7 @@ const ancho = (c) => c.x1 - c.x0, alto = (c) => c.y1 - c.y0;
 // Unidades del dibujo por metro, por el radio típico de las burbujas de eje (como el inventario).
 export function unidadesDelPlano(burbujas) {
   const r = mediana(burbujas.map((b) => b.radio));
-  return r == null ? 1 : r >= 40 ? 1000 : r >= 4 ? 100 : 1;
+  return r == null ? 1 : r >= 80 ? 1000 : r >= 4 ? 100 : 1;
 }
 
 // Burbujas de eje: círculo con un nombre corto (1–4 caracteres) en su centro.
@@ -607,7 +607,7 @@ function local(it, P, esc) {
  * @param {{prohibidas?: Set<string>}} opciones  palabras del cliente a descartar
  * @returns {{piezas: object[], descartes: object[], unidadesPorMetro: number}}
  */
-export function extraerPiezas(items, {prohibidas = new Set(), achurados = []} = {}) {
+export function extraerPiezas(items, {prohibidas = new Set(), achurados = [], curvas = []} = {}) {
   const burbujas = burbujasDeEje(items);
   const k = unidadesDelPlano(burbujas);
   const textos = items.filter((i) => i.tipo === 'texto' && i.centro);
@@ -661,6 +661,8 @@ export function extraerPiezas(items, {prohibidas = new Set(), achurados = []} = 
     });
     // Achurados del ingeniero (concreto, relleno, muros) dentro de la caja de la pieza.
     const achuradosDentro = achurados.filter((h) => h.puntos.every((q) => contiene(caja, q)) && !h.puntos.some((q) => enRotulo(q)));
+    // Arcos (dobleces de varillas, ganchos): no deciden la caja, solo completan el dibujo.
+    const curvasDentro = curvas.filter((h) => h.puntos.every((q) => contiene(caja, q)) && !h.puntos.some((q) => enRotulo(q)));
     const textosPieza = dentro.filter((i) => i.tipo === 'texto');
     if (tipoTitulo === 'notas' ? textosPieza.length < 4 : dentro.length - textosPieza.length < 8) { descartes.push({tipo: tipoTitulo, titulo: nombre, motivo: 'la caja quedó casi vacía (solo el título)'}); continue; }
     // Corte: de cimiento corrido si sus textos lo dicen.
@@ -677,11 +679,13 @@ export function extraerPiezas(items, {prohibidas = new Set(), achurados = []} = 
     const oy = y0 != null ? y0 : caja.y0;
     const P = (p) => ({x: r3((p.x - ox) / esc), y: r3((p.y - oy) / esc)});
     const entidades = [], descartadosCliente = [];
+    const conCurva = new Set(curvasDentro.filter((h) => h.completa).map((h) => h.id));
     for (const it of dentro) {
+      if (it.tipo === 'poli' && conCurva.has(it.id)) continue; // va con sus curvas
       if (it.tipo === 'texto' && esTextoDeCliente(it.texto, prohibidas)) { descartadosCliente.push(it.id); continue; }
       entidades.push(local(it, P, esc));
     }
-    for (const h of achuradosDentro) entidades.push(local(h, P, esc));
+    for (const h of [...achuradosDentro, ...curvasDentro]) entidades.push(local(h, P, esc));
     const cajaLocal = {x0: r3((caja.x0 - ox) / esc), y0: r3((caja.y0 - oy) / esc), x1: r3((caja.x1 - ox) / esc), y1: r3((caja.y1 - oy) / esc)};
     const nivelesLocales = niveles.map((n) => ({sigla: n.sigla, etiqueta: n.etiqueta, cota: n.cota, y: r3((n.y - oy) / esc)}));
     const parametros = {};
@@ -819,7 +823,7 @@ async function main() {
     const codigo = codigoDeProyecto(p.grupo);
     if (!c) { indice.noAisladas.push({proyecto: codigo, modulo: p.id, motivo: 'sin caché (correr volcar-planos.mjs)'}); continue; }
     const t0 = Date.now();
-    const {piezas, descartes} = extraerPiezas(c.items, {prohibidas: prohibidasDe.get(p.grupo) ?? new Set(), achurados: c.achurados ?? []});
+    const {piezas, descartes} = extraerPiezas(c.items, {prohibidas: prohibidasDe.get(p.grupo) ?? new Set(), achurados: c.achurados ?? [], curvas: c.curvas ?? []});
     let n = 0;
     for (const pieza of piezas) {
       const h = huella(pieza);

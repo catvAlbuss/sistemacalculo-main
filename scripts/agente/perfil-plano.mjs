@@ -20,5 +20,5 @@ const {items} = aplanarModelo(db.tables.blockTable.modelSpace.newIterator().toAr
 fase(`aplanar (${items.length} elementos)`);
 const vistas = detectarVistas(items);
 fase(`vistas (${vistas.length})`);
-for (const v of vistas) leerVista(items, v, v.radio >= 40 ? 1000 : v.radio >= 4 ? 100 : 1);
+for (const v of vistas) leerVista(items, v, v.radio >= 80 ? 1000 : v.radio >= 4 ? 100 : 1);
 fase('leer columnas de todas las vistas');

@@ -37,11 +37,12 @@ const arriba5 = (v) => Math.ceil(v / 0.05 - 1e-9) * 0.05;
 
 // sotanos: los de lectura/nivelesBajoTierra.js (más profundo primero, con su cota). espesor: el que fijó el
 // ingeniero, si lo hizo. Devuelve {espesor, capas, vertical, horizontal, alturas, alto, avisos, fuentes}.
-export function muroDeSotano(sotanos = [], {espesor = null} = {}) {
+// tope: N.P.T. de la losa que lo corona (el primer piso elevado sobre la vereda); sin él, el terreno (±0.00).
+export function muroDeSotano(sotanos = [], {espesor = null, tope = 0} = {}) {
   const avisos = [];
-  // Alto de cada tramo: del piso del nivel al piso del nivel de arriba; el más alto, hasta el terreno (±0.00).
+  // Alto de cada tramo: del piso del nivel al piso del nivel de arriba; el más alto, hasta su losa.
   const alturas = sotanos.map((s, i) => {
-    const arriba = i + 1 < sotanos.length ? sotanos[i + 1].cota : 0;
+    const arriba = i + 1 < sotanos.length ? sotanos[i + 1].cota : tope;
     return Number.isFinite(s.cota) && Number.isFinite(arriba) ? Math.round((arriba - s.cota) * 100) / 100 : null;
   });
   const conocidas = alturas.filter((h) => h > 0);
@@ -63,7 +64,7 @@ export function muroDeSotano(sotanos = [], {espesor = null} = {}) {
   if (porConfirmar.length) avisos.push(`Cota de ${porConfirmar.map((s) => `${s.nombre} ${s.cota.toFixed(2)}`).join(" y ")}: la tomé de los N.P.T. negativos del plano por orden de profundidad; confírmala.`);
   avisos.push(`Muro de sótano e=${e.toFixed(2)} m con el acero MÍNIMO de la E.060 (14.3); el diseño por empuje del terreno (E.060 9.2.5) necesita el peso unitario, la cohesión y el ángulo de fricción del EMS (E.050 art. 33.3): POR VERIFICAR antes de construir.`);
   return {
-    espesor: Math.round(e * 100) / 100, capas, vertical, horizontal, alturas,
+    espesor: Math.round(e * 100) / 100, capas, vertical, horizontal, alturas, tope,
     alto: conocidas.length === alturas.length ? Math.round(conocidas.reduce((s, h) => s + h, 0) * 100) / 100 : null,
     recubrimiento: {exterior: MURO_SOTANO.recubrimientoExterior, interior: MURO_SOTANO.recubrimientoInterior},
     porVerificar: true, avisos, fuentes: MURO_SOTANO.fuentes,

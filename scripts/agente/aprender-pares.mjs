@@ -33,7 +33,7 @@ const salidaModulo = resolve(raiz, 'resources/js/ingenieria/aprendizaje/casosApr
 dm.AcDbDatabaseConverterManager.instance.register(dm.AcDbFileType.DWG, new AcDbLibreDwgMainThreadConverter());
 instalarRecorteXclip({AcDbLibreDwgConverter, AcDbBlockReference: dm.AcDbBlockReference});
 
-const escalaPorBurbuja = (radio) => (radio >= 40 ? 1000 : radio >= 4 ? 100 : 1); // como estructuraPlano.js
+const escalaPorBurbuja = (radio) => (radio >= 80 ? 1000 : radio >= 4 ? 100 : 1); // como estructuraPlano.js
 
 async function leer(ruta) {
   const db = new dm.AcDbDatabase();

@@ -42,7 +42,7 @@ const areaVarilla = (barra) => {
 // Armado de columna para el .e2k con el MISMO refuerzo del cuadro de columnas (refuerzoMinimo:
 // cuantía 1 %, Ø5/8") —o el que dejó verificado el diseño de Análisis Estructural (`n`)— en el
 // patrón "R-n2-n3" de ETABS (diseno/patronColumna.js), que el diseño de columnas verifica.
-export function armadoColumnaE2k({b, h, area, forma = null, espesor = null, n = null}) {
+export function armadoColumnaE2k({b, h, area, forma = null, espesor = null, n = null, estribado = null}) {
   const C = CRITERIOS.columnas;
   const nCuadro = Number(n) > 0 ? Number(n) : refuerzoMinimo(Number(area) > 0 ? Number(area) : areaColumna({b, h, forma, espesor})).n;
   const p = patronColumna({b, h, forma, n: nCuadro});
@@ -50,8 +50,9 @@ export function armadoColumnaE2k({b, h, area, forma = null, espesor = null, n = 
   const ramas = (k) => Math.max(2, Math.ceil(k / 2));
   return {
     n: p.total, nCuadro, texto: `${p.total}Ø${C.barra}`, barra: C.barra, n2: p.n2, n3: p.n3, patron: p.patron,
-    areaBarra: areaVarilla(C.barra), estribo: C.estribo, areaEstribo: areaVarilla(C.estribo),
-    espaciamiento: 0.1, recubrimiento: C.recubrimiento, ramas2: ramas(p.n2), ramas3: ramas(p.n3),
+    areaBarra: areaVarilla(C.barra), estribo: estribado?.estribo ?? C.estribo, areaEstribo: areaVarilla(estribado?.estribo ?? C.estribo),
+    // La separación de la zona de confinamiento, como el cuadro (E.060 21.6.4).
+    espaciamiento: estribado?.s ?? 0.1, recubrimiento: C.recubrimiento, ramas2: ramas(p.n2), ramas3: ramas(p.n3),
   };
 }
 
@@ -137,24 +138,34 @@ export function modeloE2k({estructura, modelo, datos = {}, nombre = "modelo", R0
 
   // ---- Secciones ----
   const secciones = new Map(); // nombre → {b, h, tipo: Column|Beam}
-  const seccion = (prefijo, b, h, tipo, forma = null, espesor = null, area = null, n = null) => {
+  const seccion = (prefijo, b, h, tipo, forma = null, espesor = null, area = null, n = null, estribado = null) => {
     const nombre = `${prefijo}-${cm(b)}X${cm(h)}${forma ? `X${cm(espesor)}` : ""}`;
-    if (!secciones.has(nombre)) secciones.set(nombre, {b, h, tipo, forma, espesor, armado: tipo === "Column" ? armadoColumnaE2k({b, h, area, forma, espesor, n}) : null});
+    if (!secciones.has(nombre)) secciones.set(nombre, {b, h, tipo, forma, espesor, armado: tipo === "Column" ? armadoColumnaE2k({b, h, area, forma, espesor, n, estribado}) : null});
     return nombre;
   };
   // Columnas en L o T con su sección real ("Concrete L" / "Concrete Tee") y cada columna girada como
   // en la planta (orientacionColumna). Las que no se pudieron orientar las avisa dudasDeLectura.
   // Varillas del cuadro de columnas dibujado ("12Ø5/8\""), que ya trae el diseño aplicado.
-  const varillasDelCuadro = (tipo) => Number(/^(\d+)\s*Ø/.exec(modelo?.refuerzoColumnas?.find((r) => r.tipo === tipo)?.refuerzo ?? "")?.[1]) || null;
+  // Con dos diámetros ("8Ø3/4\" + 2Ø5/8\""), las de Ø5/8" que dan la misma área.
+  const varillasDelCuadro = (tipo) => {
+    const barras = [...String(modelo?.refuerzoColumnas?.find((r) => r.tipo === tipo)?.refuerzo ?? "").matchAll(/(\d+)\s*Ø\s*(\d(?:\/\d)?")/g)].map((m) => ({n: Number(m[1]), d: m[2]}));
+    if (barras.length < 2) return barras[0]?.n ?? null;
+    return Math.ceil(barras.reduce((s, x) => s + x.n * areaVarilla(x.d), 0) / areaVarilla(CRITERIOS.columnas.barra) - 1e-6);
+  };
+  const equivalentes = new Set();
   const seccionColumna = (c) => {
     const o = orientacionColumna(c), e = Number(c.espesor);
     const forma = (c.forma === "L" || c.forma === "T") && e > 0 && e < Math.min(o.D, o.B) ? c.forma : null;
-    return {nombre: seccion(c.tipo || "C", o.B, o.D, "Column", forma, e, c.area, varillasDelCuadro(c.tipo)), ang: o.ang};
+    return {nombre: seccion(c.tipo || "C", o.B, o.D, "Column", forma, e, c.area, varillasDelCuadro(c.tipo), modelo?.refuerzoColumnas?.find((r) => r.tipo === c.tipo)?.estribado ?? null), ang: o.ang};
   };
 
   // Sección de cada columna ANTES de escribir el archivo (la tabla de secciones va antes que las
   // asignaciones; registrarlas al asignar dejaba a las columnas sin su FRAMESECTION).
-  for (const pt of puntos) ({nombre: pt.seccion, ang: pt.ang} = seccionColumna(pt.columnas[0]));
+  for (const pt of puntos) {
+    ({nombre: pt.seccion, ang: pt.ang} = seccionColumna(pt.columnas[0]));
+    if (orientacionColumna(pt.columnas[0]).equivalente) equivalentes.add(pt.columnas[0].tipo);
+  }
+  if (equivalentes.size) supuestos.push(`${[...equivalentes].join(", ")}: sección de lados no paralelos; en el análisis va un rectángulo con la misma área y la misma relación de inercias, girado con sus ejes principales.`);
   // (los nudos sin columna se agregan después, en los cruces de vigas)
 
   // ---- Vigas: tramos entre columnas consecutivas sobre cada eje ----
@@ -219,7 +230,8 @@ export function modeloE2k({estructura, modelo, datos = {}, nombre = "modelo", R0
       if (vigas.some((v) => (v.i === a && v.j === b) || (v.i === b && v.j === a))) continue;
       // El tramo con la medida que fijó el ingeniero, piso por piso (techo y entrepiso pueden diferir).
       const fijas = pisos.map((_, n) => {
-        const planta = modelo?.plantas?.length ? modelo.plantas[n === pisos.length - 1 ? modelo.plantas.length - 1 : 0] : null;
+        const planta = modelo?.plantas?.length ? (([...ps]) => ps[n === pisos.length - 1 ? ps.length - 1 : 0])(modelo.plantas.filter((p) => !p.nombre)) // las que llevan nombre (sótano, caseta) no son pisos del pórtico
+          : null;
         const s = (planta?.vigas ?? modelo?.vigas ?? []).find((v) => v.fija && v.eje === E.nombre && v.entre?.length === 2 && [a, b].every((pt) => pt.columnas.some((c) => v.entre.includes(c.eje))));
         return s ? seccion("V", s.b, s.h, "Beam") : null;
       });

@@ -38,7 +38,7 @@ const rutaEventos = resolve(raiz, 'storage/app/private/aprendizaje/eventos.jsonl
 // de la regla). Desconocida → null (la regla usa 0.40, como en producción sin el dato).
 const ZONA = {vinchos: 0.25, ilo: 0.45};
 
-const escalaDe = (radio) => (radio >= 40 ? 1000 : radio >= 4 ? 100 : 1);
+const escalaDe = (radio) => (radio >= 80 ? 1000 : radio >= 4 ? 100 : 1);
 const NO_PLANTA = /TABIQUER|CIMIENTO\s+CORRIDO|SOBRECIMIENTO|CORTE|DETALLE|ELEVACI|ESCALERA|CUADRO|PORCELANATO|CER[AÁ]MICO/i;
 const CIMENTACION = /CIMENTACI|PLATEA|ZAPATA/i;
 const TECHO = /TECHO|AZOTEA|CUBIERTA/i;

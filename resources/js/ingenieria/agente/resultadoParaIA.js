@@ -4,6 +4,8 @@
 export function resultadoParaIA(r) {
   if (!r || typeof r !== "object" || Array.isArray(r)) return r;
   const out = {...r};
+  // El permiso para emitir solo lo usa el botón: la IA no declara por el ingeniero (skills/emision.js).
+  if (r.opciones?.some?.((o) => o.args?.declaro)) out.opciones = r.opciones.map(({texto}) => ({texto}));
   // ver_metrado: la misma tabla venía en partidas y dentro del mensaje.
   if (typeof r.partidas === "string" && typeof r.mensaje === "string" && r.partidas && r.mensaje.includes(r.partidas)) delete out.partidas;
   // Revisión con la norma: solo los puntos incompletos, con lo que les falta.

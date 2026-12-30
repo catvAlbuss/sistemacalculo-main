@@ -29,7 +29,7 @@ const RIESGO = {
   MESH: "mallas",
 };
 
-const escalaPorBurbuja = (radio) => (radio >= 40 ? 1000 : radio >= 4 ? 100 : 1);
+const escalaPorBurbuja = (radio) => (radio >= 80 ? 1000 : radio >= 4 ? 100 : 1);
 const tipoDe = (e) => String(e?.dxfTypeName ?? "").toUpperCase();
 const esProxy = (e) => /PROXY/.test(tipoDe(e)) || Boolean(e?.originalDxfName && e?.proxyGraphic !== undefined);
 const nombreProxy = (e) => String(e?.originalDxfName || e?.originalClassName || tipoDe(e) || "PROXY").toUpperCase();
@@ -165,6 +165,7 @@ export function diagnosticarLectura({database, items = [], vistas = null, codigo
     avisos.push(`Plano pesado: ${peso.bloquesSinUso} definiciones de bloque sin usar con ${peso.entidadesSinUso.toLocaleString("es-PE")} objetos (${parte} % del archivo). Abrirlo y trabajarlo es más lento. En AutoCAD: -PURGE → Todo → anidado (Sí), luego AUDIT y guarda; o WBLOCK solo de las plantas que necesitas.`);
   }
   if (!database?.insunits) avisos.push("El dibujo no declara unidades: deduzco la escala por el tamaño de las burbujas de eje.");
+  if (vs.some((v) => v.sinBurbuja)) avisos.push("Los ejes no tienen burbuja: los deduje de las letras y números en la punta de cada línea. Revisa sus nombres antes de seguir.");
   for (const l of lecturas.filter((x) => x.error)) avisos.push(`No pude leer la vista ${l.titulo}: ${l.error}.`);
 
   // Qué plano es: si no es una arquitectura, decirlo en vez de "no encontré ejes".

@@ -81,7 +81,7 @@ test('agent runs the requested skill, returns a short Spanish reply and strips r
   assert.match(out.reply, /^Dibujé el primer nivel de una casa de 9 x 22 m con 3 dormitorio/);
   assert.equal(steps[0].result.ok, true);
   assert.ok(db.tables.blockTable.modelSpace.newIterator().toArray().length > 100);
-  assert.equal(bodies[0].tools.length, 44); // + calcular // + anotar_lamina (cotas, notas y llamadas) // + verificar_albanileria // + columnetas // + norma_elemento // + aplicar_rigidez // + cambiar_elemento // + editar_laminas (cambia lo ya dibujado) // + estilo del despacho (aprender_estilo, estado_estilo, olvidar_estilo) // + informe_arquitectura (lectura antes de dibujar) // + justificar y preferencia_laminas (norma de cada decisión y pedidos del cliente) // + revisar_norma, ciclo_completo // + puente con Análisis Estructural (3) y aprender del cliente (aprender_correcciones, estado_aprendizaje, olvidar_aprendizaje)
+  assert.equal(bodies[0].tools.length, 47); // + memoria_calculo // + emitir_construccion // + capas_plano // + calcular // + anotar_lamina (cotas, notas y llamadas) // + verificar_albanileria // + columnetas // + norma_elemento // + aplicar_rigidez // + cambiar_elemento // + editar_laminas (cambia lo ya dibujado) // + estilo del despacho (aprender_estilo, estado_estilo, olvidar_estilo) // + informe_arquitectura (lectura antes de dibujar) // + justificar y preferencia_laminas (norma de cada decisión y pedidos del cliente) // + revisar_norma, ciclo_completo // + puente con Análisis Estructural (3) y aprender del cliente (aprender_correcciones, estado_aprendizaje, olvidar_aprendizaje)
   assert.ok(JSON.stringify(steps[0].result).length < 1200, 'tool results stay compact');
   // La herramienta respondió bien: no se paga una segunda llamada solo para redactar.
   assert.equal(bodies.length, 1);
@@ -104,7 +104,7 @@ test('the agent never claims what did not happen: failed tool, malformed tool ca
   // 2) Ollama 500 "XML syntax error" (qwen3.5:4b escribió mal la llamada): un reintento.
   let llamadas = 0;
   replies = [{choices: [{message: {role: 'assistant', content: 'Hola, ¿qué plano reviso?'}}]}];
-  out = await runAgent({text: 'hola', context, settings: {baseUrl: 'http://x/v1', model: 'qwen3.5:4b'}, fetchImpl: async () => {
+  out = await runAgent({text: 'hola', context, settings: {baseUrl: 'http://x/v1', model: 'qwen3.5:4b', rutaDirecta: false}, fetchImpl: async () => {
     llamadas++;
     if (llamadas === 1) return {ok: false, status: 500, text: async () => '{"error":{"message":"XML syntax error on line 3: element <function> closed by </parameter>"}}'};
     return respuesta(replies.shift());
@@ -143,14 +143,18 @@ test('clear requests run directly without the model (zero tokens) and never pick
     if (!r) continue;
     directas++;
     assert.equal(r.tool, c.herramienta, c.pedido);
-    assert.deepEqual(r.args, c.argumentos, c.pedido);
+    // El caso dice lo mínimo; la única adición admitida es el valor que el propio pedido trae («maciza»).
+    const {valor, ...sinValor} = r.args;
+    if (valor !== undefined && c.argumentos.valor === undefined) assert.ok([valor, String(Math.round(Number(valor) * 100))].some((v) => c.pedido.toLowerCase().includes(v)), c.pedido);
+    assert.deepEqual(c.argumentos.valor === undefined ? sinValor : r.args, c.argumentos, c.pedido);
   }
   assert.ok(directas >= 15, `${directas} of ${CASOS_EVALUACION.length} requests without the model`);
   // Datos del proyecto dichos en el chat: directo a Datos del proyecto, leídos sin IA (antes el
   // modelo los confundía con una corrección y perdía el Df).
   assert.deepEqual(rutaDirecta('según el estudio de suelos el Df es 2.50 m'), {tool: 'datos_proyecto', args: {df: '2.50'}});
   // Correcciones, preguntas y pedidos de dibujo con datos van al modelo.
-  for (const q of ['la losa es maciza, corrígelo', 'explícame la estructura de este plano', 'genera el plano de estructuras con Df 2.50']) assert.equal(rutaDirecta(q), null, q);
+  assert.deepEqual(rutaDirecta('la losa es maciza, corrígelo'), {tool: 'corregir_estructura', args: {decision: 'losa', valor: 'maciza'}});
+  for (const q of ['explícame la estructura de este plano', 'genera el plano de estructuras con Df 2.50']) assert.equal(rutaDirecta(q), null, q);
   // runAgent no llama al modelo para un pedido directo.
   const context = createDrawingContext({getDatabase: () => newDb(6), dm});
   let llamadas = 0;

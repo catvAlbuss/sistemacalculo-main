@@ -173,7 +173,8 @@ test('compuerta: luz por confirmar, junta sísmica y columnas sin orientar dejan
   assert.deepEqual(enLectura(junta), [{a: 'I', b: 'J', d: 0.05}]);
   // Un eje auxiliar sin columnas a 5 cm no es una junta.
   assert.deepEqual(enLectura({...junta, columnas: junta.columnas.filter((c) => c.eje !== '1/J')}), []);
-  const base = {modelo: {cimentacion: {}}, datos: {}};
+  // Un modelo mínimo completo: sin columnas, vigas o Hz el estado ya sería «falta» por sí solo.
+  const base = {modelo: {cimentacion: {hz: 0.6, df: 1.5}, refuerzoColumnas: [{tipo: 'C1'}], vigas: [{eje: 'A'}]}, datos: {}};
   assert.notEqual(estadoDeUso(base).nivel, 'NO_USAR');
   assert.equal(estadoDeUso({...base, dudas: dudasDeLectura(junta)}).nivel, 'NO_USAR');
 });

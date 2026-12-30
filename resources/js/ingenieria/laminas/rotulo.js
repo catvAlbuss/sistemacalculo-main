@@ -27,12 +27,21 @@ export const CAMPOS_PROYECTO = [
   {campo: "codigoModular", etiqueta: "Código modular", ejemplo: "Código modular"},
 ];
 
+// Casillas que un rótulo firmado no puede llevar en blanco: sin dato quedan marcadas (nunca inventadas) y se piden.
+export const PENDIENTE_ROTULO = "POR COMPLETAR";
+const OBLIGATORIOS = [["entidad", "entidad o propietario"], ["proyecto", "nombre del proyecto"], ["ubicacion", "ubicación"], ["especialista", "proyectista"], ["cip", "CIP del proyectista"], ["revisor", "quién revisa"]];
+export const faltantesDelRotulo = (valores) => OBLIGATORIOS.filter(([c]) => !String(valores[c] ?? "").trim()).map(([campo, nombre]) => ({campo, nombre}));
+
 // Etiquetas de un rótulo de arquitectura → campo.
 const ETIQUETAS = [
   [/^PROYECTO\b/i, "proyecto"], [/^(ENTIDAD|PROPIETARIO|CLIENTE)\b/i, "entidad"], [/^REGI[OÓ]N\b/i, "region"], [/^(DEPARTAMENTO|DPTO)\b/i, "region"],
   [/^PROVINCIA\b/i, "provincia"], [/^DISTRITO\b/i, "distrito"], [/^LOCALIDAD\b/i, "localidad"], [/^C[OÓ]D(?:IGO)?\.?\s*LOCAL\b/i, "codigoLocal"],
   [/^C[OÓ]D(?:IGO)?\.?\s*MODULAR\b/i, "codigoModular"], [/^CUI\b/i, "cui"],
 ];
+
+// Nombre de un ambiente de la planta: nunca es el lugar del proyecto ("DEPÓSITO SUM" quedó como ubicación).
+const AMBIENTE = /\b(DEP[OÓ]SITO|SUM|AULA|SS\.?\s*HH|BA[ÑN]O|COCINA|SALA|COMEDOR|DORMITORIO|PATIO|PASADIZO|CORREDOR|ESCALERA|HALL|VEREDA|ALMAC[EÉ]N|OFICINA|DIRECCI[OÓ]N|LABORATORIO|COCHERA|LAVANDER[IÍ]A|JARD[IÍ]N|CUARTO|N\.?P\.?T|PLANTA|CORTE|ELEVACI[OÓ]N)\b/i;
+const DE_LUGAR = new Set(["region", "provincia", "distrito", "localidad"]);
 
 // Datos del rótulo de la arquitectura: el valor va después de los dos puntos
 // ("REGIÓN: HUÁNUCO") o es el texto más cercano a la derecha en la misma fila.
@@ -45,7 +54,7 @@ export function datosDesdeArquitectura(items) {
     const despues = t.texto.split(/:\s*/).slice(1).join(": ").trim();
     if (despues) { datos[regla[1]] = despues; continue; }
     const alto = t.alto || 0.1;
-    const fila = textos.filter((o) => o !== t && o.centro.x > t.centro.x && o.centro.x - t.centro.x < alto * 60 && Math.abs(o.centro.y - t.centro.y) < alto * 0.7 && !ETIQUETAS.some(([re]) => re.test(o.texto.trim())));
+    const fila = textos.filter((o) => o !== t && o.centro.x > t.centro.x && o.centro.x - t.centro.x < alto * 60 && !(DE_LUGAR.has(regla[1]) && AMBIENTE.test(o.texto)) && Math.abs(o.centro.y - t.centro.y) < alto * 0.7 && !ETIQUETAS.some(([re]) => re.test(o.texto.trim())));
     const valor = fila.sort((a, b) => a.centro.x - b.centro.x)[0];
     if (valor && !/^[:.\s]*$/.test(valor.texto)) datos[regla[1]] = valor.texto.replace(/^[:\s]+/, "").trim();
   }
@@ -55,6 +64,13 @@ export function datosDesdeArquitectura(items) {
 // Ancho de un texto en unidades de dibujo con la fuente del visor (medido en pantalla:
 // una línea de 92 caracteres en mayúsculas a h=0.081 ocupa 5.79 → ~0.85 h por mayúscula).
 export const anchoTexto = (s, h) => [...String(s)].reduce((a, c) => a + (/[A-ZÁÉÍÓÚÑ@%MW]/.test(c) ? 0.85 : /[0-9]/.test(c) ? 0.68 : /[il.,:;'|!]/.test(c) ? 0.32 : c === " " ? 0.34 : 0.66), 0) * h;
+
+// Ancho real de un texto impreso en Arial: anchos de la fuente (milésimas de em) sobre el alto de la
+// mayúscula (0.716 em), que es lo que AutoCAD toma como altura. anchoTexto se queda corto un 8–12 % en
+// títulos y renglones en mayúsculas: el subrayado no llegaba al final y las notas cruzaban el cuadro vecino.
+const ARIAL = {" ": 278, "'": 191, "\"": 355, "@": 1015, "%": 889, "&": 667, M: 833, W: 944, m: 833, w: 722, I: 278, J: 500, "+": 584, "=": 584, "±": 549, "≤": 549, "≥": 549, "°": 400, "·": 333, "²": 333, "³": 333, "×": 584, "→": 1000, "—": 1000};
+for (const [w, cs] of [[222, "ijl"], [278, "ft.,:;/|!"], [333, "r-()[]"], [500, "ckvxyz"], [556, "abdeghnopqsuL0123456789–_?$#"], [611, "FTZ"], [667, "ABEKPSVXY"], [722, "CDHNRU"], [778, "GOQØø"]]) for (const c of cs) ARIAL[c] = w;
+export const anchoArial = (s, h) => ([...String(s).normalize("NFD").replace(/[\u0300-\u036f]/g, "")].reduce((a, c) => a + (ARIAL[c] ?? 600), 0) / 716) * h;
 
 // Parte el texto en renglones de ancho máximo a la altura h.
 function renglones(valor, ancho, h) {
@@ -75,10 +91,13 @@ function renglones(valor, ancho, h) {
 export function textoEnCasilla(campo, valor, {capa = L.LAMINA, max = Math.max(campo.lineas ?? 1, 1)} = {}) {
   if (valor === undefined || valor === null || String(valor).trim() === "") return [];
   let h = campo.alto, lineas = renglones(valor, campo.ancho, h);
-  while ((lineas.length > max || lineas.some((l) => anchoTexto(l, h) > campo.ancho)) && h > campo.alto * 0.55) {
-    h *= 0.93;
+  // minimo: letra mínima impresa; si a ese alto no entra en sus renglones, usa los demás que caben en la casilla.
+  const minimo = campo.minimo ?? campo.alto * 0.55;
+  while ((lineas.length > max || lineas.some((l) => anchoTexto(l, h) > campo.ancho)) && h > minimo) {
+    h = Math.max(h * 0.93, minimo);
     lineas = renglones(valor, campo.ancho, h);
   }
+  max = Math.max(max, campo.lineasMax ?? 0);
   if (lineas.length > max) lineas = [...lineas.slice(0, max - 1), lineas.slice(max - 1).join(" ")];
   const paso = (campo.interlineado ?? campo.alto * 1.5) * (h / campo.alto);
   const color = CAPAS_DESPACHO[capa];

@@ -39,8 +39,8 @@ test('a standard detail comes out with no overlapping text at the sheet letter s
   assert.ok([1, 1.25, 50 / 35, 50 / 30, 2].includes(c.nominal), `standard scale, got ${c.nominal}`);
   // Los textos ya traen el alto final: la caja que reserva la composición es la real.
   for (const p of c.primitivas.filter((q) => q.type === 'text')) assert.ok(p.h >= LETRA_FINAL / c.nominal - 1e-3, p.value);
-  // El título más ancho que el dibujo se parte en renglones, como los del ingeniero.
-  assert.match(c.primitivas.find((p) => /^DETALLE/.test(p.value)).value, /\\P/);
+  // El título va entero, en uno o más renglones; que no se encime ya lo comprueba pares().
+  assert.equal(c.primitivas.find((p) => /^DETALLE/.test(p.value)).value.replace(/\\P/g, ' ').replace(/\s+/g, ' ').trim(), 'DETALLE TÍPICO PARA REFUERZO DE TABIQUERÍA');
   // La nota larga repetida en cada paño también.
   assert.ok(c.primitivas.filter((p) => /^ANTES DE VACIAR/.test(p.value)).every((p) => /\\P/.test(p.value)));
 });
@@ -62,4 +62,19 @@ test('the final sheet check splits a long one-line note that overlaps before shr
   assert.equal(r.quedan, 0);
   assert.match(es[0].contents, /\\P/);
   assert.equal(es[0].height, 0.037, 'split, not shrunk');
+});
+
+test('a leftover strip of the neighbouring panel is removed, the title and long notes stay', () => {
+  const p = pieza(), textos = (c) => c.primitivas.filter((q) => q.type === 'text' && /^MURO/.test(q.value)).length;
+  // Hiladas de ladrillo: el detalle real tiene más de cien trazos.
+  for (let k = 0; k < 3; k++) for (let j = 1; j < 14; j++) p.entidades.push({tipo: 'poli', capa: '0', puntos: [{x: k, y: 0.2 + j * 0.07}, {x: k + 0.9, y: 0.2 + j * 0.07}], cerrada: false});
+  const antes = contenidoEstandar(p, {}), xs = (c) => Math.max(...c.primitivas.flatMap((q) => (q.points ?? (q.a ? [q.a, q.b] : [])).map((a) => a[0])));
+  // Una raya del paño que cortó el recorte y su rótulo repetido, separados del detalle (módulo 14 de Vinchos).
+  p.entidades.push({tipo: 'poli', capa: '0', puntos: [{x: 3.02, y: 0.2}, {x: 3.02, y: 1.2}], cerrada: false});
+  p.entidades.push({tipo: 'texto', capa: 'TEXTO', centro: {x: 3.1, y: 0.7}, texto: MURO, alto: 0.014, ancla: 8});
+  p.parametros.caja = {...p.parametros.caja, x1: Math.max(p.parametros.caja.x1, 3.15)};
+  const c = contenidoEstandar(p, {});
+  assert.equal(textos(c), textos(antes));
+  assert.ok(Math.abs((xs(c) - xs(antes))) < 0.02);
+  assert.ok(c.primitivas.some((q) => q.type === 'text' && /^DETALLE/.test(q.value)));
 });

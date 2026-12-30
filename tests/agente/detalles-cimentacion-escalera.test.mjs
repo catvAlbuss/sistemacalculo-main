@@ -8,7 +8,7 @@ import {aceroLateralViga, disenarVigaCimentacion} from '../../resources/js/ingen
 import {cisternaCompleta} from '../../resources/js/ingenieria/diseno/cisterna.js';
 import {disenarEscalera} from '../../resources/js/ingenieria/diseno/escalera.js';
 import {cuadroVigaCimentacion, tiposVigaCimentacion, corteCisterna} from '../../resources/js/ingenieria/laminas/detallesCimentacion.js';
-import {predimensionarEscalera, detallesEscaleraPorTramo} from '../../resources/js/ingenieria/planos/escaleraPlano.js';
+import {predimensionarEscalera, detallesEscaleraPorTramo, partesDeEscalera} from '../../resources/js/ingenieria/planos/escaleraPlano.js';
 
 const textos = (c) => c.primitivas.filter((p) => p.type === 'text').map((p) => p.value);
 
@@ -69,12 +69,13 @@ test('corte A-A de cisterna: espesores del despacho, malla E.060 y sin altura de
 });
 
 test('escalera: acero verificado por tramo, cerrado si la garganta lo pide (E.060 9.2.1, 9.7.2-3)', () => {
-  // ilo (3 tramos de 7 peldaños, entrepiso 3.50) y un plano nuevo de 2.89 m: Ø1/2" @0.20 del despacho alcanza.
+  // ilo (3 tramos de 7 peldaños, entrepiso 3.50) y un plano nuevo de 2.89 m: la luz va de viga a viga.
   for (const [esc, h] of [[{tramos: [{peldanos: 7, huella: 0.3, ancho: 1.7}]}, 3.5], [{tramos: [{peldanos: 8, huella: 0.25, ancho: 1.2}, {peldanos: 8, huella: 0.25, ancho: 1.2}]}, 2.89]]) {
     const dim = predimensionarEscalera(esc, h);
     const d = disenarEscalera(dim);
     assert.equal(d.cumple, true, d.avisos.join('; '));
-    assert.deepEqual([d.long.barra, d.long.separacion], ['1/2"', 0.2]);
+    // Entre descansos de 1.70 la luz es 4.90 y el Ø1/2" se cierra a 0.15; en la de 1.20 alcanza el del despacho.
+    assert.deepEqual([d.long.barra, d.long.separacion], ['1/2"', dim.Lh > 4 ? 0.15 : 0.2]);
     assert.ok(d.long.As >= Math.max(d.asFlex, d.asMin) - 1e-9);
     assert.ok(d.transv.As >= d.asMin - 1e-9 && d.transv.separacion <= Math.min(3 * dim.garganta, 0.4) + 1e-9);
   }
@@ -100,4 +101,22 @@ test('detalle de escalera por tramo: cotas de paso y contrapaso, anclaje en el c
   assert.ok(inferior.points.some(([, y]) => Math.abs(y - (H - r)) < 0.01), 'y cruza hasta la cara de arriba del descanso');
   // Tramo II: sin cimiento, nace en el descanso con su viga.
   assert.ok(!textos(t2).some((t) => /CIMIENTO/.test(t)));
+});
+
+test('escalera: la viga y el descanso dibujados son los que se calculan y se miden', () => {
+  const dim = predimensionarEscalera({tramos: [{peldanos: 10, huella: 0.3, ancho: 1.8}, {peldanos: 10, huella: 0.3, ancho: 1.8}]}, 3.5);
+  assert.equal(dim.descanso, 1.8, 'descanso no menor que el ancho del tramo (RNE A.010)');
+  const det = detallesEscaleraPorTramo(dim), v = det[0].viga;
+  assert.ok(det[0].contenido.primitivas.some((p) => p.type === 'text' && p.value === '1.80'), 'la cota del descanso es la del cálculo');
+  // La luz del cálculo es la distancia dibujada entre los apoyos.
+  assert.ok(Math.abs(dim.Lh - Math.max(9 * 0.3 + 1.8, 1.8 + 9 * 0.3 + v.b)) < 0.01);
+  for (const d of det) {
+    assert.ok(textos(d.contenido).some((t) => t.includes(`VIGA ${v.b.toFixed(2)}x${v.h.toFixed(2)}`)));
+    assert.ok(textos(d.contenido).includes(`${v.armado.sup.n}Ø${v.armado.sup.barra} SUP. + ${v.armado.inf.n}Ø${v.armado.inf.barra} INF.`));
+  }
+  assert.ok(v.cumple && v.h >= v.luz / 16 - 1e-9);
+  const partes = partesDeEscalera(dim, det, 2), viga = partes.find((p) => /^Viga/.test(p.nombre));
+  assert.equal(viga.veces, 4, 'una por tramo y por nivel');
+  assert.ok(Math.abs(viga.concreto - v.b * (v.h - dim.garganta) * v.luz) < 1e-9, 'solo lo que cuelga de la losa');
+  assert.equal(partes.find((p) => /^Cimiento/.test(p.nombre)).veces, 1);
 });

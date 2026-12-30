@@ -48,7 +48,9 @@ export function afirmaciones(s) {
   if (!losas.length) lista.push({dato: "techo sin losa (cobertura liviana)", prueba: (ts) => !ts.some((t) => /PLANO DE LOSA ALIGERADA/i.test(t))});
   for (const eje of s.porticos ?? []) hay(`pórtico del eje ${eje}`, new RegExp(`P[OÓ]RTICOS?\\s+(?:DEL\\s+)?EJE\\s+${esc(eje)}(?:\\s|-|$)`, "i"));
   if (s.techo) {
-    hay(`techo a dos aguas PTE ${Math.round(s.techo.pendiente * 100)}%`, new RegExp(`PTE\\s*=?\\s*${Math.round(s.techo.pendiente * 100)}\\s*%`, "i"));
+    // El plano puede escribirla entera o con decimales (42.74 % es el 43 % del resumen): se compara el número.
+    const pte = s.techo.pendiente * 100;
+    lista.push({dato: `techo a dos aguas PTE ${Math.round(pte)}%`, prueba: (ts) => ts.some((t) => [...t.matchAll(/PTE\.?\s*=?\s*(\d+(?:[.,]\d+)?)\s*%/gi)].some((m) => Math.abs(Number(m[1].replace(",", ".")) - pte) <= 0.51))});
     hay(`cumbrera +${s.techo.cumbrera.toFixed(2)}`, new RegExp(`\\+\\s*${numero(s.techo.cumbrera)}`));
   }
   if (Number.isFinite(s.altura)) hay(`${s.techo ? "alero" : "techo"} +${s.altura.toFixed(2)}`, new RegExp(`\\+\\s*${numero(s.altura)}`));
@@ -71,9 +73,12 @@ export function afirmacionesDeDecisiones(decisiones = {}, resumen = {}) {
   const lista = [];
   const macizas = {};
   for (const l of resumen?.losas ?? []) for (const [m, n] of Object.entries(l.macizas ?? {})) macizas[m] = (macizas[m] ?? 0) + n;
-  const total = Object.values(macizas).reduce((a, n) => a + n, 0);
+  // Las que el modelo lleva fuera de las plantas de losa (techo de cisterna): se cuentan, no se callan. Una maciza
+  // rotulada que no está en ninguno de los dos sigue saliendo como diferencia.
+  const aparte = Object.values(resumen?.macizasAparte ?? {}).reduce((a, n) => a + n, 0);
+  const total = Object.values(macizas).reduce((a, n) => a + n, 0) + aparte;
   const rotulos = (ts) => ts.reduce((a, t) => a + (/(LOSA\s+)?MACIZA\s+E\s*=\s*\d/i.test(t) ? 1 : 0), 0);
-  if ((resumen?.losas ?? []).length) lista.push({dato: `${total} paño(s) de losa maciza rotulados`, prueba: (ts) => rotulos(ts) === total});
+  if ((resumen?.losas ?? []).length || aparte) lista.push({dato: `${total} paño(s) de losa maciza rotulados`, prueba: (ts) => rotulos(ts) === total});
   if (decisiones.losaMaciza === false) lista.push({dato: "sin losa maciza en baños (lo que decidiste)", prueba: () => !macizas["baños"]});
   if (decisiones.losaMaciza === true) lista.push({dato: "losa maciza en baños (lo que decidiste)", prueba: () => macizas["baños"] > 0});
   return lista;

@@ -8,16 +8,19 @@ import {ejesDesdeColumnas} from "../../lectura/ejesDeducidos.js";
 import {ejesSinLeer, leerVista, textoPlano, columnasDesdePostes} from "../../lectura/lectorPlano.js";
 import {continuarColumnas} from "../../lectura/continuidadColumnas.js";
 import {firmaDeLectura, marcasDeLectura, modeloDeLectura, textoDeLectura} from "../../lectura/modeloLectura.js";
+import {textoDeCapas} from "./capas.js";
 import {nivelesBajoTierra, perimetroBajoTierra} from "../../lectura/nivelesBajoTierra.js";
+import {nivelesRotulados} from "../../planos/porticoPlano.js";
 import {cisternasEnPlanta, murosDelEdificio} from "../../planos/cimentacionPlano.js";
 import {laminaEstructuras} from "../../laminas/laminaEstructuras.js";
-import {completarPlanta, laminasConPlantillaPorTramos} from "../../laminas/laminasPlantilla.js";
+import {completarPlanta, corregirColumnasConPisos, laminasConPlantillaPorTramos, parasolesDelEdificio} from "../../laminas/laminasPlantilla.js";
 import {CAMPOS_TECNICOS, datosTecnicos, parametrosSismicos} from "../../criterios/datosProyecto.js";
-import {cajaTexto, seEncima, desencimarTextos, planearSeparacion} from "../../laminas/cajasTexto.js";
+import {cajaTexto, seEncima, desencimarTextos, planearSeparacion, destacharTextos} from "../../laminas/cajasTexto.js";
 import {paresCercanos} from "../../laminas/indiceEspacial.js";
 import {rasgosDeArquitectura, geometriaDeLecturas, integrarGeometriaAprendida, proponer, textoPropuesta, casosDeUso, DECISIONES, nivelDeTitulo, rangoDeNivelesDeTitulo, nombreVisible} from "../../aprendizaje/casos.js";
 import {CASOS, EVENTOS_USO} from "../../aprendizaje/casosAprendidos.js";
 import {registrarEvento, eventosDeUso, rasgosParaGuardar} from "../../aprendizaje/registro.js";
+import {firmaModelo} from "../../memoria/memoriaCalculo.js";
 import {metradoEstructuras, aplicarCorrecciones, criteriosMetrado} from "../../metrado/metrado.js";
 import {terminosAprendidos} from "../../metrado/terminologia.js";
 import {descargarPlanilla} from "../../metrado/planillaExcel.js";
@@ -35,8 +38,9 @@ import {revisarContraNorma, textoRevisorNorma} from '../../laminas/revisorNorma.
 import {efectoEntre, fotoDelDibujo} from "../efectoDibujo.js";
 import {PARAMETROS_MATERIALES, CLAVES_MATERIALES, esMaterial, valorMaterial, validarMaterial, materialesDelProyecto, conMateriales, textoMateriales, textoValorMaterial, avisosDeIntegracion, valoresDeMateriales} from '../../criterios/materiales.js';
 import {estadoDeUso, textoEstadoDeUso} from '../estadoDeUso.js';
+import {auditarMetrado, filasDeMetrado, textoAuditoria} from '../../metrado/auditoria.js';
 import {dudasDeLectura} from '../../analisis/fidelidad.js';
-import {cambiosDe, columnasConCambios, lecturaConCambios} from '../cambiosElementos.js';
+import {cambiosDe, columnasConCambios, lecturaConCambios, mismoCruce} from '../cambiosElementos.js';
 import {columnetasAgregadasDe, proponerColumnetas} from '../columnetasAgregadas.js';
 import {anotacionesDe, reaplicarAnotaciones} from './anotaciones.js';
 import {avisoRotulo, identidadDe, revisarIdentidad} from '../identidadPlano.js';
@@ -46,7 +50,7 @@ const listaCapas = (value) => String(value ?? "").split(/[,;]/).map((capa) => ca
 
 // Unidades del dibujo por metro según el radio de las burbujas de eje
 // (0.2-0.6 m en la práctica): más confiable que INSUNITS, que a veces miente.
-const escalaPorBurbuja = (radio) => (radio >= 40 ? 1000 : radio >= 4 ? 100 : 1);
+const escalaPorBurbuja = (radio) => (radio >= 80 ? 1000 : radio >= 4 ? 100 : 1);
 
 // El plano sin lo que dibujó el agente: de ahí salen todas las decisiones. Con sus propias láminas en el
 // texto, al rehacerlas se leía a sí mismo (su «PTE» convertía un techo plano en uno a dos aguas).
@@ -65,6 +69,9 @@ async function propuestaDelPlano(ctx) {
   const lecturas = vistas.map((vista) => ({titulo: vista.titulo, lectura: leerVista(items, vista, escalaPorBurbuja(vista.radio))}));
   const textos = items.filter((it) => it.tipo === "texto" && it.texto).map((it) => it.texto);
   const rasgos = rasgosDeArquitectura(lecturas, textos);
+  // Torre con una sola planta (tanque elevado): sus títulos no dicen los niveles, pero los N.P.T. y N.T.T. sí los rotulan.
+  // Solo si las plantas dan un nivel: con dos plantas o más mandan ellas (ILO 3 rotula también el techo de la escalera).
+  if (!(Number(rasgos.niveles) > 1)) rasgos.niveles = nivelesRotulados(textos);
   const uso = casosDeUso([...EVENTOS_USO, ...await (ctx.eventosDeUso ?? eventosDeUso)()]);
   const propuesta = proponer(rasgos, [...CASOS, ...uso]);
   const lecturaActual = geometriaDeLecturas(lecturas);
@@ -86,14 +93,21 @@ export function losaTechoParaGeneracion(niveles, decision, usarDecision) {
   };
 }
 
+// En un solo nivel, losa o cubierta liviana cambia vigas, columnas y cimentación: mientras el ingeniero no lo
+// responda ni lo corrija, sale escrito en la lámina y no solo en el chat (VINCHOS 13).
+export function techoPorConfirmar(niveles, decision, decisionesSesion = []) {
+  return Number(niveles) <= 1 && decision?.aviso !== null && correccionesDeSesion(decisionesSesion).losaDeTecho === undefined;
+}
+
 // Última corrección del ingeniero por decisión, en los términos del generador.
 export function correccionesDeSesion(decisiones = []) {
   const ultimo = {};
   for (const d of decisiones ?? []) ultimo[d.clave] = d.valor;
   const o = {};
   if (["zapatas", "platea"].includes(ultimo.cimentacion)) o.cimentacion = ultimo.cimentacion;
+  if (["entera", "bordes"].includes(ultimo.bordePlaca)) o.bordePlaca = ultimo.bordePlaca;
   if (Number(ultimo.espesorLosa) > 0) o.espesorLosa = Number(ultimo.espesorLosa);
-  for (const k of ["losaDeTecho", "techoDosAguas", "mallaCimentacion", "cimientoCorrido"]) if (typeof ultimo[k] === "boolean") o[k] = ultimo[k];
+  for (const k of ["losaDeTecho", "techoDosAguas", "mallaCimentacion", "cimientoCorrido", "parasoles"]) if (typeof ultimo[k] === "boolean") o[k] = ultimo[k];
   // «Maciza en el semisótano» es solo la losa de ese nivel; lo demás sigue la regla (aligerado salvo pedido).
   if (typeof ultimo.losa === "string" && /s[oó]tano/.test(ultimo.losa)) o.losaSotanos = {[/semi/.test(ultimo.losa) ? "semisotano" : "sotano"]: /maciz/.test(ultimo.losa) ? "maciza" : "aligerada"};
   else if (typeof ultimo.losa === "string") {
@@ -246,7 +260,7 @@ const TEMAS = {
   losa: /losa|maciz|aligerad/, espesorLosa: /losa|aligerad|maciz/, losaDeTecho: /techo|losa|cobertura|ultimo (nivel|piso)|azotea|cubierta/,
   techoDosAguas: /aguas|techo|inclinad|cobertura|pendiente|cubierta/, mallaCimentacion: /malla|baston/,
   fcColumnas: /f'?c\b|resistencia|concreto|\b(175|210|245|280|350)\b/, fcColumnetas: /columnet|f'?c\b|concreto/,
-  estribos: /estribo/, columnasComoArquitectura: /\bcolumnas?\b|\bplacas?\b/,
+  estribos: /estribo/, parasoles: /parasol|fachada|c-?z\b/, bordePlaca: /placa|borde|alma|c-?z\b|confin/, columnasComoArquitectura: /\bcolumnas?\b|\bplacas?\b/,
   aceroCimentacion: /acero|avero|fierro|varilla|barra|ø|\d\/\d/, espesorMuro: /muro|tabique|tabiquer|ladrillo|albanil|soga|cabeza/,
   fcVigas: /viga|f'?c\b|concreto|resistencia/, fcLosa: /losa|aligerad|maciz|viguet|f'?c\b|concreto/, fcCimentacion: /cimenta|platea|zapata|f'?c\b|concreto/,
   fy: /\bf'?y\b|fluencia|grado|acero|a615|a706/,
@@ -269,12 +283,13 @@ function fueraDeTema(clave, ctx) {
 // antes cualquier cosa que no fuera «sí» contaba como «no» («5/8» apagaba la malla sin avisar).
 function valorDeDecision(clave, valor) {
   const t = String(valor ?? "").trim().toLowerCase();
-  if (["cimientoCorrido", "losaDeTecho", "columnasComoArquitectura", "techoDosAguas", "mallaCimentacion"].includes(clave)) {
+  if (["cimientoCorrido", "losaDeTecho", "columnasComoArquitectura", "techoDosAguas", "mallaCimentacion", "parasoles"].includes(clave)) {
     if (/^(s[ií]\b|s[ií]$|true$|1$|lleva|con\b|malla|complet)/.test(t)) return true;
     if (/^(no\b|no$|false$|0$|sin\b|solo|s[oó]lo|bast)/.test(t)) return false;
     return null;
   }
   if (clave === "aceroCimentacion") return aceroDeTexto(t);
+  if (clave === "bordePlaca") return /borde|separad|alma|confin/.test(t) ? "bordes" : /enter|complet|toda|junt/.test(t) ? "entera" : null;
   // Muro: «13 cm», «0.13», «de soga» o «de cabeza» (ancho de ladrillo de las planillas del despacho).
   if (clave === "espesorMuro") {
     if (/\bsoga\b/.test(t)) return criteriosMetrado().ladrillo(0.15);
@@ -347,7 +362,26 @@ function mensajeSinEstructura(ctx) {
   let id = null;
   try { id = identificarPlano(planoArq(ctx).items ?? []); } catch { /* sin lectura: el mensaje de siempre */ }
   if (id && !["arquitectura", "mixto", "desconocido"].includes(id.tipo)) return mensajeTipoDePlano(id);
-  return "Es una planta, pero no encontré ejes con su burbuja ni columnas dibujadas (ni capas COL, PLACA o ESTRUC). Si los ejes existen, revisa que estén en una capa de ejes con su círculo y su letra o número; si no, dibuja las columnas como polilíneas cerradas y propongo los ejes desde ellas.";
+  return "Es una planta, pero no encontré ejes con su burbuja ni columnas dibujadas (ni capas COL, PLACA o ESTRUC). Si sabes en qué capa están, dímelo así: «los ejes están en la capa X». Si los ejes existen, revisa que estén en una capa de ejes con su círculo y su letra o número; si no, dibuja las columnas como polilíneas cerradas y propongo los ejes desde ellas.";
+}
+
+// Lo que se entrega con una estructura liviana supuesta, y lo que hace falta para salir del supuesto.
+export function textoLiviana(s, modelo) {
+  const ps = modelo?.estructuraLiviana?.postes ?? [];
+  return `Estructura liviana (SUPUESTO: ${ps.length} postes${ps[0] ? ` de ${ps[0].b.toFixed(2)}x${ps[0].h.toFixed(2)} m` : ""} y ninguna columna de concreto en la arquitectura): cimiento corrido ${s.anchoCimiento.toFixed(2)} m en ${s.cimientoCorrido} tramos y cubierta liviana con sus correas. El diseño de los postes, su anclaje a la cimentación y el levantamiento por viento quedan pendientes de dato.`;
+}
+export const PREGUNTA_LIVIANA = "Así no se puede sellar para construcción. ¿De qué material y sección son los postes? Si son columnas de concreto, dime su sección (por ejemplo «columnas de 0.25x0.25 en los cruces») y genero el expediente completo con ella.";
+
+/**
+ * Sección de los postes cuando son, sin duda, de una estructura liviana; null si puede ser una mala lectura.
+ * Umbrales: ninguna columna leída; lado mayor < 0.25 m, el mínimo de una columna de pórtico (E.060 21.6.1.2);
+ * misma sección en todos (±2 cm, tolerancia del dibujo) y en al menos 4 cruces, que son un paño cerrado (criterio del despacho).
+ */
+export function postesLivianos({columnas = [], postes = []} = {}) {
+  if (columnas.length || postes.length < 4) return null;
+  const {b, h} = postes[0];
+  const iguales = postes.every((p) => Math.max(p.b, p.h) < 0.25 - 1e-9 && Math.abs(p.b - b) <= 0.02 && Math.abs(p.h - h) <= 0.02);
+  return iguales ? {b, h, supuesta: true} : null;
 }
 
 export function leerEstructura(ctx, capasTexto, vistaPedida) {
@@ -360,10 +394,14 @@ export function leerEstructura(ctx, capasTexto, vistaPedida) {
     // Postes chicos en los cruces (ILO 11: 0.15x0.15): estructura liviana, no pórticos de concreto.
     const postes = elegida.lectura.postes ?? [];
     // El ingeniero ya dijo qué columnas van en los cruces («columnas de 0.25x0.25 en los cruces»).
-    const pedida = ctx.memoria.columnasEnCruces;
+    // Sin su respuesta y con postes de estructura liviana sin duda (postesLivianos), se sigue con ellos: supuesto visible.
+    const pedida = ctx.memoria.columnasEnCruces ?? postesLivianos(elegida.lectura);
     if (postes.length && pedida) {
       Object.assign(elegida.lectura, columnasDesdePostes(postes, pedida));
-      avisoPostes = `Columnas de ${pedida.b.toFixed(2)}x${pedida.h.toFixed(2)} m en los ${postes.length} cruces donde la arquitectura tiene postes, como indicaste.`;
+      if (pedida.supuesta) for (const c of elegida.lectura.columnas) c.posteLiviano = true; // con la sección del ingeniero son columnas
+      avisoPostes = pedida.supuesta
+        ? `SUPUESTO: en ${postes.length} cruces la arquitectura dibuja postes de ${pedida.b.toFixed(2)}x${pedida.h.toFixed(2)} m y ninguna columna de concreto; los tomé como estructura liviana (metálica o de madera) y entrego cimiento corrido y cubierta, sin pórticos ni platea. Su material, sección, anclaje y el levantamiento por viento quedan pendientes de dato. Si lleva columnas de concreto, dime su sección (por ejemplo «columnas de 0.25x0.25 en los cruces») y genero todo.`
+        : `Columnas de ${pedida.b.toFixed(2)}x${pedida.h.toFixed(2)} m en los ${postes.length} cruces donde la arquitectura tiene postes, como indicaste.`;
     }
   }
   if (elegida && elegida.lectura.columnas.length < 2) {
@@ -380,6 +418,7 @@ export function leerEstructura(ctx, capasTexto, vistaPedida) {
     const estructura = {
       columnas, escala: k, vista: `#${vista.indice} ${vista.titulo || "sin título"}`,
       ...(vista.ejesRepetidos ? {ejesRepetidos: vista.ejesRepetidos} : {}),
+      ...(lectura.columnasDescartadas ? {columnasDescartadas: lectura.columnasDescartadas} : {}), // sale como duda de lectura
       ejesNombrados: lectura.ejes, tipos: lectura.tipos, columnetas: lectura.columnetas, listaColumnetas: lectura.listaColumnetas,
       caja: vista.caja, titulo: vista.titulo, ejesSinLeer: ejesSinLeer(planoArq(ctx).items, vista),
       ejes: {x: [], y: []}, ignorados: {bloques: 0, sombreados: 0}, capas: [...new Set(columnas.flatMap((c) => c.capas))],
@@ -703,7 +742,9 @@ export const ESTRUCTURA_SKILLS = [
       const rasgos = ctx.memoria.propuesta?.rasgos ?? (await propuestaDelPlano(ctx).catch(() => ({}))).rasgos ?? null;
       const corregidas = aplicarCorrecciones(met, eventos, rasgos);
       met.rasgos = rasgosParaGuardar(rasgos ?? {});
+      met.firma = firmaModelo(ctx.memoria.modeloEstructural); // de qué versión de las láminas sale
       ctx.memoria.metrado = met;
+      const auditoria = auditarMetrado(filasDeMetrado(met.partidas));
       const tot = (re) => met.partidas.filter((p) => !p.titulo && re.test(p.item)).reduce((s, p) => s + p.total, 0);
       const r2 = (v) => (Math.round(v * 100) / 100).toFixed(2);
       let excel = "";
@@ -717,7 +758,7 @@ export const ESTRUCTURA_SKILLS = [
         mensaje: `${generado}Metrado de estructuras de ${met.proyecto ?? "el proyecto"} (${met.partidas.filter((p) => !p.titulo).length} partidas): ` +
           `excavación ${r2(met.resumen.excavacion)} m³; concreto ${r2(met.resumen.concreto)} m³ (cimentación ${r2(tot(/^02\.03\.0[12]\.01$/))}, columnas ${r2(tot(/^02\.03\.06\.01\.01$/))}, vigas ${r2(tot(/^02\.03\.07\.01\.01$/))}, losa ${r2(tot(/^02\.03\.1(?:1|2)\.01$/))}); ` +
           `acero ${r2(met.resumen.acero)} kg; encofrado ${r2(met.resumen.encofrado)} m².${corregidas ? ` Apliqué ${corregidas} corrección(es) que el despacho hizo en un plano parecido.` : ""}${excel}`,
-        avisos: met.notas,
+        avisos: [...met.notas, ...(auditoria.length ? [textoAuditoria(auditoria, 5)] : [])],
       };
     },
   },
@@ -754,14 +795,16 @@ export const ESTRUCTURA_SKILLS = [
       const motivo = motivoDelIngeniero(args.motivo, ctx);
       // Lo que regía antes de esta corrección (para el «ya estaba así» y para deshacer).
       const previo = ctx.memoria.decisionesSesion?.findLast((d) => d.clave === clave)?.valor;
+      const dibujada = clave === "cimentacion" ? ctx.memoria.modeloEstructural?.cimentacion?.tipo ?? null : null;
       const {propuesto} = await aprender(ctx, {clave, valor, motivo});
-      const regia = previo ?? propuesto;
+      // En la cimentación manda lo que la lámina tenía dibujado: la propuesta guardada puede ser otra.
+      const regia = previo ?? dibujada ?? propuesto;
       delete ctx.memoria.propuesta; // la próxima propuesta ya la incluye
       delete ctx.memoria.preguntaAbierta; // si respondía a una pregunta del agente, ya está
       (ctx.memoria.decisionesSesion ??= []).push({clave, valor, porque: motivo});
       const v = typeof valor === "boolean" ? (valor ? "sí" : "no") : valor;
       const rehechas = await rehacerLaminas(ctx);
-      const r = conLaminasRehechas(`Cambié ${DECISIONES[clave].nombre} a ${v}${propuesto !== null && propuesto !== valor ? ` (yo había propuesto ${typeof propuesto === "boolean" ? (propuesto ? "sí" : "no") : propuesto})` : ""}; lo tendré en cuenta en los planos parecidos.`, rehechas, {yaEra: regia === valor});
+      const r = conLaminasRehechas(`${regia === valor ? `${DECISIONES[clave].nombre} ya era ${v}` : `Cambié ${DECISIONES[clave].nombre} a ${v}`}${regia !== null && regia !== undefined && regia !== valor ? ` (antes: ${typeof regia === "boolean" ? (regia ? "sí" : "no") : regia})` : ""}; lo tendré en cuenta en los planos parecidos.`, rehechas, {yaEra: regia === valor});
       if (r.ok && !r.sinCambios && regia !== null && regia !== undefined && regia !== valor) r.deshacer = {herramienta: "corregir_estructura", texto: `Deshacer: ${DECISIONES[clave].nombre} vuelve a ${typeof regia === "boolean" ? (regia ? "sí" : "no") : regia}`, args: {decision: clave, valor: typeof regia === "boolean" ? (regia ? "sí" : "no") : String(regia)}};
       // Qué acero quedó dibujado (la separación la pone el agente si el ingeniero solo dio el diámetro).
       const cim = rehechas?.ok ? ctx.memoria.modeloEstructural?.cimentacion : null;
@@ -928,7 +971,7 @@ export const ESTRUCTURA_SKILLS = [
         const datosAntes = ctx.datosProyecto?.() ?? {};
         const niveles = Number(datosAntes.niveles) > 0 ? Number(datosAntes.niveles) : rasgos?.niveles ?? 1;
         // Lo que ya decidió el ingeniero en el pedido (cimentacion) no se vuelve a preguntar.
-        const c = consultasDelPlano({rasgos, propuesta, ambientes, niveles, suelo: datosAntes.suelo, pendienteAnotada: pendienteAnotadaEn(items)});
+        const c = consultasDelPlano({rasgos, propuesta, ambientes, niveles, suelo: datosAntes.suelo, pendienteAnotada: pendienteAnotadaEn(items), fachada: fachadaYPlacas(ctx, e, items, niveles)});
         c.consultas = c.consultas.filter((x) => !(x.clave === "cimentacion" && ["platea", "zapatas"].includes(args.cimentacion)));
         let respuestas = {};
         const guiada = ctx.memoria.construccion?.respuestas;
@@ -1011,6 +1054,7 @@ export const ESTRUCTURA_SKILLS = [
         if (resultado.ok) {
           ctx.memoria.ultimaGeneracion = {clave, firma, args: {...(args.vista ? {vista: args.vista} : {}), ...(args.cimentacion ? {cimentacion: args.cimentacion} : {})}};
           delete ctx.memoria.metrado;
+          delete ctx.memoria.memoriaCalculo;
           const faltan = columnetasPorProponer(ctx, e);
           if (faltan) resultado = {...resultado, columnetasFaltan: faltan,
             avisos: [...(resultado.avisos ?? []), `Hay ${faltan} encuentros o extremos de muro sin columna ni columneta: la arquitectura no las trae. Pídeme «propón las columnetas» y las marco para que elijas; sin ellas faltan en los planos y en el metrado.`]};
@@ -1083,11 +1127,17 @@ function pendienteAnotadaEn(items = []) {
 const ETAPAS_CONSTRUCCION = [
   {id: "lectura", titulo: "Lectura de la arquitectura"},
   {id: "suelo", titulo: "Suelo y cimentación"},
-  {id: "losas", titulo: "Losas y techo"},
+  {id: "losas", titulo: "Losas, techo y placas"},
   {id: "dibujo", titulo: "Dibujo de las láminas"},
 ];
-const CLAVES_ETAPA = {suelo: ["cimentacion", "mallaCimentacion"], losas: ["losaMaciza", "espesorLosa", "losaDeTecho", "techoDosAguas"]};
-const CORTAS = {qadm: "Presión admisible", techoDosAguas: "Techo a dos aguas", niveles: "Niveles", categoria: "Categoría", suelo: "Perfil de suelo", cimentacion: "Cimentación", mallaCimentacion: "Malla completa o bastones en la cimentación", aceroCimentacion: "Acero de cimentación", espesorMuro: "Espesor de muros", losaMaciza: "Losa maciza en baños", espesorLosa: "Espesor de aligerado", losaDeTecho: "Losa en el techo"};
+const CLAVES_ETAPA = {suelo: ["cimentacion", "mallaCimentacion"], losas: ["losaMaciza", "espesorLosa", "losaDeTecho", "techoDosAguas", "parasoles", "bordePlaca"]};
+const CORTAS = {parasoles: "Parasoles de concreto", bordePlaca: "Placas: enteras o por bordes", qadm: "Presión admisible", techoDosAguas: "Techo a dos aguas", niveles: "Niveles", categoria: "Categoría", suelo: "Perfil de suelo", cimentacion: "Cimentación", mallaCimentacion: "Malla completa o bastones en la cimentación", aceroCimentacion: "Acero de cimentación", espesorMuro: "Espesor de muros", losaMaciza: "Losa maciza en baños", espesorLosa: "Espesor de aligerado", losaDeTecho: "Losa en el techo"};
+
+// Lo que hace falta preguntar por «C-Z» (consultas.js): parasoles leídos en la fachada y placas de la planta.
+function fachadaYPlacas(ctx, e, items, niveles) {
+  const lectura = {columnas: e.columnas, ejes: e.ejesNombrados}, placas = (e.columnas ?? []).filter((c) => c.clase === "placa").length;
+  try { return {placas, parasoles: parasolesDelEdificio(items, lectura, e.escala, plantasDeArriba(ctx, items, lectura, niveles).plantasNiveles).length}; } catch { return {placas, parasoles: 0}; }
+}
 
 // Muros que la arquitectura dejó sin confinar: cuántas columnetas propondría la herramienta. Solo si son
 // muchas frente a las dibujadas (unas pocas sueltas son decisión del arquitecto); 0 si no hay que avisar.
@@ -1114,14 +1164,16 @@ export function preguntaDeLectura(ctx, niveles, {vista = ctx.memoria?.construcci
   } catch { return null; } // sin muros legibles la construcción sigue como antes
   const firma = firmaDeLectura(modelo);
   if (ctx.datosProyecto?.()?.lecturaConfirmada === firma || ctx.memoria.lecturaConfirmada === firma) return null;
-  if (soloDudas && !modelo.dudas.length) return null;
+  // Plano con capas de otro despacho: lo leído por su forma se confirma siempre.
+  const capas = textoDeCapas(ctx.readPlan?.().papelesDeCapas);
+  if (soloDudas && !modelo.dudas.length && !capas) return null;
   ctx.memoria.modeloLectura = modelo;
   try {
     ctx.borrarGeneracion?.(CLAVE_LECTURA);
     ctx.iniciarGeneracion?.(CLAVE_LECTURA);
     ctx.draw(marcasDeLectura(modelo), "Agente: lectura por confirmar", {unitsPerMeter: e.escala});
   } catch { /* sin visor: queda el texto */ } finally { ctx.cerrarGeneracion?.(CLAVE_LECTURA); }
-  return {clave: "lectura", firma, pregunta: `${textoDeLectura(modelo)}\n¿Está bien leído tu plano?`, corta: "Lectura",
+  return {clave: "lectura", firma, pregunta: `${capas ? `Este plano no usa nombres de capa conocidos: leí ${capas}.\n` : ""}${textoDeLectura(modelo)}\n¿Está bien leído tu plano?`, corta: "Lectura",
     porque: "Lo marqué en verde sobre tu plano; un error aquí pasa a todas las láminas.", recomendado: "si",
     opciones: [{valor: "si", texto: "Sí, está bien leído"}, {valor: "no", texto: "No, hay algo por corregir"}]};
 }
@@ -1225,7 +1277,7 @@ async function avanzarConstruccion(ctx) {
         const {items} = planoArq(ctx);
         const ambientes = (() => { try { return ambientesDeLosa({lectura: {columnas: e.columnas, ejes: e.ejesNombrados}, items, k: e.escala}); } catch { return []; } })();
         const niveles = Number(k.datos.niveles ?? datos.niveles) || k.rasgos?.niveles || 1;
-        k.consultas = consultasDelPlano({rasgos: {...k.rasgos, niveles}, propuesta: k.propuesta, ambientes, niveles, suelo: k.datos.suelo ?? datos.suelo, pendienteAnotada: pendienteAnotadaEn(items)});
+        k.consultas = consultasDelPlano({rasgos: {...k.rasgos, niveles}, propuesta: k.propuesta, ambientes, niveles, suelo: k.datos.suelo ?? datos.suelo, pendienteAnotada: pendienteAnotadaEn(items), fachada: fachadaYPlacas(ctx, e, items, niveles)});
         k.informesLosa = k.consultas.informes;
       }
       if (!k[`informado_${etapa.id}`]) {
@@ -1297,7 +1349,9 @@ function plantasDeArriba(ctx, items, lectura, niveles) {
       }
     } catch { /* una vista ilegible no impide las láminas */ }
   }
-  return {plantasNiveles, columnasSeguidas, renombradas};
+  const tocadas = cambiosDe(ctx).filter((c) => c.elemento === "columna");
+  const columnasCorregidas = corregirColumnasConPisos(lectura, plantasNiveles.map((p) => p.lectura), (eje) => tocadas.some((c) => (c.cruces ?? []).some((x) => mismoCruce(x, eje)) || !(c.cruces?.length)));
+  return {plantasNiveles, columnasSeguidas, renombradas, columnasCorregidas};
 }
 
 // Piso que cubre cada planta. Una planta típica ("2° A 8° NIVEL") vale para cada piso que cubre. Si
@@ -1373,17 +1427,21 @@ async function generarLaminas(args, ctx, {e, guardados, invalidos, quitadas, mat
         const cimentacionElegida = !respondido("cimentacion") ? undefined
           : elegido.cimentacion === "zapatas" && !pedida ? "zapatas_si_caben" : elegido.cimentacion;
         // Plantas de los niveles de arriba (tabiquería por nivel): la vista de cada nivel con más columnas.
-        const {plantasNiveles, columnasSeguidas, renombradas} = plantasDeArriba(ctx, items, lectura, niveles);
+        const {plantasNiveles, columnasSeguidas, renombradas, columnasCorregidas = []} = plantasDeArriba(ctx, items, lectura, niveles);
         for (const x of renombradas) extra.push(`Hay dos plantas tituladas «${x.titulo}» y ninguna del ${x.nivel}° nivel: tomé como ${x.nivel}° nivel la que está junto a la planta de abajo. Confírmalo.`);
+        if (columnasCorregidas.length) extra.push(`Columnas mal leídas en la planta base y corregidas con la planta de arriba, donde miden igual que otras del edificio: ${columnasCorregidas.map((c) => `${c.eje} (${c.antes} → ${c.ahora})`).join(", ")}. Confírmalo.`);
         if (columnasSeguidas.size) extra.push(`En ${[...columnasSeguidas].join(", ")} los pisos de arriba muestran un muro de menos de 0.15 m sobre la columna: seguí con la columna de la planta base. Confírmalo.`);
         // Azotea (ilo 01–04, 08): parapetos y caseta sobre el último piso, como el "3° nivel" del ingeniero.
         let plantaAzotea = null;
         if (niveles > 1) {
           for (const vista of ctx.readPlan().vistas) {
-            if (!/AZOTEA/i.test(textoPlano(String(vista.titulo ?? "")))) continue;
+            const rotulo = textoPlano(String(vista.titulo ?? "")), c = vista.caja, dentro = (p) => p && p.x > c.x0 && p.x < c.x1 && p.y > c.y0 && p.y < c.y1;
+            const azotea = /AZOTEA/i.test(rotulo) || /TECHO/i.test(rotulo) && items.some((t) => t.tipo === "texto" && /^\W*AZOTEA\b/i.test(textoPlano(String(t.texto ?? ""))) && dentro(t.centro)); // «TECHO» que rotula AZOTEA dentro (ILO 5)
+            if (!azotea && !/TECHO/i.test(rotulo)) continue; // «PLANO DE TECHO» solo si dibuja columnetas de parapeto (ILO 2)
             try {
               const lv = leerVista(items, vista, escalaPorBurbuja(vista.radio));
               const l = {columnas: lv.columnas, ejes: lv.ejes, titulo: vista.titulo, columnetas: lv.listaColumnetas};
+              if (!azotea && lv.listaColumnetas.length < 12) continue;
               const peso = (x) => x.columnas.length * 10 + (x.columnetas?.length ?? 0);
               if (!plantaAzotea || peso(l) > peso(plantaAzotea.lectura)) plantaAzotea = {titulo: vista.titulo, lectura: l, caja: vista.caja, k: escalaPorBurbuja(vista.radio)};
             } catch { /* una vista ilegible no impide las láminas */ }
@@ -1393,7 +1451,7 @@ async function generarLaminas(args, ctx, {e, guardados, invalidos, quitadas, mat
         // sótano, su detalle y su metrado. Sin plantas bajo tierra la lista queda vacía y nada cambia.
         const sotanos = nivelesBajoTierra({items, vistas: ctx.readPlan().vistas, leer: (v) => leerVista(items, v, escalaPorBurbuja(v.radio)), k: (v) => escalaPorBurbuja(v.radio)})
           // La cisterna rotulada en la planta del sótano (con su contorno, en metros de esa planta): su losa de fondo.
-          .map(({lectura: l, k: kS, caja, ...s}) => ({...s, perimetro: perimetroBajoTierra(l),
+          .map(({lectura: l, k: kS, caja, ...s}) => ({...s, lectura: l, k: kS, caja, perimetro: perimetroBajoTierra(l),
             cisternas: cisternasEnPlanta(items, caja, kS).filter((c) => c.contorno).map((c) => ({rotulo: c.rotulo, contorno: c.contorno}))}));
         // Pasillo en volado: las barandas del 2° nivel pasan más allá de las columnas.
         const planta2 = plantasNiveles.find((x) => x.nivel === 2);
@@ -1404,8 +1462,10 @@ async function generarLaminas(args, ctx, {e, guardados, invalidos, quitadas, mat
           // Pedidos del cliente aceptados ("sin columnas en el aligerado"…): se aplican y se anotan.
           preferencias: preferenciasDe(ctx),
           cambios: cambiosDe(ctx),
+          ...(techoPorConfirmar(niveles, decisionTecho, ctx.memoria.decisionesSesion) ? {supuestos: [`Techo con ${losaTecho ? "losa" : "cubierta liviana"}: confirmar si lleva losa o cubierta liviana.`]} : {}),
           niveles, losaTecho, espesorLosa: espLosa, textosOcultos: ctx.readPlan().textosOcultos, plantasNiveles, plantaAzotea, volados,
           ...(sotanos.length ? {sotanos, ...(elegido.losaSotanos ? {losaSotanos: elegido.losaSotanos} : {})} : {}),
+          ...(elegido.parasoles === false ? {parasoles: false} : {}), ...(elegido.bordePlaca === "bordes" ? {bordePlaca: "bordes"} : {}),
           ...(respondido("techoDosAguas") ? {techoDosAguas: elegido.techoDosAguas} : {}),
           // Biblioteca de pórticos del despacho (opcional): si el contexto la trae, los pórticos se
           // adaptan del más parecido que dibujó el ingeniero (planos/porticoBiblioteca.js).
@@ -1460,6 +1520,7 @@ async function generarLaminas(args, ctx, {e, guardados, invalidos, quitadas, mat
         // El modelo de lo dibujado queda para el metrado (metrar_estructura), con los materiales que rigieron.
         if (materiales && r.modelo) r.modelo.materiales = materiales;
         ctx.memoria.modeloEstructural = r.modelo;
+        ctx.memoria.figurasMemoria = r.figuras ?? {};
         // Lo que el diseño todavía no toma de los materiales del proyecto se avisa (no se da por hecho).
         if (materiales) extra.push(...avisosDeIntegracion(materiales));
         ctx.memoria.paqueteLaminas = {cantidad: r.laminas.length, codigos: r.laminas.map((l) => l.codigo), formato: r.formato, pendientes: r.avisos.filter((a) => /pendiente|provisional/.test(a)), origen: r.usarPlantilla === false ? 'composición desde el plano actual' : 'plantilla de referencia explícita'};
@@ -1490,6 +1551,8 @@ async function generarLaminas(args, ctx, {e, guardados, invalidos, quitadas, mat
           vistos.add(clave);
           return true;
         });
+        // Ningún texto tachado por una línea: se corre a un sitio libre o se interrumpe la línea bajo él.
+        r.primitivas = destacharTextos(r.primitivas).primitivas;
         ctx.draw(r.primitivas, `Agente: láminas ${lista(r.laminas.map((l) => l.codigo))} de estructuras`, {unitsPerMeter: k, zoom: {x0: z.x0 * k, y0: z.y0 * k, x1: z.x1 * k, y1: z.y1 * k}});
         // Control de calidad antes de entregar: ningún texto encima de otro. Primero se REUBICAN
         // los rótulos de elementos al hueco libre más cercano (lámina ordenada, no solo con la letra
@@ -1497,7 +1560,7 @@ async function generarLaminas(args, ctx, {e, guardados, invalidos, quitadas, mat
         // Las láminas recién dibujadas todavía no tienen la marca (se pone al cerrar la generación).
         const textosAgente = () => [...(ctx.entidadesDelAgente?.() ?? []), ...(ctx.entidadesNuevas?.() ?? [])].filter((x) => /^(M?TEXT)$/i.test(String(x.dxfTypeName)));
         if (textosEncimados(textosAgente()) && ctx.moverEntidades) {
-          const {moves} = planearSeparacion(textosAgente());
+          const {moves} = planearSeparacion([...(ctx.entidadesDelAgente?.() ?? []), ...(ctx.entidadesNuevas?.() ?? [])]);
           if (moves.length) ctx.moverEntidades("Agente: ordenar los rótulos de la lámina", moves.map((m) => ({id: m.entidad.objectId, dx: m.dx, dy: m.dy})));
         }
         if (textosEncimados(textosAgente()) && ctx.modificar) {
@@ -1511,6 +1574,8 @@ async function generarLaminas(args, ctx, {e, guardados, invalidos, quitadas, mat
         // dibujados; lo que no aparece se informa como diferencia, no se afirma.
         const coherencia = verificarCoherencia(s, textosAgente().map((x) => x.contents ?? x.textString ?? ""),
           {losaMaciza: typeof elegido.losaMaciza === "boolean" ? elegido.losaMaciza : undefined});
+        // Estructura liviana: no se dibuja ni se afirma cimentación de columnas ni alturas de pórtico, así que no faltan.
+        if (s.estructuraLiviana) coherencia.faltan = coherencia.faltan.filter((t) => !/^(cimentación con|Hz =|Df =|cumbrera|alero|techo \+)/i.test(t));
         if (coherencia.faltan.length) extra.push(`Revisé las láminas contra este mensaje y NO encontré dibujado: ${coherencia.faltan.join("; ")}. Tómalo como pendiente de corregir.`);
         // Revisión como la haría el ingeniero: los 15 puntos de la norma sobre lo dibujado (revisorNorma.js).
         const revisionNorma = revisarContraNorma(textosAgente().map((x) => x.contents ?? x.textString ?? ""),
@@ -1518,7 +1583,8 @@ async function generarLaminas(args, ctx, {e, guardados, invalidos, quitadas, mat
             dibujado: {bastones: (r.modelo?.plantas ?? []).flatMap((x) => x.losa?.panos ?? []).filter((q) => q.armado?.superior?.some((b) => b.largo > 0)).length}});
         ctx.memoria.revisionNorma = revisionNorma;
         // Hasta dónde se puede usar: qué está calculado, qué es supuesto y qué no cumple.
-        const uso = estadoDeUso({modelo: r.modelo, datos: ctx.datosProyecto?.() ?? {}, coherencia, encimados: textosEncimados(textosAgente()), fueraDeLamina: r.fueraDeLamina ?? [], revision: ctx.memoria.revisionAnalisis ?? null, dudas: dudasDeLectura(ctx.memoria.estructura, {conAnalisis: ctx.conAnalisis ?? true}), conAnalisis: ctx.conAnalisis ?? true});
+        const auditoria = (() => { try { return auditarMetrado(filasDeMetrado(metradoEstructuras(r.modelo).partidas)); } catch { return null; } })();
+        const uso = estadoDeUso({auditoria, modelo: r.modelo, datos: ctx.datosProyecto?.() ?? {}, coherencia, encimados: textosEncimados(textosAgente()), fueraDeLamina: r.fueraDeLamina ?? [], revision: ctx.memoria.revisionAnalisis ?? null, dudas: dudasDeLectura(ctx.memoria.estructura, {conAnalisis: ctx.conAnalisis ?? true}), conAnalisis: ctx.conAnalisis ?? true});
         ctx.memoria.estadoDeUso = uso;
         // Resumen para el ingeniero (lo que lee en el chat): lo esencial en pocas líneas. El
         // mensaje largo sigue para el modelo de IA y el detalle técnico.
@@ -1531,8 +1597,9 @@ async function generarLaminas(args, ctx, {e, guardados, invalidos, quitadas, mat
         const resumenCorto = [
           textoEstadoDeUso(uso),
           `Listo: láminas ${lista(r.laminas.map((l) => l.codigo))} de ${r.proyecto}${s.niveles > 1 ? ` (${s.niveles} niveles)` : ""}.`,
+          ...(s.estructuraLiviana ? [`• ${textoLiviana(s, r.modelo)}`] : [
           `• Cimentación: ${s.cimentacion} (Hz ${textoHz(s)} m, Df ${s.df.toFixed(2)} m) · ${losaTxt}${m.escalera ? ` · escalera de ${m.escalera.contrapasos} contrapasos` : ""}.`,
-          `• ${s.columnas.length} tipos de columna, ${s.porticos.length} pórticos${Object.values(s.porticosSimilares ?? {}).some((x) => x.length) ? " (los iguales, una vez)" : ""}${(m.planos ?? []).some((t) => /TABIQUER/.test(t)) ? ", tabiquería por nivel" : ""}.`,
+          `• ${s.columnas.length} tipos de columna, ${s.porticos.length} pórticos${Object.values(s.porticosSimilares ?? {}).some((x) => x.length) ? " (los iguales, una vez)" : ""}${(m.planos ?? []).some((t) => /TABIQUER/.test(t)) ? ", tabiquería por nivel" : ""}.`]),
           ...(notasColocadas.length ? [`• Especificaciones y resumen de parámetros sísmicos: ${[...new Set(notasColocadas.map((s) => s.lamina))].join(', ')}. Estos parámetros no constituyen un análisis sísmico.`] : []),
           ...(cuadrosColocados.length ? [`• Cuadro de columnas: ${[...new Set(cuadrosColocados.map((s) => s.lamina))].join(', ')}.`] : []),
           ...(materiales?.corregidos?.length ? [`• Materiales que fijaste: ${textoMateriales(materiales)}.`] : []),
@@ -1540,14 +1607,15 @@ async function generarLaminas(args, ctx, {e, guardados, invalidos, quitadas, mat
           // Cada decisión con su norma y su fuente (criterios/justificacion.js): pregúntame "¿por qué…?".
           `• Fundamento: ${justificado.texto} Pregúntame "¿por qué…?" por cualquiera.`,
           ...(preferenciasDe(ctx).length ? [`• A pedido tuyo: ${preferenciasDe(ctx).map((x) => x.opcionTexto.toLowerCase()).join("; ")} (anotado en las notas).`] : []),
+          ...(s.estructuraLiviana ? [PREGUNTA_LIVIANA] : []),
         ].join("\n");
         return {
           ok: true,
           mensaje: `${previo ? `${previo} ` : ""}Generé las láminas ${lista(r.laminas.map((l) => `${l.codigo} (${l.plano.toLowerCase()})`))} de ${r.proyecto} debajo de la arquitectura, ${r.usarPlantilla === false ? 'con composición adaptada al contenido del plano actual' : 'con la plantilla de referencia indicada'}: ` +
-            `cimentación con ${s.cimentacion} (Hz = ${textoHz(s)} m, Df = ${s.df.toFixed(2)} m), cimiento corrido ${s.anchoCimiento.toFixed(2)} m en ${s.cimientoCorrido} tramos, ${(s.losas ?? []).length ? s.losas.map((l) => `${l.titulo.replace(/^PLANO DE /, "").toLowerCase()} e=${l.espesor.toFixed(2)} m (${l.viguetas} viguetas)`).join(", ") : "techo de cobertura liviana (sin losa)"}, ` +
+            (s.estructuraLiviana ? textoLiviana(s, r.modelo).replace(/\.$/, "") : `cimentación con ${s.cimentacion} (Hz = ${textoHz(s)} m, Df = ${s.df.toFixed(2)} m), cimiento corrido ${s.anchoCimiento.toFixed(2)} m en ${s.cimientoCorrido} tramos, ${(s.losas ?? []).length ? s.losas.map((l) => `${l.titulo.replace(/^PLANO DE /, "").toLowerCase()} e=${l.espesor.toFixed(2)} m (${l.viguetas} viguetas)`).join(", ") : "techo de cobertura liviana (sin losa)"}, ` +
             `${s.niveles > 1 ? `${s.niveles} niveles (entrepiso${s.entrepisos.length > 1 ? "s" : ""} NPT +${s.entrepisos.map((z) => z.toFixed(2)).join(", +")}${s.losaTecho ? "" : "; el último nivel solo con cobertura"}), ` : ""}` +
-            `pórticos de los ejes ${s.porticos.join(", ")} (${s.techo ? `techo a dos aguas PTE ${Math.round(s.techo.pendiente * 100)}%, alero +${s.altura.toFixed(2)}, cumbrera +${s.techo.cumbrera.toFixed(2)}` : `techo +${s.altura.toFixed(2)}`}) y cuadro de columnas ${s.columnas.map((c) => `${c.tipo} ${c.refuerzo}`).join(", ")}` +
-            `${s.sismo?.Z !== undefined || s.sismo?.U !== undefined ? `; parámetros sísmicos ${[s.sismo.Z !== undefined && `Z=${s.sismo.Z}`, s.sismo.U !== undefined && `U=${s.sismo.U}`, s.sismo.S !== undefined && `S=${s.sismo.S}`, s.sismo.Tp !== undefined && `Tp=${s.sismo.Tp}`].filter(Boolean).join(", ")}` : ""}.`,
+            `pórticos de los ejes ${s.porticos.join(", ")} (${s.techo ? `techo a dos aguas PTE ${Math.round(s.techo.pendiente * 100)}%, alero +${s.altura.toFixed(2)}, cumbrera +${s.techo.cumbrera.toFixed(2)}` : `techo +${s.altura.toFixed(2)}`}) y cuadro de columnas ${s.columnas.map((c) => `${c.tipo} ${c.refuerzo}`).join(", ")}`) +
+            `${s.sismo?.Z !== undefined || s.sismo?.U !== undefined ? `; parámetros sísmicos ${[s.sismo.Z !== undefined && `Z=${s.sismo.Z}`, s.sismo.U !== undefined && `U=${s.sismo.U}`, s.sismo.S !== undefined && `S=${s.sismo.S}`, s.sismo.Tp !== undefined && `Tp=${s.sismo.Tp}`].filter(Boolean).join(", ")}` : ""}.${s.estructuraLiviana ? ` ${PREGUNTA_LIVIANA}` : ""}`,
           resumen: resumenCorto,
           laminas: r.laminas.map((l) => l.codigo),
           coherencia,
@@ -1563,6 +1631,7 @@ async function generarLaminas(args, ctx, {e, guardados, invalidos, quitadas, mat
       }
       const r = laminaEstructuras({lectura: {columnas: e.columnas, ejes: e.ejesNombrados}, items, todo: planoArq(ctx).todo, caja: e.caja, k: e.escala, titulo: e.titulo}, {cimentacion: args.cimentacion});
       const {x0, y0, x1, y1} = r.lamina, k = e.escala;
+      r.primitivas = destacharTextos(r.primitivas).primitivas;
       ctx.draw(r.primitivas, `Agente: lámina ${r.lamina.nombre} de estructuras`, {unitsPerMeter: k, zoom: {x0: x0 * k, y0: y0 * k, x1: x1 * k, y1: y1 * k}});
       const c = r.cimentacion, a = r.aligerado;
       const cim = [

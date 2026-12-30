@@ -193,7 +193,8 @@ test('wall panels: the piece content of its own module is replaced by the destin
   assert.ok(p.some((q) => q.layer === 'COLUMNAS Y PLACAS'));
   // El modelo (metrado) describe lo dibujado: la columneta y la VSa del destino.
   assert.equal(r.modelo.columnetas.length, 1);
-  assert.equal(r.modelo.vsa.length, 1);
+  // La del alféizar de la ventana y la que corona el muro ciego de al lado (regla del 30/12).
+  assert.deepEqual(r.modelo.vsa.map((v) => v.nombre).sort(), ['V-7', 'muro']);
   assert.equal(r.modelo.columnetas[0], g.modelo.columnetas[0]);
   // El rótulo de estribos conserva su giro y queda junto a la columna (no la cruza).
   const est = p.find((q) => q.type === 'text' && /Rst\. @0\.10/.test(q.value));
@@ -237,7 +238,8 @@ test('pórtico: los vanos de los pisos altos salen de su propia planta', () => {
   const sin = planoPortico(base), con = planoPortico({...base, vanosNiveles: {2: [ventana], 3: [puerta]}});
   assert.ok(!textos(sin).includes('V-7'));
   assert.ok(textos(con).includes('V-7'));
-  assert.deepEqual(con.modelo.vsa.map((v) => [v.nombre, v.nivel]), [['V-7', 2]]);
+  // Piso 1 y 3 sin ventana: su muro va coronado; el 3.º, sobre la puerta.
+  assert.deepEqual(con.modelo.vsa.map((v) => [v.nombre, v.nivel]).sort((a, b) => a[1] - b[1]), [['muro', 1], ['V-7', 2], ...con.modelo.vsa.filter((v) => v.nivel === 3).map((v) => ['muro', 3])]);
   assert.deepEqual(con.modelo.dinteles.map((v) => v.nivel), [3]);
   const y = con.contenido.primitivas.find((q) => q.type === 'text' && q.value === 'V-7').at[1], y0 = con.contenido.primitivas.find((q) => q.type === 'text' && /^BASE/.test(q.value))?.at[1] ?? 0;
   assert.ok(y - y0 > 3 && y - y0 < 6, `V-7 a ${y - y0} m de la base`);

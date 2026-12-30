@@ -15,7 +15,7 @@ test('module VIII runs generation and automatic verification on a real CAD datab
   const {AcDbLibreDwgMainThreadConverter} = await import('@mlightcad/libredwg-converter/node');
   dm.AcDbDatabaseConverterManager.instance.register(dm.AcDbFileType.DWG, new AcDbLibreDwgMainThreadConverter());
   const {createDrawingContext} = await import('../../resources/js/ingenieria/cad/drawingContext.js');
-  const {runAgent} = await import('../../resources/js/ingenieria/agente/agentRunner.js');
+  const {runAgent, AGENTE_SERVIDOR} = await import('../../resources/js/ingenieria/agente/agentRunner.js');
   const db = new dm.AcDbDatabase();
   const bytes = readFileSync(pair.rutaArquitectura);
   await db.read(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength), {readOnly: true}, dm.AcDbFileType.DWG);
@@ -27,7 +27,7 @@ test('module VIII runs generation and automatic verification on a real CAD datab
   ctx.registrarAprendizaje = async () => ({ok: true});
   ctx.pedirDatos = async ({consultas}) => ({...data, decisiones: Object.fromEntries(consultas.map((q) => [q.clave, q.recomendado ?? q.opciones[0].valor]))});
   const requests = [];
-  const out = await runAgent({text: 'Genera las láminas del módulo VIII y comprueba el resultado', context: ctx,
+  const out = await runAgent({text: 'Genera las láminas del módulo VIII y comprueba el resultado', settings: {...AGENTE_SERVIDOR, rutaDirecta: false}, context: ctx,
     fetchImpl: async (_url, init) => {
       requests.push(JSON.parse(init.body));
       return {ok: true, json: async () => ({choices: [{message: requests.length === 1

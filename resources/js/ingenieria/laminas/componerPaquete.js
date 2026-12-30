@@ -11,7 +11,8 @@
 // escala y todos los pórticos con la misma, la mayor que entra en la lámina.
 
 import {formatoDespacho, repartoDespacho, nombrePlanoLamina, rotuloDespacho} from "./formatoDespacho.js";
-import {anchoTexto} from "./rotulo.js";
+import {anchoArial, anchoTexto} from "./rotulo.js";
+import {HOLGURA} from "./cajasTexto.js";
 
 const DENOMINADORES = [10, 20, 25, 30, 35, 40, 50, 75, 100, 125, 150, 200, 250, 300];
 const AUXILIARES = /^(cuadro|notas$|corte$|detalle)/;
@@ -46,7 +47,8 @@ function ocupar(libres, r) {
 // Esquina de la lámina que el ingeniero usa para cada tipo de bloque (medido en 168 láminas):
 // plantas y pórticos arriba a la izquierda (95 %); notas en la columna derecha, arriba (88 %);
 // cuadros y tablas a la derecha, sobre el rótulo; columnetas y viguetas en una banda baja.
-const ESQUINA = {notas: "derArriba", cuadroColumnas: "derAbajo", cuadroVigas: "derAbajo", cuadroEmpalmes: "derAbajo", detalleLosa: "derAbajo", cuadroColumnetas: "izqAbajo"};
+// Los detalles de losa y cubierta siguen a los demás dibujos: abajo quedaban solos en medio de un hueco.
+const ESQUINA = {notas: "derArriba", cuadroColumnas: "derAbajo", cuadroVigas: "derAbajo", cuadroEmpalmes: "derAbajo", cuadroColumnetas: "izqAbajo"};
 // Lugar donde entra un rectángulo w×h (sin la separación), en la esquina preferida de su tipo
 // dentro de cada hueco libre; sin preferencia, el más arriba y a la izquierda.
 function lugar(libres, w, h, esquina = "izqArriba") {
@@ -62,7 +64,27 @@ function lugar(libres, w, h, esquina = "izqArriba") {
   return mejor && {x: mejor.x, y: mejor.y, w, h};
 }
 
-export function componerPaqueteLaminas({contenidos, marco, escalaPlanos = 1, reparto = repartoDespacho(), proyecto = ""}) {
+const anchoTitulo = (t, h) => Math.max(anchoArial(t, h) * 1.05, anchoTexto(t, h) * HOLGURA);
+
+const r6 = (v) => Math.round(v * 1e6) / 1e6;
+// Cuánto se agranda entera una tabla o un detalle sin escala para que su letra más chica llegue al mínimo impreso.
+function ampliacion(it, hMin, nominal) {
+  if (!hMin || !it.tabla) return 1;
+  const h = Math.min(...it.contenido.primitivas.filter((p) => p.type === "text" && p.h > 0).map((p) => p.h * nominal));
+  return Number.isFinite(h) && h < hMin ? Math.min(hMin / h, 1.7) : 1;
+}
+
+export function componerPaqueteLaminas(datos) {
+  // La escala mayor de los pórticos chicos que no agrega una hoja; si todas la agregan, la mayor.
+  const vistas = new Map(), primera = componer(datos, vistas);
+  if (!primera.mayores.length) return primera.paquete;
+  const base = componer(datos, vistas, primera.nominalPortico).paquete.hojas.length;
+  if (primera.paquete.hojas.length <= base) return primera.paquete;
+  for (const s of primera.mayores.slice(1)) { const {paquete} = componer(datos, vistas, s); if (paquete.hojas.length <= base) return paquete; }
+  return primera.paquete;
+}
+
+function componer({contenidos, marco, escalaPlanos = 1, reparto = repartoDespacho(), proyecto = "", letraMinima = null}, vistas, fijada = null) {
   const valido = marco && Number.isFinite(marco.x1 - marco.x0) && Number.isFinite(marco.y1 - marco.y0)
     && marco.x1 - marco.x0 >= 12 && marco.y1 - marco.y0 >= 12;
   const formato = valido ? marco : formatoDespacho();
@@ -82,20 +104,44 @@ export function componerPaqueteLaminas({contenidos, marco, escalaPlanos = 1, rep
   const items = contenidos.filter((c) => c?.contenido && c.caja && c.caja.x1 > c.caja.x0 && c.caja.y1 > c.caja.y0).map((c) => {
     const cw = c.caja.x1 - c.caja.x0, ch = c.caja.y1 - c.caja.y0;
     const conTitulo = Boolean(c.titulado && c.contenido.titulo);
-    return {...c, cw, ch, conTitulo, banda: conTitulo ? bandaTitulo : 0, ancho: conTitulo ? anchoTexto(tituloDeLamina(proyecto, c.contenido.titulo), altoTitulo) * 1.3 : 0};
+    return {...c, cw, ch, conTitulo, banda: conTitulo ? bandaTitulo : 0, ancho: conTitulo ? anchoTitulo(tituloDeLamina(proyecto, c.contenido.titulo), altoTitulo) : 0};
   });
+  // (anchoTitulo: el sitio que la revisión de encimados le cuenta; con menos, partía el título en renglones.)
   // Una escala por grupo: plantas juntas, pórticos juntos; lo demás por separado.
-  const grupo = (it) => (PLANTAS.has(it.tipo) ? "plantas" : it.tipo === "portico" ? "porticos" : it.tipo === "corte" ? "cortes" : it.id);
+  const grupo = (it) => (PLANTAS.has(it.tipo) ? "plantas" : it.tipo === "portico" ? "porticos" : it.tipo === "corte" && /^corte\d/.test(it.id) ? "cortes" : it.id.replace(/^(detalleZapata).*$/, "$1"));
   // Los cortes van juntos (misma escala, como el ingeniero); el detalle típico de aligerado, que es
-  // ancho, va aparte: antes compartían escala y él achicaba los cortes a letra de 0.8 mm impresa.
+  // ancho, va aparte: antes compartían escala y él achicaba los cortes a letra de 0.8 mm impresa. Igual los
+  // detalles de zapata, platea y muro: una zapata corrida de 32 m bajaba los cortes 1-1 y 2-2 a 1/75.
+  const hMin = letraMinima ? letraMinima(w) : 0;
+  // El dibujo como queda a la escala s: su letra chica sube al mínimo impreso y su caja crece con ella.
+  const aEscala = (it, s) => {
+    if (!hMin || !it.acomodar) return {caja: it.caja, cw: it.cw, ch: it.ch};
+    const clave = r6(s), previas = vistas.get(it.contenido) ?? vistas.set(it.contenido, new Map()).get(it.contenido);
+    if (!previas.has(clave)) { const v = it.acomodar(it.contenido, s, hMin), caja = v.caja ?? it.caja; previas.set(clave, {...v, caja, cw: caja.x1 - caja.x0, ch: caja.y1 - caja.y0}); }
+    return previas.get(clave);
+  };
+  // Pórticos chicos (caseta de 2 m de luz): a 1/50 sus notas a la letra mínima son más anchas que el vano y pisan las
+  // columnas. Van a la mayor escala con que aún entran cuatro en una lámina, hasta 1/25.
+  const porticos = items.filter((it) => it.tipo === "portico"), nominalPortico = Math.min(...porticos.map((it) => it.nominal ?? escalaPlanos));
+  const entranCuatro = (s) => porticos.every((it) => { const v = aEscala(it, s); return v.cw * s <= utilW / 2 - sep && v.ch * s + it.banda <= utilH / 2 - sep; });
+  const mayores = hMin && porticos.length && !fijada ? DENOMINADORES.filter((d) => d >= 25 && 50 / d > nominalPortico).map((d) => 50 / d).filter(entranCuatro) : [];
+  const escalaPortico = fijada ?? mayores[0] ?? nominalPortico;
   const escalas = new Map();
   for (const it of items) {
-    const g = grupo(it), nominal = it.nominal ?? escalaPlanos;
-    const s = it.conTitulo ? escalaEstandar(nominal, maxima(it.cw, it.ch, it.banda)) : Math.min(nominal, maxima(it.cw, it.ch, 0));
+    const g = grupo(it), nominal = it.tipo === "portico" && hMin ? escalaPortico : (it.nominal ?? escalaPlanos) * ampliacion(it, hMin, it.nominal ?? escalaPlanos);
+    let s = nominal;
+    // Con menos escala la letra ocupa más dentro del dibujo: se vuelve a medir hasta que entre.
+    for (let i = 0; i < 6; i++) {
+      const v = aEscala(it, s), tope = it.conTitulo && !it.contenido.sinEscala ? escalaEstandar(nominal, maxima(v.cw, v.ch, it.banda)) : Math.min(nominal, maxima(v.cw, v.ch, it.banda));
+      if (tope >= s - 1e-9) break;
+      s = tope;
+    }
     escalas.set(g, Math.min(escalas.get(g) ?? Infinity, s));
   }
   for (const it of items) {
     it.escala = escalas.get(grupo(it));
+    const v = aEscala(it, it.escala);
+    Object.assign(it, {caja: v.caja, cw: v.cw, ch: v.ch, acomodado: v.primitivas});
     it.w = Math.max(it.cw * it.escala, it.ancho);
     it.h = it.ch * it.escala + it.banda;
   }
@@ -108,8 +154,9 @@ export function componerPaqueteLaminas({contenidos, marco, escalaPlanos = 1, rep
     if (it.repetible || it.relleno) continue;
     // El cuadro de columnetas, con la tabiquería (donde se ven las columnetas), como el ingeniero en
     // sus expedientes; sin lámina de tabiquería, con la cimentación.
-    const fm = familiaDe(it.tipo) ?? (it.tipo === "corte" ? familiaDe("cimiento") ?? deCimentacion : it.tipo === "detalleLosa" ? familiaDe("losa") ?? deCimentacion : it.tipo === "cuadroVigas" ? familiaDe("portico") ?? deCimentacion
-      : it.tipo === "cuadroColumnetas" && contenidos.some((c) => c?.tipo === "tabiqueria" && c.contenido) ? familiaDe("tabiqueria") ?? deCimentacion : /^cuadro|^notas$/.test(it.tipo) ? deCimentacion : null);
+    // con: el dibujo que va en la lámina de otra familia (la cubierta liviana, con sus pórticos: VINCHOS 12).
+    const fm = (it.con && familiaDe(it.con)) || (familiaDe(it.tipo) ?? (it.tipo === "corte" ? familiaDe("cimiento") ?? deCimentacion : it.tipo === "detalleLosa" ? familiaDe("losa") ?? deCimentacion : it.tipo === "cuadroVigas" ? familiaDe("portico") ?? deCimentacion
+      : it.tipo === "cuadroColumnetas" && contenidos.some((c) => c?.tipo === "tabiqueria" && c.contenido) ? familiaDe("tabiqueria") ?? deCimentacion : /^cuadro|^notas$/.test(it.tipo) ? deCimentacion : null));
     if (fm) fm.items.push(it); else familias.push({tipos: [it.tipo], items: [it]});
   }
   const rango = (it) => { const i = reparto.orden.indexOf(it.tipo); return i < 0 ? reparto.orden.length : i; };
@@ -153,9 +200,12 @@ export function componerPaqueteLaminas({contenidos, marco, escalaPlanos = 1, rep
     // módulo 15: 59 %, separadas, como el ingeniero).
     const areaFamilia = principales.reduce((acc, it) => acc + it.w * it.h, 0) / (utilW * utilH);
     // Con las plantas a 1/25 (módulo chico) el ingeniero junta cimentación, cimiento y losa en una lámina.
-    const limite = escalaPlanos > 1 && !fm.tipos.includes("portico") ? 0.8 : 0.4;
+    // y sus pórticos van con la losa (módulo 14: dos láminas); nunca los pórticos con la cimentación.
+    const limite = escalaPlanos > 1 && !(fm.tipos.includes("portico") && ultima?.tipos.has("cimentacion")) ? 0.8 : 0.4;
     const comparte = ultima && cabeEntera(ultima, principales.length ? principales : fm.items) && (!principales.length || ocupacionHoja(ultima) + areaFamilia < limite);
-    const propias = comparte ? [ultima] : [nuevaHoja()];
+    // Sin un plano propio y sin sitio en la anterior, sus cuadros y detalles esperan a los huecos de las demás: abrir
+    // lámina para ellos dejaba una sin ningún plano (la nave con cubierta liviana, que no tiene losa).
+    const propias = comparte || !principales.length && ultima ? [ultima] : [nuevaHoja()];
     for (const it of fm.items) {
       // Primero en las láminas de esta familia (rellena huecos); si no entra, lámina nueva.
       if (propias.some((hoja) => colocar(hoja, it))) continue;
@@ -224,7 +274,7 @@ export function componerPaqueteLaminas({contenidos, marco, escalaPlanos = 1, rep
     hoja.colocados.forEach(({it, r}, j) => {
       const id = hoja.colocados.findIndex((c) => c.it.id === it.id) === j ? it.id : `${it.id}#${j}`;
       const dw = it.cw * it.escala, dh = it.ch * it.escala;
-      espacios.push({id, tipo: it.tipo, titulado: it.conTitulo, escala: it.escala, extension: it.caja,
+      espacios.push({id, tipo: it.tipo, titulado: it.conTitulo, escala: it.escala, extension: it.caja, ...(it.acomodado ? {acomodado: it.acomodado} : {}),
         caja: {x: ox + r.x + (r.w - dw) / 2, y: r.y + it.banda, x1: ox + r.x + (r.w + dw) / 2, y1: r.y + r.h},
         titulo: it.conTitulo ? {x: ox + r.x + Math.max(0, (r.w - Math.max(dw, it.ancho)) / 2), y: r.y + it.banda - 0.6 * f, alto: altoTitulo} : null});
       planos[id] = it.contenido;
@@ -237,7 +287,8 @@ export function componerPaqueteLaminas({contenidos, marco, escalaPlanos = 1, rep
       extra: {x: 0, y: 0}, planos, porticos: [], indice: i,
     };
   });
-  return {hojas: resultado, formato: {ancho: w, alto: h, unidades: "metros de dibujo", origen: formato.origen ?? "marco del despacho", referencia: formato.referencia ?? null},
+  const paquete = {hojas: resultado, formato: {ancho: w, alto: h, unidades: "metros de dibujo", origen: formato.origen ?? "marco del despacho", referencia: formato.referencia ?? null},
     reparto: {familias: reparto.familias, aprendido: reparto.aprendido, modulos: reparto.modulos},
     avisos: []};
+  return {paquete, nominalPortico, mayores};
 }

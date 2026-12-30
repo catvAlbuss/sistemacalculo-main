@@ -8,6 +8,7 @@
 import {aceroFlexion, armadoPorMetro, disenarZapata, FI_CORTE, VARILLAS} from "./zapata.js";
 import {CRITERIOS} from "../criterios/criteriosEstructurales.js";
 import {peralteUtilLosa} from "./vigueta.js";
+import {anclajeConGancho} from "./viga.js";
 import {cuantiaMinimaLosa} from "../criterios/materiales.js";
 
 const raizMPa = (fc) => Math.sqrt(fc * 0.0980665), T_M2 = 101.97162;
@@ -78,6 +79,44 @@ export function verificarPlatea({columnas, huella, h, qadm, malla, df = 1.5, fc 
     if (r.corte > 1) avisos.push(`el cortante en ${k} llega al ${Math.round(100 * r.corte)} % de la resistencia (E.060 11.3.1.1)`);
   }
   return {cumple: !avisos.length, avisos, qneta, qsismo, qu, punzonamiento, x, y, puesto, d};
+}
+
+// Platea de una obra pequeña (un nivel y poca área): espesor y malla calculados, no los del edificio de 2–3
+// pisos. h = el mayor de: anclaje con gancho de la barra de columna sobre las dos capas de la malla inferior
+// (E.060 12.5.2 y recubrimiento de 7.7.1), 0.30 m sobre el refuerzo inferior (15.7) y lo que pidan
+// punzonamiento, cortante y flexión. Malla por cara y dirección = el mayor entre flexión y mínimo (9.7.2, 10.5.4).
+// verificar(h, malla) → resultado de verificarPlatea (el más exigido si hay varios bloques).
+// Devuelve {h, malla, manda: {espesor, malla}, minimos, platea}; null si no es obra pequeña o si ningún
+// espesor hasta 1.20 m cumple por resistencia (entonces sigue la regla del edificio, con sus avisos).
+export function plateaObraPequena({pisos, area, verificar, barraColumna = null, fc = CRITERIOS.concreto.cimentacion, fy = CRITERIOS.acero.fy, recubrimiento = CRITERIOS.cimentacion.recubrimiento}, C = CRITERIOS.platea.obraPequena) {
+  if (!(pisos <= C.pisos) || !(area > 0) || area > C.area) return null;
+  const arriba = (x) => Math.round(Math.ceil(x / 0.05 - 1e-6) * 5) / 100, dbDe = (d) => VARILLAS.find((v) => v.d === d)?.db ?? 0.019;
+  const barra = barraColumna ?? C.barraColumna, ldg = anclajeConGancho(barra, {fc, fy}).ldg;
+  const minimosCon = (db) => ({anclaje: recubrimiento + 2 * db + ldg, norma157: recubrimiento + db + 0.3});
+  const op = {preferidas: ['1/2"', '5/8"', '3/4"', '1"'], sepMax: 0.25};
+  let malla = {barra: '1/2"', sep: 0.2};
+  let minimos = minimosCon(dbDe(malla.barra)), desde = arriba(Math.max(minimos.anclaje, minimos.norma157));
+  for (let h = desde; h <= 1.2 + 1e-9; h = Math.round((h + 0.05) * 100) / 100) {
+    let r = null;
+    // La malla depende de d y d del diámetro: dos o tres vueltas bastan.
+    for (let i = 0; i < 4; i++) {
+      r = verificar(h, malla);
+      const As = Math.max(r.x?.As ?? Infinity, r.y?.As ?? Infinity), m = Number.isFinite(As) ? armadoPorMetro(As, h, op) : null;
+      if (!m) { r = null; break; }
+      if (m.barra === malla.barra && m.sep === malla.sep) break;
+      malla = {barra: m.barra, sep: m.sep};
+    }
+    if (!r) continue;
+    minimos = minimosCon(dbDe(malla.barra));
+    if (h < arriba(Math.max(minimos.anclaje, minimos.norma157)) - 1e-9) continue;
+    // La presión del suelo no baja con más peralte: no hace crecer la platea, queda en los avisos.
+    if (r.avisos.some((a) => !/presión neta/.test(a))) continue;
+    const base = arriba(Math.max(minimos.anclaje, minimos.norma157)), As = Math.max(r.x.As, r.y.As), min = cuantiaMinimaLosa(fy) * 2 / 3 * 1e4 * h;
+    return {h, malla, minimos, platea: r, As, manda: {
+      espesor: h > base + 1e-9 ? "resistencia (punzonamiento, cortante o flexión)" : minimos.anclaje >= minimos.norma157 ? `anclaje con gancho de Ø${barra} de columna, ldg ${ldg.toFixed(2)} m (E.060 12.5.2)` : "0.30 m sobre el refuerzo inferior (E.060 15.7)",
+      malla: As > min + 0.01 ? "flexión" : "acero mínimo (E.060 9.7.2 y 10.5.4)"}};
+  }
+  return null;
 }
 
 // Losa maciza apoyada en sus bordes: franja de 1 m de la luz corta, w·l²/10 en apoyos y w·l²/12 en el

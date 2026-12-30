@@ -4,6 +4,8 @@
 import {drawPrimitives, ensureLayers, unitsPerMeter} from "./cadExecutor.js";
 import {segmentosDesdeEntidades} from "../diseno/estructura.js";
 import {aplanarModelo, detectarVistas} from "../lectura/lectorPlano.js";
+import {papelesDeCapas as papelesPorForma, traducirCapas} from "../lectura/capasPorForma.js";
+import {capasConfirmadas} from "../agente/skills/capas.js";
 import {copiarDesdePlantilla} from "./copiarPlantilla.js";
 import {polylineToNodes} from "../../etabs/composables/polygonGeometry.js";
 
@@ -116,7 +118,11 @@ export function createDrawingContext({getDatabase, dm, edit, afterDraw, onFounda
       const propias = todas.filter((e) => marcaDe(e) !== null);
       const arquitectura = propias.length ? todas.filter((e) => marcaDe(e) === null) : todas;
       const cotas = [];
-      const {items: itemsArq, bloques} = aplanarModelo(arquitectura, {capasApagadas, cotas});
+      const {items: leidos, bloques} = aplanarModelo(arquitectura, {capasApagadas, cotas});
+      // Capas con nombres de otro despacho: se reconocen por su forma o por lo que confirmó el ingeniero.
+      let papelesDeCapas = [];
+      try { papelesDeCapas = papelesPorForma(leidos, {confirmados: capasConfirmadas()}); } catch (error) { console.error("capas:", error); }
+      const itemsArq = traducirCapas(leidos, papelesDeCapas);
       const items = propias.length ? [...itemsArq, ...aplanarModelo(propias, {capasApagadas}).items] : itemsArq;
       // Textos de capas apagadas o congeladas: solo a pedido (p. ej. los NPT de los niveles
       // superiores que el arquitecto dejó en una capa congelada); no se leen en cada skill.
@@ -128,7 +134,7 @@ export function createDrawingContext({getDatabase, dm, edit, afterDraw, onFounda
         ocultos = capasApagadas.size ? aplanarModelo(arquitectura).items.filter((it) => it.tipo === "texto" && !visibles.has(clave(it))) : [];
         return ocultos;
       };
-      this.memoria.lectura = {database, items, itemsArquitectura: itemsArq, bloques, cotas, vistas: detectarVistas(itemsArq), textosOcultos};
+      this.memoria.lectura = {database, items, itemsArquitectura: itemsArq, bloques, cotas, vistas: detectarVistas(itemsArq), textosOcultos, papelesDeCapas};
       return this.memoria.lectura;
     },
     datosProyecto() {

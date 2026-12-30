@@ -103,7 +103,7 @@ test('estado de uso: vigas de cimentación y secundarias', () => {
   const datos = {zona: 4, suelo: 'S1', categoria: 'C', hz: 0.6, df: 1.5, qadm: 2}, revision = {noCumple: 0};
   const n = (vigas, sec = [], reacciones = {emparejadas: 1, total: 1}) => estadoDeUso({datos, revision, modelo: {niveles: 1, refuerzoColumnas: [{tipo: 'C1', verificado: {cumple: true}}],
     plantas: [{losas: 1, vigas: [{eje: 'A', armado: {fuente: 'análisis', cumple: true}}, ...sec], losa: {panos: [{armado: {}}]}}],
-    cimentacion: {tipo: 'zapatas', reacciones, zapatas: [{tipo: 'Z1', cumple: true, acero: {x: {}, y: {}}}], vigas}}}).nivel;
+    cimentacion: {tipo: 'zapatas', hz: 0.6, df: 1.5, reacciones, zapatas: [{tipo: 'Z1', cumple: true, acero: {x: {}, y: {}}}], vigas}}}).nivel;
   assert.equal(n([{armado: {cumple: true}}]), 'REVISAR');
   assert.equal(n([{armado: {cumple: false}}]), 'NO_USAR');
   assert.equal(n([{}]), 'BORRADOR');

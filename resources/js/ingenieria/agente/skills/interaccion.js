@@ -2,7 +2,7 @@
 // opciones cuando la decisión es del ingeniero (el panel las muestra como botones) y explica lo
 // que sabe del proyecto abierto. No dibujan nada; dejan registro en la memoria de la sesión.
 
-import {estadoDeSesion} from "../estadoAgente.js";
+import {estadoParaUsuario} from "../estadoAgente.js";
 import {analizarProyecto} from "../analisisIngenieria.js";
 import {svgDeCaja, zonaAMirar} from "../vistaImagen.js";
 
@@ -57,8 +57,7 @@ export const INTERACCION_SKILLS = [
     description: "Resume lo que el agente sabe del proyecto abierto: lo leído, lo propuesto, lo decidido por el ingeniero, lo pendiente y el siguiente paso. Úsalo si preguntan '¿en qué vamos?', '¿qué falta?', '¿qué decidiste?'.",
     parameters: {type: "object", properties: {}},
     async run(_args, ctx) {
-      const texto = estadoDeSesion(ctx ?? {}).split("\n").slice(1).map((l) => l.replace(/^- /, "• ")).join("\n");
-      return {ok: true, mensaje: texto};
+      return {ok: true, mensaje: estadoParaUsuario(ctx ?? {})}; // el modelo ya recibe estadoDeSesion en cada pedido
     },
   },
   {

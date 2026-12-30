@@ -3,6 +3,7 @@
 // propio plano. Un error de lectura se corrige aquí en segundos; después aparece en todas las láminas.
 //
 // Puro: recibe la lectura y los muros ya leídos (metros) y devuelve datos, dudas, texto y marcas.
+import {ladosDe} from "../analisis/orientacionColumna.js";
 import {L, circle, line, pline, text} from "../cad/primitives.js";
 
 const r2 = (v) => Math.round(v * 100) / 100;
@@ -52,7 +53,7 @@ export function vanosDeMuros(muros, columnas = []) {
 // estructura: leerEstructura (columnas, ejesNombrados, listaColumnetas). muros: tramos de murosDelEdificio.
 // plantas: [{nivel, titulo, lectura}] de los pisos de arriba.
 export function modeloDeLectura({estructura, muros = [], plantas = [], niveles = 1}) {
-  const columnas = (estructura.columnas ?? []).map(({eje, tipo, clase, b, h, x, y, contorno}) => ({eje, tipo, clase: clase ?? "columna", b, h, x, y, contorno}));
+  const columnas = (estructura.columnas ?? []).map(({eje, tipo, clase, b, h, x, y, contorno, lados}) => ({eje, tipo, clase: clase ?? "columna", b, h, x, y, contorno, ...(lados ? {lados} : {})}));
   const columnetas = (estructura.listaColumnetas ?? []).map(({x, y, b, h, contorno}) => ({x, y, b, h, contorno}));
   // Las caras de una placa también forman un «muro»: ya está contada como placa.
   const enColumna = (q) => columnas.some((c) => c.contorno && dentro(q, c.contorno));
@@ -62,12 +63,13 @@ export function modeloDeLectura({estructura, muros = [], plantas = [], niveles =
     ejes: (estructura.ejesNombrados ?? []).map((e) => e.nombre).sort((a, b) => String(a).localeCompare(String(b), "es", {numeric: true})), columnas, columnetas, muros: deMuro, vanos: vanosDeMuros(deMuro, columnas),
     plantas: plantas.map((p) => ({nivel: p.nivel, titulo: p.titulo, columnas: (p.lectura?.columnas ?? []).map(({eje, tipo, b, h}) => ({eje, tipo, b, h}))})),
   };
-  return {...modelo, dudas: dudasDeLectura(modelo)};
+  return {...modelo, dudas: dudasDeLectura({...modelo, descartadas: estructura.columnasDescartadas ?? []})};
 }
 
 // Solo lo que se puede comprobar en el plano; cada duda dice dónde.
-export function dudasDeLectura({columnas, columnetas, muros, vanos, plantas, niveles}) {
+export function dudasDeLectura({columnas, columnetas, muros, vanos, plantas, niveles, descartadas = []}) {
   const dudas = [], cruce = (e) => String(e ?? "").split("/").sort().join("/");
+  for (const d of descartadas) dudas.push({x: d.x, y: d.y, texto: `en ${d.eje} hay un rectángulo de ${d.b.toFixed(2)}x${d.h.toFixed(2)} que tomé por tabique: ¿es una placa delgada?`, grupo: "rectángulos de menos de 0.15 m en un cruce, tomados por tabique"});
   for (const c of columnas) if (Math.min(c.b, c.h) < 0.2) dudas.push({x: c.x, y: c.y, texto: `${c.tipo} en ${c.eje} mide ${c.b.toFixed(2)}x${c.h.toFixed(2)}: ¿es columna o un muro?`});
   const sueltas = columnetas.filter((c) => muros.length && !muros.some((m) => distSeg(c, m.a, m.b) <= m.espesor / 2 + Math.max(c.b, c.h) / 2 + 0.05));
   for (const c of sueltas) dudas.push({x: c.x, y: c.y, texto: "columneta sin muro al lado", grupo: "columnetas sin muro al lado"});
@@ -99,9 +101,11 @@ export function firmaDeLectura(m) {
 
 const cuenta = (lista, clave) => { const m = new Map(); for (const x of lista) m.set(clave(x), (m.get(clave(x)) ?? 0) + 1); return [...m]; };
 
+const medidaDe = (c) => { const m = ladosDe(c); return `${c.tipo} ${m.b.toFixed(2)}x${m.h.toFixed(2)}`; }; // girada: sus lados
+
 // Texto corto para el chat: qué leyó y qué duda (agrupado; sin listas largas).
 export function textoDeLectura(m) {
-  const tipos = cuenta(m.columnas, (c) => `${c.tipo} ${c.b.toFixed(2)}x${c.h.toFixed(2)}`).map(([t, n]) => `${t} (${n})`);
+  const tipos = cuenta(m.columnas, (c) => medidaDe(c)).map(([t, n]) => `${t} (${n})`);
   const metros = new Map();
   for (const x of m.muros) metros.set(x.espesor.toFixed(2), (metros.get(x.espesor.toFixed(2)) ?? 0) + x.largo);
   const espesores = [...metros].sort((a, b) => b[1] - a[1]).slice(0, 3).map(([e, l]) => `${Math.round(l)} m de ${e}`);
@@ -123,7 +127,7 @@ export function marcasDeLectura(m) {
   return [
     ...m.muros.map((w) => line(L.VERIF_OK, p(w.a), p(w.b))),
     ...m.columnetas.filter((c) => c.contorno).map((c) => pline(L.VERIF_OK, c.contorno.map(p), true)),
-    ...m.columnas.flatMap((c) => [...(c.contorno ? [pline(L.VERIF_OK, c.contorno.map(p), true)] : []), text(L.VERIF_OK, [c.x + c.b / 2 + 0.2, c.y + c.h / 2 + 0.15], `${c.tipo} ${c.b.toFixed(2)}x${c.h.toFixed(2)}`, 0.15)]),
+    ...m.columnas.flatMap((c) => [...(c.contorno ? [pline(L.VERIF_OK, c.contorno.map(p), true)] : []), text(L.VERIF_OK, [c.x + c.b / 2 + 0.2, c.y + c.h / 2 + 0.15], medidaDe(c), 0.15)]),
     ...m.vanos.map((v) => text(L.VERIF_OK, [(v.a.x + v.b.x) / 2, (v.a.y + v.b.y) / 2], v.ancho.toFixed(2), 0.1)),
     ...m.dudas.filter((d) => Number.isFinite(d.x)).map((d) => circle(L.VERIF_NO, [d.x, d.y], 0.4)),
   ];

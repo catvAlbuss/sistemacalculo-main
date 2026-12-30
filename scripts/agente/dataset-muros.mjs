@@ -59,7 +59,7 @@ function alinear(A, B) {
   }
   return t;
 }
-const escalaDe = (radio) => (radio >= 40 ? 1000 : radio >= 4 ? 100 : 1);
+const escalaDe = (radio) => (radio >= 80 ? 1000 : radio >= 4 ? 100 : 1);
 const ampliar = (c, m) => ({x0: c.x0 - m, y0: c.y0 - m, x1: c.x1 + m, y1: c.y1 + m});
 function muestrasIngeniero(items, vista, k) {
   const caja = ampliar(vista.caja, 1.5 * k);

@@ -15,7 +15,8 @@
     "norma": "ASTM A615 - G60"
   },
   "cimentacion": {
-    "recubrimiento": 0.075
+    "recubrimiento": 0.075,
+    "ganchoZapata": 0.3
   },
   "terreno": {
     "relleno": "Terreno natural compactado al 95% M.D.S. según Próctor modificado",
@@ -113,6 +114,41 @@
     "nucleo": 0.6,
     "cuantiaAlma": 0.0025,
     "dosCapasDesde": 0.2
+  },
+  "zapatasUniformes": {
+    "minimo": 1.5,
+    "minimoUnPiso": 1,
+    "paso": 0.3,
+    "alargada": {
+      "b": 1.2,
+      "l": 2.2,
+      "paso": 0.2,
+      "razon": 1.8
+    },
+    "luzMinima": 0.3
+  },
+  "muroConcreto": {
+    "barra": "1/2\"",
+    "separacion": 0.2,
+    "capas": 2,
+    "gancho": 0.6
+  },
+  "parasoles": {
+    "codigo": "C-Z",
+    "barras": 12,
+    "barra": "5/8\"",
+    "estribo": "3/8\"",
+    "distribucion": "1@0.05, 10@0.10, Rto.@0.20 C/E",
+    "cimiento": {
+      "ancho": 0.8,
+      "alto": 1
+    }
+  },
+  "parapeto": {
+    "separacion": 3,
+    "largo": 0.25,
+    "espesor": 0.13,
+    "alto": 0.8
   },
   "columnetas": {
     "estribo": "1/4\"",

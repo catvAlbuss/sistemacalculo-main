@@ -4,6 +4,7 @@
 //
 //   node scripts/agente/volcar-planos.mjs                 # todos los pares de pares.json
 //   node scripts/agente/volcar-planos.mjs "<plano.dwg>"…  # archivos sueltos
+//   node scripts/agente/volcar-planos.mjs --estructuras --curvas  # agrega a la caché que ya existe solo los arcos
 import {readFileSync, writeFileSync, mkdirSync, existsSync, statSync} from 'node:fs';
 import {join, basename} from 'node:path';
 import * as dm from '@mlightcad/data-model';
@@ -23,7 +24,7 @@ export function leerCache(archivo) {
 }
 
 async function main() {
-  const forzar = process.argv.includes('--forzar');
+  const forzar = process.argv.includes('--forzar'), soloCurvas = process.argv.includes('--curvas');
   let archivos = process.argv.slice(2).filter((a) => !a.startsWith('--'));
   if (!archivos.length) {
     const pares = JSON.parse(readFileSync(join(BASE, 'pares.json'), 'utf8'));
@@ -35,19 +36,25 @@ async function main() {
   instalarRecorteXclip({AcDbLibreDwgConverter: (await import('@mlightcad/libredwg-converter')).AcDbLibreDwgConverter, AcDbBlockReference: dm.AcDbBlockReference});
   for (const archivo of archivos) {
     const destino = rutaCache(archivo);
-    if (!forzar && existsSync(destino) && statSync(destino).mtimeMs > statSync(archivo).mtimeMs) { console.log(`ya está: ${basename(archivo)}`); continue; }
+    if (soloCurvas ? !existsSync(destino) || leerCache(archivo).curvas : !forzar && existsSync(destino) && statSync(destino).mtimeMs > statSync(archivo).mtimeMs) { console.log(`ya está: ${basename(archivo)}`); continue; }
     const t0 = Date.now();
     const db = new dm.AcDbDatabase();
     const b = readFileSync(archivo);
     await db.read(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength), {readOnly: true}, /\.dxf$/i.test(archivo) ? dm.AcDbFileType.DXF : dm.AcDbFileType.DWG);
     // Los achurados (HATCH) van aparte: solo los usa la biblioteca de detalles.
-    const achurados = [];
-    const {items} = aplanarModelo(db.tables.blockTable.modelSpace.newIterator().toArray(), {achurados});
+    const achurados = [], curvas = [];
+    const {items} = aplanarModelo(db.tables.blockTable.modelSpace.newIterator().toArray(), {achurados, curvas});
     // Coordenadas a 4 decimales: el JSON baja a la mitad sin perder nada útil.
     const r = (p) => (p ? {x: Math.round(p.x * 1e4) / 1e4, y: Math.round(p.y * 1e4) / 1e4} : p);
+    const curvasCompactas = curvas.map((c) => ({...c, puntos: c.puntos.map(r)}));
+    if (soloCurvas) {
+      writeFileSync(destino, JSON.stringify({...leerCache(archivo), curvas: curvasCompactas}));
+      console.log(`${basename(archivo)}: ${curvas.length} curvas (${((Date.now() - t0) / 1000).toFixed(0)} s)`);
+      continue;
+    }
     const compacto = items.map((it) => ({...it, puntos: it.puntos?.map(r), centro: r(it.centro)}));
     const achuradosCompactos = achurados.map((h) => ({...h, puntos: h.puntos.map(r), ...(h.lazos ? {lazos: h.lazos.map((l) => l.map(r))} : {})}));
-    writeFileSync(destino, JSON.stringify({archivo: basename(archivo), items: compacto, achurados: achuradosCompactos}));
+    writeFileSync(destino, JSON.stringify({archivo: basename(archivo), items: compacto, achurados: achuradosCompactos, curvas: curvasCompactas}));
     console.log(`${basename(archivo)}: ${items.length} elementos, ${achurados.length} achurados (${((Date.now() - t0) / 1000).toFixed(0)} s)`);
   }
 }

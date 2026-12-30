@@ -2,7 +2,7 @@
 //   cargas 9.2.1 (U = 1.4 CM + 1.7 CV) · φ 9.3.2 (flexión 0.90, cortante 0.85) · acero mínimo y de
 //   repartición 9.7.2 y 10.5.4 (0.0018 b·t con fy ≥ 4200) · separación 9.7.3 (≤ 3t y ≤ 400 mm) · cortante
 //   del concreto 11.3.1.1 · anclaje con gancho estándar 12.5.2 (y 7.1 para su pata de 12 db).
-// Modelo: losa simplemente apoyada en su proyección horizontal (tramo + descanso), M+ = wu·Ln²/8: del lado
+// Modelo: losa simplemente apoyada en su proyección horizontal (tramo y descansos, de viga a viga), M+ = wu·Ln²/8: del lado
 // seguro para el positivo. Negativo en los apoyos y repartición: el mínimo de 9.7.2 (el despacho dibuja
 // Ø3/8" @0.20 arriba y @0.25 de repartición; si con esta garganta no llegan al mínimo, se cierra la separación).
 // Cargas: peso propio de la losa inclinada y los peldaños (2.4 t/m³), acabados 100 kg/m² y carga viva de
@@ -14,7 +14,7 @@ import {CRITERIOS} from "../criterios/criteriosEstructurales.js";
 import {cuantiaMinimaLosa} from "../criterios/materiales.js";
 import {ACABADOS} from "../analisis/modeloE2k.js";
 import {aceroFlexion, FI_CORTE, VARILLAS} from "./zapata.js";
-import {anclajeConGancho, longitudDesarrollo} from "./viga.js";
+import {anclajeConGancho, disenarSecundaria, longitudDesarrollo} from "./viga.js";
 
 const V = (d) => VARILLAS.find((v) => v.d === d);
 const raizMPa = (fc) => Math.sqrt(fc * 0.0980665), T_M2 = 101.97162;
@@ -62,4 +62,21 @@ export function disenarEscalera(dim, {fc = CRITERIOS.concreto?.losa ?? 210, fy =
     fuente: demanda ? "análisis" : "gravedad (simplemente apoyada, wu·Ln²/8)",
     avisos, cumple: !avisos.length,
   };
+}
+
+// Viga que apoya los tramos (al fondo del descanso y en la llegada al piso). Carga: la reacción de la losa
+// (Vu del tramo más largo) más su peso propio, en toda la luz de la caja; simplemente apoyada para el positivo
+// (wL²/8) y wL²/24 arriba por el empotramiento parcial. Peralte: el del despacho (0.40) o el que pidan L/16
+// (E.060 9.6.2.1) y su acero, de 5 en 5 cm.
+export function disenarVigaEscalera(dim, diseno = disenarEscalera(dim), {fc = CRITERIOS.concreto?.vigas ?? 210, fy = CRITERIOS.acero?.fy ?? 4200, criterio = CRITERIOS.escalera} = {}) {
+  const {b, h: h0} = criterio.vigaDescanso, luz = dim.caja ?? Math.min(2, dim.nTramos ?? 1) * (dim.ancho ?? 1.2);
+  const inicial = Math.max(h0, Math.ceil(luz / 16 / 0.05 - 1e-9) * 0.05);
+  let r = null;
+  for (let h = inicial; h <= inicial + 0.3 + 1e-9; h += 0.05) {
+    const wu = diseno.Vu + 1.4 * 2.4 * b * h, Minf = (wu * luz ** 2) / 8, Msup = Minf / 3;
+    const armado = disenarSecundaria({b, h, Msup, Minf, Vu: (wu * luz) / 2, fc, fy, recubrimiento: criterio.recubrimiento});
+    r = {b, h: Math.round(h * 100) / 100, luz, wu, armado: {...armado, Msup, Minf}, cumple: armado.cumple};
+    if (armado.cumple) break;
+  }
+  return r;
 }

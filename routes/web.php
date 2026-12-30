@@ -293,6 +293,9 @@ Route::middleware(["auth", "verified", "check.subscription", "throttle:calculati
             ->middleware($revisores)->name('etabs.agente.aprendizaje.aprobar');
         Route::post('/etabs/agente/aprendizaje/{id}/rechazar', [\App\Http\Controllers\AgenteAprendizajeController::class, 'rechazar'])
             ->middleware($revisores)->name('etabs.agente.aprendizaje.rechazar');
+        // Memoria de cálculo del agente: solo root (los demás la ven como «disponible pronto»).
+        Route::post('/etabs/agente/memoria-calculo', [\App\Http\Controllers\AgenteMemoriaController::class, 'emitir'])
+            ->middleware(['role:root', 'throttle:20,1'])->name('etabs.agente.memoria-calculo');
         // Agente con GPT: el navegador pasa por aquí; la clave queda en el servidor.
         Route::post('/etabs/agente/llm/chat/completions', [\App\Http\Controllers\AgenteLlmController::class, 'chat'])->name('etabs.agente.llm');
         Route::get('/etabs/agente/llm/estado', [\App\Http\Controllers\AgenteLlmController::class, 'estado'])->name('etabs.agente.llm.estado');

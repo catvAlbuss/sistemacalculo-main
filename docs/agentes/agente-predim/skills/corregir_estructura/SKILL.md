@@ -12,7 +12,7 @@ Anota una corrección del ingeniero a una decisión de la estructura propuesta (
 
 | Parámetro | Tipo | Descripción |
 |---|---|---|
-| `decision` | string (cimentacion, cimientoCorrido, hz, df, losa, espesorLosa, losaDeTecho, techoDosAguas, mallaCimentacion, aceroCimentacion, espesorMuro, fcColumnas, fcColumnetas, fcVigas, fcLosa, fcCimentacion, fy, recubrimientoCimentacion, recubrimientoColumnas, recubrimientoVigas, recubrimientoLosa, recubrimientoColumnetas, estribos, columnasComoArquitectura) | Qué decisión corrige |
+| `decision` | string (cimentacion, cimientoCorrido, hz, df, losa, espesorLosa, losaDeTecho, techoDosAguas, mallaCimentacion, aceroCimentacion, espesorMuro, parasoles, bordePlaca, fcColumnas, fcColumnetas, fcVigas, fcLosa, fcCimentacion, fy, recubrimientoCimentacion, recubrimientoColumnas, recubrimientoVigas, recubrimientoLosa, recubrimientoColumnetas, estribos, columnasComoArquitectura) | Qué decisión corrige |
 | `valor` | string | El valor correcto, como lo dijo el ingeniero (ej. 'maciza', '0.20', 'zapatas', 'no', '280', '7.5 cm') |
 | `motivo` | string | Opcional: el motivo, solo si el ingeniero lo dijo |
 

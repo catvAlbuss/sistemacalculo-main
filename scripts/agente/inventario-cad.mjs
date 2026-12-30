@@ -20,7 +20,7 @@ import {paresDelManifiesto} from './pares-entrenamiento.mjs';
 
 export const ESQUEMA = {nombre: 'ESTRUCTURAS-CAD-JSON', version: '1.0.0'};
 const MOTOR = 'inventario-cad 1.0.0';
-const escalaPorBurbuja = (radio) => (radio >= 40 ? 1000 : radio >= 4 ? 100 : 1);
+const escalaPorBurbuja = (radio) => (radio >= 80 ? 1000 : radio >= 4 ? 100 : 1);
 const r4 = (v) => Math.round(v * 10000) / 10000;
 
 // Tipo de plano por su título (lo que el ingeniero dice que es).

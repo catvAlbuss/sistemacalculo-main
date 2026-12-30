@@ -13,7 +13,7 @@ import {leerCache} from './volcar-planos.mjs';
 import {paresDelManifiesto} from './pares-entrenamiento.mjs';
 import {existsSync} from 'node:fs';
 
-const escalaPorBurbuja = (radio) => (radio >= 40 ? 1000 : radio >= 4 ? 100 : 1);
+const escalaPorBurbuja = (radio) => (radio >= 80 ? 1000 : radio >= 4 ? 100 : 1);
 const args = process.argv.slice(2);
 const detalle = args.includes('--detalle');
 const filtro = args.filter((a) => !a.startsWith('--'));

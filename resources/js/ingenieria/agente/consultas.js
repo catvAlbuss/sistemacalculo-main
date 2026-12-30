@@ -9,7 +9,7 @@
 import {CRITERIOS} from "../criterios/criteriosEstructurales.js";
 import {nombreVisible} from "../aprendizaje/casos.js";
 
-const MAX_CONSULTAS = 4;
+const MAX_CONSULTAS = 6;
 const pct = (x) => `${Math.round((x ?? 0) * 100)} %`;
 const lista = (xs) => (xs.length > 1 ? `${xs.slice(0, -1).join(", ")} y ${xs.at(-1)}` : xs[0] ?? "");
 
@@ -42,7 +42,7 @@ export function cimentacionRecomendada(decision, suelo, {techoLiviano = false} =
 }
 
 // pendienteAnotada: la arquitectura escribe la pendiente del techo (PTE=33 %…): entonces no se pregunta.
-export function consultasDelPlano({rasgos = {}, propuesta = {}, ambientes = [], niveles = rasgos.niveles ?? 1, suelo = null, pendienteAnotada = false}) {
+export function consultasDelPlano({rasgos = {}, propuesta = {}, ambientes = [], niveles = rasgos.niveles ?? 1, suelo = null, pendienteAnotada = false, fachada = null}) {
   const d = propuesta.decisiones ?? {};
   const consultas = [], informes = [];
 
@@ -100,6 +100,27 @@ export function consultasDelPlano({rasgos = {}, propuesta = {}, ambientes = [], 
     });
   }
 
+  // «C-Z» no significa lo mismo en todos los proyectos: en los planos firmados de ILO 1, 7 y 8 son los parasoles de
+  // concreto de la fachada; para el especialista (29/12/2026), los bordes confinados de las placas. Se pregunta lo
+  // que el plano tiene: parasoles si la arquitectura los dibuja, y bordes si hay placas.
+  if (fachada?.parasoles > 0) {
+    consultas.push({
+      clave: "parasoles", pregunta: `La arquitectura dibuja ${fachada.parasoles} láminas verticales en la fachada (parasoles). ¿Son de concreto armado?`,
+      opciones: [{valor: true, texto: "Sí, de concreto con su cimiento (C-Z)"}, {valor: false, texto: "No, son de otro material: no van en estructuras"}],
+      recomendado: typeof d.parasoles?.valor === "boolean" ? d.parasoles.valor : true,
+      porque: "En los planos firmados con esta fachada son de concreto (C-Z) y se metran con las placas. Si son livianos, metrarlos encarece la obra.",
+    });
+  }
+  if (fachada?.placas > 0) {
+    const codigo = codigoDeBorde(fachada.parasoles > 0);
+    consultas.push({
+      clave: "bordePlaca", pregunta: `Hay ${fachada.placas} placas. ¿Cómo las detallo y metro?`,
+      opciones: [{valor: "entera", texto: "Placa entera (sección completa)"}, {valor: "bordes", texto: `Bordes confinados (${codigo}) y alma por separado`}],
+      recomendado: ["entera", "bordes"].includes(d.bordePlaca?.valor) ? d.bordePlaca.valor : "entera",
+      porque: "Las planillas firmadas del despacho metran la placa entera. El concreto y el acero totales son los mismos: los cruces no se cuentan dos veces.",
+    });
+  }
+
   // Estilo del plano de cimentación: el ingeniero alterna entre malla completa y bastones.
   const malla = d.mallaCimentacion;
   if (malla && necesitaExperto(malla)) {
@@ -122,6 +143,9 @@ export function consultasDelPlano({rasgos = {}, propuesta = {}, ambientes = [], 
   }
   return {consultas: consultas.slice(0, MAX_CONSULTAS), informes};
 }
+
+// Código de los bordes confinados: «C-Z», salvo que los parasoles de la fachada ya lo usen.
+export const codigoDeBorde = (conParasoles) => (conParasoles ? "E.C." : "C-Z");
 
 // Respuestas del ingeniero ({clave: valor}; lo no respondido queda con la recomendación) →
 // lo que usa la generación y los eventos de aprendizaje que se guardan.

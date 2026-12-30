@@ -44,11 +44,11 @@ export function cambioDelTexto(texto) {
   const par = new RegExp(`(?:ejes?|cruce|en|columna|placa|zapata|de)\\s+${EJE}\\s*(?:/|-|con(?: el)?(?: eje)?|y)\\s*${EJE}`).exec(q);
   const tipo = /\b(ct|pl|c|z)\s?(\d{1,2})\b/.exec(q);
   const deTipo = (re) => (tipo && re.test(tipo[1]) ? `${tipo[1]}${tipo[2]}`.toUpperCase() : null);
-  if (/\bzapatas?\b/.test(q)) {
+  if (/\bzapatas?\b/.test(q) || (tipo?.[1] === "z" && !/\bvigas?\b/.test(q))) {
     const z = deTipo(/^z$/);
     return z ? {elemento: "zapata", b, h, tipo: z} : par ? {elemento: "zapata", b, h, cruces: [`${eje(par, 1)}/${eje(par, 3)}`]} : null;
   }
-  if (/\b(columnas?|placas?)\b/.test(q)) {
+  if (/\b(columnas?|placas?)\b/.test(q) || (tipo && tipo[1] !== 'z' && !/\b(vigas?|zapatas?|columnetas?|losas?)\b/.test(q))) {
     const c = deTipo(/^(c|ct|pl)$/);
     return c ? {elemento: "columna", b, h, tipo: c} : par ? {elemento: "columna", b, h, cruces: [`${eje(par, 1)}/${eje(par, 3)}`]} : null;
   }

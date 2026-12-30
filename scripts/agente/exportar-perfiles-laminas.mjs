@@ -32,7 +32,7 @@ function inventarioActual(caso) {
   const textos = cache.items.filter((it) => it.tipo === 'texto' && it.texto);
   const radios = cache.items.filter((it) => it.tipo === 'circulo' && /eje/i.test(it.capa) && it.radio > 0).map((it) => it.radio).sort((a, b) => a - b);
   const radio = radios[Math.floor(radios.length / 2)] ?? 0;
-  const unidad = radio >= 40 ? 1000 : radio >= 4 ? 100 : 1;
+  const unidad = radio >= 80 ? 1000 : radio >= 4 ? 100 : 1;
   const codigos = textos.filter((it) => /^E\s*-\s*\d{1,3}$/i.test(it.texto.trim()));
   const laminas = [...new Set(codigos.map((it) => it.texto.trim().replace(/\s+/g, '').toUpperCase()))].sort((a, b) => a.localeCompare(b, 'es', {numeric: true}));
   const rectangulos = cache.items.filter((it) => it.tipo === 'poli' && it.puntos?.length >= 4 && it.puntos.length <= 5).map((it) => {

@@ -14,14 +14,19 @@
 //   cotas en cadena y la sección de la viga.
 // Coordenadas: x a lo largo del eje desde la primera columna; y = cota (0 = NPN).
 
+import {ladosDe} from "../analisis/orientacionColumna.js";
 import {L, line, pline, circle, text, cota, hatch, escalonarCadena} from "../cad/primitives.js";
 import {CRITERIOS, textoEstribos, posicionesEstribos} from "../criterios/criteriosEstructurales.js";
+import {anchoTexto} from "../laminas/rotulo.js";
+import {posicionesColumna, posicionesNudo} from "../diseno/estribosColumna.js";
 // Armado de la viga: el mismo que se metra (varillas corridas del despacho).
 import {criteriosMetrado} from "../metrado/metrado.js";
+import {altoCimientoCorrido} from "../criterios/porCimentacion.js";
 import {pendientesDeTecho, cotaDelTecho} from "../lectura/techoArquitectura.js";
 // Despiece: largos de anclaje, desarrollo y traslape (E.060 cap. 12, con los cuadros del despacho).
 import {anclajeConGancho, longitudDesarrollo, longitudTraslape, LARGO_VARILLA, peralteEfectivo} from "../diseno/viga.js";
 // Cajas de texto con el ancho de la letra del visor, las mismas con que la lámina separa los rótulos.
+import {aceroDeSeccion} from "../laminas/aceroDetalle.js";
 import {cajaTexto as cajaTextoSeparar} from "../laminas/separarTextos.js";
 
 const r4 = (v) => Math.round(v * 10000) / 10000;
@@ -56,31 +61,61 @@ export function textosDeNivel(items) {
 // Los valores que la arquitectura repite (los pisos se rotulan en cada vista y en los cortes);
 // los que salen una o dos veces son descansos de escalera, graderías o desniveles.
 const frecuentes = (mapa) => {
-  const max = Math.max(0, ...mapa.values());
-  return [...mapa].filter(([, n]) => n >= Math.max(3, max * 0.2)).map(([v]) => v).sort((a, b) => a - b);
+  const max = Math.max(0, ...mapa.values()), serie = pisosEnSerie([...mapa.keys()]);
+  return [...mapa].filter(([v, n]) => n >= Math.max(3, max * 0.2) || serie.has(v)).map(([v]) => v).sort((a, b) => a - b);
 };
+// Pisos típicos: 4 niveles o más a paso constante (2.2 a 4.5 m) son pisos aunque cada uno se rotule pocas veces. En un
+// edificio de 9 niveles un solo valor se repite en 500 textos y los demás, en 4: por frecuencia se perdían todos.
+function pisosEnSerie(valores) {
+  const v = [...valores].sort((a, b) => a - b), salida = new Set(), hay = (x) => v.find((q) => Math.abs(q - x) <= 0.03);
+  v.forEach((a, i) => v.slice(i + 1).forEach((b) => {
+    const paso = b - a; if (paso < 2.2 || paso > 4.5) return;
+    const fila = [a, b]; for (let x; (x = hay(fila.at(-1) + paso)) !== undefined;) fila.push(x);
+    if (fila.length >= 4) fila.forEach((x) => salida.add(x));
+  }));
+  return salida;
+}
 
 // Base del módulo: si TODOS los N.P.T. frecuentes son un solo valor alto (el módulo está sobre una
 // plataforma: "N.P.T: +3.35" en todo el plano y nada más), los niveles se cuentan desde ahí, como
 // el ingeniero (su NPN ±0.00 es ese piso). Con un +0.15 o varios pisos no se desplaza nada.
-function baseDelModulo(niveles) {
+// Con varios pisos sobre la plataforma (NPT 3.35, 6.55 y 9.75 en un edificio de 3 niveles, y el techo escrito más
+// arriba), el primero de esos valores es el piso del 1er nivel: va a +0.15 del terreno, como en el resto del expediente.
+const PISO_SOBRE_TERRENO = 0.15;
+const sinCercanos = (valores) => valores.reduce((l, v) => (v - (l.at(-1) ?? -Infinity) >= 2.2 ? [...l, v] : l), []);
+function baseDelModulo(niveles, pisos = 1) {
   const npt = frecuentes(niveles.npt);
-  return npt.length === 1 && npt[0] >= 1 ? npt[0] : 0;
+  if (npt.length === 1 && npt[0] >= 1) return npt[0];
+  const seguidos = sinCercanos(npt);
+  if (pisos < 2 || !(npt[0] >= 1) || seguidos.length !== pisos) return 0;
+  const sobreTodos = [...niveles.nft, ...niveles.ntt].some(([v, n]) => n >= 3 && v >= seguidos.at(-1) + 2.2);
+  return sobreTodos ? Math.round((npt[0] - PISO_SOBRE_TERRENO) * 100) / 100 : 0;
+}
+
+// Torre (tanque elevado) con una sola planta por título: 3 techos o más (N.T.T.), cada uno repetido 3 veces y a 1.8 m o
+// más del anterior. La base es el piso (N.P.T.) que está bajo el primero. null si no es el caso.
+function torreDeNiveles(n) {
+  const techos = [...n.ntt].filter(([, veces]) => veces >= 3).map(([v]) => v).sort((a, b) => a - b).reduce((l, v) => (v - (l.at(-1) ?? -Infinity) >= 1.8 ? [...l, v] : l), []);
+  if (techos.length < 3) return null;
+  const base = Math.max(0, ...frecuentes(n.npt).filter((v) => techos[0] - v >= 2.2)), r2 = (v) => Math.round((v - base) * 100) / 100;
+  return techos[0] - base > 6 ? null : {base, techos: techos.map(r2)};
 }
 
 // Base de los niveles del módulo (0, o el N.P.T. de la plataforma): los niveles se cuentan desde ahí.
-export function baseDeNiveles(items) {
-  return baseDelModulo(textosDeNivel(items));
+export function baseDeNiveles(items, niveles = 1) {
+  return baseDelModulo(textosDeNivel(items), niveles);
 }
 
 // Cumbrera escrita en la arquitectura: el N.T.T. (techo terminado) más alto que queda sobre el
 // techo del alero (más de 0.30 m y hasta 4 m arriba). En el módulo 8 la arquitectura anota
 // N.T.T. +4.44 y el ingeniero pone CUMBRERA +4.45; con la pendiente sola salía +4.06.
-export function cumbreraDesdeArquitectura(items, techo) {
+// niveles: pisos del edificio. desde: cota del último piso cuando la arquitectura vuelve a contar desde cero en cada
+// planta (no rotula los N.P.T. de arriba): el N.T.T. +4.87 del 2.º nivel de VINCHOS 9 es 3.45 + 4.87 = +8.32.
+export function cumbreraDesdeArquitectura(items, techo, {niveles = 1, desde = 0} = {}) {
   const n = textosDeNivel(items);
-  const base = baseDelModulo(n);
+  const base = baseDelModulo(n, niveles) - desde;
   const altos = [...n.ntt.keys()].map((v) => v - base).filter((v) => v > techo + 0.3 && v <= techo + 4);
-  return altos.length ? Math.max(...altos) : null;
+  return altos.length ? Math.round(Math.max(...altos) * 100) / 100 : null;
 }
 
 // Techo de un nivel (TECHO NFP del pórtico, sobre el piso del módulo): el mayor N.F.T. entre 2.2 y
@@ -88,7 +123,7 @@ export function cumbreraDesdeArquitectura(items, techo) {
 export function alturaDesdeArquitectura(items) {
   const n = textosDeNivel(items);
   const base = baseDelModulo(n);
-  const enRango = (mapa) => [...mapa.keys()].map((v) => v - base).filter((v) => v >= 2.2 && v <= 10);
+  const enRango = (mapa) => [...mapa.keys()].map((v) => Math.round((v - base) * 100) / 100).filter((v) => v >= 2.2 && v <= 10);
   const nft = enRango(n.nft), ntt = enRango(n.ntt);
   // El N.F.T. más alto dentro de 6 m (el fondo de techo de la planta); más alto, el de una nave.
   const bajos = nft.filter((v) => v <= 6);
@@ -106,11 +141,14 @@ export function alturaDesdeArquitectura(items) {
 // techo es el N.F.T. sobre el último piso y, si no hay, cada piso repite la altura del primero.
 // fuente dice de dónde salió, para avisar.
 export function nivelesDesdeArquitectura(items, niveles = 1, ocultos = () => []) {
-  const primero = alturaDesdeArquitectura(items);
+  const primero = alturaDesdeArquitectura(items), rotulos = textosDeNivel(items), base = baseDelModulo(rotulos, niveles);
+  // niveles en la respuesta: los que escribe la arquitectura cuando no son los pedidos (una torre leída como un piso).
+  const escrita = torreDeNiveles(rotulos), torre = niveles <= 1 || escrita?.techos.length === niveles ? escrita : null;
+  if (torre) return {entrepisos: torre.techos.slice(0, -1), techo: torre.techos.at(-1), fuente: "visible", niveles: torre.techos.length};
   if (niveles <= 1) return {entrepisos: [], techo: primero, fuente: "visible"};
   const pisosDe = (lista) => {
     const n = textosDeNivel(lista);
-    const unicos = frecuentes(n.npt).filter((v) => v >= 2.2 && v <= 4.5 * niveles);
+    const unicos = frecuentes(n.npt).map((v) => Math.round((v - base) * 100) / 100).filter((v) => v >= 2.2 && v <= 4.5 * niveles);
     const pisos = [];
     for (const v of unicos) if (v - (pisos.at(-1) ?? 0) >= 2.2) pisos.push(v);
     return pisos;
@@ -125,10 +163,15 @@ export function nivelesDesdeArquitectura(items, niveles = 1, ocultos = () => [])
   for (let n = 1; n < niveles; n++) entrepisos.push(pisos[n - 1] ?? (entrepisos.at(-1) ?? 0) + primero);
   // Techo sin N.P.T. propio: el N.F.T. (o N.T.T.) entre 2.2 y 6 m sobre el último piso.
   const ultimo = entrepisos.at(-1);
-  const n = textosDeNivel(items);
-  const sobre = (mapa) => [...mapa.keys()].filter((v) => v - ultimo >= 2.2 && v - ultimo <= 6).sort((a, b) => a - b)[0];
+  const n = rotulos;
+  const sobre = (mapa) => [...mapa.keys()].map((v) => Math.round((v - base) * 100) / 100).filter((v) => v - ultimo >= 2.2 && v - ultimo <= 6).sort((a, b) => a - b)[0];
   const techo = pisos[niveles - 1] ?? sobre(n.nft) ?? sobre(n.ntt) ?? ultimo + primero;
   return {entrepisos, techo, fuente};
+}
+
+// Niveles que la arquitectura rotula cuando sus títulos no los dicen (torre de tanque elevado); 1 si no hay más.
+export function nivelesRotulados(textos = []) {
+  return torreDeNiveles(textosDeNivel(textos.map((texto) => ({tipo: "texto", texto}))))?.techos.length ?? 1;
 }
 
 // Pendiente del techo: la menor de la cubierta escrita en la arquitectura ("PTE=33%", "PENDIENTE:
@@ -146,15 +189,62 @@ export function pendienteDesdeArquitectura(items) {
 
 // Vanos de la arquitectura: rótulos "P-10" (puertas) y "V-3" (ventanas) y los puntos de
 // los bloques de puerta, en metros.
+// Medidas del vano en el cuadrito que la arquitectura pone junto a su código: a la derecha el alféizar, debajo el ancho y
+// en diagonal el alto («V-4 2.10 / 2.14 0.61»; en las puertas el alféizar va «--»). El renglón puede ir girado.
+function medidasDeVano(q, numeros) {
+  for (const u of [{x: 1, y: 0}, {x: 0, y: 1}, {x: 0, y: -1}, {x: -1, y: 0}]) {
+    const en = (s0, s1, t0, t1) => numeros.find((c) => {
+      const v = {x: c.x - q.x, y: c.y - q.y}, s = (v.x * u.x + v.y * u.y) / q.h, t = (-v.x * u.y + v.y * u.x) / q.h;
+      return Math.abs(c.h - q.h) < 0.3 * q.h && s > s0 && s < s1 && t > t0 && t < t1;
+    })?.t.replace(",", ".");
+    const alf = en(2.5, 7.5, -0.7, 0.7), ancho = Number(en(-1.2, 1.5, -2.6, -1)), alto = Number(en(2.5, 7.5, -2.6, -1));
+    if (alf === undefined || !(ancho >= 0.3 && ancho <= 8) || !(alto >= 0.2 && alto <= 5)) continue;
+    const alfeizar = /^-+$/.test(alf) ? null : Number(alf);
+    if (alfeizar !== null && !(alfeizar >= 0 && alfeizar <= 3)) continue;
+    return {...(alfeizar === null ? {} : {alfeizar}), ancho, alto};
+  }
+  return {};
+}
+// La ventana dibujada en planta: dos o más rayas paralelas y centradas (vidrio, alféizar, caras del muro) del ancho exacto que
+// dice su cuadro, a menos de 2.5 m del código. Da su sitio y su dirección; el código puede estar lejos o junto a otro eje.
+const CERCA_DEL_CODIGO = 2.5, MISMO_ANCHO = 0.03;
+function segmentosDeVentana(items, k) {
+  const segs = [];
+  for (const it of items) {
+    const q = it.puntos;
+    if (!q || q.length < 2 || /CUADRO|TEXT|COTA/i.test(it.capa ?? "")) continue;
+    for (let i = 0; i < (it.cerrada ? q.length : q.length - 1); i++) {
+      const a = q[i], b = q[(i + 1) % q.length], l = Math.hypot(b.x - a.x, b.y - a.y) / k;
+      if (l > 0.27 && l < 8.1) segs.push({x: (a.x + b.x) / 2 / k, y: (a.y + b.y) / 2 / k, l, u: {x: (b.x - a.x) / k / l, y: (b.y - a.y) / k / l}});
+    }
+  }
+  return segs;
+}
+function dibujoDeVentana({p, ancho}, segs) {
+  const c = segs.filter((s) => Math.abs(s.l - ancho) <= MISMO_ANCHO && Math.hypot(s.x - p.x, s.y - p.y) < CERCA_DEL_CODIGO);
+  let mejor = null;
+  for (const s of c) {
+    const ns = c.filter((o) => Math.abs(o.u.x * s.u.y - o.u.y * s.u.x) < 0.02 && Math.abs((o.x - s.x) * s.u.x + (o.y - s.y) * s.u.y) < 0.05).map((o) => (o.y - s.y) * s.u.x - (o.x - s.x) * s.u.y).filter((n) => Math.abs(n) < 0.35);
+    if (new Set(ns.map((n) => n.toFixed(2))).size < 2) continue;
+    const d = Math.hypot(s.x - p.x, s.y - p.y), m = (Math.min(...ns) + Math.max(...ns)) / 2;
+    if (!mejor || d < mejor.d) mejor = {d, p: {x: s.x - s.u.y * m, y: s.y + s.u.x * m}, u: s.u};
+  }
+  return mejor ? {p: mejor.p, u: mejor.u} : {};
+}
 export function vanosDesdeArquitectura(items, k = 1) {
   const vanos = [];
+  const numeros = items.filter((it) => it.tipo === "texto" && it.centro && it.alto > 0 && /^(\d{1,2}[.,]\d{1,3}|-+)$/.test(String(it.texto).trim())).map((it) => ({t: String(it.texto).trim(), x: it.centro.x, y: it.centro.y, h: it.alto}));
   for (const it of items) {
     if (it.tipo === "texto") {
       const m = /^([PV])\s*-\s*\d+[A-Z]?$/i.exec(it.texto.trim());
-      if (m) vanos.push({tipo: m[1].toUpperCase() === "P" ? "puerta" : "ventana", nombre: it.texto.trim().toUpperCase(), p: {x: it.centro.x / k, y: it.centro.y / k}, alcance: m[1].toUpperCase() === "V" ? 1.2 : 0.9});
+      if (m) vanos.push({tipo: m[1].toUpperCase() === "P" ? "puerta" : "ventana", nombre: it.texto.trim().toUpperCase(), p: {x: it.centro.x / k, y: it.centro.y / k}, alcance: m[1].toUpperCase() === "V" ? 1.2 : 0.9, ...(it.alto > 0 ? medidasDeVano({x: it.centro.x, y: it.centro.y, h: it.alto}, numeros) : {})});
     } else if (/puerta|door/i.test(it.bloque ?? "")) {
       for (const q of it.puntos ?? [it.centro]) if (q) vanos.push({tipo: "puerta", nombre: "", p: {x: q.x / k, y: q.y / k}, alcance: 0.35, hoja: true});
     }
+  }
+  if (vanos.some((v) => v.tipo === "ventana" && v.ancho)) {
+    const segs = segmentosDeVentana(items, k);
+    for (const v of vanos) if (v.tipo === "ventana" && v.ancho) Object.assign(v, dibujoDeVentana(v, segs));
   }
   return vanos;
 }
@@ -189,10 +279,32 @@ const recortar = (P, lado) => P.flatMap((a, i) => {
   const b = P[(i + 1) % P.length], da = lado(a), db = lado(b);
   return [...(da >= 0 ? [a] : []), ...((da >= 0) !== (db >= 0) ? [[a[0] + ((b[0] - a[0]) * da) / (da - db), a[1] + ((b[1] - a[1]) * da) / (da - db)]] : [])];
 });
+// Tramo de un entrepiso sin viga ni losa (doble altura): fuera lo dibujado entre las caras x0 y x1 de sus
+// columnas en la franja del nivel. Lo que pasa de largo (viga, losa, acero corrido) se corta en las caras.
+export function quitarTramo(prim, {x0, x1, y0, y1, capas}) {
+  const dentro = ([x, y]) => x > x0 - 1e-6 && x < x1 + 1e-6 && y > y0 && y < y1;
+  return prim.flatMap((p) => {
+    if (!capas.has(p.layer)) return [p];
+    if (p.type === "text") return dentro(p.at) ? [] : [p];
+    const pts = p.type === "line" ? [p.a, p.b] : p.points;
+    if (!pts?.length || !pts.every(([, y]) => y > y0 && y < y1)) return [p];
+    if (Math.max(...pts.map((q) => q[0])) <= x0 + 1e-6 || Math.min(...pts.map((q) => q[0])) >= x1 - 1e-6) return [p];
+    const lados = [(q) => x0 - q[0], (q) => q[0] - x1];
+    if (p.closed || p.type === "hatch") return lados.map((f) => recortar(pts, f)).filter((P) => P.length > 2 && areaPts(P) > 1e-4).map((points) => ({...p, points}));
+    // Línea abierta: sus pedazos a cada lado.
+    return lados.flatMap((f) => pts.slice(1).flatMap((b, i) => {
+      const a = pts[i], da = f(a), db = f(b);
+      if (da <= 1e-6 && db <= 1e-6) return [];
+      const c = [a[0] + ((b[0] - a[0]) * da) / (da - db || 1), a[1] + ((b[1] - a[1]) * da) / (da - db || 1)];
+      return [line(p.layer, da >= 0 ? a : c, db >= 0 ? b : c)];
+    }));
+  });
+}
 const areaPts = (P) => Math.abs(P.reduce((t, a, i) => { const b = P[(i + 1) % P.length]; return t + a[0] * b[1] - b[0] * a[1]; }, 0)) / 2;
-export function achuradoSinTextos(prim) {
+// caja: cómo medir cada texto (la de los detalles copiados respeta su punto de anclaje).
+export function achuradoSinTextos(prim, caja = cajaTextoSeparar) {
   const cajas = prim.filter((p) => p.type === "text" && String(p.value ?? "").trim()).map((p) => {
-    const c = cajaTextoSeparar({...p, at: [0, 0], rot: 0}), g = 0.12 * p.h, a = ((p.rot ?? 0) * Math.PI) / 180, co = Math.cos(a), si = Math.sin(a);
+    const c = caja({...p, at: [0, 0], rot: 0}), g = 0.12 * p.h, a = ((p.rot ?? 0) * Math.PI) / 180, co = Math.cos(a), si = Math.sin(a);
     const X = (q) => (q[0] - p.at[0]) * co + (q[1] - p.at[1]) * si, Y = (q) => -(q[0] - p.at[0]) * si + (q[1] - p.at[1]) * co;
     return [(q) => X(q) - (c.x0 - g), (q) => c.x1 + g - X(q), (q) => Y(q) - (c.y0 - g), (q) => c.y1 + g - Y(q)];
   });
@@ -204,8 +316,8 @@ export function achuradoSinTextos(prim) {
       const fuera = [];
       let dentro = P;
       for (const f of [lados[2], lados[3], lados[0], lados[1]]) { fuera.push(recortar(dentro, (q) => -f(q))); dentro = recortar(dentro, f); }
-      return fuera;
-    }).filter((P) => P.length > 2 && areaPts(P) > 2e-3);
+      return fuera.filter((P) => P.length > 2 && areaPts(P) > 2e-3);
+    });
     return piezas.map((points) => ({...p, points}));
   });
 }
@@ -248,14 +360,18 @@ export function salidaDeLosa(bordes = [], a, u, x0, x1) {
   return mejor ? {izq: limpio(x0 - mejor.s0), der: limpio(mejor.s1 - x1)} : null;
 }
 
-export function planoPortico({nombreViga = () => "V", seccionDe = null, eje, columnas, altura = 3, espesorLosa = 0.2, viga = {b: 0.25, h: 0.4}, cimentacion = {tipo: "zapatas"}, columnetas = [], cumbrera = null, pendiente = CRITERIOS.techo.pendiente, vanos = [], vanosNiveles = {}, entrepisos = [], losaTecho = true, losaEnNivel = null, medioTecho = null, nivelCumbrera = null, techo = null, armados = null, cortes = null, refuerzoColumna = null, sinCimiento = false}) {
+export function planoPortico({notaBase = null, nombreViga = () => "V", seccionDe = null, eje, columnas, altura = 3, espesorLosa = 0.2, viga = {b: 0.25, h: 0.4}, cimentacion = {tipo: "zapatas"}, columnetas = [], cumbrera = null, pendiente = CRITERIOS.techo.pendiente, vanos = [], vanosNiveles = {}, entrepisos = [], losaTecho = true, losaEnNivel = null, medioTecho = null, nivelCumbrera = null, techo = null, armados = null, cortes = null, refuerzoColumna = null, estribosColumna = null, estribadoColumna = null, sinCimiento = false, sinViga = null, muros = null, bajoTierra = null}) {
+  // bajoTierra: {fondo, nombres}: el pórtico nace en el piso más profundo. Todo llega medido desde ahí (altura, entrepisos, df)
+  // y los niveles también se cuentan desde ahí; solo los rótulos vuelven a la cota de la arquitectura.
+  const nBajo = bajoTierra?.nombres.length ?? 0, real = (z) => z + (bajoTierra?.fondo ?? 0);
+  const cotaReal = (z) => { const v = Math.round(real(z) * 100) / 100; return `${v < 0 ? "-" : "+"}${Math.abs(v).toFixed(2)}m`; };
   const ux = eje.q.x - eje.p.x, uy = eje.q.y - eje.p.y, l = Math.hypot(ux, uy) || 1;
   const u = {x: ux / l, y: uy / l};
   const proy = (p) => (p.x - eje.p.x) * u.x + (p.y - eje.p.y) * u.y;
   const lista = columnas.map((c) => {
     const s = c.contorno.map(proy);
     return {c, s0: Math.min(...s), s1: Math.max(...s), sn: proy(c.nodo), cruce: c.eje.split("/").find((n) => n !== eje.nombre) ?? ""};
-  }).sort((a, b) => a.sn - b.sn);
+  }).sort((a, b) => (Math.abs(a.sn - b.sn) > 0.01 ? a.sn - b.sn : a.s0 - b.s0)); // dos columnas con el mismo nudo: por su lugar, no por el orden de lectura
   // Línea del muro del pórtico: la que une los centros de las columnas extremas (las
   // columnas suelen ir a un lado del eje; en ejes inclinados el eje se aleja del muro).
   const m0 = lista[0].c, m1 = lista.at(-1).c;
@@ -270,6 +386,7 @@ export function planoPortico({nombreViga = () => "V", seccionDe = null, eje, col
   // La losa sale del pórtico lo mismo que en su planta (alero o pasillo en volado); sin planta, el alero típico.
   const recta = {x: m0.x - u.x * (proy(m0) - origen), y: m0.y - u.y * (proy(m0) - origen)};
   const salidaEn = (nivel) => {
+    if (nivel < nBajo) return {izq: 0, der: 0}; // la losa de un sótano muere en el muro de contención
     const planta = losaEnNivel?.(nivel);
     if (!planta?.bordes?.length) return {izq: CRITERIOS.aligerado.alero, der: CRITERIOS.aligerado.alero};
     return salidaDeLosa(planta.bordes, recta, u, xa, xb) ?? {izq: 0, der: 0};
@@ -323,22 +440,31 @@ export function planoPortico({nombreViga = () => "V", seccionDe = null, eje, col
   const platea = cimentacion.tipo === "platea";
   const df = cimentacion.df ?? (platea ? CRITERIOS.platea.df : 1.5);
   const hz = cimentacion.peralte ?? (platea ? CRITERIOS.platea.espesor : 0.6);
-  const nfc = -CRITERIOS.cimientoCorrido.alto; // fondo del cimiento corrido (-0.80)
+  const nfc = -altoCimientoCorrido(cimentacion.tipo); // fondo del cimiento corrido
   const baseCol = -df + hz;                    // las columnas nacen sobre la platea o zapata
   const fz = 0.5;                              // alto de la falsa zapata dibujada
   if (platea) {
     prim.push(rect(L.PLATEA, xa - 0.3, -df, xb + 0.3, -df + hz));
     prim.push(hatch(L.PLATEA, [pt(xa - 0.3, -df), pt(xb + 0.3, -df), pt(xb + 0.3, -df + hz), pt(xa - 0.3, -df + hz)], {patron: "AR-CONC", escala: 0.008}));
-    prim.push(text(L.PLATEA, pt((xa + xb) / 2, -df + hz / 2), `PLATEA DE CIMENTACIÓN Hz = ${hz.toFixed(2)} m · ${cimentacion.acero?.barra ? `Ø${cimentacion.acero.barra} @${cimentacion.acero.sep.toFixed(2)}` : CRITERIOS.platea.acero} sup. e inf.`, Math.min(h * 0.42, ((xb - xa + 0.6) * 0.92) / 52)));
+    // En el vano más ancho: al centro del pórtico caía sobre las barras de la columna y salía de la platea.
+    const vanoP = lista.slice(1).map((c, i) => ({a: lista[i].s1, b: c.s0})).sort((p, q) => (q.b - q.a) - (p.b - p.a))[0] ?? {a: xa, b: xb};
+    // Una letra legible que cabe en el vano; si no entra en un renglón, en dos.
+    const partesP = [`PLATEA DE CIMENTACIÓN Hz = ${hz.toFixed(2)} m`, `${cimentacion.acero?.barra ? `Ø${cimentacion.acero.barra} @${cimentacion.acero.sep.toFixed(2)}` : CRITERIOS.platea.acero} sup. e inf.`];
+    const altoP = (lineas) => Math.min(h * 0.42, ((vanoP.b - vanoP.a) * 0.92) / Math.max(...lineas.map((s) => anchoTexto(s, 1) * 1.15)));
+    const enUno = altoP([partesP.join(" · ")]) >= 0.09, renglonesP = enUno ? [partesP.join(" · ")] : partesP, hP = altoP(renglonesP);
+    renglonesP.forEach((s, i) => prim.push(text(L.PLATEA, pt((vanoP.a + vanoP.b) / 2, -df + hz / 2 + (enUno ? 0 : (0.5 - i) * 1.7 * Math.max(hP, 0.09))), s, hP)));
     // Malla inferior y superior de la platea.
     prim.push(line(L.ACERO_LONG, pt(xa - 0.3 + rec, -df + rec + 0.03), pt(xb + 0.3 - rec, -df + rec + 0.03)), line(L.ACERO_LONG, pt(xa - 0.3 + rec, -df + hz - rec - 0.03), pt(xb + 0.3 - rec, -df + hz - rec - 0.03)));
   } else {
     // Cada zapata con su tamaño en la dirección del pórtico, su Hz y su acero (los del cuadro de zapatas):
     // parrilla inferior con ganchos, las barras de la otra dirección en punto, y su llamada.
     const zapataDe = (c) => (cimentacion.zapatas ?? []).find((z) => !z.corrida && c.x >= z.x0 - 0.05 && c.x <= z.x1 + 0.05 && c.y >= z.y0 - 0.05 && c.y <= z.y1 + 0.05);
-    const enX = Math.abs(u.x) >= Math.abs(u.y);
+    const enX = Math.abs(u.x) >= Math.abs(u.y), dibujadas = new Set();
     for (const x of lista) {
       const z = zapataDe(x.c);
+      // Una zapata que recibe varias columnas del eje se dibuja y se rotula una sola vez.
+      if (z && dibujadas.has(z)) continue;
+      if (z) dibujadas.add(z);
       if (!z) { prim.push(rect(L.ZAPATAS, x.s0 - 0.4, -df, x.s1 + 0.4, -df + hz)); continue; }
       const s = [[z.x0, z.y0], [z.x1, z.y0], [z.x1, z.y1], [z.x0, z.y1]].map(([px, py]) => proy({x: px, y: py}) - origen);
       const z0 = Math.min(...s), z1 = Math.max(...s), hzz = z.hz ?? hz, rz = CRITERIOS.cimentacion?.recubrimiento ?? 0.075;
@@ -349,7 +475,8 @@ export function planoPortico({nombreViga = () => "V", seccionDe = null, eje, col
       prim.push(pline(L.ACERO_LONG, [pt(z0 + rz, yb + gancho), pt(z0 + rz, yb), pt(z1 - rz, yb), pt(z1 - rz, yb + gancho)], false));
       if (otra?.sep > 0) for (let p = z0 + rz + 0.05; p <= z1 - rz - 0.05 + 1e-9; p += otra.sep) prim.push(circle(L.ACERO_LONG, pt(p, yb + 0.02), 0.01));
       // Llamada en el volado más ancho de la zapata (no cruza la columna).
-      const [va, vb] = x.s0 - z0 >= z1 - x.s1 ? [z0, x.s0] : [x.s1, z1];
+      const suyas = lista.filter((q) => zapataDe(q.c) === z), cortes = [z0, ...suyas.flatMap((q) => [q.s0, q.s1]), z1];
+      const [va, vb] = cortes.flatMap((v, i) => (i % 2 ? [] : [[v, cortes[i + 1]]])).sort((p, q) => (q[1] - q[0]) - (p[1] - p[0]))[0];
       const valor = `${z.tipo ? `${z.tipo}\\P` : ""}Ø${aqui.barra} @${aqui.sep.toFixed(2)}`;
       const ht = Math.min(h * 0.3, ((vb - va) * 0.85) / (`Ø${aqui.barra} @${aqui.sep.toFixed(2)}`.length * 0.62));
       if (ht > 0.02) prim.push(text(L.ZAPATAS, pt((va + vb) / 2, -df + hzz * 0.58), valor, ht));
@@ -377,6 +504,17 @@ export function planoPortico({nombreViga = () => "V", seccionDe = null, eje, col
   const salI = Math.max(...salidas.map((x) => x.izq)), salD = Math.max(...salidas.map((x) => x.der)); // lo que más sale
   const alto1 = pisos[1] ?? T; // piso del 2do nivel o techo: el primer nivel va hasta ahí
 
+  // Vano i del nivel: su sección (la de ese tramo en la planta, si no es la general del pórtico). Todo lo que
+  // llega a la viga (muros, columnetas, columnas, cotas, ganchos) usa el peralte de SU vano: observación de
+  // ingenieros revisores (29/12): vigas dibujadas con un peralte y acotadas o metradas con otro.
+  const ultimoNivel = Math.max(0, pisos.length - 1);
+  let cumbreraDibujada = null;
+  const fijaEn = (nivel, i) => (seccionDe && lista[i] && lista[i + 1] ? seccionDe(nivel, lista[i].c, lista[i + 1].c) : null);
+  const altoEn = (nivel, i) => fijaEn(nivel, i)?.h ?? vh;
+  const vanoDe = (x) => { const i = lista.slice(1).findIndex((c) => x <= (c.s0 + c.s1) / 2); return i < 0 ? Math.max(0, lista.length - 2) : i; }; // pasada la última columna, el último vano
+  const vhX = (nivel, x) => altoEn(nivel, vanoDe(x));
+  const vhMenor = Math.min(vh, ...pisos.flatMap((_, n) => lista.slice(1).map((_x, i) => altoEn(n, i))));
+
   // ---- Columnas con su acero ----
   for (const x of lista) {
     prim.push(pline(L.COLUMNAS, [pt(x.s0, baseCol), pt(x.s1, baseCol), pt(x.s1, y(x.s1)), pt(x.s0, y(x.s0))], true));
@@ -384,7 +522,7 @@ export function planoPortico({nombreViga = () => "V", seccionDe = null, eje, col
     const tope = Math.min(y(x.s0), y(x.s1));
     prim.push(line(L.ACERO_LONG, pt(x.s0 + rec, -df + rec), pt(x.s0 + rec, y(x.s0) - rec)), line(L.ACERO_LONG, pt(x.s1 - rec, -df + rec), pt(x.s1 - rec, y(x.s1) - rec)));
     // Estribos por nivel: cada tramo de columna entre losas lleva su confinamiento.
-    const tramos = pisos.map((z, i) => [i === 0 ? baseCol : z, (pisos[i + 1] ?? tope) - vh]);
+    const tramos = pisos.map((z, i) => [i === 0 ? baseCol : z, (pisos[i + 1] ?? tope) - Math.max(vhX(i, x.s0 - 0.01), vhX(i, x.s1 + 0.01))]);
     // Acero longitudinal como el cuadro de columnas (mismo texto: «8Ø5/8"»), anclado en la cimentación con
     // gancho de 90° (E.060 7.1 / 12.5) y empalmado por traslape SOLO en la mitad central de cada tramo
     // (E.060 21.6.3.2), con la longitud de empalme de la barra (12.15, clase B).
@@ -400,9 +538,22 @@ export function planoPortico({nombreViga = () => "V", seccionDe = null, eje, col
       for (const xb of [x.s0 + rec + 0.035, x.s1 - rec - 0.035]) prim.push(line(L.ACERO_LONG, pt(xb, m - Ls / 2), pt(xb, m + Ls / 2)));
     }
     if (ref) prim.push(text(L.ACERO_LONG, pt(x.s1 + h * 0.3, (tramos[0][0] + tramos[0][1]) * 0.5), ref, h * 0.3, 90));
-    for (const [z0, z1] of tramos) for (const yy of posicionesEstribos(C.distribucion, z1 - z0)) prim.push(line(L.ESTRIBOS, pt(x.s0 + rec * 0.6, z0 + yy), pt(x.s1 - rec * 0.6, z0 + yy)));
+    x.estribos = estribosColumna?.(x.c.tipo) ?? C.distribucionPorSeccion?.({...x.c, ...ladosDe(x.c), alturaLibre: Math.max(...tramos.map(([p, q]) => q - p))}) ?? C.distribucion;
+    // Estribado de E.060 21.6.4: el empalme va con la separación de confinamiento (21.6.3.2) y el nudo también (21.7.3.1).
+    const est = estribadoColumna?.(x.c.tipo) ?? null, estriboEn = (z) => prim.push(line(L.ESTRIBOS, pt(x.s0 + rec * 0.6, z), pt(x.s1 - rec * 0.6, z)));
+    x.barraEstribo = est?.estribo ?? C.estribo;
+    tramos.forEach(([z0, z1], i) => {
+      const conEmpalme = i < tramos.length - 1 && Ls <= (z1 - z0) / 2;
+      for (const yy of posicionesColumna(posicionesEstribos(x.estribos, z1 - z0), z1 - z0, {traslape: conEmpalme ? Ls : 0, s: est?.empalme})) estriboEn(z0 + yy);
+      const alNudo = tramos[i + 1]?.[0] ?? tope;
+      if (est && alNudo > z1) for (const yy of posicionesNudo(alNudo - z1, est.nudo)) estriboEn(z1 + yy);
+    });
   }
-  prim.push(text(L.ESTRIBOS, pt(lista[0].s0 - h * 0.6, alto1 * 0.3), textoEstribos(C.estribo, C.distribucion, lista[0].c.forma === "rectangular" ? 1 : 2), h * 0.34, 90));
+  // El rótulo de estribos es el del cuadro para ESA columna; otra columna con otra distribución lleva el suyo.
+  lista.forEach((x, i) => {
+    if (i && lista.slice(0, i).some((q) => q.estribos === x.estribos && q.barraEstribo === x.barraEstribo)) return;
+    prim.push(text(L.ESTRIBOS, pt(x.s0 - h * (i ? 0.35 : 0.6), alto1 * 0.3), textoEstribos(x.barraEstribo, x.estribos, x.c.forma === "rectangular" ? 1 : 2), h * (i ? 0.3 : 0.34), 90));
+  });
 
   // ---- Columnetas sobre el eje (pa, pb…) ----
   const postes = lista.map((x) => ({a: x.s0, b: x.s1, columna: true}));
@@ -415,28 +566,37 @@ export function planoPortico({nombreViga = () => "V", seccionDe = null, eje, col
     const s = c.contorno.map(proy).map((v) => v - origen);
     const c0 = Math.min(...s), c1 = Math.max(...s);
     if (c1 - c0 < 0.05 || postes.some((p) => c0 < p.b && c1 > p.a)) continue;
-    postes.push({a: c0, b: c1, columneta: c});
-    const tope = Math.min(y(c0), y(c1)) - vh;
-    modelo.columnetas.push({columneta: c, alto: r4(pisos.reduce((t, z, i) => t + ((i + 1 < pisos.length ? pisos[i + 1] - vh : tope) - z), 0))});
+    const poste = {a: c0, b: c1, columneta: c, pisos: []};
+    postes.push(poste);
+    const cm = (c0 + c1) / 2, tope = Math.min(y(c0), y(c1)) - vhX(ultimoNivel, cm);
+    modelo.columnetas.push({columneta: c, alto: r4(pisos.reduce((t, z, i) => t + (i < nBajo ? 0 : 1) * ((i + 1 < pisos.length ? pisos[i + 1] - vhX(i, cm) : tope) - z), 0))});
     // Una columneta por nivel: nace en cada losa y llega al fondo de la viga siguiente.
     pisos.forEach((z, i) => {
-      const fin = i + 1 < pisos.length ? pisos[i + 1] - vh : tope;
+      if (i < nBajo) { poste.pisos[i] = []; return; } // en el sótano no hay tabique que confinar: el muro es de concreto
+      const fin = i + 1 < pisos.length ? pisos[i + 1] - vhX(i, cm) : tope, desde = prim.length;
       prim.push(rect(L.COLUMNAS, c0, z, c1, fin));
       for (const yy of posicionesEstribos(CC.distribucion, fin - z)) prim.push(line(L.ESTRIBOS, pt(c0 + 0.02, z + yy), pt(c1 - 0.02, z + yy)));
+      poste.pisos[i] = prim.slice(desde);
     });
-    if (c.codigo) prim.push(text(L.COLUMNAS_ID, pt(c1 + h * 0.45, alto1 * 0.42), c.codigo.toUpperCase(), h * 0.45, 90));
+    // Su código, al lado que no ocupe una columna (dentro de ella nombraría a la que no es); entre dos, sobre la columneta.
+    const ocupa = (p, q) => lista.some((x) => x.s0 < q && x.s1 > p);
+    const xCod = !ocupa(c1, c1 + h * 0.75) ? c1 + h * 0.45 : !ocupa(c0 - h * 0.75, c0) ? c0 - h * 0.45 : cm;
+    poste.yCodigo = (n) => (n || nBajo ? pisos[n] + ((pisos[n + 1] ?? T) - pisos[n]) * 0.42 : alto1 * 0.42);
+    if (c.codigo) prim.push(poste.rotulo = text(L.COLUMNAS_ID, pt(xCod, poste.yCodigo(nBajo)), c.codigo.toUpperCase(), h * 0.45, 90));
   }
   postes.sort((p, q) => p.a - q.a);
 
   // ---- Muros entre postes, con sus vanos, sobrecimiento y cimiento corrido ----
   const sc = CRITERIOS.cimientoCorrido.sobrecimientoAlto;
   const rotulosMuro = [], tramosDeSC = [];
-  const vanosDibujados = [];
+  const vanosDibujados = [], SOBRE_EL_EJE = 0.6;
   // Puerta o ventana de una planta que cae en el paño de muro a–b.
   const vanoDelPano = (lista, a, b) => {
-    const aqui = lista.filter((v) => distEje(v.p) <= v.alcance && proy(v.p) - origen > a && proy(v.p) - origen < b);
+    // Con su dibujo leído (v.u) la ventana es de este eje si va a lo largo de él y sobre su muro; si no, por la cercanía del código.
+    const enEje = (v) => (v.u ? Math.abs(v.u.x * u.y - v.u.y * u.x) < 0.1 && Math.min(distEje(v.p), Math.abs((v.p.x - eje.p.x) * -u.y + (v.p.y - eje.p.y) * u.x)) <= SOBRE_EL_EJE : distEje(v.p) <= v.alcance);
+    const aqui = lista.filter((v) => enEje(v) && proy(v.p) - origen > a && proy(v.p) - origen < b);
     // Puerta: la hoja dibujada sobre el muro (un rótulo "P-5" solo le da nombre).
-    const puerta = aqui.find((v) => v.hoja), ventana = !puerta && aqui.find((v) => v.tipo === "ventana");
+    const puerta = aqui.find((v) => v.hoja), ventana = !puerta && (aqui.find((v) => v.tipo === "ventana" && v.alfeizar != null) ?? aqui.find((v) => v.tipo === "ventana"));
     const nombre = (aqui.find((v) => v.nombre && v.tipo === (puerta ? "puerta" : "ventana")) ?? {}).nombre ?? "";
     let o0 = a, o1 = b;
     if (puerta) {
@@ -444,18 +604,149 @@ export function planoPortico({nombreViga = () => "V", seccionDe = null, eje, col
       if (Math.max(...hojas) - Math.min(...hojas) >= 0.6) { o0 = Math.max(a, Math.min(...hojas)); o1 = Math.min(b, Math.max(...hojas)); }
       else { const c = (Math.max(...hojas) + Math.min(...hojas)) / 2; o0 = Math.max(a, c - 0.45); o1 = Math.min(b, c + 0.45); }
     }
-    return {puerta, ventana, nombre, o0, o1};
+    const altoPuerta = puerta ? aqui.find((v) => v.tipo === "puerta" && v.alto >= 1.8)?.alto ?? VN.alturaPuerta : null;
+    // Ventanas más angostas que el paño, con su ancho del cuadro: cada una donde está su código y muro entre ellas.
+    const huecos = [];
+    if (ventana) {
+      const conAncho = aqui.filter((v) => v.tipo === "ventana" && v.ancho && v.alfeizar != null).map((v) => ({v, x: proy(v.p) - origen})).sort((p, q) => p.x - q.x);
+      if (conAncho.length && b - a - conAncho.reduce((t, q) => t + q.v.ancho, 0) > 0.4) {
+        let desde = a, resta = conAncho.reduce((t, q) => t + q.v.ancho, 0);
+        for (const {v, x} of conAncho) {
+          let p = Math.max(desde, Math.min(x - v.ancho / 2, b - resta));
+          if (p - desde < 0.15) p = desde; // un machón de menos de 15 cm no se construye: va a la columna
+          if (b - (p + v.ancho) < 0.15) p = b - v.ancho;
+          huecos.push({v, p: Math.max(desde, p), q: Math.max(desde, p) + v.ancho}); desde = huecos.at(-1).q; resta -= v.ancho;
+        }
+      }
+    }
+    return {puerta, ventana, nombre, o0, o1, altoPuerta, huecos};
   };
+  // ---- Viga solera (VSa): como la dibuja y la mide el ingeniero en VINCHOS 1, 11 y 14 e ILO 2, 5 y 8 ----
+  // Muro sin ventana: corona el muro, separada de la viga por la junta. Hastial alto: otra, corrida, a la altura del alero.
+  // Ventana: corona el alféizar y el vano sube libre hasta la viga.
+  const SOL = VN.dintel, JUNTA = 0.025, HASTIAL = 1, LIBRE_SOBRE_VANO = 0.6;
+  const ventanasSinAltura = new Set();
+  // Muro seguido más largo que lo que E.070 20.1b permite entre elementos verticales (5 m), sin columneta en medio.
+  const MURO_SIN_COLUMNETA = 5, murosLargos = [];
+  // Lo que baja la solera pegada a la viga: los nombres, cotas y marcas que van bajo la viga pasan debajo de ella.
+  const coronas = [], bajaCorona = (n, x) => (coronas.some((q) => q.n === n && x > q.a - 0.02 && x < q.b + 0.02) ? JUNTA + SOL : 0);
+  const banda = (destino, arriba, nivel, nombre, extra = {}) => {
+    const [p, q] = [arriba[0], arriba.at(-1)], largo = arriba.slice(1).reduce((t, c, i) => t + Math.hypot(c[0] - arriba[i][0], c[1] - arriba[i][1]), 0);
+    destino.push(pline(L.VIGAS, [...arriba, ...arriba.map(([x, z]) => [x, z - SOL]).reverse()], true));
+    const alto = (x) => { const i = Math.max(0, arriba.findIndex((c, j) => j && x <= c[0] + 1e-9) - 1), [c, d] = [arriba[i], arriba[i + 1]]; return c[1] + ((d[1] - c[1]) * (x - c[0])) / Math.max(1e-9, d[0] - c[0]); };
+    for (const s of posicionesEstribos(CC.distribucion, q[0] - p[0])) { const x = p[0] + s; destino.push(line(L.ESTRIBOS, [x, alto(x) - 0.02], [x, alto(x) - SOL + 0.02])); }
+    // El rótulo, a media altura del primer faldón; siempre uno por solera (porticoBiblioteca.js los cuenta).
+    const f = arriba[1], xm = (p[0] + f[0]) / 2;
+    destino.push(text(L.VIGAS, [xm, alto(xm) - SOL / 2], "VSa", Math.min(h * 0.4, SOL * 0.7, (f[0] - p[0]) / 2), (Math.atan2(f[1] - p[1], f[0] - p[0]) * 180) / Math.PI));
+    modelo.vsa.push({nombre, nivel, largo: r4(largo), ...extra});
+  };
+  // Fondo de la viga sobre a–b, bajado dy: recto en un entrepiso, con la pendiente en el techo.
+  const bajoViga = (n, a, b, dy) => (n + 1 < pisos.length ? [a, b].map((x) => pt(x, pisos[n + 1] - vhX(n, (a + b) / 2) - dy)) : perfil(a, b, -vhX(ultimoNivel, (a + b) / 2) - dy));
+  // Altura de la solera intermedia del hastial (o null): la del alero, igual en todos los paños entre dos columnas.
+  const alturaIntermedia = (n, a, b) => {
+    if (n !== ultimoNivel || !dosAguas) return null;
+    const i = vanoDe((a + b) / 2), A = lista[i]?.s1, B = lista[i + 1]?.s0;
+    if (A === undefined || B === undefined) return null;
+    const zs = perfil(A, B, -vhX(ultimoNivel, (A + B) / 2)).map((q) => q[1]), bajo = Math.min(...zs), z = bajo - JUNTA - SOL - 0.05;
+    return Math.max(...zs) - bajo >= HASTIAL && z - SOL - pisos[n] >= 1.8 ? z : null;
+  };
+  // Ventana del paño en el piso n: {al, tope (null: hasta la viga), solera} o null si bajo ese techo no cabe.
+  const medidasVentana = (v, n, a, b) => {
+    const z = pisos[n], libre = Math.min(...bajoViga(n, a, b, 0).map((q) => q[1])) - z;
+    if (v.ventana.alfeizar == null) ventanasSinAltura.add(v.nombre || "sin código");
+    const al = Math.min(v.ventana.alfeizar ?? VN.alfeizar, libre - 0.3);
+    if (al < Math.min(0.6, v.ventana.alfeizar ?? 0.6)) return null;
+    const arriba = v.ventana.alto > 0 && v.ventana.alfeizar != null ? al + v.ventana.alto : null;
+    return {al, tope: arriba !== null && libre - arriba > LIBRE_SOBRE_VANO ? z + arriba : null, solera: al >= (n ? 0 : sc) + 0.3};
+  };
+  const coronar = (n, a, b, destino) => { if (b - a > MURO_SIN_COLUMNETA) murosLargos.push({nivel: n + 1, largo: r4(b - a)}); banda(destino, bajoViga(n, a, b, JUNTA), n + 1, "muro"); coronas.push({n, a, b}); };
+  // El paño entero en el piso n: con ventanas más angostas, sus tramos de muro y de ventana por separado.
+  const panoEnPiso = (n, a, b, v, ladrillo, altos) => {
+    if (!v.huecos?.length) { const r = pisoDePano(n, a, b, v, ladrillo, altos); if (r.corona) coronar(n, a, b, altos); return {izq: r, der: r, ...r, a, b}; }
+    const tramos = [];
+    let desde = a;
+    for (const {v: w, p, q} of v.huecos) { if (p - desde > 0.05) tramos.push([desde, p, {}]); tramos.push([p, q, {ventana: w, nombre: w.nombre}]); desde = q; }
+    if (b - desde > 0.05) tramos.push([desde, b, {}]);
+    const rs = tramos.map(([p, q, w]) => ({...pisoDePano(n, p, q, w, ladrillo, altos), a: p, b: q}));
+    // La solera pasa corrida sobre los dinteles: una sola por tramo seguido que la lleva.
+    rs.forEach((r, i) => { if (!r.corona || rs[i - 1]?.corona) return; let k = i; while (rs[k + 1]?.corona) k++; coronar(n, r.a, rs[k].b, altos); });
+    return {...rs.reduce((m, r) => ((r.b - r.a) * Math.min(1, r.f1 - r.f0) > (m.b - m.a) * Math.min(1, m.f1 - m.f0) ? r : m)), izq: rs[0], der: rs.at(-1)};
+  };
+  // Un piso de un paño: ladrillo, vano, dintel y solera. Devuelve qué hay a ese lado de la columneta y la franja libre del rótulo.
+  const pisoDePano = (n, a, b, v, ladrillo, altos) => {
+    const z = pisos[n], base = n ? z : v.puerta ? 0 : sc, nivel = n + 1, medio = bajoViga(n, a, b, 0), fondoMin = Math.min(...medio.map((q) => q[1]));
+    const fin = (dy) => (n + 1 < pisos.length ? medio[0][1] - dy : null), CORONA = JUNTA + SOL;
+    const w = v.ventana ? medidasVentana(v, n, a, b) : null;
+    if (v.puerta) {
+      const hd = z + Math.min(v.altoPuerta, fondoMin - z), d0 = Math.max(a, v.o0 - 0.15), d1 = Math.min(b, v.o1 + 0.15);
+      const conDintel = fondoMin - hd > 0.08, ht = Math.min(hd + VN.dintel, fondoMin), corona = fondoMin - ht > LIBRE_SOBRE_VANO || (fondoMin - ht > CORONA + 0.03 && Math.max(d0 - a, b - d1) >= 1), dy = corona ? CORONA : 0, bajo = n ? z : sc;
+      if (hd - z >= 1.8) {
+        ladrillo(a, d0, bajo, fin(dy), dy); ladrillo(d1, b, bajo, fin(dy), dy);
+        ladrillo(d0, v.o0, bajo, hd); ladrillo(v.o1, d1, bajo, hd);
+        if (fondoMin - ht > 0.05 || n === ultimoNivel) ladrillo(d0, d1, ht, fin(dy), dy);
+        altos.push(rect(L.LAMINA, v.o0, n ? z : CRITERIOS.terreno.npt, v.o1, hd));
+        if (conDintel) {
+          altos.push(rect(L.VIGAS, d0, hd, d1, ht), text(L.VIGAS, pt((d0 + d1) / 2, (hd + ht) / 2), "DINTEL", Math.min(h * 0.4, (ht - hd) * 0.7, (d1 - d0) / 5.5)));
+          modelo.dinteles.push({nombre: v.nombre || "puerta", ...(n ? {nivel} : {}), largo: r4(d1 - d0), pano: r4(b - a)});
+        }
+        if (v.nombre) altos.push(text(L.LAMINA, pt((v.o0 + v.o1) / 2, z + (hd - z) * 0.55), v.nombre, h * 0.45));
+        vanosDibujados.push(v.nombre || "puerta");
+        return {lado: "muro", corona, f0: ht, f1: fondoMin - dy, hd};
+      }
+    } else if (w) {
+      const y0 = z + w.al, arriba = w.tope === null ? bajoViga(n, a, b, 0) : [pt(a, w.tope), pt(b, w.tope)];
+      if (w.al > 0.05) ladrillo(a, b, base, y0 - (w.solera ? SOL : 0));
+      altos.push(pline(L.LAMINA, [pt(a, y0), pt(b, y0), ...[...arriba].reverse()], true), line(L.LAMINA, pt(a, y0), arriba.at(-1)), line(L.LAMINA, arriba[0], pt(b, y0)));
+      if (w.solera) banda(altos, [pt(a, y0), pt(b, y0)], nivel, v.nombre || "ventana");
+      const corona = w.tope !== null && fondoMin - w.tope - VN.dintel > LIBRE_SOBRE_VANO;
+      if (w.tope !== null) {
+        ladrillo(a, b, w.tope + VN.dintel, fin(corona ? CORONA : 0), corona ? CORONA : 0);
+        altos.push(rect(L.VIGAS, a, w.tope, b, w.tope + VN.dintel), text(L.VIGAS, pt((a + b) / 2, w.tope + VN.dintel / 2), "DINTEL", Math.min(h * 0.4, VN.dintel * 0.7, (b - a) / 5.5)));
+        modelo.dinteles.push({nombre: v.nombre || "ventana", ...(n ? {nivel} : {}), largo: r4(b - a), pano: r4(b - a)});
+      }
+      const yT = Math.min(arriba[0][1], arriba.at(-1)[1]);
+      if (v.nombre) altos.push(text(L.LAMINA, pt((a + b) / 2, (y0 + yT) / 2 - Math.min(h * 0.6, (yT - y0) / 4)), v.nombre, Math.min(h * 0.45, (yT - y0) * 0.45)));
+      vanosDibujados.push(v.nombre || "ventana");
+      return {lado: w.tope === null ? "ventana" : "muro", corona, al: w.al, f0: base, f1: y0 - (w.solera ? SOL : 0)};
+    }
+    const zi = alturaIntermedia(n, a, b);
+    if (zi !== null) { ladrillo(a, b, base, zi - SOL); ladrillo(a, b, zi, fin(CORONA), CORONA); banda(altos, [pt(a, zi), pt(b, zi)], nivel, "muro", {hastial: true}); } else ladrillo(a, b, base, fin(CORONA), CORONA);
+    return {lado: "muro", corona: true, f0: base, f1: zi !== null ? zi - SOL : fondoMin - CORONA};
+  };
+  // muros: tramos de muro leídos en cada planta ({1: [...], 2: [...]}, en metros de la planta base). Un paño
+  // sin muro ni vano en su planta es abierto (un salón): no lleva ladrillo, sobrecimiento ni cimiento. Sin la
+  // lectura de esa planta se dibuja lleno, como antes.
+  const abierto = (nivel, a, b) => {
+    const lista = muros?.[nivel];
+    // Una torre de la que se leyó alguna planta y ninguna tiene muros tampoco los lleva en los pisos sin planta propia.
+    if (!lista) return Boolean(muros) && Object.values(muros).length > 0 && Object.values(muros).every((l) => l?.length === 0);
+    // Planta leída y sin ningún muro (torre de tanque, cobertizo): no se dibuja ladrillo que la arquitectura no trae.
+    const v = vanoDelPano(nivel === 1 ? vanos : vanosNiveles[nivel] ?? [], a, b);
+    if (v.puerta || v.ventana) return false;
+    // Contra el eje y contra la línea de los centros: con una placa en L en la esquina esa línea sale torcida.
+    const alEje = (q) => Math.abs((q.x - eje.p.x) * -u.y + (q.y - eje.p.y) * u.x);
+    const cubre = lista.reduce((s, t) => {
+      if (![alEje, distEje].some((f) => Math.max(f(t.a), f(t.b)) <= 0.45)) return s;
+      const p = proy(t.a) - origen, q = proy(t.b) - origen;
+      return s + Math.max(0, Math.min(b, Math.max(p, q)) - Math.max(a, Math.min(p, q)));
+    }, 0);
+    return cubre < 0.15 * (b - a);
+  };
+  const lados = []; // por paño y piso: "ventana", "nada" (pegada a la columna o abierto) o "muro"
   for (let i = 0; i < postes.length - 1; i++) {
     const a = postes[i].b, b = postes[i + 1].a;
-    if (b - a < 0.3) continue;
-    const {puerta, ventana, nombre, o0, o1} = vanoDelPano(vanos, a, b);
+    if (b - a < 0.3) { lados[i] = pisos.map(() => ({lado: "nada"})); continue; } // pegada a la columna: a ese lado no hay muro que confinar
+    const libre1 = abierto(1, a, b);
+    const vano1 = vanoDelPano(vanos, a, b), {puerta, o0, o1} = vano1;
     // Cimiento corrido ciclópeo (bajo todo el paño) y sobrecimiento (no bajo la puerta).
-    if (!sinCimiento) {
+    if (!sinCimiento && !libre1) {
       prim.push(rect(L.CIMIENTO, a, nfc, b, 0));
       prim.push(hatch(L.CIMIENTO, [pt(a, nfc), pt(b, nfc), pt(b, 0), pt(a, 0)], {patron: "AR-CONC", escala: 0.008}));
     }
-    const tramosSC = puerta ? [[a, o0], [o1, b]].filter(([p, q]) => q - p > 0.05) : [[a, b]];
+    const tramosSC = libre1 ? [] : puerta ? [[a, o0], [o1, b]].filter(([p, q]) => q - p > 0.05)
+      // Bajo una ventana de piso a techo (alféizar 0) no hay sobrecimiento.
+      : (vano1.huecos.length ? vano1.huecos : vano1.ventana ? [{v: vano1.ventana, p: a, q: b}] : []).filter((q) => q.v.alfeizar != null && q.v.alfeizar <= 0.05)
+        .reduce((l, w) => l.flatMap(([p, q]) => [[p, Math.min(q, w.p)], [Math.max(p, w.q), q]]).filter(([p, q]) => q - p > 0.05), [[a, b]]);
     tramosDeSC.push(...tramosSC);
     for (const [p, q] of tramosSC) {
       prim.push(rect(L.CIMIENTO, p, 0, q, sc));
@@ -464,92 +755,66 @@ export function planoPortico({nombreViga = () => "V", seccionDe = null, eje, col
     }
     // Muro de ladrillo achurado (aparejo de soga), sin los vanos: observación del ingeniero 08/12/2026
     // «detalles de ladrillos en paredes»; en sus pórticos cada paño va achurado y rotulado.
-    const ladrillo = (x0, x1, y0, techo) => {
+    const ladrillo = (x0, x1, y0, techo, corona = 0) => {
       if (x1 - x0 < 0.05) return;
-      const arriba = typeof techo === "number" ? [pt(x1, techo), pt(x0, techo)] : perfil(x0, x1, -vh).reverse();
+      const arriba = typeof techo === "number" ? [pt(x1, techo), pt(x0, techo)] : perfil(x0, x1, -vhX(ultimoNivel, (x0 + x1) / 2) - corona).reverse();
       // Gris (color 8): las hiladas no tapan los rótulos que van sobre el muro.
       prim.push({...hatch(L.MUROS_E, [pt(x0, y0), pt(x1, y0), ...arriba], {patron: LADRILLO_PATRON, escala: LADRILLO_ESCALA}), color: 8});
     };
-    const altos = [];
-    {
-      const base = puerta ? 0 : sc, techo1 = pisos.length > 1 ? pisos[1] - vh : null;
-      if (puerta) {
-        const hp = VN.alturaPuerta + VN.dintel, d0 = Math.max(a, o0 - 0.15), d1 = Math.min(b, o1 + 0.15);
-        ladrillo(a, d0, sc, techo1); ladrillo(d1, b, sc, techo1);
-        if (o0 - d0 > 0.05) ladrillo(d0, o0, sc, VN.alturaPuerta);
-        if (d1 - o1 > 0.05) ladrillo(o1, d1, sc, VN.alturaPuerta);
-        ladrillo(d0, d1, hp, techo1);
-      } else if (ventana) {
-        ladrillo(a, b, base, VN.alfeizar);
-        ladrillo(a, b, VN.alturaVentana + VN.dintel, techo1);
-      } else ladrillo(a, b, base, techo1);
-      // Pisos altos: el vano de SU planta (la del 1er piso no vale arriba). Sin planta leída, muro lleno.
-      for (let n = 1; n < pisos.length; n++) {
-        const z = pisos[n], techo = n + 1 < pisos.length ? pisos[n + 1] - vh : null, v = vanoDelPano(vanosNiveles[n + 1] ?? [], a, b);
-        const tope = techo ?? Math.min(y(a), y(b)) - vh, puertaAlta = v.puerta || v.ventana ? Boolean(v.puerta) : null;
-        const hd = z + (puertaAlta ? VN.alturaPuerta : VN.alturaVentana), ht = Math.min(hd + VN.dintel, tope);
-        // Sin altura para el vano y su dintel (techo inclinado bajo) no se inventa: queda el muro.
-        if (puertaAlta === null || ht - hd < 0.08) { ladrillo(a, b, z, techo); continue; }
-        const [p0, p1] = puertaAlta ? [v.o0, v.o1] : [a, b], [d0, d1] = puertaAlta ? [Math.max(a, p0 - 0.15), Math.min(b, p1 + 0.15)] : [a, b];
-        if (puertaAlta) {
-          ladrillo(a, d0, z, techo); ladrillo(d1, b, z, techo);
-          ladrillo(d0, p0, z, hd); ladrillo(p1, d1, z, hd);
-        } else ladrillo(a, b, z, z + VN.alfeizar);
-        if (tope - ht > 0.05 || techo === null) ladrillo(d0, d1, ht, techo);
-        const y0 = puertaAlta ? z : z + VN.alfeizar;
-        altos.push(rect(L.LAMINA, p0, y0, p1, hd), rect(L.VIGAS, d0, hd, d1, ht));
-        if (!puertaAlta) altos.push(line(L.LAMINA, pt(a, y0), pt(b, hd)), line(L.LAMINA, pt(a, hd), pt(b, y0)));
-        const tv = puertaAlta ? "DINTEL" : "VSa";
-        if (d1 - d0 > tv.length * h * 0.4) altos.push(text(L.VIGAS, pt((d0 + d1) / 2, (hd + ht) / 2), tv, Math.min(h * 0.4, (ht - hd) * 0.7)));
-        if (v.nombre) altos.push(text(L.LAMINA, pt((p0 + p1) / 2, (y0 + hd) / 2 + (puertaAlta ? 0 : h * 0.6)), v.nombre, h * 0.45));
-        if (puertaAlta) modelo.dinteles.push({nombre: v.nombre || "puerta", nivel: n + 1, largo: r4(d1 - d0), pano: r4(b - a)});
-        else modelo.vsa.push({nombre: v.nombre || "ventana", nivel: n + 1, largo: r4(b - a)});
-        vanosDibujados.push(v.nombre || tv);
-      }
-    }
+    // Pisos altos: el vano de SU planta (la del 1er piso no vale arriba). Sin planta leída, muro lleno.
+    const altos = [], porPiso = pisos.map((_, n) => {
+      if (n ? abierto(n + 1, a, b) : libre1) return {lado: "nada", abierto: true};
+      return panoEnPiso(n, a, b, n ? vanoDelPano(vanosNiveles[n + 1] ?? [], a, b) : vano1, ladrillo, altos);
+    });
     // Muro: del sobrecimiento al fondo de la viga, siguiendo la pendiente; con entrepisos, un
     // muro por nivel (de cada losa al fondo de la viga siguiente).
     if (pisos.length > 1) {
-      prim.push(pline(L.MUROS_E, [pt(a, puerta ? 0 : sc), pt(b, puerta ? 0 : sc), pt(b, pisos[1] - vh), pt(a, pisos[1] - vh)], true));
+      if (!libre1) prim.push(pline(L.MUROS_E, [pt(a, puerta ? 0 : sc), pt(b, puerta ? 0 : sc), pt(b, pisos[1] - vhX(0, (a + b) / 2)), pt(a, pisos[1] - vhX(0, (a + b) / 2))], true));
       for (let n = 1; n < pisos.length; n++) {
         const z = pisos[n];
-        prim.push(pline(L.MUROS_E, n + 1 < pisos.length ? [pt(a, z), pt(b, z), pt(b, pisos[n + 1] - vh), pt(a, pisos[n + 1] - vh)] : [pt(a, z), pt(b, z), ...perfil(a, b, -vh).reverse()], true));
+        if (!abierto(n + 1, a, b)) prim.push(pline(L.MUROS_E, n + 1 < pisos.length ? [pt(a, z), pt(b, z), pt(b, pisos[n + 1] - vhX(n, (a + b) / 2)), pt(a, pisos[n + 1] - vhX(n, (a + b) / 2))] : [pt(a, z), pt(b, z), ...perfil(a, b, -vhX(ultimoNivel, (a + b) / 2)).reverse()], true));
       }
-    } else {
-      prim.push(pline(L.MUROS_E, [pt(a, puerta ? 0 : sc), pt(b, puerta ? 0 : sc), ...perfil(a, b, -vh).reverse()], true));
+    } else if (!libre1) {
+      prim.push(pline(L.MUROS_E, [pt(a, puerta ? 0 : sc), pt(b, puerta ? 0 : sc), ...perfil(a, b, -vhX(ultimoNivel, (a + b) / 2)).reverse()], true));
     }
     prim.push(...altos);
-    if (puerta) {
-      const hp = VN.alturaPuerta;
-      prim.push(rect(L.LAMINA, o0, CRITERIOS.terreno.npt, o1, hp));
-      prim.push(rect(L.VIGAS, Math.max(a, o0 - 0.15), hp, Math.min(b, o1 + 0.15), hp + VN.dintel));
-      modelo.dinteles.push({nombre: nombre || "puerta", largo: r4(Math.min(b, o1 + 0.15) - Math.max(a, o0 - 0.15)), pano: r4(b - a)});
-      prim.push(text(L.VIGAS, pt((o0 + o1) / 2, hp + VN.dintel / 2), "DINTEL", Math.min(h * 0.4, VN.dintel * 0.7)));
-      if (nombre) prim.push(text(L.LAMINA, pt((o0 + o1) / 2, hp * 0.55), nombre, h * 0.45));
-      vanosDibujados.push(nombre || "puerta");
-    } else if (ventana) {
-      const hv = VN.alturaVentana;
-      prim.push(rect(L.LAMINA, a, VN.alfeizar, b, hv));
-      prim.push(line(L.LAMINA, pt(a, VN.alfeizar), pt(b, hv)), line(L.LAMINA, pt(a, hv), pt(b, VN.alfeizar)));
-      prim.push(rect(L.VIGAS, a, hv, b, hv + VN.dintel));
-      modelo.vsa.push({nombre: nombre || "ventana", largo: r4(b - a)});
-      // Las columnetas que flanquean la ventana confinan el parapeto (metrado del despacho).
-      for (const poste of [postes[i], postes[i + 1]]) {
-        const m = poste.columneta && modelo.columnetas.find((x) => x.columneta === poste.columneta);
-        if (m) m.juntoVentana = true;
-      }
-      prim.push(text(L.VIGAS, pt((a + b) / 2, hv + VN.dintel / 2), "VSa", Math.min(h * 0.4, VN.dintel * 0.7)));
-      if (nombre) prim.push(text(L.LAMINA, pt((a + b) / 2, (VN.alfeizar + hv) / 2 + h * 0.6), nombre, h * 0.45));
-      vanosDibujados.push(nombre || "ventana");
-    }
+    lados[i] = porPiso;
+    if (libre1) continue;
     // Rótulo del muro: se elige al final (ver abajo).
-    const techoMuro = pisos.length > 1 ? pisos[1] - vh : y((a + b) / 2) - vh;
-    const [f0, f1] = puerta ? [VN.alturaPuerta + VN.dintel, techoMuro] : ventana ? [sc, VN.alfeizar] : [sc, techoMuro];
+    const {f0, f1, hd = VN.alturaPuerta, a: m0 = a, b: m1 = b} = porPiso[0];
     // Con puerta, en el muro que queda a su lado si es ancho; sobre ella chocaba con el nombre de la viga.
-    const [l0, l1] = puerta ? (o0 - a >= b - o1 ? [a, o0] : [o1, b]) : [a, b];
-    if (puerta && l1 - l0 > 1.2) rotulosMuro.push({a: l0, b: l1, f0: sc, f1: VN.alturaPuerta, puerta: false});
-    else if (b - a > 0.8) rotulosMuro.push({a, b, f0, f1, puerta: !!puerta});
+    const [l0, l1] = puerta ? (o0 - a >= b - o1 ? [a, o0] : [o1, b]) : [m0, m1];
+    if (puerta && l1 - l0 > 1.2) rotulosMuro.push({a: l0, b: l1, f0: sc, f1: hd, puerta: false});
+    else if (m1 - m0 > 0.8) rotulosMuro.push({a: m0, b: m1, f0, f1, puerta: !!puerta});
   }
+  // Con ventana a un lado y ventana o la columna al otro, la columneta solo confina el parapeto: hasta el alféizar
+  // (VINCHOS 14, ejes 8 y 10). Con muro en un lado sube entera: es la que lo confina en toda su altura (E.070).
+  postes.forEach((poste, i) => {
+    if (!poste.columneta) return;
+    const m = modelo.columnetas.find((x) => x.columneta === poste.columneta);
+    pisos.forEach((z, n) => {
+      const l = [lados[i - 1]?.[n], lados[i]?.[n]].map((x, k) => x && ((k ? x.izq : x.der) ?? x)).filter(Boolean), v = l.filter((x) => x.lado === "ventana");
+      // Piso alto sin muro a ninguno de los lados: ahí no hay columneta que dibujar.
+      if (n && !v.length && l.some((x) => x.abierto) && l.every((x) => x.lado === "nada")) {
+        const fuera = new Set(poste.pisos[n] ?? []);
+        if (fuera.size) prim.splice(0, prim.length, ...prim.filter((p) => !fuera.has(p)));
+        poste.pisos[n] = [];
+        return;
+      }
+      if (!v.length || l.some((x) => x.lado === "muro")) return;
+      const al = Math.max(...v.map((x) => x.al));
+      if (m && !n) { m.juntoVentana = true; m.alfeizar = r4(al); }
+      // Se dibuja como se metra (en el 1er piso el metrado le suma lo que entra en el sobrecimiento). Sin alféizar no hay columneta que dibujar.
+      const quitar = new Set(poste.pisos[n] ?? []);
+      if (quitar.size) prim.splice(0, prim.length, ...prim.filter((p) => !quitar.has(p)), ...(al > 0.05 || !n ? [rect(L.COLUMNAS, poste.a, z, poste.b, z + Math.max(al, 0.1)),
+        ...posicionesEstribos(CC.distribucion, al).map((yy) => line(L.ESTRIBOS, pt(poste.a + 0.02, z + yy), pt(poste.b - 0.02, z + yy)))] : []));
+    });
+    // Su código, en el primer piso donde quedó dibujada; si no quedó en ninguno, no se rotula lo que no está.
+    const enPiso = poste.pisos.findIndex((p) => p?.length);
+    if (!poste.rotulo) return;
+    if (enPiso < 0) prim.splice(prim.indexOf(poste.rotulo), 1);
+    else if (enPiso !== nBajo) poste.rotulo.at = pt(poste.rotulo.at[0], poste.yCodigo(enPiso));
+  });
   // El ingeniero rotula los muros del pórtico: cada paño ancho sin puerta con franja libre de 0.60 m o
   // más (sobre una puerta la franja bajo la viga es angosta y choca con los textos de la viga). Si no
   // hay ninguno, el primer paño ancho, como antes: al menos un rótulo por pórtico.
@@ -559,12 +824,15 @@ export function planoPortico({nombreViga = () => "V", seccionDe = null, eje, col
     const a = r.a + h * 0.7, w = r.b - a;
     const t = enRenglones(CRITERIOS.muro, w, h * 0.32);
     if (t.h < h * 0.2 || t.h * 1.5 * t.renglones > r.f1 - r.f0) continue; // paño angosto: ya lo dice el de al lado
-    prim.push(text(L.MUROS_E, pt((a + r.b) / 2, (r.f0 + r.f1) / 2), t.valor, t.h));
+    // Sobre una puerta va pegado al dintel: arriba de la franja está el nombre de la viga (inclinado, en un techo a dos aguas).
+    const alto = (r.f0 + r.f1) / 2, yM = r.puerta ? Math.min(alto, r.f0 + 0.05 + t.h * 1.45 * t.renglones / 2) : alto;
+    prim.push(text(L.MUROS_E, pt((a + r.b) / 2, yM), t.valor, t.h));
   }
   // Rótulos de CC y SC en el primer paño ancho.
   const ancho = postes.slice(0, -1).map((p, i) => ({a: p.b, b: postes[i + 1].a})).sort((p, q) => (q.b - q.a) - (p.b - p.a))[0];
-  if (ancho && ancho.b - ancho.a > 0.6) {
-    const w = ancho.b - ancho.a, cx = (ancho.a + ancho.b) / 2;
+  const anchoCC = postes.slice(0, -1).map((p, i) => ({a: p.b, b: postes[i + 1].a})).filter((q) => q.b - q.a >= 0.3 && !abierto(1, q.a, q.b)).sort((p, q) => (q.b - q.a) - (p.b - p.a))[0];
+  if (anchoCC && anchoCC.b - anchoCC.a > 0.6) {
+    const w = anchoCC.b - anchoCC.a, cx = (anchoCC.a + anchoCC.b) / 2;
     const hc = (t) => Math.min(h * 0.32, (w * 0.95) / (t.length * 0.6));
     if (!sinCimiento) prim.push(text(L.CIMIENTO, pt(cx, nfc / 2), `CC\\P${CRITERIOS.concreto.cimientoCorrido}`, hc(CRITERIOS.concreto.cimientoCorrido)));
     // El del sobrecimiento, donde lo hay: bajo una puerta no.
@@ -577,39 +845,61 @@ export function planoPortico({nombreViga = () => "V", seccionDe = null, eje, col
   // regla de empalmes (sin empalmes a menos de 2h de la cara de los apoyos, 21.5.2.3).
   // armados(nivel, columna, columna): acero diseñado del tramo (diseno/viga.js); nivel 0 = primer entrepiso,
   // el último = techo. Sin él, las corridas del despacho.
-  const delTecho = armados ? lista.slice(1).map((x, i) => armados(Math.max(0, pisos.length - 1), lista[i].c, x.c)) : [];
+  // Si el eje no lleva vigas en el techo (último piso retirado, edificio9), la leyenda es la del último nivel que las tiene.
+  const enNivelDe = (n) => lista.slice(1).map((x, i) => armados(n, lista[i].c, x.c));
+  let delTecho = armados ? enNivelDe(Math.max(0, pisos.length - 1)) : [];
+  for (let n = pisos.length - 2; armados && n >= 0 && !delTecho.some(Boolean); n--) delTecho = enNivelDe(n);
   // Un tramo corto (ℓn < 4h, diseno/viga.js) va confinado entero: el rótulo del pórtico es el de una viga normal.
-  const primero = delTecho.find((a) => a && !a.corto) ?? delTecho.find(Boolean) ?? null;
+  // La leyenda es la de la viga del vano mayor: si el peralte cambia por tramo, la del tramo corto no representa al eje.
+  const primero = delTecho.map((a, i) => ({a, l: lista[i + 1].s0 - lista[i].s1})).filter((q) => q.a && !q.a.corto).sort((p, q) => Math.round((q.l - p.l) * 100))[0]?.a ?? delTecho.find(Boolean) ?? null;
   const armadoViga = primero ? {barras: 2 * primero.corridas.n, barra: primero.corridas.barra} : criteriosMetrado(cimentacion?.tipo).vigas;
   const distribucionViga = primero?.distribucion ?? V.distribucion;
-  // Vano i del nivel: su peralte (el que fijó el ingeniero o el del pórtico).
-  const ultimoNivel = Math.max(0, pisos.length - 1);
-  const fijaEn = (nivel, i) => (seccionDe && lista[i + 1] ? seccionDe(nivel, lista[i].c, lista[i + 1].c) : null);
-  const altoEn = (nivel, i) => fijaEn(nivel, i)?.h ?? vh;
   const hayFijas = (nivel) => lista.slice(1).some((_, i) => Math.abs(altoEn(nivel, i) - vh) > 0.001 || Math.abs((fijaEn(nivel, i)?.b ?? viga.b) - viga.b) > 0.001);
   // Fondo de la viga de izquierda a derecha, con un escalón en el eje de la columna donde cambia el peralte.
   const fondo = (nivel, linea, dy = 0, x0 = xa, x1 = xb) => lista.slice(1).flatMap((x, i) => {
     const a = i === 0 ? x0 : (lista[i].s0 + lista[i].s1) / 2, b = i === lista.length - 2 ? x1 : (x.s0 + x.s1) / 2, d = -altoEn(nivel, i) + dy;
     return linea(a, b, d);
   });
+  // Acero corrido de abajo cuando el peralte cambia en una columna: no puede seguir recto. El del tramo más peraltado
+  // termina en la cara lejana del núcleo con gancho de 90° (E.060 12.5 y 21.7.2) y el del tramo menor entra recto en el
+  // otro su longitud de desarrollo (12.2). El de arriba pasa corrido: la cara superior es la misma.
+  const inferiorPorPeralte = (nivel, linea) => {
+    const nV = lista.length - 1, grupos = [];
+    for (let i = 0; i < nV; i++) { const a = altoEn(nivel, i), g = grupos.at(-1); if (g && Math.abs(g.alto - a) < 0.001) g.hasta = i; else grupos.push({alto: a, desde: i, hasta: i}); }
+    const ld = longitudDesarrollo(materiales?.barra ?? '5/8"', {fc: materiales?.fc, fy: materiales?.fy});
+    return grupos.map((g, k) => {
+      const d = -g.alto + rec, izq = grupos[k - 1], der = grupos[k + 1], cI = lista[g.desde], cD = lista[g.hasta + 1];
+      const x0 = !izq ? xa + rec : g.alto > izq.alto ? cI.s0 + rec : cI.s0 - ld, x1 = !der ? xb - rec : g.alto > der.alto ? cD.s1 - rec : cD.s1 + ld;
+      const sube = (x, otro) => (otro && g.alto > otro.alto ? [linea(x, x, d + gancho)[0]] : []);
+      return pline(L.ACERO_LONG, [...sube(x0, izq), ...linea(x0, x1, d), ...sube(x1, der)]);
+    });
+  };
   // Vano donde cae x: su sección la lleva el rótulo principal y no se repite. Los nombres (V-101, V-102…)
   // son los de la planta de losa de ese nivel, por sección (nombreViga), para que pórtico y planta digan lo mismo.
-  const vanoDe = (x) => Math.max(0, lista.slice(1).findIndex((c) => x <= (c.s0 + c.s1) / 2));
+  // Estribos del vano: los de su propia sección (la general del pórtico es la del techo).
+  const distribucionEn = (nivel, i) => (armados && lista[i + 1] ? armados(nivel, lista[i].c, lista[i + 1].c)?.distribucion : null) ?? distribucionViga;
   const rotularFijas = (nivel, f, menos) => lista.slice(1).forEach((x, i) => {
-    const s = fijaEn(nivel, i);
+    // Los tramos de la sección general se rotulan solo si el rótulo principal cayó en uno con otra sección: uno basta.
+    const general = (q) => !fijaEn(nivel, q) && !(sinViga && sinViga(nivel, lista[q].c, lista[q + 1].c)), mayor = lista.slice(1).map((_, q) => q).filter(general).sort((p, q) => (lista[q + 1].s0 - lista[q].s1) - (lista[p + 1].s0 - lista[p].s1))[0];
+    const s = fijaEn(nivel, i) ?? (i === mayor && fijaEn(nivel, menos) ? {b: viga.b, h: vh} : null);
     if (!s || i === menos) return;
-    const a = lista[i].s1, b = x.s0, xm = a + (b - a) * 0.3, t = `${nombreViga(nivel, s.b, s.h)} (${s.b.toFixed(2)}x${s.h.toFixed(2)})`;
-    const hx = Math.min(h * 0.4, ((b - a) * 0.5) / (t.length * 0.62));
-    prim.push(text(L.VIGAS, pt(xm, f(xm) - s.h - h * 0.55), t, hx));
-    rotulosFijas.push({x: xm, medio: (t.length * hx * 0.62) / 2});
+    const a = lista[i].s1, b = x.s0, t = `${nombreViga(nivel, s.b, s.h)} (${s.b.toFixed(2)}x${s.h.toFixed(2)})`;
+    let xm = a + (b - a) * 0.3;
+    const hx = Math.min(h * 0.4, ((b - a) * 0.5) / (t.length * 0.62)), medio = (t.length * hx * 0.62) / 2;
+    // En el primer vano, después de la cota de 2h del confinamiento, que cruzaba el nombre.
+    if (i === 0) xm = Math.max(xm, Math.min(a + 2 * s.h + medio + 0.15, b - medio - 0.15));
+    // Con su texto y su tramo, como el rótulo general: así también se aparta de los traslapes y de sus cotas.
+    const yDe = (v) => f(v) - s.h - bajaCorona(nivel, v) - h * 0.55, tFija = text(L.VIGAS, pt(xm, yDe(xm)), t, hx);
+    prim.push(tFija);
+    rotulosFijas.push({x: xm, medio, textos: [[tFija, yDe]], a, b});
   });
-  let rotulosFijas = [];
+  let rotulosFijas = [], estribosDelTecho = null;
   const porCaraViga = Math.max(2, Math.ceil(armadoViga.barras / 2));
   // Materiales del diseño (f'c, fy y recubrimiento del proyecto) o, sin diseño, los del despacho.
   const materiales = primero?.materiales ?? {fc: CRITERIOS.concreto.vigas ?? 210, fy: CRITERIOS.acero?.fy ?? 4200, recubrimiento: rec};
   // Pata del gancho de 90° en los apoyos extremos: 12 db (E.060 7.1) o la del cuadro del despacho, dentro de la viga.
   const anclaje = anclajeConGancho(armadoViga.barra, materiales);
-  const gancho = Math.min(anclaje.gancho, vh - 2 * rec - 0.04); // el mismo tope que las barras del despiece (ganchoDe)
+  const gancho = Math.min(anclaje.gancho, vhMenor - 2 * rec - 0.04); // el mismo tope que las barras del despiece (ganchoDe)
   // Marcas de los CORTES DE VIGAS (ver despieceViga): se ponen después del despiece para que sus números no
   // pisen las llamadas ni los traslapes.
   const marcasPendientes = [];
@@ -618,13 +908,13 @@ export function planoPortico({nombreViga = () => "V", seccionDe = null, eje, col
       const libre = (x) => postes.every((p) => x < p.a - 0.15 || x > p.b + 0.15);
       for (let i = 0; i < lista.length - 1; i++) {
         const a = lista[i].s1, b = lista[i + 1].s0, luz = b - a;
-        const sec = {b: viga.b, h: vh, ...(fijaEn(nivel, i) ?? {})}, num = cortes(sec.b, sec.h);
+        const sec = {b: viga.b, h: vh, ...(fijaEn(nivel, i) ?? {})}, num = cortes(sec.b, sec.h, Boolean(sec.canal));
         if (!num || luz < 1.2) continue;
         const hT = altoEn(nivel, i), d = Math.min(Math.max(hT, 0.3), luz * 0.2);
         // Bajo la cota de 2h del primer apoyo, el número de abajo baja de la cota y de su texto.
-        const enCota2h = (x) => i === 0 && x > cara - 0.05 && x < cara + 2 * vh + 0.05;
+        const enCota2h = (x) => i === 0 && x > cara - 0.05 && x < cara + 2 * altoEn(nivel, 0) + 0.05;
         const prims = (xm, n, soloArriba = false) => {
-          const yt = yTop(xm), ext = 0.12, abajo = soloArriba ? 0 : enCota2h(xm) ? 0.12 + h * 0.75 : 0.12;
+          const yt = yTop(xm), ext = 0.12, abajo = soloArriba ? 0 : bajaCorona(nivel, xm) + (enCota2h(xm) ? 0.12 + h * 0.75 : 0.12);
           return [line(L.COTAS_E, pt(xm, yt + ext), pt(xm, yt - hT - abajo)), text(L.COTAS_E, pt(xm, yt + ext + h * 0.2), n, h * 0.32),
             ...(soloArriba ? [] : [text(L.COTAS_E, pt(xm, yt - hT - abajo - h * 0.2), n, h * 0.32)])];
         };
@@ -639,7 +929,7 @@ export function planoPortico({nombreViga = () => "V", seccionDe = null, eje, col
           return true;
         };
         // Ni sobre el rótulo de la viga ni sobre el texto de la cota de 2h (va al medio de esa cota, a h de la cara).
-        const fueraDeRotulo = (x) => !rotulos.some((r) => Math.abs(x - r.x) < r.medio + 0.15) && !(i === 0 && Math.abs(x - (cara + vh)) < 0.3);
+        const fueraDeRotulo = (x) => !rotulos.some((r) => Math.abs(x - r.x) < r.medio + 0.15) && !(i === 0 && Math.abs(x - (cara + altoEn(nivel, 0))) < 0.3);
         const xi = [a + d, a + 0.75 * d, a + 0.5 * d, a + 1.25 * d, a + 1.5 * d].filter((x) => libre(x) && fueraDeRotulo(x));
         const xd = [b - d, b - 0.75 * d, b - 0.5 * d, b - 1.25 * d, b - 1.5 * d].filter((x) => libre(x) && fueraDeRotulo(x));
         // Centro: fuera del rótulo de la viga, que va al medio del vano donde se rotula.
@@ -669,10 +959,10 @@ export function planoPortico({nombreViga = () => "V", seccionDe = null, eje, col
       for (const [t] of r.textos) t.at = pt(t.at[0], t.at[1] - (tope - piso));
     }
   };
-  const correrRotulo = (lista, p0, p1) => {
+  const correrRotulo = (lista, p0, p1, nivel = ultimoNivel) => {
     for (const r of lista) {
       if (!r.textos || ![p0, p1].some((x) => Math.abs(x - r.x) < r.medio + 0.1)) continue;
-      const lo = r.a + 2 * vh + 0.1 + r.medio, hi = r.b - 0.15 - r.medio;
+      const lo = r.a + 2 * vhX(nivel, r.x) + 0.1 + r.medio, hi = r.b - 0.15 - r.medio;
       const x = [p1 + r.medio + 0.15, p0 - r.medio - 0.15].find((v) => v >= lo && v <= hi);
       if (x === undefined) continue;
       for (const [t, yDe] of r.textos) t.at = pt(x, yDe(x));
@@ -681,24 +971,24 @@ export function planoPortico({nombreViga = () => "V", seccionDe = null, eje, col
   };
   // La cota de la zona de confinamiento (2h desde la cara del primer apoyo) va bajo la viga, donde va su
   // rótulo: el rótulo se corre a su derecha; si no cabe, baja un renglón.
-  const librarConfinamiento = (lista0) => {
-    const c0 = lista[0].s1, c1 = c0 + 2 * vh;
-    if ((lista[1]?.s0 ?? xb) - c0 <= 2 * vh + 0.3) return;
+  const librarConfinamiento = (lista0, nivel) => {
+    const h0 = altoEn(nivel, 0), c0 = lista[0].s1, c1 = c0 + 2 * h0;
+    if ((lista[1]?.s0 ?? xb) - c0 <= 2 * h0 + 0.3) return;
     for (const r of lista0) {
       if (!r.textos || r.x - r.medio > c1 + 0.08 || r.x + r.medio < c0 - 0.08) continue;
       const x = c1 + 0.12 + r.medio;
       if (x + r.medio <= r.b - 0.1) { r.x = x; for (const [t, f] of r.textos) t.at = pt(x, f(x)); }
-      else for (const par of r.textos) { const f = par[1]; par[1] = (v) => f(v) - h * 0.75; par[0].at = pt(r.x, par[1](r.x)); }
+      else for (const par of r.textos) { const f = par[1]; par[1] = (v) => f(v) - h * 1.05; par[0].at = pt(r.x, par[1](r.x)); }
     }
   };
   const despieceViga = (yTop, nivel = ultimoNivel) => {
     rotulosDeNivel.set(yTop, [...rotulos]);
     for (const xe of [xa + rec + 0.03, xb - rec - 0.03]) {
-      const yt = yTop(xe);
-      prim.push(line(L.ACERO_LONG, pt(xe, yt - rec), pt(xe, yt - rec - gancho)), line(L.ACERO_LONG, pt(xe, yt - vh + rec), pt(xe, yt - vh + rec + gancho)));
+      const yt = yTop(xe), hv = vhX(nivel, xe);
+      prim.push(line(L.ACERO_LONG, pt(xe, yt - rec), pt(xe, yt - rec - gancho)), line(L.ACERO_LONG, pt(xe, yt - hv + rec), pt(xe, yt - hv + rec + gancho)));
     }
-    const cara = lista[0].s1;
-    if ((lista[1]?.s0 ?? xb) - cara > 2 * vh + 0.3) prim.push(...cota(L.COTAS_E, pt(cara, yTop(cara) - vh), pt(cara + 2 * vh, yTop(cara + 2 * vh) - vh), -0.12, h * 0.3));
+    const cara = lista[0].s1, h0 = altoEn(nivel, 0);
+    if ((lista[1]?.s0 ?? xb) - cara > 2 * h0 + 0.3) { const q = Math.max(bajaCorona(nivel, cara + 0.3), bajaCorona(nivel, cara + h0), bajaCorona(nivel, cara + 2 * h0)); prim.push(...cota(L.COTAS_E, pt(cara, yTop(cara) - h0 - q), pt(cara + 2 * h0, yTop(cara + 2 * h0) - h0 - q), -0.12, h * 0.3)); }
     // Marcas de los CORTES DE VIGAS en cada tramo, como el ingeniero: tres por tramo, con el número del corte
     // que se ve ahí (cuadroColumnas.js → numeracionCortes): apoyo · centro · apoyo = «1 · 2 · 1»; si el acero
     // no cambia, «1 · 1 · 1». La de apoyo a ~h de la cara (zona de bastones); la del centro, fuera del rótulo
@@ -725,7 +1015,7 @@ export function planoPortico({nombreViga = () => "V", seccionDe = null, eje, col
   const estriboTraslape = (alto, recubrimiento) => {
     const d = peralteEfectivo(alto, 1, recubrimiento), s = Math.floor(Math.min(d / 4, 0.15) * 40 + 1e-9) / 40;
     const t = Math.abs(s * 100 - Math.round(s * 100)) < 1e-6 ? s.toFixed(2) : s.toFixed(3);
-    return {d, s, texto: `Estr. @${t}`, nota: `Estr. @${t} en traslapes (máx. d/4 y 0.15)`};
+    return {d, s, texto: `Estr. @${t}`, nota: `Estr. @${t} en traslapes (d/4 y 0.15)`};
   };
   let ocupadas = null, lineas = null;
   const ESTRIBO_DB = 0.0095;
@@ -793,7 +1083,8 @@ export function planoPortico({nombreViga = () => "V", seccionDe = null, eje, col
     const mat = A.find(Boolean)?.materiales ?? materiales;
     const alto = (x) => altoEn(nivel, vanoDe(x));
     const ySup = (x) => yTop(x) - rec, yInf = (x) => yTop(x) - alto(x) + rec;
-    const hc = Math.max(0.09, h * 0.3), paso = 2.7 * hc;
+    // En un pórtico alto (1/75), ya con la letra mínima impresa: al crecer después, las llamadas se encimaban.
+    const hc = Math.max(0.09, h * 0.3, T + df > 16 ? 0.1325 : 0), paso = 2.7 * hc;
     // Puntos de una barra entre x0 y x1 (con el quiebre de la cumbrera) y su largo a lo largo de la viga.
     const pasos = (x0, x1) => [x0, ...(quiebre && xr > x0 + 1e-6 && xr < x1 - 1e-6 ? [xr] : []), x1];
     const largoDe = (x0, x1, f) => { const p = pasos(x0, x1); return p.slice(1).reduce((s, x, k) => s + Math.hypot(x - p[k], f(x) - f(p[k])), 0); };
@@ -808,11 +1099,14 @@ export function planoPortico({nombreViga = () => "V", seccionDe = null, eje, col
     // incluidas) y ninguna línea del grupo cruza un texto, una columna, sus estribos, una viga u otra cota
     // (en un pórtico a dos aguas las cotas de abajo bajaban varios renglones y cruzaban la columna).
     // grupo: una función o varias (la misma llamada en otro sitio de la barra); por renglón se prueban todas.
+    // Lo que cuelga de esta viga no baja a la franja sobre el piso de abajo: ahí van las llamadas de la viga de
+    // ese piso, que se dibuja después y quedaba encimada (ILO 5, pórtico G).
+    const FRANJA_PISO = 0.8, invadeAbajo = (p) => nivel > 0 && p.type === "text" && p.at[1] - p.h * String(p.value).split("\\P").length < pisos[nivel] + FRANJA_PISO;
     const elegir = (grupo, arriba, base = 0.14) => {
       let mejor = null;
       const variantes = [grupo].flat();
       for (let r = 0; r <= 8 && mejor?.n !== 0; r++) for (const g of variantes) {
-        const prims = g((base + r * paso) * (arriba ? 1 : -1)), n = choques(prims);
+        const prims = g((base + r * paso) * (arriba ? 1 : -1)), n = choques(prims) + (arriba ? 0 : 10 * prims.filter(invadeAbajo).length);
         if (!mejor || n < mejor.n) mejor = {prims, n};
         if (!n) break;
       }
@@ -838,10 +1132,26 @@ export function planoPortico({nombreViga = () => "V", seccionDe = null, eje, col
     const grupoBarra = (cotas, f, xLl, llamada, afuera = false, oblicua = true) => (off) => {
       const s = Math.sign(off), out = [];
       for (const [p, q] of cotas) if (q - p > 0.04) out.push(...cotaDespiece(pt(p, f(p)), pt(q, f(q)), off, f2(q - p), afuera ? lejosDeCara(p, q) : 0, oblicua));
-      out.push(textoAfuera(f, xLl, off + s * 2.0 * hc, llamada));
+      if (llamada) out.push(textoAfuera(f, xLl, off + s * 2.0 * hc, llamada));
       return out;
     };
     const variantesBarra = (cotas, f, xs, llamada) => [true, false].flatMap((oblicua) => [false, true].flatMap((afuera) => xs.map((xx) => grupoBarra(cotas, f, xx, llamada, afuera, oblicua))));
+    // Coloca la barra: sus cotas y su llamada en un renglón. Si en ninguno caben juntas sin cruces (viga inclinada con
+    // bastones de apoyo y de tramo que se traslapan), cada cota y la llamada buscan su propio renglón.
+    const colocarBarra = (cotas, f, xs, llamada, arriba) => {
+      const junto = elegir(variantesBarra(cotas, f, xs, llamada), arriba);
+      if (junto.n < 10) return colocar(null, arriba, 0.14, junto);
+      const antes = [prim.length, ocupadas.length, lineas.length];
+      let n = 0;
+      for (const cota of [...cotas.filter(([p, q]) => q - p > 0.04), null]) {
+        const m = elegir(cota ? variantesBarra([cota], f, xs.slice(0, 1), null) : xs.map((xx) => (off) => [textoAfuera(f, xx, off + Math.sign(off) * 0.5 * hc, llamada)]), arriba);
+        n += m.n;
+        colocar(null, arriba, 0.14, m);
+      }
+      if (n < junto.n) return n === 0;
+      [prim, ocupadas, lineas].forEach((xs2, i) => { xs2.length = antes[i]; });
+      return colocar(null, arriba, 0.14, junto);
+    };
     // Cota del despiece: la de la lámina con su número 0.2 alturas más afuera (en el visor la letra tocaba la línea).
     // lado: 0 centrado; +1 / −1 el número pasa más allá de q / de p, a lo largo de la cota.
     // En una viga inclinada las líneas de extensión van verticales (cota oblicua): perpendiculares a la viga se
@@ -863,12 +1173,12 @@ export function planoPortico({nombreViga = () => "V", seccionDe = null, eje, col
       // líneas de extensión y un texto más ancho que la cota quedaba cruzado por ellas.
       // Con dos renglones el centro se corre afuera lo que crece el texto (cajaTexto: 1.45 h por renglón).
       const renglones = String(e.value).split("\\P").length;
-      const l = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1, ux = (q[0] - p[0]) / l, uy = (q[1] - p[1]) / l, sep = Math.sign(off) * (0.25 + 0.725 * (renglones - 1)) * hc;
+      const l = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1, ux = (q[0] - p[0]) / l, uy = (q[1] - p[1]) / l, sep = Math.sign(off) * (0.25 + (renglones > 1 ? 0.5 : 0) + 0.725 * (renglones - 1)) * hc;
       const c0 = cajaTextoSeparar({...e, at: [0, 0], rot: 0}), corre = lado ? lado * (l / 2 + (c0.x1 - c0.x0) / 2 + 0.3 * hc) : 0;
       return {...e, at: pt(e.at[0] - uy * sep + ux * corre, e.at[1] + ux * sep + uy * corre)};
     });
     const anclajeDe = (barra) => anclajeConGancho(barra, mat);
-    const ganchoDe = (barra) => Math.min(anclajeDe(barra).gancho, vh - 2 * rec - 0.04);
+    const ganchoDe = (barra) => Math.min(anclajeDe(barra).gancho, vhMenor - 2 * rec - 0.04);
     // Columna extrema: ¿da ℓdg hasta la cara más distante de su núcleo? (E.060 21.7.2.3 y 12.5.2)
     const revisarAnclaje = (j, barra) => {
       const disponible = lista[j].s1 - lista[j].s0 - rec - ESTRIBO_DB, ldg = anclajeDe(barra).ldg;
@@ -896,7 +1206,7 @@ export function planoPortico({nombreViga = () => "V", seccionDe = null, eje, col
     // Tramos con bastón en cada cara: el empalme del corrido se busca fuera de ellos (se lee mejor).
     const conBaston = {sup: [], inf: []};
     const dibujarApoyos = (cual) => {
-      const arriba = cual === "sup", f = arriba ? ySup : yInf, dy = arriba ? -0.05 : 0.09, borde = arriba ? yTop : (x) => yTop(x) - alto(x);
+      const arriba = cual === "sup", f = arriba ? ySup : yInf, dy = arriba ? -0.05 : 0.09, borde = arriba ? yTop : (x) => yTop(x) - alto(x) - bajaCorona(nivel, x);
       for (const b of deApoyos(cual)) {
         const g = ganchoDe(b.barra), yb = (x) => f(x) + dy;
         prim.push(barraEn(b.x0, b.x1, f, dy));
@@ -911,7 +1221,7 @@ export function planoPortico({nombreViga = () => "V", seccionDe = null, eje, col
         // Sobre el eje del apoyo interior la llamada puede caer sobre la columna de arriba: si choca, va sobre
         // la parte de la barra que entra en cada tramo.
         const otros = b.cotas.filter(([p, q]) => q - p > 0.3).map(([p, q]) => (p + q) / 2);
-        colocar(variantesBarra(b.cotas, borde, [xLl, ...otros], llamada), arriba, 0.14);
+        colocarBarra(b.cotas, borde, [xLl, ...otros], llamada, arriba);
         barrasDespiece.push({nivel, cara: arriba ? "superior" : "inferior", tipo: "bastón de apoyo", n: b.n, barra: b.barra, desde: r4(b.x0), hasta: r4(b.x1), largoCorte: r4(corte),
           desdeCara: b.cotas.map(([p, q]) => Number(f2(q - p))), gancho: b.ganchoIzq || b.ganchoDer ? r4(g) : 0, llamada});
       }
@@ -925,7 +1235,7 @@ export function planoPortico({nombreViga = () => "V", seccionDe = null, eje, col
       prim.push(barraEn(x0, x1, yInf, 0.05));
       conBaston.inf.push([x0, x1]);
       const corte = largoDe(x0, x1, yInf), llamada = `${q.n}Ø${q.barra} L=${f2(corte)}`;
-      colocar(variantesBarra([[fa, x0], [x1, fb]], (x) => yTop(x) - alto(x), [(fa + fb) / 2], llamada), false, 0.14);
+      colocarBarra([[fa, x0], [x1, fb]], (x) => yTop(x) - alto(x) - bajaCorona(nivel, x), [(fa + fb) / 2], llamada, false);
       barrasDespiece.push({nivel, cara: "inferior", tipo: "bastón del tramo", n: q.n, barra: q.barra, desde: r4(x0), hasta: r4(x1), largoCorte: r4(corte), desdeCara: [Number(f2(x0 - fa)), Number(f2(fb - x1))], gancho: 0, llamada});
       // Un bastón del tramo no se empalma en el centro de la luz (máxima tracción positiva, E.060 12.15.1):
       // si pasa de la varilla comercial, lo decide el ingeniero.
@@ -985,7 +1295,8 @@ export function planoPortico({nombreViga = () => "V", seccionDe = null, eje, col
         const opciones = [...new Map((habituales.length ? habituales : en(reservas)).map((o) => [clave(o), o])).values()]
           .sort((m, q) => q[1] - m[1] || sinBaston.has(clave(q)) - sinBaston.has(clave(m)));
         if (!opciones.length) { avisosDespiece.push(`Pórtico ${eje.nombre}: el acero corrido ${arriba ? "superior" : "inferior"} pasa de una varilla de ${LARGO_VARILLA} m y no hay tramo donde empalmarlo fuera de 2h (E.060 21.5.2.3): decide el empalme.`); break; }
-        const borde = arriba ? yTop : (x) => yTop(x) - alto(x);
+        // Sobre una viga canal la cota parte del borde del labio, no de la cara del núcleo.
+        const borde = arriba ? (x) => { const q = fijaEn(nivel, vanoDe(x))?.canal; return yTop(x) + (q ? q.alto - q.nucleo.h : 0); } : (x) => yTop(x) - alto(x) - bajaCorona(nivel, x);
         // En todo el traslape los estribos van a no más de d/4 ni de 0.15 m (E.060 21.5.2.3): se anota bajo la cota,
         // porque ahí la distribución de la viga suele ir a «Rto.@0.25».
         const grupoTraslape = (p0, p1) => {
@@ -1006,7 +1317,7 @@ export function planoPortico({nombreViga = () => "V", seccionDe = null, eje, col
           if (m.n < 10) { elegido = {p0, p1, t, m}; break; }
         }
         elegido ??= reserva;
-        if (elegido && cruzaRotulo(elegido.p0, elegido.p1)) correrRotulo(rotulosAqui, elegido.p0, elegido.p1);
+        if (elegido && cruzaRotulo(elegido.p0, elegido.p1)) correrRotulo(rotulosAqui, elegido.p0, elegido.p1, nivel);
         const {p0, p1, t: {est}} = elegido;
         prim.push(barraEn(p0, p1, f, arriba ? -0.03 : 0.03));
         const antes = prim.length;
@@ -1025,25 +1336,39 @@ export function planoPortico({nombreViga = () => "V", seccionDe = null, eje, col
   // ---- Viga (sigue el perfil del techo) con su acero ----
   const porVano = hayFijas(ultimoNivel);
   prim.push(pline(L.VIGAS, [...perfil(xa, xb, 0), ...(porVano ? fondo(ultimoNivel, perfil) : perfil(xa, xb, -vh)).reverse()], true));
-  prim.push(pline(L.ACERO_LONG, perfil(xa + rec, xb - rec, -rec)), pline(L.ACERO_LONG, porVano ? fondo(ultimoNivel, perfil, rec, xa + rec, xb - rec) : perfil(xa + rec, xb - rec, -vh + rec)));
+  prim.push(pline(L.ACERO_LONG, perfil(xa + rec, xb - rec, -rec)), ...(porVano ? inferiorPorPeralte(ultimoNivel, perfil) : [pline(L.ACERO_LONG, perfil(xa + rec, xb - rec, -vh + rec))]));
   for (let i = 0; i < lista.length - 1; i++) {
     const a = lista[i].s1, b = lista[i + 1].s0;
     if (b - a < 0.2) continue;
-    for (const xx of posicionesEstribos(distribucionViga, b - a)) prim.push(line(L.ESTRIBOS, pt(a + xx, y(a + xx) - (porVano ? altoEn(ultimoNivel, i) : vh) + rec * 0.6), pt(a + xx, y(a + xx) - rec * 0.6)));
+    for (const xx of posicionesEstribos(distribucionEn(ultimoNivel, i), b - a)) prim.push(line(L.ESTRIBOS, pt(a + xx, y(a + xx) - (porVano ? altoEn(ultimoNivel, i) : vh) + rec * 0.6), pt(a + xx, y(a + xx) - rec * 0.6)));
   }
   const tramo0 = {a: lista[0].s1, b: lista[1]?.s0 ?? xb};
   const xl = dosAguas ? (tramo0.a + xr) / 2 : (tramo0.a + tramo0.b) / 2;
   const enXl = {b: viga.b, h: vh, ...(fijaEn(ultimoNivel, vanoDe(xl)) ?? {})};
   rotularFijas(ultimoNivel, y, vanoDe(xl));
-  const tNombre = text(L.VIGAS, pt(xl, y(xl) - enXl.h - h * 0.55), `${nombreViga(ultimoNivel, enXl.b, enXl.h)} (${enXl.b.toFixed(2)}x${enXl.h.toFixed(2)})`, h * 0.45);
-  const tEstribos = text(L.ESTRIBOS, pt(xl, y(xl) - enXl.h - h * 1.15), textoEstribos(V.estribo, distribucionViga), h * 0.3);
+  const tNombre = text(L.VIGAS, pt(xl, y(xl) - enXl.h - bajaCorona(ultimoNivel, xl) - h * 0.55), `${nombreViga(ultimoNivel, enXl.b, enXl.h)} (${enXl.b.toFixed(2)}x${enXl.h.toFixed(2)})`, h * 0.45);
+  const tEstribos = text(L.ESTRIBOS, pt(xl, y(xl) - enXl.h - bajaCorona(ultimoNivel, xl) - h * 1.15), textoEstribos(V.estribo, distribucionEn(ultimoNivel, vanoDe(xl))), h * 0.3);
   prim.push(tNombre, tEstribos);
+  estribosDelTecho = tEstribos;
   // Con sus textos y su tramo: si el traslape de abajo cae bajo el rótulo, el rótulo se corre (correrRotulo).
   rotulos = [...rotulosFijas.splice(0), {x: xl, medio: Math.max(tNombre.value.length * h * 0.45, tEstribos.value.length * h * 0.3) * 0.62 / 2,
-    textos: [[tNombre, (x) => y(x) - enXl.h - h * 0.55], [tEstribos, (x) => y(x) - enXl.h - h * 1.15]], a: tramo0.a, b: dosAguas ? Math.min(tramo0.b, xr) : tramo0.b}];
+    textos: [[tNombre, (x) => y(x) - enXl.h - bajaCorona(ultimoNivel, x) - h * 0.55], [tEstribos, (x) => y(x) - enXl.h - bajaCorona(ultimoNivel, x) - h * 1.15]], a: tramo0.a, b: dosAguas ? Math.min(tramo0.b, xr) : tramo0.b}];
   // En el techo inclinado el rótulo sigue la pendiente: horizontal cruzaba la viga.
   if (dosAguas) for (const t of [tNombre, tEstribos]) t.rot = (Math.atan(sL) * 180) / Math.PI;
-  librarConfinamiento(rotulos);
+  librarConfinamiento(rotulos, ultimoNivel);
+  // Viga canal: sobre el núcleo se ven el labio y el ala; en la elevación, su borde de arriba y el fondo de la canal.
+  const canalesTecho = lista.slice(1).map((c, i) => ({a: i === 0 ? xa : lista[i].s0, b: i === lista.length - 2 ? xb : c.s1, s: fijaEn(ultimoNivel, i)})).filter((q) => q.s?.canal);
+  for (const {a, b, s} of canalesTecho) {
+    const labio = s.canal.alto - s.canal.nucleo.h;
+    prim.push(pline(L.VIGAS, [pt(a, y(a)), pt(a, y(a) + labio), pt(b, y(b) + labio), pt(b, y(b))], false));
+    prim.push(line(L.VIGAS, pt(a, y(a) + labio - s.canal.ala.e), pt(b, y(b) + labio - s.canal.ala.e)));
+  }
+  if (canalesTecho.length) {
+    const q = canalesTecho.reduce((m, c) => (c.b - c.a > m.b - m.a ? c : m)), rotulo = `CANAL (VER CORTE)${q.s.pendiente ? " - PENDIENTE" : ""}`;
+    // Al comienzo del vano: el centro es del traslape superior y su cota.
+    const hx = Math.min(h * 0.3, ((q.b - q.a) * 0.32) / (rotulo.length * 0.62)), x0 = q.a + 0.1;
+    prim.push(text(L.VIGAS, pt(x0, y(x0) + q.s.canal.alto - q.s.canal.nucleo.h + hx * 0.7), rotulo, hx, 0, "izq"));
+  }
   despieceViga(y, ultimoNivel);
   despieces.push([pisos.length - 1, y]);
 
@@ -1068,34 +1393,41 @@ export function planoPortico({nombreViga = () => "V", seccionDe = null, eje, col
       const acero = v.armado?.superior ?? v.armado?.sup ?? null;
       const filas = ["V VARIABLE", `${v.b.toFixed(2)}x${hv.toFixed(2)} a ${hPunta.toFixed(2)}`, ...(typeof acero === "string" ? [acero] : acero?.n ? [`${acero.n}Ø${acero.barra} sup.`] : [])];
       const ht = Math.min(h * 0.36, (largoV * 0.95) / (Math.max(...filas.map((t) => t.length)) * 0.62));
-      filas.forEach((t, i) => prim.push(text(L.VIGAS, Y(largoV / 2, -hv - ht * (0.8 + 1.5 * i)), t, ht)));
+      prim.push(text(L.VIGAS, Y(largoV / 2, -hv - ht * (0.8 + 0.8335 * (filas.length - 1))), filas.join("\\P"), ht)); // un solo texto: sueltos, al separarlos el nombre acababa bajo su medida
     }
   };
 
   // ---- Entrepisos: viga y losa en el piso de cada nivel superior ----
   const e = espesorLosa;
+  // Vanos sin viga en ese nivel: la doble altura (aligeradoPlano → modelo.sinViga).
+  const sinVano = (n, i) => Boolean(sinViga && lista[i + 1] && sinViga(n, lista[i].c, lista[i + 1].c));
   pisos.slice(1).forEach((z, n) => {
+    if (sinViga && lista.length > 1 && lista.slice(1).every((_, i) => sinVano(n, i))) return;
     const nombreDe = (s) => nombreViga(n, s.b, s.h);
     const escalonado = hayFijas(n), plana = (x0, x1, d) => [pt(x0, z + d), pt(x1, z + d)];
     prim.push(escalonado ? pline(L.VIGAS, [pt(xa, z), pt(xb, z), ...fondo(n, plana).reverse()], true) : rect(L.VIGAS, xa, z - vh, xb, z));
     prim.push(rect(L.ALIGERADO, xa - salidas[n].izq, z - e, xb + salidas[n].der, z));
     dibujarVolados(n, () => z);
-    prim.push(line(L.ACERO_LONG, pt(xa + rec, z - rec), pt(xb - rec, z - rec)), escalonado ? pline(L.ACERO_LONG, fondo(n, plana, rec, xa + rec, xb - rec)) : line(L.ACERO_LONG, pt(xa + rec, z - vh + rec), pt(xb - rec, z - vh + rec)));
+    prim.push(line(L.ACERO_LONG, pt(xa + rec, z - rec), pt(xb - rec, z - rec)), ...(escalonado ? inferiorPorPeralte(n, plana) : [line(L.ACERO_LONG, pt(xa + rec, z - vh + rec), pt(xb - rec, z - vh + rec))]));
     for (let i = 0; i < lista.length - 1; i++) {
       const a = lista[i].s1, b = lista[i + 1].s0;
       if (b - a < 0.2) continue;
-      for (const xx of posicionesEstribos(distribucionViga, b - a)) prim.push(line(L.ESTRIBOS, pt(a + xx, z - altoEn(n, i) + rec * 0.6), pt(a + xx, z - rec * 0.6)));
+      for (const xx of posicionesEstribos(distribucionEn(n, i), b - a)) prim.push(line(L.ESTRIBOS, pt(a + xx, z - altoEn(n, i) + rec * 0.6), pt(a + xx, z - rec * 0.6)));
     }
     // En el paño más ancho entre columnas y columnetas: el rótulo no cruza ninguna.
-    const xm = ancho ? (ancho.a + ancho.b) / 2 : (lista[0].s1 + (lista[1]?.s0 ?? xb)) / 2;
+    const xm0 = ancho ? (ancho.a + ancho.b) / 2 : (lista[0].s1 + (lista[1]?.s0 ?? xb)) / 2;
+    const otro = sinVano(n, vanoDe(xm0)) ? lista.slice(1).map((x, i) => ({a: lista[i].s1, b: x.s0, i})).filter((q) => !sinVano(n, q.i)).sort((p, q) => q.b - q.a - p.b + p.a)[0] : null;
+    const xm = otro ? (otro.a + otro.b) / 2 : xm0;
     const enXm = {b: viga.b, h: vh, ...(fijaEn(n, vanoDe(xm)) ?? {})};
     rotularFijas(n, () => z, vanoDe(xm));
     const rotuloXm = `${nombreDe(enXm)} (${enXm.b.toFixed(2)}x${enXm.h.toFixed(2)}) · LOSA E=${Math.round(e * 100)}CM`;
-    const tNombre = text(L.VIGAS, pt(xm, z - enXm.h - h * 0.55), rotuloXm, h * 0.4);
+    // Dentro de su paño: con una columneta en medio, el nombre a tamaño completo la pisaba.
+    const hNombre = Math.max(h * 0.3, Math.min(h * 0.4, ancho && !otro ? ((ancho.b - ancho.a) * 0.92) / (rotuloXm.length * 0.66) : h));
+    const tNombre = text(L.VIGAS, pt(xm, z - enXm.h - bajaCorona(n, xm) - h * 0.55), rotuloXm, hNombre);
     prim.push(tNombre);
-    const tramoXm = ancho ?? {a: lista[0].s1, b: lista[1]?.s0 ?? xb};
-    rotulos = [...rotulosFijas.splice(0), {x: xm, medio: (rotuloXm.length * h * 0.4 * 0.62) / 2, textos: [[tNombre, () => z - enXm.h - h * 0.55]], a: tramoXm.a, b: tramoXm.b}];
-    librarConfinamiento(rotulos);
+    const tramoXm = otro ?? ancho ?? {a: lista[0].s1, b: lista[1]?.s0 ?? xb};
+    rotulos = [...rotulosFijas.splice(0), {x: xm, medio: (rotuloXm.length * h * 0.4 * 0.62) / 2, textos: [[tNombre, (x) => z - enXm.h - bajaCorona(n, x) - h * 0.55]], a: tramoXm.a, b: tramoXm.b}];
+    librarConfinamiento(rotulos, n);
     const yz = () => z;
     despieceViga(yz, n);
     despieces.push([n, yz]);
@@ -1109,10 +1441,16 @@ export function planoPortico({nombreViga = () => "V", seccionDe = null, eje, col
   }
   prim.push(pline(L.COBERTURA, perfil(xa - alI - 0.05, xb + alD + 0.05, 0.06)));
   if (dosAguas) {
-    // Viga de cumbrera en corte, bajo la cumbrera.
-    prim.push(rect(L.VIGAS, xr - viga.b / 2, H - vh, xr + viga.b / 2, H));
-    prim.push(line(L.VIGAS, pt(xr - viga.b / 2, H - vh), pt(xr + viga.b / 2, H)), line(L.VIGAS, pt(xr - viga.b / 2, H), pt(xr + viga.b / 2, H - vh)));
-    prim.push(text(L.VIGAS, pt(xr, H - vh - h * 0.36 * 9 * 0.35 * Math.max(sL, sR) - h * 0.45), "VCUMBRERA", h * 0.36));
+    // Viga de cumbrera en corte, con la sección calculada que llevan la planta y el metrado; si la cumbrera cae en un
+    // eje, la viga de ese eje. Por arriba sigue los dos faldones y su peralte se mide en el vértice.
+    const bajoCumbrera = lista.find((x) => xr > x.s0 - 0.05 && xr < x.s1 + 0.05)?.c, delTecho = losaEnNivel?.(ultimoNivel)?.modelo?.vigas ?? [];
+    const vc = delTecho.find((v) => /CUMBRERA/i.test(v.tipo ?? "")) ?? (bajoCumbrera && delTecho.filter((v) => v.eje && v.eje !== eje.nombre && bajoCumbrera.eje.split("/").includes(v.eje)).sort((p, q) => q.h - p.h)[0]) ?? viga;
+    const [ci, cd] = [xr - vc.b / 2, xr + vc.b / 2], fondoC = H - vc.h;
+    prim.push(pline(L.VIGAS, [pt(ci, fondoC), pt(cd, fondoC), ...perfil(ci, cd).reverse()], true));
+    prim.push(line(L.VIGAS, pt(ci, fondoC), pt(cd, y(cd))), line(L.VIGAS, pt(ci, y(ci)), pt(cd, fondoC)));
+    // Sobre el vértice, donde no hay otro texto: debajo caía sobre el nombre y los estribos de la viga (VINCHOS 14).
+    prim.push(text(L.VIGAS, pt(xr, H + 0.06 + h * 0.75), "VCUMBRERA", h * 0.36));
+    cumbreraDibujada = {b: vc.b, h: vc.h, eje: vc.eje ?? ""};
     // Canaletas en los extremos del alero.
     const {ancho: wc, alto: hcn} = CRITERIOS.techo.canaleta;
     for (const [xe, s] of [[xa - alI, -1], [xb + alD, 1]]) {
@@ -1132,7 +1470,10 @@ export function planoPortico({nombreViga = () => "V", seccionDe = null, eje, col
       prim.push(line(L.COBERTURA, pt(xd, y(xd) + 0.06), pt(xd + 0.45, y(xd) + 0.95)));
       prim.push(text(L.COBERTURA, pt(xd + 0.45, y(xd) + 1.02), `PTE=${pct(sR)}%`, h * 0.32, 0, "izq"));
       const nombre = CRITERIOS.techo.cobertura, ancho = nombre.length * h * 0.32 * 0.75;
-      prim.push(text(L.COBERTURA, pt(xr - 0.3 - ancho, H + 0.4), nombre, h * 0.32, 0, "izq"));
+      // En un techo corto el nombre caía sobre la pendiente del faldón: van juntos, un renglón sobre otro.
+      const pte = prim.find((p) => p.layer === L.COBERTURA && p.type === "text" && /^PTE=/.test(p.value) && p.at[0] < pt(xr, 0)[0]);
+      if (pte && xr - 0.3 - ancho < xc - 0.45 + h * 2.5 && Math.abs(y(xc) + 1.02 - (H + 0.4)) < 0.3) pte.value = `${nombre}\\P${pte.value}`;
+      else prim.push(text(L.COBERTURA, pt(xr - 0.3 - ancho, H + 0.4), nombre, h * 0.32, 0, "izq"));
     }
   }
 
@@ -1175,44 +1516,113 @@ export function planoPortico({nombreViga = () => "V", seccionDe = null, eje, col
   prim.push(...escalonarCadena(cadenaV.slice(0, -1).map((v, i) => cota(L.COTAS_E, pt(xv, cadenaV[i + 1]), pt(xv, v), 0, h * 0.42))));
 
   // Niveles a la izquierda, como los rotula el expediente.
-  const niveles = [[0, "BASE NPN=+0.00m"], ...pisos.slice(1).map((z, n) => [z, `${n + 2}° NIVEL NPT=+${z.toFixed(2)}m`]), [T, `TECHO NFP=+${T.toFixed(2)}m`], ...(dosAguas && techo?.linea && Math.abs(y(lista[0].s1) - y(lista.at(-1).s0)) > 0.05 ? [[Math.max(y(lista[0].s1), y(lista.at(-1).s0)), `ALERO NFP=+${Math.max(y(lista[0].s1), y(lista.at(-1).s0)).toFixed(2)}m`]] : []), ...(dosAguas ? [[H, `CUMBRERA NFP=+${H.toFixed(2)}m`]] : []), [-df, `NFZ=-${df.toFixed(2)}m`]];
+  const niveles = [[0, nBajo ? `${bajoTierra.nombres[0]} NPT=${cotaReal(0)}` : "BASE NPN=+0.00m"], ...pisos.slice(1).map((z, n) => [z, `${n + 1 < nBajo ? bajoTierra.nombres[n + 1] : `${n + 2 - nBajo}° NIVEL`} NPT=${cotaReal(z)}`]), [T, `TECHO NFP=${cotaReal(T)}`], ...(dosAguas && techo?.linea && Math.abs(y(lista[0].s1) - y(lista.at(-1).s0)) > 0.05 ? [[Math.max(y(lista[0].s1), y(lista.at(-1).s0)), `ALERO NFP=+${Math.max(y(lista[0].s1), y(lista.at(-1).s0)).toFixed(2)}m`]] : []), ...(dosAguas ? [[H, `CUMBRERA NFP=+${H.toFixed(2)}m`]] : []), [-df, `NFZ=${cotaReal(-df)}`]];
   for (const [yy, rotulo] of niveles) {
     prim.push(line(L.NIVELES, pt(xa - salI - 1.2, yy), pt(xa - salI - 0.15, yy)));
-    prim.push(text(L.NIVELES, pt(xa - salI - 1.2, yy + h * 0.22), rotulo, Math.min(h * 0.4, 1.0 / (rotulo.length * 0.62)), 0, "izq"));
+    prim.push(text(L.NIVELES, pt(xa - salI - 1.2, yy + h * 0.22), rotulo, Math.min(h * 0.4, 1.05 / (rotulo.length * 0.75)), 0, "izq"));
   }
 
   // Sección de la viga (como VB1/VB2 del expediente), arriba a la izquierda.
   // La nota del despiece va a la derecha de la sección y no debe llegar a la burbuja del primer eje
   // (en techo plano el alero es corto y la nota la cruzaba).
   // Gancho y traslapes con los valores del despiece (E.060 12.5 y 12.15; cuadro de empalmes de la lámina).
+  // Es la del vano de donde sale su acero: con la sección general del eje, la leyenda decía 0.30x0.60 junto al
+  // acero de una viga de 0.30x0.40 (el otro bloque del mismo eje).
+  const ley = {b: viga.b, h: vh, ...(fijaEn(ultimoNivel, Math.max(0, delTecho.indexOf(primero))) ?? {})};
   const traslapeDe = (superior) => longitudTraslape(armadoViga.barra, {...materiales, superior}).largo.toFixed(2);
-  const notaViga = [`${armadoViga.barras}Ø${armadoViga.barra}: ${porCaraViga} sup. + ${porCaraViga} inf. corridos`, textoEstribos(V.estribo, distribucionViga), `Gancho 90° de ${gancho.toFixed(2)} (ldg=${anclaje.ldg.toFixed(2)}) en extremos`, `Traslape sup ${traslapeDe(true)}, inf ${traslapeDe(false)}; no a < 2h=${(2 * vh).toFixed(2)}`, estriboTraslape(vh, materiales.recubrimiento ?? rec).nota];
-  const anchoNota = Math.max(...notaViga.map((t) => t.length)) * h * 0.28 * 0.62;
-  const sx = Math.min(xa - salI - 1.15, lista[0].sn - rb - 0.15 - anchoNota - 0.12 - viga.b), sy = Math.max(T, H) + 0.35, st = sy + vh;
-  prim.push(rect(L.VIGAS, sx, sy, sx + viga.b, st));
-  prim.push(rect(L.ESTRIBOS, sx + rec, sy + rec, sx + viga.b - rec, st - rec));
-  prim.push(line(L.ESTRIBOS, pt(sx + viga.b - rec - 0.05, st - rec), pt(sx + viga.b - rec - 0.1, st - rec - 0.05)));
-  // Varillas corridas: la mitad arriba y la mitad abajo, repartidas en el ancho (6Ø5/8": 3 + 3).
-  const porCara = porCaraViga;
-  const x0b = sx + rec + 0.02, x1b = sx + viga.b - rec - 0.02;
-  for (const py of [sy + rec + 0.02, st - rec - 0.02]) for (let i = 0; i < porCara; i++) prim.push(circle(L.ESTRIBOS, pt(x0b + ((x1b - x0b) * i) / (porCara - 1), py), 0.012));
+  const notaViga = [`${armadoViga.barras}Ø${armadoViga.barra}: ${porCaraViga} sup. + ${porCaraViga} inf. corridos`, textoEstribos(V.estribo, distribucionViga), `Gancho 90° ${gancho.toFixed(2)} (ldg=${anclaje.ldg.toFixed(2)}), extremos`, `Traslape ${traslapeDe(true)} sup, ${traslapeDe(false)} inf (a > 2h)`, estriboTraslape(ley.h, materiales.recubrimiento ?? rec).nota];
+  // Un pórtico alto se imprime a 1/75: la leyenda se dibuja ya con la letra mínima impresa (1.8 mm en A1).
+  const hNota = Math.max(h * 0.3, T + df > 16 ? 0.1325 : 0.0885);
+  // Su ancho, con la caja que mide el visor: con uno estimado llegaba al nombre del primer eje y separarTextos.js la
+  // subía fuera del marco (VINCHOS 15).
+  const anchoDe = (t) => { const c = cajaTextoSeparar({type: "text", at: [0, 0], h: hNota, value: t, align: "izq"}); return c.x1 - c.x0; };
+  // Un renglón más ancho que el sitio de la leyenda se parte en dos: ensanchaba el pórtico y el módulo pasaba a una
+  // lámina más (ILO 5).
+  const cabeNota = 26.7 * hNota, CORTES_NOTA = [", Rto.", " ("];
+  const renglonesNota = notaViga.flatMap((t) => { const c = anchoDe(t) > cabeNota ? CORTES_NOTA.map((q) => t.indexOf(q)).find((i) => i > 0) : undefined; return c ? [t.slice(0, c + (/[,;]/.test(t[c]) ? 1 : 0)), `  ${t.slice(c + 1).trim()}`] : [t]; });
+  const anchoNota = Math.max(...renglonesNota.map(anchoDe));
+  const sx = Math.min(xa - salI - 1.15, lista[0].sn - rb - 0.15 - anchoNota - 0.12 - ley.b), sy = Math.max(T, H) + 0.35, st = sy + ley.h;
+  prim.push(rect(L.VIGAS, sx, sy, sx + ley.b, st));
+  // Estribo doblado con sus ganchos y varillas corridas a su diámetro: la mitad arriba y la mitad abajo.
+  const corridas = {n: porCaraViga, barra: armadoViga.barra};
+  prim.push(...aceroDeSeccion({b: ley.b, h: ley.h, rec, estribo: V.estribo, sup: corridas, inf: corridas}, (p) => pt(sx + p.x, sy + p.y)).prim);
   // El nombre va encima de la sección y el acero a su derecha: en una viga poco peraltada
   // (0.40 m) los dos textos a la derecha se pisaban.
   // La nota (sus renglones, apoyada en su base) crece hacia arriba: el título va sobre ella.
-  const topeNota = sy + h * 0.2 + notaViga.length * h * 0.28 * 1.7;
-  prim.push(text(L.VIGAS, pt(sx, Math.max(st + h * 0.3, topeNota + h * 0.15)), `${nombreViga(ultimoNivel, viga.b, vh)} ${viga.b.toFixed(2)}x${vh.toFixed(2)}`, h * 0.4, 0, "izq"));
-  prim.push(text(L.ESTRIBOS, pt(sx + viga.b + 0.12, sy + h * 0.2), notaViga.join("\\P"), h * 0.28, 0, "izq"));
+  const topeNota = sy + h * 0.2 + renglonesNota.length * hNota * 1.7;
+  prim.push(text(L.VIGAS, pt(sx, Math.max(st + h * 0.3, topeNota + h * 0.15)), `${nombreViga(ultimoNivel, ley.b, ley.h)} ${ley.b.toFixed(2)}x${ley.h.toFixed(2)}`, h * 0.4, 0, "izq"));
+  prim.push(text(L.ESTRIBOS, pt(sx + ley.b + 0.12, sy + h * 0.2), renglonesNota.join("\\P"), hNota, 0, "izq"));
 
   notas.push(`Recubrimiento: ${Math.round(V.recubrimiento * 100)} cm`);
   prim.push(text(L.LAMINA, pt(xa - salI - 1.2, yc - 0.95), `Recubrimiento: ${Math.round(V.recubrimiento * 100)} cm · f'c = ${CRITERIOS.concreto.columnas} kg/cm²`, h * 0.38, 0, "izq"));
+  if (notaBase) prim.push(text(L.LAMINA, pt(xa - salI - 1.2, yc - 0.95 - h * 0.9), notaBase, h * 0.45, 0, "izq"));
   // Despiece de las vigas al final: sus cotas y llamadas buscan lugar entre todos los textos ya puestos.
   for (const [nivel, f] of despieces) dibujarDespiece(nivel, f);
+  // El nombre de la viga que quedó sobre una puerta, un dintel u otro texto pasa al sitio libre más cercano de un
+  // vano con la misma sección (en la elevación el nombre vale para todos ellos).
+  for (const {nivel, rotulos: rs} of marcasPendientes) for (const r of rs) {
+    if (!r.textos || (dosAguas && nivel === ultimoNivel)) continue;
+    const suyos = new Set(r.textos.map(([t]) => t)), otros = prim.filter((p) => !suyos.has(p) && !SIN_CHOQUE.has(p.layer));
+    ocupadas = otros.filter((p) => p.type === "text" && String(p.value ?? "").trim()).map((p) => ({caja: cajaTextoSeparar(p), local: cajaLocal(p), valor: p.value}));
+    lineas = otros.flatMap(segmentosDe);
+    const i0 = vanoDe(r.x), sec = (i) => { const q = fijaEn(nivel, i); return `${q?.b ?? viga.b}x${q?.h ?? vh}`; };
+    const ahora = choques(r.textos.map(([t]) => t));
+    if (!ahora) continue;
+    let mejor = {n: ahora, d: 0};
+    for (let i = 0; i < lista.length - 1; i++) {
+      if (sec(i) !== sec(i0) || sinVano(nivel, i)) continue;
+      const a = lista[i].s1 + r.medio + 0.1, b = lista[i + 1].s0 - r.medio - 0.1;
+      for (let x = a; x <= b + 1e-9; x += 0.2) for (const baja of [0, 0.4, 2, 2.6, 3.2]) {
+        const ats = r.textos.map(([t, f]) => ({...t, at: pt(x, f(x) - h * baja)})), zona = altoEn(nivel, i) + 0.15, n = choques(ats) + (x - r.medio < lista[i].s1 + zona || x + r.medio > lista[i + 1].s0 - zona ? 3 : 0), d = Math.abs(x - r.x) + baja; // 3: junto al apoyo va la marca de corte
+        if (n < mejor.n || (n === mejor.n && mejor.ats && d < mejor.d)) mejor = {n, d, x, ats};
+      }
+    }
+    if (mejor.ats) { r.x = mejor.x; const v = vanoDe(r.x); r.a = lista[v].s1; r.b = lista[v + 1].s0; r.textos.forEach(([t], k) => { t.at = mejor.ats[k].at; }); }
+  }
+  // El rótulo del techo inclinado, corrido a lo largo de su viga si ahí lo cruza una columneta, sus estribos u otro
+  // texto (la columneta partía «V-101» en dos): el sitio con menos cruces de su agua, el más cercano al suyo.
+  if (dosAguas && estribosDelTecho && prim.includes(estribosDelTecho)) {
+    const suyos = [tNombre, estribosDelTecho], otros = prim.filter((p) => !suyos.includes(p));
+    ocupadas = otros.filter((p) => p.type === "text" && p.layer !== L.EJES && String(p.value ?? "").trim()).map((p) => ({caja: cajaTextoSeparar(p), local: cajaLocal(p)}));
+    lineas = otros.filter((p) => LINEAS_QUE_CHOCAN.has(p.layer) || p.layer === L.COTAS_E || p.layer === L.COLUMNETAS).flatMap(segmentosDe);
+    const en = (dx) => suyos.map((t) => ({...t, at: pt(t.at[0] + dx, t.at[1] + sL * dx)}));
+    const medio = Math.max(...suyos.map((t) => { const c = cajaTextoSeparar({...t, rot: 0}); return c.x1 - c.x0; })) / 2 * Math.cos(Math.atan(sL)), x0 = tNombre.at[0];
+    // Con más aire a los demás textos que entre renglones: si no, separarTextos.js mueve después las llamadas vecinas.
+    const pegados = (ts) => ts.reduce((n, t) => { const c = cajaTextoSeparar(t); return n + 100 * ocupadas.filter((o) => pisa(c, o.caja, 0.1)).length; }, 0);
+    let mejor = {n: choques(suyos) + pegados(suyos), dx: 0};
+    for (let dx = tramo0.a + medio - x0; dx <= xr - medio * 0.9 - x0; dx += 0.05) {
+      const n = choques(en(dx)) + pegados(en(dx));
+      if (n < mejor.n || (n === mejor.n && Math.abs(dx) < Math.abs(mejor.dx))) mejor = {n, dx};
+    }
+    if (mejor.dx) en(mejor.dx).forEach((t, k) => { suyos[k].at = t.at; });
+    // Si ni así quedan limpios los estribos y la nota de la sección dice lo mismo, no se repiten.
+    if (notaViga.includes(estribosDelTecho.value) && choques([estribosDelTecho])) prim.splice(prim.indexOf(estribosDelTecho), 1);
+  }
+  // En un techo inclinado corto los estribos de la viga no tienen sitio bajo su nombre (acababan sobre la viga): si ahí
+  // pisan otro texto y la nota de la sección, arriba, dice lo mismo, no se repiten.
+  if (dosAguas && estribosDelTecho && notaViga.includes(estribosDelTecho.value)) {
+    const c = cajaTextoSeparar(estribosDelTecho), pisa = (q) => c.x0 < q.x1 && c.x1 > q.x0 && c.y0 < q.y1 && c.y1 > q.y0;
+    if (prim.some((p) => p.type === "text" && p !== estribosDelTecho && Math.abs((p.rot ?? 0) - (estribosDelTecho.rot ?? 0)) > 1 && String(p.value ?? "").trim() && pisa(cajaTextoSeparar(p)))) prim.splice(prim.indexOf(estribosDelTecho), 1);
+  }
   if (marcasPendientes.length) {
     textosYa = prim.filter((p) => p.type === "text" && String(p.value ?? "").trim()).map((p) => cajaTextoSeparar(p));
     for (const m of marcasPendientes) ponerMarcas(m);
   }
+  if (sinViga) pisos.slice(1).forEach((z, n) => lista.slice(1).forEach((x, i) => {
+    if (!sinVano(n, i) || lista.slice(1).every((_, j) => sinVano(n, j))) return;
+    const quedan = quitarTramo(prim, {x0: lista[i].s1, x1: x.s0, y0: z - vh - 0.9, y1: z + 0.9, capas: new Set([L.VIGAS, L.ALIGERADO, L.ACERO_LONG, L.ESTRIBOS, L.COTAS_E])});
+    prim.splice(0, prim.length, ...quedan);
+    // Columna sin viga a ningún lado en ese piso: tampoco lleva el recuadro del nudo.
+    for (const [c, sola] of [[lista[i], i === 0 || sinVano(n, i - 1)], [x, i + 2 >= lista.length || sinVano(n, i + 1)]]) if (sola) {
+      prim.splice(0, prim.length, ...quitarTramo(prim, {x0: c.s0 - 0.01, x1: c.s1 + 0.01, y0: z - vh - 0.9, y1: z + 0.05, capas: new Set([L.VIGAS])}));
+    }
+    // El acero corrido termina ahí: gancho de 90° en la cara lejana del núcleo (E.060 12.12.1).
+    for (const [xe, sigue, hv] of [[lista[i].s1 - rec - 0.03, i > 0 && !sinVano(n, i - 1), altoEn(n, i - 1)], [x.s0 + rec + 0.03, i + 2 < lista.length && !sinVano(n, i + 1), altoEn(n, i + 1)]]) {
+      if (sigue) prim.push(line(L.ACERO_LONG, pt(xe, z - rec), pt(xe, z - rec - gancho)), line(L.ACERO_LONG, pt(xe, z - hv + rec), pt(xe, z - hv + rec + gancho)));
+    }
+  }));
   return {
-    columnas: lista.length, dosAguas, cumbrera: dosAguas ? r4(H) : null, vanos: vanosDibujados, niveles: pisos.length, modelo,
+    columnas: lista.length, apoyos: lista.map((x) => x.c), dosAguas, cumbrera: dosAguas ? r4(H) : null, vanos: vanosDibujados, ventanasSinAltura: [...ventanasSinAltura], murosLargos, niveles: pisos.length, modelo,
     // Barras del despiece (largos de corte, desde la cara, empalmes) y avisos de anclaje o empalme.
     despiece: {barras: barrasDespiece, avisos: [...new Set(avisosDespiece)]},
     // Geometría del pórtico en su marco local (x desde la primera columna, y desde ±0.00): es el
@@ -1222,7 +1632,7 @@ export function planoPortico({nombreViga = () => "V", seccionDe = null, eje, col
       ejes: lista.map((x) => ({nombre: x.cruce, x: r4(x.sn), s0: r4(x.s0), s1: r4(x.s1), tipo: x.c.tipo})),
       pisos: pisos.map(r4), techo: r4(T), cumbrera: dosAguas ? r4(H) : null, xCumbrera: dosAguas ? r4(xr) : null, pendiente, ...(dosAguas && techo?.linea ? {pendientes: [r4(sL), r4(sR)]} : {}),
       cimentacion: {tipo: platea ? "platea" : "zapatas", df: r4(df), hz: r4(hz)},
-      viga: {b: viga.b, h: vh}, losaTecho, h,
+      viga: {b: viga.b, h: vh}, ...(cumbreraDibujada ? {vigaCumbrera: cumbreraDibujada} : {}), losaTecho, h,
     },
     contenido: {
       titulo: `PLANO DE PÓRTICO EJE ${eje.nombre}-${eje.nombre}`,

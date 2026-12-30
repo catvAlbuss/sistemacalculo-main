@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {runAgent, AGENTE_SERVIDOR} from '../../resources/js/ingenieria/agente/agentRunner.js';
+// Estas pruebas son del bucle con IA: los pedidos claros ya no llegan a él (rutaDirecta).
+const CON_IA = {...AGENTE_SERVIDOR, rutaDirecta: false};
 
 const call = (name, args = {}, id = name) => ({id, type: 'function', function: {name, arguments: JSON.stringify(args)}});
 const response = (message) => ({ok: true, json: async () => ({choices: [{message}], usage: {prompt_tokens: 10, completion_tokens: 5}})});
@@ -9,7 +11,7 @@ const skill = (name, run) => ({name, parameters: {type: 'object', properties: {}
 test('a completed CAD generation is verified and its evidence returns to OpenAI before finishing', async () => {
   const executed = [], requests = [], progress = [];
   const replies = [{tool_calls: [call('plano_estructuras')]}, {content: 'Las láminas incluyen un despiece completo y están aprobadas para obra.'}];
-  const out = await runAgent({text: 'Estructura el módulo 8', context: {memoria: {}}, onProgress: (p) => progress.push(p),
+  const out = await runAgent({text: 'Estructura el módulo 8', settings: CON_IA, context: {memoria: {}}, onProgress: (p) => progress.push(p),
     skills: [skill('plano_estructuras', async () => { executed.push('dibujar'); return {ok: true, terminal: true, mensaje: 'Dibujé E-01.'}; }),
       skill('revisar_laminas', async () => { executed.push('verificar'); return {ok: true, mensaje: 'Sin textos encimados.', encimados: 0}; })],
     fetchImpl: async (_url, init) => { requests.push(JSON.parse(init.body)); return response(replies.shift()); }});
@@ -24,7 +26,7 @@ test('a completed CAD generation is verified and its evidence returns to OpenAI 
 test('the agent can correct and regenerate, with a fresh verification after each drawing', async () => {
   const executed = [];
   const replies = [{tool_calls: [call('plano_estructuras')]}, {tool_calls: [call('corregir_estructura')]}, {tool_calls: [call('plano_estructuras')]}, {content: 'Queda pendiente comprobar los armados.'}];
-  const out = await runAgent({text: 'Crea y corrige las láminas', context: {memoria: {}},
+  const out = await runAgent({text: 'Crea y corrige las láminas', settings: CON_IA, context: {memoria: {}},
     skills: [skill('plano_estructuras', async () => { executed.push('dibujar'); return {ok: true, terminal: true, mensaje: 'Dibujo generado.'}; }),
       skill('corregir_estructura', async () => { executed.push('corregir'); return {ok: true, mensaje: 'Decisión corregida.'}; }),
       skill('revisar_laminas', async () => { executed.push('verificar'); return {ok: true, mensaje: 'Controles aplicados.'}; })],
@@ -35,7 +37,7 @@ test('the agent can correct and regenerate, with a fresh verification after each
 
 test('the same write is not repeated within a request without an intervening correction', async () => {
   let writes = 0, requests = 0;
-  const out = await runAgent({text: 'Termina las láminas', context: {memoria: {}},
+  const out = await runAgent({text: 'Termina las láminas', settings: CON_IA, context: {memoria: {}},
     skills: [skill('plano_estructuras', async () => { writes++; return {ok: true, mensaje: 'Dibujé las láminas.'}; }),
       skill('revisar_laminas', async () => ({ok: true, mensaje: 'Revisión registrada.'}))],
     fetchImpl: async () => { requests++; return response({tool_calls: [call('plano_estructuras')]}); }});
@@ -57,7 +59,7 @@ test('button actions go through the model and preserve their selected arguments'
 
 test('missing technical data stops the cycle without automatic verification or another model call', async () => {
   let requests = 0;
-  const out = await runAgent({text: 'Genera las láminas', context: {memoria: {}},
+  const out = await runAgent({text: 'Genera las láminas', settings: CON_IA, context: {memoria: {}},
     skills: [skill('plano_estructuras', async () => ({ok: false, terminal: true, error: 'Falta el suelo.'})),
       skill('revisar_laminas', async () => assert.fail('no revisar un dibujo que no se generó'))],
     fetchImpl: async () => { requests++; return response({tool_calls: [call('plano_estructuras')]}); }});
@@ -69,7 +71,7 @@ test('a batch completes all tool outputs before automatic checks are sent back t
   const replies = [{tool_calls: [call('plano_estructuras'), call('estado_proyecto')]}, {content: 'Controles realizados.'}];
   let requests = 0;
   let sent;
-  await runAgent({text: 'Genera y comprueba el estado', context: {memoria: {}}, skills: [
+  await runAgent({text: 'Genera y comprueba el estado', settings: CON_IA, context: {memoria: {}}, skills: [
     skill('plano_estructuras', async () => ({ok: true, terminal: true, mensaje: 'Dibujo creado.'})),
     skill('estado_proyecto', async () => ({ok: true, mensaje: 'Estado leído.'})),
     skill('revisar_laminas', async () => ({ok: true, mensaje: 'Revisado.'})),
@@ -102,7 +104,7 @@ test('an unsupported detail is investigated with OpenAI and references without e
 });
 
 test('a failed verification preserves the actual drawing result and reports an incomplete delivery', async () => {
-  const out = await runAgent({text: 'Crea las láminas', context: {memoria: {}}, skills: [
+  const out = await runAgent({text: 'Crea las láminas', settings: CON_IA, context: {memoria: {}}, skills: [
     skill('plano_estructuras', async () => ({ok: true, terminal: true, mensaje: 'Dibujé las láminas.'})),
     skill('revisar_laminas', async () => { throw new Error('No pude leer un texto.'); }),
   ], fetchImpl: async () => response({tool_calls: [call('plano_estructuras')]})});

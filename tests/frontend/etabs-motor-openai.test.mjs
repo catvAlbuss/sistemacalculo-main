@@ -9,7 +9,7 @@ test('server chat uses its model and learned memory, then continues from review 
   const bodies = [], executed = [];
   const skills = ['revisar_laminas', 'corregir_estructura'].map((name) => ({name, description: name, parameters: {type: 'object', properties: {}}, run: async () => { executed.push(name); return {ok: true, mensaje: name === 'revisar_laminas' ? 'Faltan detalles de dibujo.' : 'Correccion registrada.'}; }}));
   const replies = [llamada('revisar_laminas', 'a'), llamada('corregir_estructura', 'b'), {role: 'assistant', content: 'Compara el detalle con la referencia y confirma las medidas que no se leen.'}];
-  const out = await runAgent({text: 'Revisa las láminas', skills, context: {memoria: {}}, fetchImpl: async (url, init) => { bodies.push(JSON.parse(init.body)); return respuesta(replies.shift()); }});
+  const out = await runAgent({text: 'Revisa las láminas', settings: {...AGENTE_SERVIDOR, rutaDirecta: false}, skills, context: {memoria: {}}, fetchImpl: async (url, init) => { bodies.push(JSON.parse(init.body)); return respuesta(replies.shift()); }});
   assert.equal(bodies.length, 3);
   assert.deepEqual(executed, ['revisar_laminas', 'corregir_estructura']);
   assert.match(bodies[0].messages[0].content, /Memoria del Agente NovaCad/);
@@ -70,7 +70,7 @@ test('the latest reference remains available after it leaves the short text hist
 test('a failure during final analysis retains the tools that already succeeded', async () => {
   let requests = 0;
   const skills = [{name: 'revisar_laminas', parameters: {type: 'object', properties: {}}, run: async () => ({ok: true, mensaje: 'Hay dos textos encimados.'})}];
-  const out = await runAgent({text: 'Revisa las láminas', skills, fetchImpl: async () => ++requests === 1 ? respuesta(llamada('revisar_laminas', 'a')) : {ok: false, status: 502, text: async () => JSON.stringify({error: {message: 'El motor no respondio.'}})}});
+  const out = await runAgent({text: 'Revisa las láminas', settings: {...AGENTE_SERVIDOR, rutaDirecta: false}, skills, fetchImpl: async () => ++requests === 1 ? respuesta(llamada('revisar_laminas', 'a')) : {ok: false, status: 502, text: async () => JSON.stringify({error: {message: 'El motor no respondio.'}})}});
   assert.equal(out.steps.length, 1);
   assert.match(out.reply, /Hay dos textos encimados/);
   assert.match(out.reply, /El motor no respondio/);

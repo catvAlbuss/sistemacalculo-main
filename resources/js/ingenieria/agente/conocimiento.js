@@ -54,7 +54,7 @@ export function memoriaDelAgente() {
       : `- Vigas: ${C.vigas.ancho.toFixed(2)} x max(${C.vigas.peraltaMinimo.toFixed(2)}, L/12); estribos ${est(C.vigas)}.`,
     `- Aligerado e=${C.aligerado.espesor.toFixed(2)} m, viguetas @${C.aligerado.separacionViguetas.toFixed(2)}, aleros ${C.aligerado.alero.toFixed(2)} m, acero de temperatura ${C.aligerado.aceroTemperatura}, ${C.aligerado.ladrillo}. Se divide en paños por los muros interiores; la viga central es la VCUMBRERA y, con cumbrera, las viguetas corren paralelas a ella.`,
     `- Techo: a dos aguas sobre la cumbrera con la pendiente de la arquitectura (por defecto ${Math.round(C.techo.pendiente * 100)} %, medida desde la cara interior de la columna); ${C.techo.cobertura}; canaletas en los aleros paralelos a la cumbrera. TECHO NFP = N.F.T. de la arquitectura en el alero.`,
-    `- Vanos: puerta con DINTEL a ${C.vanos.alturaPuerta.toFixed(2)} m; ventana con alféizar ${C.vanos.alfeizar.toFixed(2)} m y VSa a ${C.vanos.alturaVentana.toFixed(2)} m. Muro: ${C.muro}.`,
+    `- Vanos: puerta con DINTEL a ${C.vanos.alturaPuerta.toFixed(2)} m; ventana con el alféizar y el alto del cuadro de la arquitectura (sin él, alféizar ${C.vanos.alfeizar.toFixed(2)} m, como supuesto), libre hasta la viga. VSa: corona el alféizar y todo muro sin ventana; en un hastial alto va otra a la altura del alero. Muro: ${C.muro}.`,
     "",
     "### Cómo dibuja el ingeniero",
     "- Las escalas 1/25 de plantas y 1/50 de pórticos son valores de trabajo de una referencia, no una exigencia universal. La composición usa el marco disponible y el contenido actual; cada título indica la escala realmente utilizada. Sin formato documentado, se informa que es provisional.",

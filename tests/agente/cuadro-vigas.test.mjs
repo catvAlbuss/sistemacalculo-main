@@ -22,10 +22,10 @@ test('cuadro de vigas: una columna por sección, de la más peraltada a la chata
   assert.ok(t.some((x) => /^VIGA \(30x60cm\)$/.test(x)));
 });
 
-test('cuadro de vigas: medidas al módulo de 5 cm y sin vigas no hay cuadro', () => {
-  const r = cuadroVigas([{tipo: 'V-101', b: 0.31, h: 0.41}, {tipo: 'V-101', b: 0.3, h: 0.4}]);
-  assert.equal(r.filas.length, 1);
-  assert.equal(r.filas[0].seccion, '30x40');
+test('cuadro de vigas: la sección del plano, sin redondear, y sin vigas no hay cuadro', () => {
+  const r = cuadroVigas([{tipo: 'V-101', b: 0.3, h: 0.4}, {tipo: 'V-101', b: 0.3, h: 0.4}, {tipo: 'V-102', b: 0.3, h: 0.53}]);
+  // Redondear a 5 cm hacía que el cuadro dijera una sección y la planta otra (observación de los revisores).
+  assert.deepEqual(r.filas.map((f) => f.seccion).sort(), ['30x40', '30x53']);
   assert.equal(cuadroVigas([]), null);
   assert.equal(cuadroVigas([{tipo: 'V', b: 0, h: 0.4}]), null);
 });

@@ -23,33 +23,51 @@ export const areaBarras = (barras) => (barras ?? []).reduce((t, b) => t + b.n * 
 const elegir = (as) => COMBINACIONES.find((c) => c.area >= as - 0.005) ?? null;
 
 // Momentos en los apoyos de una viga continua de tramos `luces` con carga w[i] en cada tramo (inercia
-// constante, extremos simples): ecuación de los tres momentos. Devuelve M en cada apoyo (negativo arriba).
-export function momentosApoyos(luces, w) {
+// constante, o I[i] por tramo cuando cambia el peralte; extremos simples): ecuación de los tres momentos. Devuelve M en cada apoyo (negativo arriba).
+export function momentosApoyos(luces, w, I = null) {
   const n = luces.length, M = Array(n + 1).fill(0);
   if (n < 2) return M;
-  const a = [], b = [], c = [], d = [];
+  const a = [], b = [], c = [], d = [], f0 = luces.map((l, i) => (I ? (l * I[0]) / I[i] : l)); // flexibilidad de cada tramo
   for (let i = 1; i < n; i++) {
-    a.push(luces[i - 1]); b.push(2 * (luces[i - 1] + luces[i])); c.push(luces[i]);
-    d.push(-(w[i - 1] * luces[i - 1] ** 3 + w[i] * luces[i] ** 3) / 4);
+    a.push(f0[i - 1]); b.push(2 * (f0[i - 1] + f0[i])); c.push(f0[i]);
+    d.push(-(w[i - 1] * luces[i - 1] ** 2 * f0[i - 1] + w[i] * luces[i] ** 2 * f0[i]) / 4);
   }
   for (let i = 1; i < d.length; i++) { const f = a[i] / b[i - 1]; b[i] -= f * c[i - 1]; d[i] -= f * d[i - 1]; }
   for (let i = d.length - 1; i >= 0; i--) M[i + 1] = (d[i] - (i + 1 < d.length ? c[i] * M[i + 2] : 0)) / b[i];
   return M;
 }
 
+// Pórtico de una planta: vigas de inercia I[i] (m⁴) sobre columnas que giran con ellas. K[j] = Σ 4·Ic/h de las columnas
+// del nudo j, empotradas en su extremo lejano (E.060 8.9.2 y 8.10: para carga vertical basta la planta y sus columnas).
+// Ecuaciones de giro (pendiente-deformación, E constante). Devuelve [[M izq, M der]…] por tramo, negativo arriba: a los
+// dos lados de una columna los momentos ya no son iguales, la columna toma la diferencia.
+export function momentosPortico(luces, w, I, K) {
+  const n = luces.length, k = luces.map((l, i) => I[i] / l), fem = luces.map((l, i) => (w[i] * l * l) / 12);
+  const diag = Array.from({length: n + 1}, (_, j) => (K[j] ?? 0) + (j > 0 ? 4 * k[j - 1] : 0) + (j < n ? 4 * k[j] : 0));
+  const b = Array.from({length: n + 1}, (_, j) => (j < n ? fem[j] : 0) - (j > 0 ? fem[j - 1] : 0));
+  const c = k.map((x) => 2 * x);
+  for (let j = 1; j <= n; j++) { const f = c[j - 1] / diag[j - 1]; diag[j] -= f * c[j - 1]; b[j] -= f * b[j - 1]; }
+  const g = Array(n + 1).fill(0);
+  for (let j = n; j >= 0; j--) g[j] = (b[j] - (j < n ? c[j] * g[j + 1] : 0)) / diag[j];
+  return luces.map((_, i) => [Math.min(0, -fem[i] + 4 * k[i] * g[i] + 2 * k[i] * g[i + 1]), Math.min(0, -fem[i] - 4 * k[i] * g[i + 1] - 2 * k[i] * g[i])]);
+}
+
 // Envolvente con la carga muerta en todos los tramos y la viva en todas sus combinaciones de tramos.
-export function envolvente(luces, wd, wl) {
+// Con K (rigidez de las columnas de cada nudo) se resuelve como pórtico y `lados` da el momento a cada lado del nudo.
+export function envolvente(luces, wd, wl, I = null, K = null) {
   const n = luces.length, combos = n <= 8 ? 2 ** n : 2 ** 8;
   const de = (w, i) => (Array.isArray(w) ? w[i] : w); // una carga para todos los tramos o una por tramo
-  const out = {apoyos: Array(n + 1).fill(0), tramos: Array(n).fill(0), cortes: Array.from({length: n}, () => [0, 0])};
+  const out = {apoyos: Array(n + 1).fill(0), tramos: Array(n).fill(0), cortes: Array.from({length: n}, () => [0, 0]), lados: Array.from({length: n}, () => [0, 0])};
   for (let k = 0; k < combos; k++) {
-    const w = luces.map((_, i) => de(wd, i) + ((k >> (i % 8)) & 1 ? de(wl, i) : 0)), M = momentosApoyos(luces, w);
-    M.forEach((m, i) => { out.apoyos[i] = Math.min(out.apoyos[i], m); });
+    const w = luces.map((_, i) => de(wd, i) + ((k >> (i % 8)) & 1 ? de(wl, i) : 0)), F = I && K ? momentosPortico(luces, w, I, K) : null, M = F ? null : momentosApoyos(luces, w, I);
     luces.forEach((l, i) => {
-      const Vi = (w[i] * l) / 2 + (M[i + 1] - M[i]) / l, Vd = w[i] * l - Vi;
+      const [Mi, Md] = F ? F[i] : [M[i], M[i + 1]];
+      out.apoyos[i] = Math.min(out.apoyos[i], Mi); out.apoyos[i + 1] = Math.min(out.apoyos[i + 1], Md);
+      out.lados[i] = [Math.min(out.lados[i][0], Mi), Math.min(out.lados[i][1], Md)];
+      const Vi = (w[i] * l) / 2 + (Md - Mi) / l, Vd = w[i] * l - Vi;
       out.cortes[i][0] = Math.max(out.cortes[i][0], Vi); out.cortes[i][1] = Math.max(out.cortes[i][1], Vd);
       const x = Math.max(0, Math.min(l, w[i] > 0 ? Vi / w[i] : 0));
-      out.tramos[i] = Math.max(out.tramos[i], M[i] + Vi * x - (w[i] * x * x) / 2);
+      out.tramos[i] = Math.max(out.tramos[i], Mi + Vi * x - (w[i] * x * x) / 2);
     });
   }
   return out;

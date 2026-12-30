@@ -25,6 +25,7 @@ export function siguientePaso(m = {}) {
   if (!m.estructura && !m.modeloEstructural) return "leer la arquitectura (plano_estructuras para dibujar, proponer_estructura para solo analizar)";
   if (!m.modeloEstructural) return "dibujar las láminas (plano_estructuras)";
   if (!m.metrado) return "sacar el metrado (metrar_estructura) o revisar encimados (revisar_laminas)";
+  if (m.metrado && !m.memoriaCalculo) return "revisar las láminas (revisar_norma) o, si la piden, la memoria de cálculo (memoria_calculo)";
   return "revisar las láminas o corregir lo que el ingeniero indique (corregir_estructura)";
 }
 
@@ -73,6 +74,28 @@ export function estadoDeSesion(ctx = {}) {
   if (m.decisionesSesion?.length) l.push(`Decisiones registradas en esta sesión: ${m.decisionesSesion.slice(-4).map((d) => `${d.clave}=${d.valor}${d.porque ? ` (${corto(d.porque, 50)})` : ""}`).join("; ")}.`);
   l.push(`Siguiente paso sugerido: ${siguientePaso(m)}.`);
   return ["## Estado actual (úsalo; no lo repitas al ingeniero)", ...l.map((x) => `- ${x}`)].join("\n");
+}
+
+// Lo mismo, para el ingeniero («¿qué falta?», «¿en qué vamos?»): sin nombres de herramientas ni
+// instrucciones para el modelo. Primero lo que falta, que es lo que preguntó.
+export function estadoParaUsuario(ctx = {}) {
+  const m = ctx.memoria ?? {}, hecho = [], falta = [];
+  if (ctx.hayPlano === false) return "Abre el plano de arquitectura (DWG o DXF) y te digo qué sigue.";
+  const e = m.estructura, k = m.construccion?.pendiente, c = m.consultas, p = m.paqueteLaminas;
+  if (e) hecho.push(`Leí la planta${e.titulo ? ` «${corto(e.titulo, 40)}»` : ""}: ${e.columnas?.length ?? 0} columnas${e.columnetas?.length ? ` y ${e.columnetas.length} columnetas` : ""}.`);
+  if (p) hecho.push(`Dibujé ${p.cantidad} láminas (${p.codigos.join(", ")}).`);
+  else if (m.modeloEstructural) hecho.push("Dibujé las láminas.");
+  if (m.metrado) hecho.push(`Saqué el metrado: ${m.metrado.partidas?.filter((x) => !x.titulo).length ?? 0} partidas.`);
+  if (k) falta.push(`Que respondas: ${corto(k.pregunta, 160)}`);
+  if (m.preguntaAbierta) falta.push(`Que respondas: ${corto(m.preguntaAbierta.pregunta, 160)}`);
+  if (c && !c.respondidas) for (const q of c.consultas ?? []) falta.push(`Tu decisión: ${corto(q.pregunta, 160)}`);
+  for (const q of p?.pendientes ?? []) falta.push(corto(q, 160));
+  if (!m.modeloEstructural) falta.push("Dibujar las láminas: escribe «genera las láminas».");
+  else {
+    if (!m.metrado) falta.push("El metrado: escribe «saca el metrado».");
+    falta.push("Que un ingeniero revise y firme las láminas antes de usarlas en obra.");
+  }
+  return [...(hecho.length ? ["Listo:", ...hecho.map((x) => `• ${x}`)] : []), "Falta:", ...falta.map((x) => `• ${x}`)].join("\n");
 }
 
 // Resumen de lo aprendido para la memoria del modelo grande (sin nombres de cliente).

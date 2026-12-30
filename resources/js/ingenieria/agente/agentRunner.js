@@ -18,14 +18,18 @@ import {registrarPedido} from '../aprendizaje/registro.js';
 import {aceroDeTexto} from './skills/estructuraPlano.js';
 import {REVISION_TRAS_ACCION, controlDeEscrituras} from './cicloEjecucion.js';
 import {resultadoParaIA} from './resultadoParaIA.js';
+import {capaDelTexto} from "./skills/capas.js";
+import {vigilarEmision} from "./skills/emision.js";
+import {pedidoPropio, valorDelTexto} from "./intencion.js";
 
 // memoria: "auto" | "completa" | "corta". En "auto", los modelos grandes o en la nube
 // (ChatGPT, Claude, gpt-oss, >= 14B) reciben la memoria completa del agente
 // (conocimiento.js); los locales chicos (Qwen 4B, 8k de contexto), solo el prompt corto.
 // Motor del agente: siempre el del servidor. Proveedor (OpenAI, Gemini, Grok u Ollama local),
 // clave y modelo se configuran en el .env y el navegador pasa por el proxy de Laravel
-// (AgenteLlmController); el panel solo recibe si está listo, la memoria y si ve fotos.
-export const AGENTE_SERVIDOR = {baseUrl: "/software/etabs/agente/llm", model: "servidor", apiKey: "", memoria: "completa", vision: false, sinRazonar: false, rutaDirecta: false};
+// (AgenteLlmController). La IA es el último recurso: lo que se entiende con reglas o con la red propia
+// (intencion.js) se hace en el navegador, sin costo (rutaDirecta); el panel solo recibe si está listo, la memoria y si ve fotos.
+export const AGENTE_SERVIDOR = {baseUrl: "/software/etabs/agente/llm", model: "servidor", apiKey: "", memoria: "completa", vision: false, sinRazonar: false, rutaDirecta: true};
 export const OLLAMA_LOCAL = {baseUrl: "http://127.0.0.1:11434/v1", model: "qwen3-cad", apiKey: "", memoria: "auto"};
 // OLLAMA_LOCAL queda para los scripts de evaluación (scripts/agente), no para el panel.
 export const DEFAULT_AGENT_SETTINGS = AGENTE_SERVIDOR;
@@ -42,7 +46,7 @@ export const SYSTEM_PROMPT = [
   "Usa herramientas; no inventes datos ni resultados. Lee el 'Estado actual'; si el pedido es vago, sigue su siguiente paso.",
   "Casa o vivienda: casa_primer_nivel (por defecto frente 8, fondo 20, 3 dormitorios, 2 baños, cochera).",
   "Láminas de estructuras: plano_estructuras (sin conservar). Paso a paso: construir_estructura; respuesta a su pregunta pendiente: accion=responder. Ejes y columnas: leer_estructura. Vistas: vistas_plano.",
-  "Proponer: proponer_estructura. Metrado: metrar_estructura. Corrección del ingeniero: corregir_estructura. Hz, Df, zona, suelo, categoría: datos_proyecto. Encimados: revisar_laminas. Borrar: quitar_laminas. ¿En qué vamos?: estado_proyecto.",
+  "Proponer: proponer_estructura. Metrado: metrar_estructura. Memoria de cálculo (después del metrado): memoria_calculo. Corrección del ingeniero: corregir_estructura. Hz, Df, zona, suelo, categoría: datos_proyecto. Encimados: revisar_laminas. Borrar: quitar_laminas. ¿En qué vamos?: estado_proyecto.",
   "Decisión de experto no dicha ni decidida: preguntar_ingeniero (2-4 opciones, recomienda una y di por qué).",
   "Revisión de ingeniería (riesgos, luces, secciones): analizar_proyecto. Ver una vista o lámina como imagen: mirar_plano.",
   "Nunca digas que algo se hizo si no devolvió ok. Los hechos de las herramientas ya los ve el ingeniero: no los copies, interprétalos.",
@@ -171,8 +175,37 @@ const sinTildes = (t) => String(t ?? "").normalize("NFD").replace(/[̀-ͯ]/g, ""
 const DATOS_O_CORRECCION = /\d|\b(corrig|correg|debe ser|deberia|es maciza|maciz|segun|estudio de suelos|zona|suelo|categoria|hz|df|cambia|en vez|no es|usa |conserva|casa|vivienda|dormitorio)/;
 export function rutaDirecta(texto, memoria = null) {
   const t = sinTildes(texto).trim();
+  // «con IA: …», «analízalo a fondo»: el ingeniero pide el razonamiento, no la acción directa.
+  if (/^(con|usa|usando) (la )?ia\b|\ba fondo\b/.test(t)) return null;
+  // Con una pregunta abierta, la respuesta es para esa pregunta.
+  const p = memoria?.construccion?.pendiente;
+  if (p) {
+    const dicho = t.replace(/[.!¡]+/g, "").trim(), si = /^(si|ok|dale|lo recomendado|la recomendada|el recomendado|recomendad[oa])$/.test(dicho);
+    const hits = (p.opciones ?? []).filter((o) => dicho === sinTildes(o.valor) || dicho === sinTildes(o.texto) || (dicho.length > 3 && sinTildes(o.texto).startsWith(dicho)));
+    const o = hits.length === 1 ? hits[0] : si ? (p.opciones ?? []).find((x) => x.recomendada) : null;
+    return o ? {tool: "construir_estructura", args: {accion: "responder", clave: p.clave, valor: String(o.valor)}} : null;
+  }
+  if (memoria?.preguntaAbierta && (t.split(/\s+/).length <= 3 || memoria.preguntaAbierta.opciones?.some((o) => sinTildes(o) === t))) return null;
+  return valorDelTexto(texto) ?? rutaExacta(texto, memoria) ?? pedidoPropio(texto);
+}
+// «genera las láminas y saca el metrado»: cada parte con su herramienta, en orden. Si una sola parte no
+// se entiende, null: el pedido entero va a la IA (nunca se hace la mitad en silencio).
+const OTRA_ACCION = /\s*(?:,|\by\b|\bluego\b|\bdespu[eé]s\b)+\s+(?=(?:luego |despu[eé]s |tambi[eé]n )?(?:gener|saca|s[aá]came|revis|comprueb|verific|metr|dibuj|borr|quit|cambi|corrig|dime|expl[ií]c|agreg|pon|mu[eé]v|haz|hazme|calcul|descarg|export|el metrado|los metrados|las l[aá]minas)[a-záéíóú]*)/i;
+export function rutasDirectas(texto, memoria = null) {
+  const partes = String(texto ?? "").split(OTRA_ACCION).map((p) => p.trim()).filter(Boolean);
+  if (partes.length < 2 || memoria?.construccion?.pendiente) { const r = rutaDirecta(texto, memoria); return r ? [r] : null; }
+  const rutas = partes.map((p) => rutaDirecta(p, memoria));
+  if (rutas.every((r) => r?.tool)) return rutas.filter((r, i) => rutas.findIndex((q) => q.tool === r.tool && JSON.stringify(q.args) === JSON.stringify(r.args)) === i);
+  return null;
+}
+function rutaExacta(texto, memoria) {
+  const t = sinTildes(texto).trim();
   // Datos del proyecto dichos en el chat (Hz, Df, zona, suelo, categoría, ubicación): se leen del
   // texto sin IA y van a Datos del proyecto; la IA ya no puede confundirlos con una corrección.
+  // Qué hay en cada capa de un plano ajeno («la capa X son muebles», «qué hay en las capas»).
+  const capa = capaDelTexto(texto);
+  if (capa) return {tool: "capas_plano", args: capa};
+  if (/\b(que|cuales|lista\w*|muestra\w*|dime)\b.*\bcapas\b/.test(t) && t.length < 80) return {tool: "capas_plano", args: {}};
   const datos = datosDelTexto(texto);
   if (Object.keys(datos).length && !/\b(genera|dibuja|haz|rehaz|estructura)\b/.test(t)) return {tool: "datos_proyecto", args: datos};
   if (!t || t.length > 160) return null;
@@ -191,6 +224,8 @@ export function rutaDirecta(texto, memoria = null) {
     const numeros = [...t.matchAll(/\b\d{1,3}\b/g)].map((m) => Number(m[0]));
     return {tool: "columnetas", args: {accion: "confirmar", ...(numeros.length ? {numeros} : {})}};
   }
+  // «Emite los planos para construcción», «¿están aptos para construir?», «¿qué falta para construir?».
+  if (/\b(emit\w*|apt[oa]s?|list[oa]s?|falta\w*|sello)\b.*\bconstru(ir|ccion)\b/.test(t) && !/\b(memoria|detalle)\b/.test(t)) return {tool: "emitir_construccion", args: {}};
   if (/\bcolumnetas?\b/.test(t)) {
     const med = /(\d+(?:[.,]\d+)?)\s*(?:cm|m)?\s*(?:x|×|por)\s*(\d+(?:[.,]\d+)?)/.exec(t);
     const seccion = med ? {seccion: med[0]} : {};
@@ -239,7 +274,7 @@ export function rutaDirecta(texto, memoria = null) {
   if (/^[¿]?\s*(por que|porque)\b|\b(justific\w*|fundament\w*|en que norma|que norma|segun que norma|de donde (sale|salio|sacaste))\b/.test(t)) {
     return {tool: "justificar", args: {tema: t.replace(/^[¿]?\s*(por que|porque)\s+|\b(justifica\w*|fundamenta\w*)\s+/g, "").replace(/[?¿]/g, "").trim()}};
   }
-  if (/\b(paso a paso|guiame|guia(me)? la|construye|construir|construyamos)\b/.test(t) && !/\bcasa|vivienda\b/.test(t)) return {tool: "construir_estructura", args: {accion: "iniciar"}};
+  if (/\b(paso a paso|guiame|guia(me)? la|construye|construir|construyamos)\b/.test(t) && !/\bcasa|vivienda\b|^\W*(cuanto|cuando|como|por que|se puede)\b/.test(t)) return {tool: "construir_estructura", args: {accion: "iniciar"}};
   if (/^[¿]?\s*(en que vamos|que falta|que (llevas|tenemos|decidiste|hiciste)|estado del proyecto|resumen del proyecto)\b/.test(t)) return {tool: "estado_proyecto", args: {}};
   // Revisión de las láminas contra la norma (revisorNorma.js).
   if (/\brevisa\w*\b.*\b(como ingeniero|contra la norma|con la norma)\b|\bque (le )?falta\w*\b.*\blaminas?\b|\bchecklist\b/.test(t)) return {tool: "revisar_norma", args: {}};
@@ -264,14 +299,16 @@ export function rutaDirecta(texto, memoria = null) {
   }
   if (DATOS_O_CORRECCION.test(t)) return null;
   if (/\b(borra|quita|elimina|limpia)\b.*\blaminas?\b/.test(t)) return {tool: "quitar_laminas", args: {}};
-  if (/\b(metrado|metrados|metrar|metra|metramos|metremos|metrame|metralo|cantidades)\b/.test(t)) return {tool: "metrar_estructura", args: /\b(excel|xlsx|descarga)/.test(t) ? {excel: true} : {}};
+  // Memoria de cálculo: pedirla, no preguntar qué es ni hablar de la memoria descriptiva.
+  if (/\bmemorias? de calculos?\b/.test(t) && !/\b(que es|por que|explica\w*|descriptiva)\b/.test(t)) return {tool: "memoria_calculo", args: {}};
+  if (/\b(metrado|metrados|metrar|metra|metramos|metremos|metrame|metralo|cantidades)\b/.test(t) && !/\b(inflad|equivocad|exagerad|no (cuadra|coincide)|esta(n)? mal|muy (alto|bajo)|por que|explica)/.test(t)) return {tool: "metrar_estructura", args: /\b(excel|xlsx|descarga)/.test(t) ? {excel: true} : {}};
   if (/\brevis(a|ar|ame)\b.*\blaminas?\b/.test(t)) return {tool: "revisar_laminas", args: {}};
   if (/\bvistas\b/.test(t)) return {tool: "vistas_plano", args: {}};
   if (/\b(analiza|analizar|propon|propone|proponer)\b|\bque (estructura|cimentacion|losa)\b|\ble corresponde\b/.test(t)) return {tool: "proponer_estructura", args: {}};
   if (/\b(lee|leer|detecta|detectas)\b.*\b(ejes|columnas)\b|\bque columnas\b/.test(t)) return {tool: "leer_estructura", args: {}};
   // Generar láminas: solo si se pide hacerlas, no en una pregunta ("explícame la estructura…").
   const pregunta = /^[¿]?\s*(por que|porque|como|explica|explicame|cuanto|cual|que es)\b/.test(t);
-  if (!pregunta && /\b(plano|planos|laminas?) de estructuras?\b|^(estructura|estructurar|estructurale)\b|\b(genera|hazme|haz|dibuja|arma|necesito|quiero)\b.*\b(estructura|cimentacion)\b/.test(t)) {
+  if (!pregunta && /\b(plano|planos|laminas?) de estructuras?\b|^(estructura|estructurar|estructurale)\b|\b(genera\w*|hazme|haz|dibuja\w*|crea\w*|saca\w*|prepara\w*) (todas )?(las |mis )?laminas?( completas?)?( por favor)?[.!]*$|\b(genera|hazme|haz|dibuja|arma|necesito|quiero)\b.*\b(estructura|cimentacion)\b/.test(t)) {
     const cimentacion = /\bzapatas?\b/.test(t) ? "zapatas" : /\bplatea\b/.test(t) ? "platea" : null;
     return {tool: "plano_estructuras", args: cimentacion ? {cimentacion} : {}};
   }
@@ -424,16 +461,36 @@ export const DIBUJAN = {
   plano_estructuras: "Creando las láminas de estructuras", construir_estructura: "Construyendo la estructura",
   corregir_estructura: "Aplicando tu corrección y redibujando las láminas", datos_proyecto: "Guardando los datos y redibujando las láminas",
   cambiar_elemento: "Rediseñando el elemento y redibujando", aplicar_rigidez: "Aplicando la propuesta y redibujando", aplicar_diseno: "Aplicando el diseño a las láminas",
-  columnetas: "Ubicando las columnetas y redibujando", verificar_albanileria: "Verificando los muros (E.070)", metrar_estructura: "Sacando el metrado",
+  columnetas: "Ubicando las columnetas y redibujando", verificar_albanileria: "Verificando los muros (E.070)", metrar_estructura: "Sacando el metrado", memoria_calculo: "Preparando la memoria de cálculo",
   editar_laminas: "Editando la lámina", anotar_lamina: "Agregando a la lámina", quitar_laminas: "Quitando las láminas", revisar_laminas: "Revisando las láminas", modelo_analisis: "Armando el modelo de análisis",
 };
 export const cederAlNavegador = () => new Promise((r) => (typeof requestAnimationFrame === "function" ? requestAnimationFrame(() => setTimeout(r, 0)) : setTimeout(r, 0)));
 export async function correrHerramienta(skill, args, context, onProgress = () => {}) {
+  const r = await conAvisoDeCarga(skill, args, context, onProgress);
+  const aviso = vigilarEmision(context); // un dibujo emitido que cambió ya no es el que se firmó
+  return aviso && r && typeof r === "object" ? {...r, avisos: [...(r.avisos ?? []), aviso], ...(r.mensaje ? {mensaje: `${r.mensaje}\n${aviso}`} : {})} : r;
+}
+async function conAvisoDeCarga(skill, args, context, onProgress) {
   const titulo = DIBUJAN[skill?.name];
   if (!titulo) return skill.run(args, context);
   onProgress({fase: "dibujando", herramienta: skill.name, mensaje: `${titulo}…`, carga: titulo});
   await cederAlNavegador(); await cederAlNavegador();
   try { return await skill.run(args, context); } finally { onProgress({fase: "dibujado", herramienta: skill.name}); }
+}
+
+// Lo dibujado sin IA se revisa igual que con ella (textos encimados, metrado): es local y no cuesta.
+async function comprobarDirecto(step, {settings, context, skills, onStep, onProgress}) {
+  const r = step.result;
+  if (!usaServidor(settings) || !r?.ok || r.omitida || r.cancelado || r.opciones?.length || esperaRespuesta(r, context, true)) return [step];
+  const revisor = skills.find((s) => s.name === (REVISION_TRAS_ACCION[step.tool] ?? (r.rehecho ? "revisar_laminas" : null)));
+  if (!revisor || revisor.name === step.tool) return [step];
+  onProgress({fase: "verificando", mensaje: "Comprobando tu proyecto…"});
+  const args = revisor.name === "revisar_laminas" ? {corregir: true} : {};
+  let result;
+  try { result = await revisor.run(args, context); } catch (error) { result = {ok: false, error: error?.message ?? String(error)}; }
+  const comprobacion = {tool: revisor.name, args, result, automatica: true};
+  onStep(comprobacion);
+  return [step, comprobacion];
 }
 
 const CAMBIOS_DIRECTOS = new Set(["cambiar_elemento", "editar_laminas", "anotar_lamina", "aplicar_rigidez"]);
@@ -461,22 +518,27 @@ async function ejecutarPedido({medir = () => null, text, imagenes = [], history 
     try { result = await correrHerramienta(skillPuntual, args, context, onProgress); } catch (error) { result = {ok: false, error: error?.message ?? String(error)}; }
     const step = {tool: skillPuntual.name, args, result};
     onStep(step);
-    return {reply: respuestaHonesta("", [step]), steps: [step], usage: {prompt: 0, completion: 0}, directa: true};
+    const pasos = await comprobarDirecto(step, {settings, context, skills, onStep, onProgress});
+    return {reply: respuestaHonesta("", pasos), steps: pasos, usage: {prompt: 0, completion: 0}, directa: true};
   }
   const recientes = history.slice(-HISTORY_TURNS);
   const ultimaCaptura = imagenes.length ? null : history.findLast((m) => m.role === "user" && m.imagenes?.length);
-  const directa = !imagenes.length && !ultimaCaptura && settings.rutaDirecta !== false ? rutaDirecta(text, context?.memoria) : null;
-  const skillDirecta = directa && skills.find((s) => s.name === directa.tool);
-  if (skillDirecta) {
-    let result;
-    try { result = await correrHerramienta(skillDirecta, directa.args, context, onProgress); } catch (error) { result = {ok: false, error: error?.message ?? String(error)}; }
-    const step = {tool: directa.tool, args: directa.args, result};
-    onStep(step);
-    const hechos = respuestaHonesta("", [step]);
-    const analisis = esperaRespuesta(result, context) ? null : await analizarResultado({text, steps: [step], settings, context, fetchImpl, signal});
-    return {reply: analisis ? `${hechos}
-
-Análisis: ${analisis}` : hechos, steps: [step], usage: {prompt: 0, completion: 0}, directa: true};
+  const directa = !imagenes.length && !ultimaCaptura && settings.rutaDirecta !== false ? rutasDirectas(text, context?.memoria) : null;
+  if (directa?.[0].respuesta) return {reply: directa[0].respuesta, steps: [], usage: {prompt: 0, completion: 0}, directa: true};
+  if (directa && !limitacion && directa.every((d) => skills.some((s) => s.name === d.tool))) {
+    const pasos = [];
+    for (const {tool, args} of directa) {
+      let result;
+      try { result = await correrHerramienta(skills.find((s) => s.name === tool), args, context, onProgress); } catch (error) { result = {ok: false, error: error?.message ?? String(error)}; }
+      const step = {tool, args, result};
+      onStep(step);
+      pasos.push(...await comprobarDirecto(step, {settings, context, skills, onStep, onProgress}));
+      if (!result?.ok || esperaRespuesta(result, context, directa.length > 1)) break; // lo que sigue depende de esto
+    }
+    const ultimo = pasos.at(-1), pendiente = ultimo.automatica && ultimo.result?.ok === false;
+    const hechos = respuestaHonesta("", pasos) + (pendiente ? "\nLa comprobación quedó pendiente; no doy el proyecto por terminado." : "");
+    const analisis = esperaRespuesta(ultimo.result, context) ? null : await analizarResultado({text, steps: pasos, settings, context, fetchImpl, signal});
+    return {reply: analisis ? `${hechos}\n\nAnálisis: ${analisis}` : hechos, steps: pasos, usage: {prompt: 0, completion: 0}, directa: true};
   }
   const contenido = contenidoDelUsuario(text, imagenes, settings);
   // Solo la captura más reciente: permite seguir revisándola sin inflar cada pedido
@@ -519,7 +581,7 @@ Análisis: ${analisis}` : hechos, steps: [step], usage: {prompt: 0, completion: 
       // La IA no respondió antes de hacer nada: la acción del botón (o el pedido inequívoco) igual se
       // ejecuta en el navegador, sin IA — un botón nunca debe depender del servidor del modelo.
       const plan = !steps.length ? (accionSolicitada ? {tool: accionSolicitada.herramienta, args: accionSolicitada.args ?? {}} : rutaDirecta(text, context?.memoria)) : null;
-      const skillPlan = plan && skills.find((s) => s.name === plan.tool);
+      const skillPlan = plan?.tool && skills.find((s) => s.name === plan.tool);
       if (skillPlan) {
         let result;
         try { result = await correrHerramienta(skillPlan, {...(plan.args ?? {})}, context, onProgress); } catch (e) { result = {ok: false, error: e?.message ?? String(e)}; }

@@ -75,16 +75,20 @@ export function disenarZapata(z, cajas, {h, fc = CRITERIOS.concreto.cimentacion,
     return {volado, libre, mu, req, inferior, superior, corte: vu / (FI_CORTE * 0.17 * raizMPa(fc) * T_M2 * Math.max(d, 0.01))};
   };
   const x = lado("x"), y = lado("y");
+  // Malla superior completa: las varillas del momento entre columnas necesitan las transversales que las amarran.
+  // Van con el acero mínimo de la zapata (E.060 9.7.2), como las dos mallas de las combinadas de VINCHOS 12 y 13.
+  if (Boolean(x.superior) !== Boolean(y.superior)) (x.superior ? y : x).superior = armadoPorMetro(asMin, h, {minima: '5/8"'});
   // Punzonamiento de cada columna, con los lados de la sección crítica que quedan dentro de la zapata.
   let punzonamiento = 0;
   for (const c of cajas) {
+    const real = c.contorno?.length > 2 ? seccionCritica(c.contorno, d / 2, z) : null;
     const c1 = c.x1 - c.x0, c2 = c.y1 - c.y0, m = d / 2;
     const dentro = [c.x0 - m > z.x0, c.x1 + m < z.x1, c.y0 - m > z.y0, c.y1 + m < z.y1];
     const lados = dentro.filter(Boolean).length;
     if (!lados) continue; // la columna ocupa toda la zapata: no hay superficie de falla
     const X0 = dentro[0] ? c.x0 - m : z.x0, X1 = dentro[1] ? c.x1 + m : z.x1, Y0 = dentro[2] ? c.y0 - m : z.y0, Y1 = dentro[3] ? c.y1 + m : z.y1;
-    const bo = (dentro[0] + dentro[1]) * (Y1 - Y0) + (dentro[2] + dentro[3]) * (X1 - X0);
-    const vu = Math.max(0, Pu / cajas.length - qu * (X1 - X0) * (Y1 - Y0));
+    const bo = real?.bo ?? (dentro[0] + dentro[1]) * (Y1 - Y0) + (dentro[2] + dentro[3]) * (X1 - X0);
+    const vu = Math.max(0, Pu / cajas.length - qu * (real?.area ?? (X1 - X0) * (Y1 - Y0)));
     const beta = Math.max(c1, c2) / Math.max(0.05, Math.min(c1, c2)), alfa = lados >= 4 ? 40 : lados === 3 ? 30 : 20;
     const k = Math.min(0.17 * (1 + 2 / beta), 0.083 * ((alfa * d) / bo + 2), 0.33);
     punzonamiento = Math.max(punzonamiento, vu / (FI_CORTE * k * raizMPa(fc) * T_M2 * bo * Math.max(d, 0.01)));
@@ -101,11 +105,62 @@ export const cajaColumna = (c) => {
   return {x0: Math.min(...pts.map((p) => p.x)), y0: Math.min(...pts.map((p) => p.y)), x1: Math.max(...pts.map((p) => p.x)), y1: Math.max(...pts.map((p) => p.y))};
 };
 
+// Sección crítica de punzonamiento de una columna que no es rectangular (L, T, trapecio): el menor perímetro que no se
+// acerca a menos de d/2 de la columna (E.060 11.12.1.2), o sea su envolvente convexa corrida d/2 con las esquinas en
+// arco (los cuatro lados rectos solo se permiten en rectangulares), y solo lo que queda dentro de la zapata. {bo, area} en m y m².
+export function seccionCritica(contorno, m, z = null) {
+  const o = contorno[0], P = contorno.map((p) => ({x: p.x - o.x, y: p.y - o.y})).sort((a, b) => a.x - b.x || a.y - b.y);
+  const cruz = (a, b, c) => (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x), media = (ps) => { const r = []; for (const p of ps) { while (r.length > 1 && cruz(r.at(-2), r.at(-1), p) <= 1e-9) r.pop(); r.push(p); } return r.slice(0, -1); };
+  const E = [...media(P), ...media([...P].reverse())]; // antihoraria
+  if (E.length < 3) return null;
+  const lados = E.map((a, i) => { const b = E[(i + 1) % E.length], L = Math.hypot(b.x - a.x, b.y - a.y), u = {x: (b.x - a.x) / L, y: (b.y - a.y) / L}; return {u}; });
+  let Q = E.flatMap((v, i) => {
+    const de = lados[(i + lados.length - 1) % lados.length], a0 = Math.atan2(-de.u.x, de.u.y), giro = Math.atan2(de.u.x * lados[i].u.y - de.u.y * lados[i].u.x, de.u.x * lados[i].u.x + de.u.y * lados[i].u.y);
+    return Array.from({length: 7}, (_, j) => ({x: v.x + m * Math.cos(a0 + (giro * j) / 6), y: v.y + m * Math.sin(a0 + (giro * j) / 6)}));
+  });
+  const caja = z && {x0: z.x0 - o.x, x1: z.x1 - o.x, y0: z.y0 - o.y, y1: z.y1 - o.y};
+  if (caja) for (const [k, v, s] of [["x", caja.x0, 1], ["x", caja.x1, -1], ["y", caja.y0, 1], ["y", caja.y1, -1]]) {
+    const R = [], f = (p) => s * (p[k] - v);
+    Q.forEach((p, i) => { const q = Q[(i + 1) % Q.length], a = f(p), b = f(q); if (a >= 0) R.push(p); if ((a >= 0) !== (b >= 0)) { const t = a / (a - b); R.push({x: p.x + (q.x - p.x) * t, y: p.y + (q.y - p.y) * t}); } });
+    Q = R;
+  }
+  if (Q.length < 3) return null;
+  const enBorde = (p, q) => caja && [["x", caja.x0], ["x", caja.x1], ["y", caja.y0], ["y", caja.y1]].some(([k, v]) => Math.abs(p[k] - v) < 1e-6 && Math.abs(q[k] - v) < 1e-6);
+  return {bo: Q.reduce((s, p, i) => { const q = Q[(i + 1) % Q.length]; return s + (enBorde(p, q) ? 0 : Math.hypot(q.x - p.x, q.y - p.y)); }, 0), area: Math.abs(Q.reduce((s, p, i) => { const q = Q[(i + 1) % Q.length]; return s + p.x * q.y - q.x * p.y; }, 0)) / 2};
+}
+
+// Caja para calcular (punzonamiento y volados): la de una columna girada es la de sus lados reales. Con la caja que la
+// envuelve el perímetro crítico salía mayor que el real, del lado inseguro.
+export const cajaDeCalculo = (c) => (c.lados ? {x0: c.x - c.lados.b / 2, y0: c.y - c.lados.h / 2, x1: c.x + c.lados.b / 2, y1: c.y + c.lados.h / 2}
+  : {...cajaColumna(c), ...(c.contorno?.length > 3 && c.area > 0 && c.area < 0.98 * c.b * c.h ? {contorno: c.contorno} : {})});
+
+// Lleva cada zapata aislada a uno de los pocos tamaños del despacho (criterios: zapatasUniformes), siempre
+// hacia arriba y centrada en su columna. Devuelve cuántas crecieron.
+export function uniformizarZapatas(zapatas, columnas, {pisos = 1, criterio}) {
+  const {minimo, minimoUnPiso, paso, alargada} = criterio, sube = (v, base, p) => r3(base + Math.max(0, Math.ceil((v - base) / p - 1e-6)) * p);
+  let n = 0;
+  zapatas.forEach((z, i) => {
+    const q = cajaColumna(columnas[i]), cx = q.x1 - q.x0, cy = q.y1 - q.y0, area = z.B * z.L;
+    let B, L;
+    if (pisos > 1 && Math.max(cx, cy) >= alargada.razon * Math.min(cx, cy)) {
+      let b = alargada.b, l = alargada.l;
+      while (b * l < area - 1e-6) { b = r3(b + alargada.paso); l = r3(l + alargada.paso); }
+      [B, L] = cx >= cy ? [l, b] : [b, l];
+    } else B = L = sube(Math.sqrt(area), pisos > 1 ? minimo : minimoUnPiso, paso);
+    if (B > z.B + 0.01 || L > z.L + 0.01) n++;
+    const x = (z.x0 + z.x1) / 2, y = (z.y0 + z.y1) / 2;
+    Object.assign(z, {B, L, x0: r3(x - B / 2), x1: r3(x + B / 2), y0: r3(y - L / 2), y1: r3(y + L / 2)});
+  });
+  return n;
+}
+
 // Zapatas que se traslapan → una combinada que las cubre, como las dibuja el despacho. Cada zapata sale
 // con `columnas` (las que apoya); la que no se traslapa con otra queda igual.
-export function combinarTraslapadas(zapatas, columnas) {
+// luz: también se unen las que dejan entre sí menos de esa distancia (no se puede encofrar ni compactar).
+export function combinarTraslapadas(zapatas, columnas, {luz = 0} = {}) {
+  const m = luz > 0 ? -luz + 0.005 : 0.01;
   const lista = zapatas.map((z, i) => ({...z, columnas: [columnas[i]]}));
-  const toca = (a, b) => a.x0 < b.x1 - 0.01 && b.x0 < a.x1 - 0.01 && a.y0 < b.y1 - 0.01 && b.y0 < a.y1 - 0.01;
+  const toca = (a, b) => a.x0 < b.x1 - m && b.x0 < a.x1 - m && a.y0 < b.y1 - m && b.y0 < a.y1 - m;
   for (let cambio = true; cambio;) {
     cambio = false;
     for (let i = 0; i < lista.length && !cambio; i++) {

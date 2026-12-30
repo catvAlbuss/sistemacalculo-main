@@ -1,6 +1,8 @@
+import {ladosDe, ladosGirados} from "../analisis/orientacionColumna.js";
 import {bloquesDeColumnas} from "./bloques.js";
 import {quitarTarrajeo} from "./tarrajeo.js";
-import {cercanos, centroDe, puntosDeLinea, puntosDeTrazo, puntosPQ} from "./indicePuntos.js";
+import {contornosDeLineas} from "./contornosDeLineas.js";
+import {cercanos, centroDe, puntosDeEje, puntosDeLinea, puntosDeTrazo, puntosPQ} from "./indicePuntos.js";
 // Lector "global" de planos de arquitectura: explota bloques anidados, encuentra
 // los ejes con su nombre (burbujas 8, 10, Y´, Z´… incluso inclinados), separa las
 // vistas del archivo (cada planta con su grilla) y reconoce columnas como los
@@ -8,7 +10,7 @@ import {cercanos, centroDe, puntosDeLinea, puntosDeTrazo, puntosPQ} from "./indi
 // nombre de la capa. Todo en unidades del dibujo; el escalado lo hace quien llama.
 
 // Capas que nunca son columna aunque tengan contornos chicos en un eje.
-export const CAPAS_NO_COLUMNA = /mobil|equip|mueble|puerta|ventana|vano|texto|text|cota|acot|dim|aparato|sanit|indicador|area|piso|achur|hatch|textur|eje|axis|corte|elevaci|proyecc|techo|tabique|muro|wall|cuadro|detalle|vereda|jard|calle|terreno|celosi|junta|niveles?$/i;
+export const CAPAS_NO_COLUMNA = /mobil|equip|mueble|puerta|ventana|vano|texto|text|cota|acot|dim|aparato|sanit|indicador|area|piso|achur|hatch|textur|eje|axis|corte|elevaci|proyecc|techo|tabique|muro|wall|drywall|durlock|yeso|cuadro|detalle|vereda|jard|calle|terreno|celosi|junta|niveles?$/i;
 const CAPAS_EJE = /eje|axis|grid/i;
 const CAPAS_ESTRUCTURA = /col|placa|estruc/i;
 // Rótulo de eje: 1-3 caracteres alfanuméricos, con una o dos primas opcionales (Y´, A', Z´´).
@@ -18,6 +20,7 @@ const ROTULO_EJE = /^[A-Za-z0-9]{1,3}\s*(?:[´'`’]{1,2}|")?$/;
 const esDeEje = (it) => CAPAS_EJE.test(it.capa) || /(^|\/)[^/]*(eje|axis|grid)[^/]*$/i.test(it.bloque ?? "");
 // "05" y "5" son el mismo eje (un arquitecto numera con cero, el ingeniero no).
 const nombreDeRotulo = (t) => t.replace(/\s+/g, "").replace(/"/g, "´´").replace(/[`’']/g, "´").replace(/^0+(?=\d)/, "");
+const ACABADO_DE_PISO = /^\s*(base\s+)?pisos?\s*(:|de\s+(cemento|porcel|cer[aá]mic|madera|concreto|granito|loseta|vin[ií]l|adoqu|terrazo)|acabado)|^\s*inicio de piso/i;
 const TITULO_VISTA = /nivel|planta|piso|techo|azotea|cimentaci|aligerad|losa|platea|cimiento/i;
 
 const MAX_PROFUNDIDAD = 8;
@@ -63,6 +66,29 @@ function matrizInsert(entity) {
 
 const tipoDe = (entity) => String(entity.dxfTypeName ?? "").toUpperCase();
 
+// Tramos curvos de una entidad como listas de puntos (cada 15° o menos): ARC y ELLIPSE por la curva del visor;
+// en una polilínea, cada segmento con abultamiento (bulge = tan(ángulo/4)).
+function tramosCurvos(entity, tipo) {
+  const validos = (l) => (l ?? []).filter((q) => Number.isFinite(q?.x) && Number.isFinite(q?.y));
+  if (tipo === "ARC" || tipo === "ELLIPSE") {
+    let pts = [];
+    try { pts = validos(entity._geo?.getPoints?.(24)); } catch { pts = []; }
+    return pts.length >= 3 ? [pts] : [];
+  }
+  const vs = entity._geo?.vertices;
+  if (!Array.isArray(vs) || !vs.some((v) => Math.abs(v?.bulge ?? 0) > 1e-6)) return [];
+  // La polilínea entera con sus curvas: reemplaza a la de tramos rectos (mismo id).
+  const pts = [{x: vs[0].x, y: vs[0].y}], n = entity.closed ? vs.length : vs.length - 1;
+  for (let i = 0; i < n; i++) {
+    const a = vs[i], b = vs[(i + 1) % vs.length], g = a.bulge ?? 0, dx = b.x - a.x, dy = b.y - a.y;
+    if (Math.abs(g) < 1e-6 || Math.hypot(dx, dy) < 1e-9) { pts.push({x: b.x, y: b.y}); continue; }
+    const total = 4 * Math.atan(g), h = (1 - g * g) / (4 * g), c = {x: (a.x + b.x) / 2 - dy * h, y: (a.y + b.y) / 2 + dx * h};
+    const r = Math.hypot(a.x - c.x, a.y - c.y), a0 = Math.atan2(a.y - c.y, a.x - c.x), k = Math.max(3, Math.ceil(Math.abs(total) / (Math.PI / 12)));
+    for (let j = 1; j <= k; j++) pts.push({x: c.x + r * Math.cos(a0 + (total * j) / k), y: c.y + r * Math.sin(a0 + (total * j) / k)});
+  }
+  return [pts];
+}
+
 // Recorre el espacio modelo con los bloques explotados. Devuelve elementos simples:
 // {tipo: "linea"|"poli"|"circulo"|"texto", capa, puntos, cerrada, centro, radio, texto, bloque}.
 // Las capas "0" heredan la capa del bloque que las inserta, como en AutoCAD.
@@ -73,7 +99,10 @@ const tipoDe = (entity) => String(entity.dxfTypeName ?? "").toUpperCase();
 // cotas: arreglo donde dejar las cotas del arquitecto (DIMENSION alineada o rotada): {capa, a, b,
 // direccion, valor (m del dibujo: el texto escrito si lo cambió, si no la medida), texto}. Sirven para
 // verificar que el modelo tenga las medidas del plano; sin el arreglo se ignoran como antes.
-export function aplanarModelo(entidades, {capasApagadas = new Set(), achurados = null, cotas = null} = {}) {
+// curvas: arreglo donde dejar los arcos, las elipses y los tramos curvos de las polilíneas, ya muestreados
+// ({tipo: "poli", capa, puntos}). La lectura no los usa (son giros de puerta), pero en los detalles son el
+// doblez de las varillas: sin ellos un estribo queda en rayas sueltas.
+export function aplanarModelo(entidades, {capasApagadas = new Set(), achurados = null, cotas = null, curvas = null} = {}) {
   const items = [];
   const bloques = new Map();
   // Trazabilidad: id = camino de identificadores del DWG (INSERT/…/entidad) y color propio si lo tiene.
@@ -102,6 +131,10 @@ export function aplanarModelo(entidades, {capasApagadas = new Set(), achurados =
           if (at) agregar(attr, ids, {tipo: "texto", capa: attr.layer === "0" ? capa : attr.layer, centro: aplicar(m, at), texto: textoPlano(attr.textString), alto: (attr.height ?? 0) * escalaDe(m), ...rotacionTexto(attr, m), bloque: ruta});
         }
         continue;
+      }
+      if (curvas) {
+        const c = entity?.color?.colorIndex;
+        for (const pts of tramosCurvos(entity, tipo)) curvas.push({tipo: "poli", capa, puntos: pts.map((q) => aplicar(m, q)), bloque: ruta, ...(tipo === "ARC" || tipo === "ELLIPSE" ? {} : {completa: true}), id: ids ? `${ids}/${entity.objectId ?? ""}` : entity.objectId, ...(Number.isInteger(c) && c !== 256 && c !== 0 ? {color: c} : {})});
       }
       if (tipo === "LINE" && entity.startPoint && entity.endPoint) {
         agregar(entity, ids, {tipo: "linea", capa, puntos: [aplicar(m, entity.startPoint), aplicar(m, entity.endPoint)], bloque: ruta});
@@ -164,12 +197,23 @@ function anclaDeBandera(c, banderas, minimo = 2.5) {
     if (Math.min(ang, Math.PI / 2 - ang) < 0.35) continue; // recto: es el eje mismo, no una bandera
     if (!mejor || lejos > mejor.lejos) mejor = {lejos, punta};
   }
-  return mejor ? mejor.punta : c.centro;
+  // Si de la burbuja ya sale su eje derecho, apuntando al centro, el trazo diagonal es otra cosa: la flecha de una
+  // marca de elevación junto a la burbuja corría el eje 1 de ILO 9 medio metro, con su columna y su ventana.
+  const suEje = mejor && cercanos(banderas, puntosDeTrazo, c.centro, c.radio * 1.6).some((it) => {
+    const [p, q] = it.puntos, l = dist(p, q); if (l < c.radio * 2 || Math.min(dist(p, c.centro), dist(q, c.centro)) > c.radio * 1.6) return false;
+    const ang = Math.abs(Math.atan2(q.y - p.y, q.x - p.x)) % (Math.PI / 2);
+    return Math.min(ang, Math.PI / 2 - ang) < 0.035 && Math.abs((q.x - p.x) * (c.centro.y - p.y) - (q.y - p.y) * (c.centro.x - p.x)) / l <= 0.2 * c.radio;
+  });
+  return mejor && !suEje ? mejor.punta : c.centro;
 }
 
 // Eje dibujado como una sola polilínea con su quiebre (I y J de ILO 1: 3 puntos): sus tramos sueltos.
-const conQuiebresSueltos = (items) => items.concat(items.filter((it) => it.tipo === "poli" && !it.cerrada && (it.puntos.length === 3 || it.puntos.length === 4) && CAPAS_EJE.test(it.capa))
-  .flatMap((it) => it.puntos.slice(1).map((q, i) => ({tipo: "linea", capa: it.capa, bloque: it.bloque, puntos: [it.puntos[i], q]}))));
+// Si ninguna capa del plano es de ejes (todo en una), vale el quiebre de cualquiera.
+const conQuiebresSueltos = (items) => {
+  const hayCapa = items.some((it) => CAPAS_EJE.test(it.capa));
+  return items.concat(items.filter((it) => it.tipo === "poli" && !it.cerrada && (it.puntos.length === 3 || it.puntos.length === 4) && (!hayCapa || CAPAS_EJE.test(it.capa)))
+    .flatMap((it) => it.puntos.slice(1).map((q, i) => ({tipo: "linea", capa: it.capa, bloque: it.bloque, puntos: [it.puntos[i], q]}))));
+};
 
 // quiebres: también las burbujas corridas con un trazo diagonal corto (junta sísmica). Solo para saber
 // qué ejes existen y no se leyeron (ejesSinLeer): las láminas aún no dibujan dos ejes a 5 cm.
@@ -177,6 +221,10 @@ function burbujas(items, quiebres = false) {
   const textos = items.filter((it) => it.tipo === "texto" && ROTULO_EJE.test(it.texto));
   const circulos = items.filter((it) => it.tipo === "circulo" && esDeEje(it) && it.radio > 0);
   circulos.push(...burbujasPorForma(items, textos, quiebres));
+  // Ni un círculo de eje en todo el plano: el rótulo va suelto en la punta de la línea.
+  // Si hay círculos con su letra que no se reconocieron, son burbujas en una capa de nombre ajeno: las
+  // resuelve la red (capasPorForma), que además aparta muebles y pisos.
+  if (!circulos.length) return items.some((c) => c.tipo === "circulo" && c.radio > 0 && !CAPAS_NO_BURBUJA.test(c.capa) && cercanos(textos, centroDe, c.centro, c.radio).length) ? [] : rotulosSueltos(items, textos);
   const banderas = items.filter((it) => (it.tipo === "linea" || (it.tipo === "poli" && it.puntos.length === 2)) && esDeEje(it));
   const resultado = [];
   // Rótulo afuera (módulos 6 y 9: el número va junto a la burbuja, a 3–4 r): solo si ese texto
@@ -227,7 +275,7 @@ function burbujasPorForma(items, textos, quiebres = false) {
   if (!candidatos.length) return [];
   const radios = candidatos.map((c) => c.radio);
   const rMin = Math.min(...radios), rMax = Math.max(...radios);
-  const trazos = items.filter((it) => it.tipo === "linea" || (it.tipo === "poli" && it.puntos.length === 2))
+  const trazos = items.filter((it) => it.tipo === "linea" || (it.tipo === "poli" && (it.puntos.length === 2 || ejeEnPolilinea(it))))
     .map((it) => ({p: it.puntos[0], q: it.puntos.at(-1)})).filter(({p, q}) => dist(p, q) >= rMin * 3);
   // El trazo nace en la burbuja (o entra hasta su centro), se aleja ≥ 3 r y su recta pasa por el
   // centro (± 0.35 r): radial. Un eje punteado se dibuja en tramos cortos: basta el primero.
@@ -267,10 +315,161 @@ function burbujasPorForma(items, textos, quiebres = false) {
     const ang = Math.abs(Math.atan2(u.y, u.x)) % (Math.PI / 2);
     return adelante > c.radio * 4 && perp <= c.radio * 0.35 && Math.min(ang, Math.PI / 2 - ang) < 0.035;
   });
-  return candidatos.filter((c) => conTrazo.has(c) || apuntada(c));
+  // Símbolo de burbuja con su mira: cuatro rayitas que salen del borde en cruz. El eje empieza en una de ellas con un
+  // trazo más corto que el radio pedido (VINCHOS 10 con todo en una capa). La marca de elevación solo tiene dos.
+  const rayas = items.filter((it) => (it.tipo === "linea" || it.tipo === "poli") && it.puntos.length === 2).map((it) => ({p: it.puntos[0], q: it.puntos[1]}));
+  const conMira = (c) => {
+    const lados = new Set();
+    for (const {p, q} of cercanos(rayas, puntosPQ, c.centro, c.radio * 1.35)) {
+      const [cerca, lejos] = dist(p, c.centro) <= dist(q, c.centro) ? [p, q] : [q, p], d = dist(lejos, c.centro);
+      if (dist(cerca, c.centro) < c.radio * 0.5 || d < c.radio * 1.15 || d > c.radio * 2.5) continue;
+      const x = lejos.x - c.centro.x, y = lejos.y - c.centro.y, lado = Math.round(Math.atan2(y, x) / (Math.PI / 2));
+      if (Math.min(Math.abs(x), Math.abs(y)) < 0.12 * c.radio && Math.min(Math.abs(cerca.x - c.centro.x), Math.abs(cerca.y - c.centro.y)) < 0.12 * c.radio) lados.add((lado + 4) % 4);
+    }
+    return lados.size === 4;
+  };
+  // Marca de corte: dos trazos del mismo largo que salen de los costados del círculo y se juntan en una punta fuera de él (la
+  // flecha que dice hacia dónde se mira). Su letra no es un eje aunque la línea del corte cruce toda la planta.
+  const enCorte = (c) => {
+    const lados = cercanos(rayas, puntosPQ, c.centro, c.radio * 2.6).flatMap(({p, q}) => [[p, q], [q, p]]).filter(([punta, pie]) => {
+      const d = dist(punta, c.centro), e = dist(pie, c.centro);
+      return d > 1.15 * c.radio && d < 2.6 * c.radio && e > 1.15 * c.radio && e < 3 * c.radio && dist(punta, pie) > 1.3 * c.radio;
+    });
+    return lados.some(([a, p], i) => lados.slice(i + 1).some(([b, q]) => dist(a, b) < 0.08 * c.radio && dist(p, q) > 2 * c.radio && Math.abs(dist(a, p) - dist(b, q)) < 0.15 * dist(a, p)
+      && dist({x: (p.x + q.x) / 2, y: (p.y + q.y) / 2}, c.centro) < 0.35 * c.radio));
+  };
+  return candidatos.filter((c) => (conTrazo.has(c) || apuntada(c) || conMira(c)) && !enCorte(c));
+}
+
+// Ejes rotulados sin círculo: la letra o el número va en la prolongación de una línea larga (≥ 8 alturas
+// de letra), a no más de 4 alturas de su punta. Una marca suelta junto a un muro también cumple eso: solo
+// valen los rótulos que forman fila (3 o más distintos, con líneas paralelas y puntas alineadas).
+// Centro aproximado de un texto a partir de su punto de inserción (ancla 1–9 del MTEXT; 7: base izquierda).
+function centroDeTexto(t) {
+  if (!t.ancla || !(t.alto > 0)) return t.centro;
+  const w = 0.7 * t.alto * String(t.texto).trim().length, dx = ((t.ancla - 1) % 3) - 1, dy = Math.floor((t.ancla - 1) / 3) - 1, a = ((t.rot ?? 0) * Math.PI) / 180;
+  const x = (-dx * w) / 2, y = (dy * t.alto) / 2;
+  return {x: t.centro.x + x * Math.cos(a) - y * Math.sin(a), y: t.centro.y + x * Math.sin(a) + y * Math.cos(a)};
+}
+// Letra de una marca de corte o de elevación (A-A, B-B): tiene al lado los trazos de su flecha, en una capa de cortes o
+// en diagonal. Sin círculos se confundía con un eje y ganaba a los ejes de verdad (VINCHOS 6 y 10).
+const CAPAS_CORTE = /corte|secci|elevaci/i;
+function letrasDeEje(letras, items, conEje) {
+  const flechas = items.filter((it) => (it.tipo === "linea" || it.tipo === "poli") && it.puntos.length <= 5);
+  return letras.filter((t) => conEje.has(t) || !cercanos(flechas, puntosDeTrazo, t.centro, 2.5 * t.alto).some((it) => {
+    const p = it.puntos[0], q = it.puntos.at(-1), l = dist(p, q);
+    if (Math.min(dist(p, t.centro), dist(q, t.centro)) > 2.5 * t.alto) return false;
+    if (CAPAS_CORTE.test(it.capa) || CAPAS_CORTE.test(it.bloque ?? "")) return true;
+    const a = Math.abs(Math.atan2(q.y - p.y, q.x - p.x)) % (Math.PI / 2);
+    return it.puntos.length === 2 && l > t.alto && l < 6 * t.alto && Math.min(a, Math.PI / 2 - a) > 0.5;
+  }));
+}
+// Rótulos con su trazo en la capa de ejes, aunque el trazo sea corto (el arquitecto solo dibuja la punta del eje).
+function rotulosConEje(items, letras) {
+  const trazos = items.filter((it) => (it.tipo === "linea" || ejeEnPolilinea(it)) && esDeEje(it)).map((it) => ({p: it.puntos[0], q: it.puntos.at(-1), capa: it.capa}));
+  const salida = [], banderas = trazos.map((l) => ({puntos: [l.p, l.q]}));
+  // La mira de la burbuja sin su círculo: rayitas de eje por los cuatro lados de la letra. Su centro es el de la burbuja.
+  const mira = (c, a) => {
+    const r = cercanos(trazos, puntosPQ, c, 2 * a).filter((l) => dist(l.p, l.q) < a).map((l) => ({m: {x: (l.p.x + l.q.x) / 2, y: (l.p.y + l.q.y) / 2}, h: Math.abs(l.p.y - l.q.y) < 0.1 * dist(l.p, l.q), v: Math.abs(l.p.x - l.q.x) < 0.1 * dist(l.p, l.q)}));
+    const V = r.filter((x) => x.v).map((x) => x.m), H = r.filter((x) => x.h).map((x) => x.m);
+    if (V.length < 2 || H.length < 2) return null;
+    const medio = (l, e) => (Math.min(...l.map((p) => p[e])) + Math.max(...l.map((p) => p[e]))) / 2, o = {x: medio(V, "x"), y: medio(H, "y")};
+    const lados = [V.some((p) => p.y > o.y + 0.5 * a), V.some((p) => p.y < o.y - 0.5 * a), H.some((p) => p.x > o.x + 0.5 * a), H.some((p) => p.x < o.x - 0.5 * a)];
+    return lados.every(Boolean) && V.every((p) => Math.abs(p.x - o.x) < 0.3 * a) && H.every((p) => Math.abs(p.y - o.y) < 0.3 * a) ? o : null;
+  };
+  for (const t of letras) {
+    const a = t.alto, c = centroDeTexto(t); let mejor = null;
+    const enMira = mira(c, a);
+    if (enMira) { salida.push({texto: t, centro: enMira, radio: a, nombre: nombreDeRotulo(t.texto), capa: "eje", sinCirculo: true}); continue; }
+    for (const l of cercanos(trazos, puntosPQ, c, 3 * a)) {
+      const largo = dist(l.p, l.q); if (largo < 2 * a) continue;
+      const [cerca, lejos] = dist(l.p, c) <= dist(l.q, c) ? [l.p, l.q] : [l.q, l.p];
+      const u = {x: (lejos.x - cerca.x) / largo, y: (lejos.y - cerca.y) / largo}, v = {x: c.x - cerca.x, y: c.y - cerca.y};
+      const atras = -(u.x * v.x + u.y * v.y), perp = Math.abs(u.x * v.y - u.y * v.x);
+      if (atras < 0 || atras > 3 * a || perp > 0.9 * a) continue; // sin saber el ancla, el texto se toma por su esquina
+      if (!mejor || atras + perp < mejor.nota) mejor = {nota: atras + perp, atras, punta: cerca, u, capa: l.capa};
+    }
+    if (mejor) salida.push({texto: t, centro: {x: mejor.punta.x - mejor.u.x * mejor.atras, y: mejor.punta.y - mejor.u.y * mejor.atras}, radio: a, nombre: nombreDeRotulo(t.texto), capa: mejor.capa, sinCirculo: true});
+    else {
+      // Solo la cruz de la burbuja o el quiebre en diagonal que la une con su eje: el rótulo marca el extremo del eje.
+      const junto = cercanos(trazos, puntosPQ, c, 2 * a).find((l) => Math.min(dist(l.p, c), dist(l.q, c)) <= 2 * a);
+      if (!junto) continue;
+      const centro = anclaDeBandera({centro: c, radio: a}, banderas);
+      salida.push({texto: t, centro, ...(centro === c ? {} : {corrida: true}), radio: a, nombre: nombreDeRotulo(t.texto), capa: junto.capa, sinCirculo: true, dudoso: true});
+    }
+  }
+  return salida;
+}
+function rotulosSueltos(items, textos) {
+  let letras = textos.filter((t) => t.alto > 0 && /^\s*([A-Za-z]|\d{1,2})\s*(?:[´'`’]{1,2}|")?\s*$/.test(t.texto));
+  if (letras.length < 4) return [];
+  const todos = rotulosConEje(items, letras), conEje = todos.filter((b) => !b.dudoso);
+  // Con 4 rótulos o más en la punta de un trazo de la capa de ejes, esos son los ejes: no hace falta que formen fila.
+  if (new Set(conEje.map((b) => b.nombre)).size >= 4) return conEje;
+  const enGrilla = rotulosEnGrilla(items, letras, conEje);
+  return new Set(enGrilla.map((b) => b.nombre)).size >= 4 || todos.length < 4 ? enGrilla : todos;
+}
+function rotulosEnGrilla(items, letras, conEje) {
+  letras = letrasDeEje(letras, items, new Set(conEje.map((b) => b.texto)));
+  if (letras.length < 4) return [];
+  const minimo = Math.min(...letras.map((t) => t.alto));
+  const lineas = items.filter((it) => it.tipo === "linea" || (it.tipo === "poli" && it.puntos.length === 2)).map((it) => ({p: it.puntos[0], q: it.puntos.at(-1), capa: it.capa, eje: esDeEje(it)}))
+    .filter((l) => dist(l.p, l.q) >= (l.eje ? 3 : 8) * minimo);
+  const posibles = [];
+  for (const t of letras) {
+    const a = t.alto; let mejor = null;
+    for (const l of cercanos(lineas, puntosPQ, t.centro, 4 * a)) {
+      const largo = dist(l.p, l.q); if (largo < (l.eje ? 3 : 8) * a) continue;
+      const [cerca, lejos] = dist(l.p, t.centro) <= dist(l.q, t.centro) ? [l.p, l.q] : [l.q, l.p];
+      const u = {x: (lejos.x - cerca.x) / largo, y: (lejos.y - cerca.y) / largo}, v = {x: t.centro.x - cerca.x, y: t.centro.y - cerca.y};
+      const atras = -(u.x * v.x + u.y * v.y), perp = Math.abs(u.x * v.y - u.y * v.x);
+      if (atras < -0.3 * a || atras > 4 * a || perp > 1.2 * a) continue; // el texto se ancla en su esquina
+      const nota = atras + perp - (l.eje ? 10 * a : 0);
+      if (!mejor || nota < mejor.nota) mejor = {nota, punta: cerca, u, capa: l.capa, texto: t};
+    }
+    if (mejor) posibles.push({...mejor, nombre: nombreDeRotulo(t.texto), alto: a});
+  }
+  const fila = (b) => new Set(posibles.filter((o) => Math.abs(o.alto - b.alto) < 0.2 * b.alto && o.u.x * b.u.x + o.u.y * b.u.y > 0.999
+    && Math.abs((o.punta.x - b.punta.x) * b.u.x + (o.punta.y - b.punta.y) * b.u.y) < 3 * b.alto).map((o) => o.nombre)).size;
+  // Una dirección con 3 ejes o más confirma a la otra, que puede tener solo 2.
+  const firmes = posibles.filter((b) => fila(b) >= 3);
+  const enFila = posibles.filter((b) => firmes.includes(b) || (fila(b) === 2 && firmes.some((o) => Math.abs(o.u.x * b.u.x + o.u.y * b.u.y) < 0.1 && Math.abs(o.alto - b.alto) < 0.2 * b.alto)));
+  const conLinea = new Set(enFila.map((b) => b.texto));
+  return rotulosEnfrentados(letras).filter((b) => !conLinea.has(b.texto)).concat(enFila.map((b) => ({centro: {x: b.punta.x - b.u.x * b.alto, y: b.punta.y - b.u.y * b.alto}, radio: b.alto, nombre: b.nombre, capa: b.capa, sinCirculo: true})));
+}
+
+// Rótulos sin círculo ni línea: la misma fila de letras repetida en los dos bordes de la planta (A B C D
+// arriba y A B C D abajo, cada una frente a la suya). Con 3 parejas o más, o 2 que cruzan a otras 2, es la grilla.
+function rotulosEnfrentados(letras) {
+  const parejas = [];
+  letras.forEach((a, i) => letras.slice(i + 1).forEach((b) => {
+    if (nombreDeRotulo(a.texto) !== nombreDeRotulo(b.texto) || Math.abs(a.alto - b.alto) > 0.2 * a.alto) return;
+    const dx = Math.abs(a.centro.x - b.centro.x), dy = Math.abs(a.centro.y - b.centro.y), t = 0.6 * a.alto;
+    if (Math.max(dx, dy) < 12 * a.alto || Math.min(dx, dy) > t) return;
+    const [p, q] = (dx > dy ? a.centro.x < b.centro.x : a.centro.y < b.centro.y) ? [a, b] : [b, a];
+    // De las copias de la planta en la misma hoja cuenta la pareja más próxima.
+    parejas.push({d: Math.max(dx, dy), p, q, nombre: nombreDeRotulo(a.texto), eje: dx > dy ? "x" : "y"});
+  }));
+  parejas.sort((a, b) => a.d - b.d);
+  const tomado = new Set(), propias = parejas.filter((m) => { const k = [m.p, m.q].map((t) => `${letras.indexOf(t)}${m.eje}`); if (k.some((x) => tomado.has(x))) return false; k.forEach((x) => tomado.add(x)); return true; });
+  const valen = new Set(), dudosas = [], firmes = [];
+  for (const m of propias) {
+    const t = 1.5 * m.p.alto, fila = propias.filter((o) => o.eje === m.eje && Math.abs(o.p.centro[m.eje] - m.p.centro[m.eje]) < t && Math.abs(o.q.centro[m.eje] - m.q.centro[m.eje]) < t);
+    const n = new Set(fila.map((o) => o.nombre)).size;
+    if (n >= 3) firmes.push(m); else if (n === 2) dudosas.push(m);
+  }
+  // Con solo 2 ejes en una dirección, valen si cruzan a los de la otra (módulos de 2 x 2 ejes).
+  const corta = (a, b) => { const o = b.eje; return a.eje !== o && a.p.centro[o] > b.p.centro[o] && a.p.centro[o] < b.q.centro[o] && b.p.centro[a.eje] > a.p.centro[a.eje] && b.p.centro[a.eje] < a.q.centro[a.eje]; };
+  for (const m of [...firmes, ...dudosas.filter((d) => new Set([...firmes, ...dudosas].filter((o) => corta(d, o)).map((o) => o.nombre)).size >= 2)]) { valen.add(m.p); valen.add(m.q); }
+  return [...valen].map((t) => ({centro: t.centro, radio: t.alto, nombre: nombreDeRotulo(t.texto), capa: t.capa, sinCirculo: true, texto: t}));
 }
 
 // Dirección del eje que sale de una burbuja suelta: el trazo de eje más largo que nace en ella.
+const ejeEnPolilinea = (it) => {
+  if (it.tipo !== "poli" || it.cerrada || it.puntos.length < 2) return false;
+  const a = it.puntos[0], z = it.puntos.at(-1), l = dist(a, z);
+  return l > 0 && it.puntos.every((p) => Math.abs((z.x - a.x) * (p.y - a.y) - (z.y - a.y) * (p.x - a.x)) / l < 0.002 * l);
+};
 function direccionSuelta(b, items) {
   // Burbuja corrida: su eje nace justo en la punta del quiebre. El de la columna gemela, al otro lado de
   // la junta, nace a 5 cm: tomarlo torcía el cruce.
@@ -280,14 +479,26 @@ function direccionSuelta(b, items) {
     if (propio) return propio;
   }
   let mejor = null;
-  for (const it of cercanos(items, puntosDeLinea, b.centro, b.radio * 1.6)) {
-    if (it.tipo !== "linea" || !(CAPAS_EJE.test(it.capa) || (b.capa && it.capa === b.capa))) continue;
-    const [p, q] = it.puntos;
+  for (const it of cercanos(items, puntosDeEje, b.centro, b.radio * 1.6)) {
+    const enEje = CAPAS_EJE.test(it.capa);
+    // También la polilínea abierta y recta en una capa de ejes (el eje 09 de ILO 2: sin él se perdía la
+    // última crujía, con sus columnas y sus muros).
+    if (!(enEje || (b.capa && it.capa === b.capa)) || (it.tipo !== "linea" && !ejeEnPolilinea(it))) continue;
+    const p = it.puntos[0], q = it.puntos.at(-1);
     const dp = dist(p, b.centro), dq = dist(q, b.centro);
     const cerca = Math.min(dp, dq), lejos = Math.max(dp, dq);
     // Menos de 6 r es la "bandera" de la burbuja (trazo diagonal del módulo 9), no el eje.
     if (cerca > b.radio * 1.6 || lejos < b.radio * 2) continue;
+    // En una capa que no es de ejes (todo el plano en la capa 0) también hay muros junto a la burbuja: el
+    // eje es el que apunta a su centro.
+    if (!CAPAS_EJE.test(it.capa) && Math.abs((q.x - p.x) * (b.centro.y - p.y) - (q.y - p.y) * (b.centro.x - p.x)) / (dist(p, q) || 1) > 0.35 * b.radio) continue;
     if (!mejor || lejos > mejor.largo) mejor = {largo: lejos, hacia: dp < dq ? q : p};
+  }
+  // Solo hay un trazo corto y en diagonal (la bandera de un eje explotado en líneas): no dice hacia
+  // dónde va el eje; se busca su otra burbuja en horizontal o vertical.
+  if (mejor && mejor.largo < b.radio * 8) {
+    const a = Math.abs(Math.atan2(mejor.hacia.y - b.centro.y, mejor.hacia.x - b.centro.x)) % (Math.PI / 2);
+    if (Math.min(a, Math.PI / 2 - a) > 0.26) return null;
   }
   return mejor;
 }
@@ -315,6 +526,8 @@ function prolongarEje(b, q, items) {
 // Ejes con nombre: dos burbujas con el mismo rótulo definen el eje (aunque esté
 // inclinado). Se emparejan por cercanía para no mezclar vistas del mismo archivo.
 export function detectarEjesNombrados(items, {quiebres = true} = {}) {
+  const giro = giroDelDibujo(items);
+  if (giro) { const ida = girador(-giro), vuelta = girador(giro); return detectarEjesNombrados(itemsGirados(items, -giro, ida), {quiebres}).map((e) => ejeGirado(e, vuelta)); }
   if (quiebres) items = conQuiebresSueltos(items);
   const lista = burbujas(items, quiebres);
   const trazos = lista.map((b) => direccionSuelta(b, items));
@@ -385,14 +598,33 @@ export function detectarEjesNombrados(items, {quiebres = true} = {}) {
       nombre: lista[i].nombre, p, q, radio: lista[i].radio,
       dp: trazos[i] ? unitario(p, trazos[i].hacia) : unitario(p, q),
       dq: trazos[j] ? unitario(q, trazos[j].hacia) : unitario(q, p),
+      ...(lista[i].sinCirculo ? {sinBurbuja: true} : {}),
     });
   }
   lista.forEach((b, i) => {
     if (usados.has(i)) return;
     const dir = trazos[i];
-    if (dir) ejes.push({nombre: b.nombre, p: b.centro, q: prolongarEje(b, dir.hacia, items), radio: b.radio, suelto: true});
+    if (dir) ejes.push({nombre: b.nombre, p: b.centro, q: prolongarEje(b, dir.hacia, items), radio: b.radio, suelto: true, ...(b.sinCirculo ? {sinBurbuja: true} : {})});
   });
-  return ejes;
+  return ejesDeDosNombres(ejes);
+}
+
+// Un eje rotulado distinto en cada punta: dos ejes sueltos sobre la misma recta y uno hacia el otro («A´» arriba y «80»
+// abajo, un nombre que quedó de otra lámina). Es un solo eje si uno de los nombres se repite en otro eje paralelo, así que
+// no puede ser el suyo, y el otro no; con dos nombres únicos no se adivina y quedan como estaban.
+function ejesDeDosNombres(ejes) {
+  const sueltos = ejes.filter((e) => e.suelto), u = (e) => unitario2(e.p, e.q), fuera = new Set();
+  const lejos = (a, e, d) => Math.abs((a.x - e.p.x) * d.y - (a.y - e.p.y) * d.x);
+  for (const a of sueltos) for (const b of sueltos) {
+    if (a.nombre === b.nombre || fuera.has(a) || fuera.has(b) || Math.max(a.radio, b.radio) > 1.05 * Math.min(a.radio, b.radio)) continue;
+    const da = u(a), db = u(b), l = dist(a.p, b.p);
+    if (da.x * db.x + da.y * db.y > -0.999 || lejos(b.p, a, da) > 0.1 * a.radio || (b.p.x - a.p.x) * da.x + (b.p.y - a.p.y) * da.y <= 4 * a.radio) continue;
+    const repetido = (e) => sueltos.some((o) => o !== e && o.nombre === e.nombre && Math.abs(u(o).x * da.x + u(o).y * da.y) > 0.999 && lejos(o.p, a, da) > a.radio && dist(o.p, e.p) < l); // más lejos es otra lámina
+    if (repetido(a) || !repetido(b)) continue;
+    fuera.add(b); delete a.suelto;
+    Object.assign(a, {q: b.p, dp: da, dq: db});
+  }
+  return ejes.filter((e) => !fuera.has(e));
 }
 
 // Intersección de las rectas de dos ejes, si cae dentro del tramo de ambos (con holgura).
@@ -460,6 +692,15 @@ export function ejesSinLeer(items, vista) {
 // Vistas = grillas: componentes de ejes que se cruzan entre sí. Las elevaciones
 // (solo ejes paralelos) quedan fuera. A cada grilla se le busca su título.
 export function detectarVistas(items) {
+  // Hoja girada: se buscan los ejes y los títulos con la planta derecha y se devuelven en su sitio.
+  const giro = giroDelDibujo(items);
+  if (giro) {
+    const ida = girador(-giro), vuelta = girador(giro);
+    return detectarVistas(itemsGirados(items, -giro, ida)).map((v) => {
+      const ejes = v.ejes.map((e) => ejeGirado(e, vuelta));
+      return {...v, ejes, caja: cajaDe(ejes.flatMap((e) => [e.p, e.q])), intersecciones: v.intersecciones.map((n) => ({...n, ...vuelta(n), ...(n.alternos ? {alternos: n.alternos.map(vuelta)} : {})}))};
+    });
+  }
   const ejes = detectarEjesNombrados(items);
   const padre = ejes.map((_, i) => i);
   const raiz = (i) => (padre[i] === i ? i : (padre[i] = raiz(padre[i])));
@@ -477,6 +718,7 @@ export function detectarVistas(items) {
   const grupos = new Map();
   ejes.forEach((_, i) => grupos.set(raiz(i), [...(grupos.get(raiz(i)) ?? []), i]));
   const titulos = items.filter((it) => it.tipo === "texto" && TITULO_VISTA.test(it.texto) && it.texto.length > 6);
+  const sinPalabra = items.filter((it) => it.tipo === "texto" && /m[oó]dulo|tanque|cisterna|caseta|bloque|pabell/i.test(it.texto) && it.texto.length > 6);
   const vistas = [];
   for (const indices of grupos.values()) {
     const propios = cruces.filter((c) => indices.includes(c.i));
@@ -487,7 +729,14 @@ export function detectarVistas(items) {
     const radio = Math.max(...indices.map((i) => ejes[i].radio));
     // Título: el texto de vista más cercano por debajo o dentro de la grilla.
     const ancho = caja.x1 - caja.x0, alto = caja.y1 - caja.y0;
-    const candidatos = titulos.filter((t) => t.centro.x > caja.x0 - ancho * 0.3 && t.centro.x < caja.x1 + ancho * 0.3 && t.centro.y > caja.y0 - alto * 0.6 && t.centro.y < caja.y1);
+    const cerca = (t) => t.centro.x > caja.x0 - ancho * 0.3 && t.centro.x < caja.x1 + ancho * 0.3 && t.centro.y > caja.y0 - alto * 0.6 && t.centro.y < caja.y1;
+    // «PISO: cemento pulido» es el acabado de un ambiente, no el título. Si debajo no hay otro, vale el rótulo grande
+    // que nombra la obra («Tanque Cisterna - Módulo XV»), de letra al menos el doble que la del acabado.
+    let candidatos = titulos.filter(cerca);
+    if (candidatos.length && candidatos.every((t) => ACABADO_DE_PISO.test(t.texto))) {
+      const letra = 2 * Math.max(...candidatos.map((t) => t.alto ?? 0)), grandes = sinPalabra.filter((t) => cerca(t) && t.centro.y < caja.y0 && (t.alto ?? 0) >= letra);
+      if (grandes.length) candidatos = grandes;
+    }
     // El título va debajo de la grilla y es de los textos grandes; los textos dentro
     // de la planta (leyendas de acabados, "piso de porcelanato…") casi nunca lo son.
     const altoMax = Math.max(0, ...candidatos.map((t) => t.alto ?? 0));
@@ -500,8 +749,18 @@ export function detectarVistas(items) {
       titulo,
       ejes: indices.map((i) => ejes[i]),
       intersecciones: propios.map((c) => ({ejes: [ejes[c.i].nombre, ejes[c.j].nombre], ...c.punto})),
-      caja, radio, ...(ejesRepetidos.length ? {ejesRepetidos} : {}),
+      caja, radio, ...(ejesRepetidos.length ? {ejesRepetidos} : {}), ...(indices.some((i) => ejes[i].sinBurbuja) ? {sinBurbuja: true} : {}),
     });
+  }
+  // Letras de corte (A-A, B-B) con su línea sobre la misma planta: forman una grilla pobre, con otra
+  // burbuja, encima de la verdadera. Queda la de más ejes.
+  const encima = (a, b) => {
+    const w = Math.min(a.caja.x1, b.caja.x1) - Math.max(a.caja.x0, b.caja.x0), h = Math.min(a.caja.y1, b.caja.y1) - Math.max(a.caja.y0, b.caja.y0);
+    return w > 0 && h > 0 && w * h >= 0.6 * (a.caja.x1 - a.caja.x0) * (a.caja.y1 - a.caja.y0);
+  };
+  for (let i = vistas.length - 1; i >= 0; i--) {
+    const v = vistas[i];
+    if (vistas.some((o) => o !== v && o.ejes.length >= 2 * v.ejes.length && !mismaBurbuja(o, v) && encima(v, o))) vistas.splice(i, 1);
   }
   // Orden de lectura: de arriba hacia abajo y de izquierda a derecha.
   vistas.sort((a, b) => (Math.abs(a.caja.y1 - b.caja.y1) > (a.caja.y1 - a.caja.y0) * 0.5 ? b.caja.y1 - a.caja.y1 : a.caja.x0 - b.caja.x0));
@@ -592,10 +851,17 @@ function contornos(items, k, {largoMax = null} = {}) {
   if (!r.listas.has(clave)) r.listas.set(clave, calcularContornos(items, k, largoMax));
   return r.listas.get(clave);
 }
+// Capa de textos que de verdad lleva columnas: repite el contorno de tres o más ya leídas (el plano firmado de VINCHOS 10
+// dibuja cada columna en su capa y otra vez en «.D1 Texto», y una placa solo en esta). Lo demás que lleve es un marco.
+const CAPA_DE_TEXTO = /texto|text(?!ur)/i, SALVO_TEXTO = new RegExp(CAPAS_NO_COLUMNA_SALVO_MURO.source.replace("|texto|text", ""), "i");
+const deTextoSolo = (capa) => CAPA_DE_TEXTO.test(capa) && !SALVO_TEXTO.test(capa);
 function calcularContornos(items, k, largoMax) {
-  const lista = [];
-  for (const it of items) {
-    if (it.tipo !== "poli" || it.puntos.length < 3 || CAPAS_NO_COLUMNA_SALVO_MURO.test(it.capa)) continue;
+  const lista = [], enTexto = new Map();
+  // Además de las polilíneas, los contornos que forman las líneas sueltas (deLineas).
+  for (const it of [...items, ...contornosDeLineas(items, k, {largoMax: largoMax ?? 3.5, omitir: CAPAS_NO_COLUMNA_SALVO_MURO})]) {
+    if (it.tipo !== "poli" || it.puntos.length < 3) continue;
+    const texto = CAPAS_NO_COLUMNA_SALVO_MURO.test(it.capa);
+    if (texto && !deTextoSolo(it.capa)) continue;
     let pts = it.puntos;
     // Cerrada "a mano": el último vértice repite el primero (placa del módulo 3).
     // Hasta 5 mm de luz entre el primer y el último vértice cuenta como cerrada (placa PL2 de un
@@ -608,10 +874,18 @@ function calcularContornos(items, k, largoMax) {
     const lado = Math.max(c.x1 - c.x0, c.y1 - c.y0), corto = Math.min(c.x1 - c.x0, c.y1 - c.y0);
     // Hasta 2.5 m: las placas en L o T (1.50x1.00 en el módulo 3) también son candidatas; en
     // capas de placas o columnas, hasta 3.5 m (VINCHOS módulo 3: placa en L de 2.69 x 0.50).
-    if (corto < 0.12 * k || lado > (largoMax ?? (CAPAS_ESTRUCTURA.test(it.capa) ? 3.5 : 2.5)) * k) continue;
+    // También en cualquier capa si es una L o T a escuadra de alma de placa (0.15 a 0.35 m): esa forma no la tiene un mueble.
+    const placa = () => [6, 8].includes(pts.length) && esOrtogonal({pts}) && ((t) => t >= 0.145 && t <= 0.355)(espesorDeContorno(pts, k, 1));
+    if (corto < 0.12 * k || (lado > (largoMax ?? (CAPAS_ESTRUCTURA.test(it.capa) ? 3.5 : 2.5)) * k && !(largoMax === null && cerrada && lado <= 3.5 * k && placa()))) continue;
     if (!cerrada && abertura > lado * 0.75) continue;
     if (!esSeccionPosible(pts, c, k)) continue;
-    lista.push({pts, caja: c, area: area(pts), capa: it.capa, muro: CAPAS_MURO.test(it.capa)});
+    if (texto) { if (cerrada) enTexto.set(it.capa, [...(enTexto.get(it.capa) ?? []), {pts, caja: c, area: area(pts), capa: it.capa, muro: false}]); continue; }
+    lista.push({pts, caja: c, area: area(pts), capa: it.capa, muro: CAPAS_MURO.test(it.capa), ...(it.deLineas ? {deLineas: true} : {})});
+  }
+  const leidos = lista.length, repite = (c) => lista.slice(0, leidos).some((q) => ["x0", "x1", "y0", "y1"].every((i) => Math.abs(q.caja[i] - c.caja[i]) < 0.01 * k));
+  for (const suyos of enTexto.values()) {
+    const nuevos = suyos.filter((c) => !repite(c));
+    if (suyos.length - nuevos.length >= 3) lista.push(...nuevos.filter(esOrtogonal));
   }
   return lista;
 }
@@ -641,16 +915,24 @@ function seEnciman(a, b, k) {
 
 // Columnas = contornos que tocan una intersección de ejes de la vista. Si hay
 // varios (columna + tarrajeo + achurado), se toma el de menor área: el concreto.
-export function columnasEnVista(items, vista, k = 1) {
+// descartadas: arreglo donde dejar lo que tocaba un cruce y no se tomó como columna, con su motivo.
+export function columnasEnVista(items, vista, k = 1, descartadas = null) {
   const tol = 0.06 * k, alcance = 0.3 * k;
   // Una columna mide al menos 0.25 m de lado mayor: los cuadraditos menores en un cruce
   // son columnetas o adornos (0.20x0.20 del módulo 3). Y lo que no llega a 0.30 m de largo con
   // menos de 0.20 m de espesor es una columneta de confinamiento del muro (0.13x0.25 de ILO), no
   // una columna del pórtico (E.060 no admite columnas tan delgadas).
+  const delgados = [];
   const candidatos = contornos(items, k).filter((c) => {
     if (c.caja.x0 > vista.caja.x1 || c.caja.x1 < vista.caja.x0 || c.caja.y0 > vista.caja.y1 || c.caja.y1 < vista.caja.y0) return false;
     const lado = Math.max(c.caja.x1 - c.caja.x0, c.caja.y1 - c.caja.y0), corto = Math.min(c.caja.x1 - c.caja.x0, c.caja.y1 - c.caja.y0);
-    return lado >= 0.245 * k && !(lado <= 0.305 * k && corto < 0.195 * k);
+    if (!(lado >= 0.245 * k && !(lado <= 0.305 * k && corto < 0.195 * k))) return false;
+    // Criterio de lectura, no de norma: fuera de una capa de columnas o placas, un rectángulo de menos de 0.15 m se toma por
+    // tabique. La E.060 lo respalda a medias: columna de menos de 0.25 m no se admite (21.6.1.2, del sistema sismorresistente
+    // de pórticos) y el alma de un muro de corte baja de 0.15 m solo en ductilidad limitada, hasta 0.10 m (21.9.3.2). Por
+    // eso lo descartado en un cruce de ejes se avisa (descartadas), no se calla.
+    if (corto < 0.145 * k && c.pts.length === 4 && !CAPAS_ESTRUCTURA.test(c.capa)) { if (!c.muro) delgados.push(c); return false; } // en una capa de muros ya lo dice su nombre
+    return true;
   });
   const columnas = [];
   for (const nodo of vista.intersecciones) {
@@ -658,7 +940,9 @@ export function columnasEnVista(items, vista, k = 1) {
     const puntos = [nodo, ...(nodo.alternos ?? [])];
     const lejania = (c) => Math.min(...puntos.map((p) => (dentro(p, c.pts) ? 0 : distanciaAlContorno(p, c.pts))));
     // Los de capas de muro solo si tocan el cruce (un tramo de muro cercano no es columna).
-    const medidos = candidatos.map((c) => ({c, d: lejania(c)})).filter((m) => m.d <= (m.c.muro ? tol : alcance));
+    let medidos = candidatos.map((c) => ({c, d: lejania(c)})).filter((m) => m.d <= (m.c.muro || m.c.deLineas ? tol : alcance));
+    // Un contorno armado con líneas sueltas solo cuenta donde no hay una polilínea dibujada.
+    if (medidos.some((m) => !m.c.deLineas)) medidos = medidos.filter((m) => !m.c.deLineas);
     if (!medidos.length) continue;
     // Si varios tocan el cruce (columna + tarrajeo + achurado) manda el de menor área: el concreto.
     // Si alguno está en una capa estructural (columnas, placas), ese manda.
@@ -727,13 +1011,21 @@ export function columnasEnVista(items, vista, k = 1) {
       columnas.push({contorno: elegido, nodo, otros: [], d: lejos(nodo), rotulo: r.texto, fuera});
     }
   }
+  columnas.push(...columnasEntreEjes(candidatos, columnas, vista, k));
+  // Lo delgado que toca un cruce sin columna: puede ser una placa de ductilidad limitada. Se avisa con su sitio y medida.
+  if (descartadas) for (const n of vista.intersecciones) {
+    if (columnas.some((col) => col.nodo === n || col.otros.includes(n) || distanciaAlContorno(n, col.contorno.pts) < alcance)) continue;
+    const c = delgados.filter((d) => dentro(n, d.pts) || distanciaAlContorno(n, d.pts) <= tol).sort((a, b) => b.area - a.area)[0];
+    if (c && !descartadas.some((d) => d.id === c)) descartadas.push({id: c, eje: n.ejes.slice().sort().join("/"), x: (c.caja.x0 + c.caja.x1) / 2 / k, y: (c.caja.y0 + c.caja.y1) / 2 / k, b: Math.round((c.caja.x1 - c.caja.x0) / k * 100) / 100, h: Math.round((c.caja.y1 - c.caja.y0) / k * 100) / 100, motivo: "rectángulo de menos de 0.15 m en un cruce de ejes, fuera de una capa de columnas: lo tomé por tabique"});
+  }
   return columnas.map(({contorno, nodo, otros, rotulo, fuera}) => {
     const {caja, pts} = contorno;
     const b = (caja.x1 - caja.x0) / k, h = (caja.y1 - caja.y0) / k;
     const rect = Math.abs(contorno.area / k ** 2 - b * h) < 0.02 * b * h && pts.length === 4;
+    const lados = rect ? null : ladosGirados(pts.map((p) => ({x: p.x / k, y: p.y / k})));
     return {
       x: (caja.x0 + caja.x1) / 2 / k, y: (caja.y0 + caja.y1) / 2 / k,
-      b: Math.round(b * 100) / 100, h: Math.round(h * 100) / 100,
+      b: Math.round(b * 100) / 100, h: Math.round(h * 100) / 100, ...(lados ? {lados} : {}),
       area: Math.round((contorno.area / k ** 2) * 10000) / 10000,
       forma: rect ? "rectangular" : pts.length === 4 ? "trapecio" : formaDeContorno(pts),
       eje: nodo.ejes.slice().sort().join("/"),
@@ -745,6 +1037,45 @@ export function columnasEnVista(items, vista, k = 1) {
       contorno: pts.map((p) => ({x: p.x / k, y: p.y / k})),
     };
   });
+}
+
+// Columnas intermedias: sobre un eje pero lejos de los cruces y sin rótulo (las dos de 0.24x0.50 a media escalera de
+// VINCHOS 3, que el ingeniero sí calcula). Solo rectángulos de tamaño de columna en la misma capa estructural de una
+// columna ya leída en un cruce: esa capa ya demostró que en este plano significa columna.
+function columnasEntreEjes(candidatos, leidas, vista, k) {
+  const capas = new Set(leidas.filter((c) => CAPAS_ESTRUCTURA.test(c.contorno.capa)).map((c) => c.contorno.capa)), nuevas = [];
+  if (!capas.size) return nuevas;
+  const ejes = vista.ejes.filter((e) => !e.suelto).map((e) => { const l = dist(e.p, e.q) || 1; return {e, l, u: {x: (e.q.x - e.p.x) / l, y: (e.q.y - e.p.y) / l}}; });
+  const separacion = ({e, l, u}, c) => {
+    const t = c.pts.map((p) => (p.x - e.p.x) * u.y - (p.y - e.p.y) * u.x), s = c.pts.map((p) => (p.x - e.p.x) * u.x + (p.y - e.p.y) * u.y);
+    if (Math.max(...s) < 0 || Math.min(...s) > l) return Infinity;
+    return Math.min(...t) <= 0 && Math.max(...t) >= 0 ? 0 : Math.min(...t.map(Math.abs));
+  };
+  // Su nudo es propio: el centro llevado a su eje, y el nombre del otro eje más cercano con prima (17/D´). Con el nudo del
+  // cruce vecino había dos columnas con el mismo nombre. Las de una misma fila comparten la prima.
+  // La prima va por cercanía al eje, no por el orden en que se leen: así sale igual en todas las plantas.
+  const nombres = new Set(vista.ejes.map((e) => e.nombre)), filas = [], halladas = [];
+  const nudoPropio = ({e, u}, c) => {
+    const q = {x: (c.caja.x0 + c.caja.x1) / 2, y: (c.caja.y0 + c.caja.y1) / 2}, s = (q.x - e.p.x) * u.x + (q.y - e.p.y) * u.y, nodo = {x: e.p.x + u.x * s, y: e.p.y + u.y * s};
+    const vecino = vista.intersecciones.filter((n) => n.ejes.includes(e.nombre)).sort((a, b) => dist(a, nodo) - dist(b, nodo))[0]; if (!vecino) return null;
+    const otro = vecino.ejes.find((n) => n !== e.nombre), o = ejes.find((x) => x.e.nombre === otro); if (!o) return null;
+    const lejos = (nodo.x - o.e.p.x) * o.u.y - (nodo.y - o.e.p.y) * o.u.x;
+    let fila = filas.find((f) => f.otro === otro && Math.abs(f.lejos - lejos) < 0.3 * k);
+    if (!fila) filas.push(fila = {otro, lejos});
+    return {...nodo, ejes: [e.nombre], fila};
+  };
+  for (const c of candidatos.filter((c) => capas.has(c.capa)).sort((a, b) => a.area - b.area)) {
+    const b = c.caja.x1 - c.caja.x0, h = c.caja.y1 - c.caja.y0;
+    if (c.pts.length !== 4 || !esOrtogonal(c) || Math.min(b, h) < 0.195 * k || Math.max(b, h) > 1.5 * k ) continue;
+    const eje = ejes.map((x) => ({x, d: separacion(x, c)})).filter((m) => m.d <= 0.06 * k).sort((p, q) => p.d - q.d)[0]?.x; if (!eje) continue;
+    if ([...leidas, ...nuevas].some((o) => o.contorno === c || !separadas(o.contorno.caja, c.caja, k))) continue;
+    const lejos = (n) => Math.min(...[n, ...(n.alternos ?? [])].map((q) => (dentro(q, c.pts) ? 0 : distanciaAlContorno(q, c.pts))));
+    if (vista.intersecciones.some((n) => lejos(n) < 0.3 * k)) continue;
+    const nodo = nudoPropio(eje, c); if (nodo) { nuevas.push({contorno: c, nodo, otros: [], d: 0, fuera: true}); halladas.push(nodo); }
+  }
+  for (const f of filas.sort((a, b) => Math.abs(a.lejos) - Math.abs(b.lejos))) { f.nombre = `${f.otro}´`; while (nombres.has(f.nombre)) f.nombre += "´"; nombres.add(f.nombre); }
+  for (const n of halladas) { n.ejes.push(n.fila.nombre); delete n.fila; }
+  return nuevas;
 }
 
 // Rótulos de columnas y placas en la vista: «PL 1», «PL-2», «C3», «CT1» (no «P1», que en
@@ -786,14 +1117,18 @@ export function columnetasEnVista(items, vista, columnas, k = 1) {
   const lista = [];
   for (const c of contornos(items, k)) {
     if (!CAPAS_ESTRUCTURA.test(c.capa)) continue;
-    // Una columneta mide a lo sumo 0.45 m (0.13x0.64 es un tramo de viga o de muro).
-    if (Math.max(c.caja.x1 - c.caja.x0, c.caja.y1 - c.caja.y0) > 0.45 * k) continue;
+    // Hasta 0.45 m, cualquier forma. Más largas (0.50 a 1.20 m), solo con el espesor del muro de soga: son las
+    // «pb… pj» de 0.54x0.13 a 1.09x0.13 de las planillas firmadas (antes se tomaban por tramo de muro).
+    const largo = Math.max(c.caja.x1 - c.caja.x0, c.caja.y1 - c.caja.y0) / k;
+    if (largo > 1.2 || (largo > 0.45 && !(espesorDeContorno(c.pts, k, 1) <= 0.145))) continue;
     if (c.caja.x0 < vista.caja.x0 || c.caja.x1 > vista.caja.x1 || c.caja.y0 < vista.caja.y0 || c.caja.y1 > vista.caja.y1) continue;
     const x = (c.caja.x0 + c.caja.x1) / 2 / k, y = (c.caja.y0 + c.caja.y1) / 2 / k;
     if (columnas.some((col) => Math.abs(col.x - x) < col.b / 2 + 0.02 && Math.abs(col.y - y) < col.h / 2 + 0.02)) continue;
     if (lista.some((o) => Math.abs(o.x - x) < 0.06 && Math.abs(o.y - y) < 0.06)) continue;
     lista.push({
       x, y, b: Math.round(((c.caja.x1 - c.caja.x0) / k) * 100) / 100, h: Math.round(((c.caja.y1 - c.caja.y0) / k) * 100) / 100,
+      // En L o T la caja no es la sección: el concreto se mide con su área, como la planilla («Area»).
+      ...(c.pts.length > 4 && c.area < 0.9 * (c.caja.x1 - c.caja.x0) * (c.caja.y1 - c.caja.y0) && c.area > 0.3 * (c.caja.x1 - c.caja.x0) * (c.caja.y1 - c.caja.y0) /* menos: contorno cruzado */ ? {area: Math.round((c.area / k / k) * 10000) / 10000} : {}),
       contorno: c.pts.map((p) => ({x: p.x / k, y: p.y / k})),
     });
   }
@@ -801,10 +1136,13 @@ export function columnetasEnVista(items, vista, columnas, k = 1) {
 }
 
 // Espesor del alma de una sección en L o T de lados b x h y área A: A = t(b + h - t).
-export function espesorDeSeccion({forma, b, h, area, contorno}) {
+export function espesorDeSeccion({forma, b, h, area, contorno, lados}) {
+  if (lados) return Math.min(lados.b, lados.h);
   if (forma === "rectangular" || forma === "trapecio") return Math.min(b, h);
   // U, C o irregular: por el perímetro, que cuenta el hueco (en L y T da lo mismo que b + h).
   if ((forma === "U" || forma === "irregular") && contorno?.length >= 6) return Math.round(espesorDeContorno(contorno, 1, Math.min(b, h)) * 100) / 100;
+  // Con un ala inclinada la caja no da los largos de las alas (la PL de 1.20x1.20x0.30 salía de 0.25): por el perímetro.
+  if (contorno?.length >= 6 && contorno.some((p, i) => { const q = contorno[(i + 1) % contorno.length], dx = Math.abs(q.x - p.x), dy = Math.abs(q.y - p.y); return Math.min(dx, dy) > 0.05 && Math.hypot(dx, dy) > 0.4; })) return Math.round(espesorDeContorno(contorno, 1, Math.min(b, h)) * 100) / 100;
   const s = b + h, disc = s * s - 4 * area;
   return disc > 0 ? Math.round(((s - Math.sqrt(disc)) / 2) * 100) / 100 : Math.min(b, h);
 }
@@ -817,7 +1155,7 @@ export function espesorDeSeccion({forma, b, h, area, contorno}) {
 // - columna (C): el resto (L 0.40x0.40 o 0.50x0.60, rectangulares).
 export function claseDeSeccion(c) {
   const t = espesorDeSeccion(c);
-  const corto = Math.min(c.b, c.h), largo = Math.max(c.b, c.h);
+  const m = ladosDe(c), corto = Math.min(m.b, m.h), largo = Math.max(m.b, m.h);
   if (c.forma === "rectangular" || c.forma === "trapecio") return largo >= 4 * corto - 1e-6 ? {clase: "placa", prefijo: "PL", espesor: t} : {clase: "columna", prefijo: "C", espesor: t};
   if (corto >= 3 * t - 0.02) return {clase: "placa", prefijo: "PL", espesor: t};
   // Ala larga de 4 espesores o más también es placa (VINCHOS: L 1.50x0.50 y L 1.00x0.50 de 0.25
@@ -884,11 +1222,100 @@ export function columnasDesdePostes(postes = [], {b, h}) {
 
 // Lectura completa de una vista: ejes, columnas y tipos.
 export function leerVista(items, vista, k = 1) {
-  const columnas = columnasEnVista(items, vista, k);
+  const giro = giroDeVista(vista);
+  if (!giro) return leerDerecha(items, vista, k);
+  // Planta girada (lote en esquina, plano orientado al norte): se lee enderezada, para que la sección de
+  // cada columna salga por sus lados y no por la caja que la encierra, y se devuelve en su sitio.
+  const ida = girador(-giro), vuelta = girador(giro);
+  const v = {...vista, ejes: vista.ejes.map((e) => ejeGirado(e, ida)),
+    intersecciones: vista.intersecciones.map((n) => ({...n, ...ida(n), ...(n.alternos ? {alternos: n.alternos.map(ida)} : {})}))};
+  v.caja = cajaDe(v.ejes.flatMap((e) => [e.p, e.q]));
+  const l = leerDerecha(itemsGirados(items, -giro, ida), v, k), poner = (c) => ({...c, ...vuelta(c), ...(c.nodo ? {nodo: vuelta(c.nodo)} : {}), ...(c.contorno ? {contorno: c.contorno.map(vuelta)} : {})});
+  l.ejes = l.ejes.map((e) => ({...e, p: vuelta(e.p), q: vuelta(e.q)}));
+  for (const c of l.columnas) Object.assign(c, poner(c));
+  l.listaColumnetas = l.listaColumnetas.map(poner);
+  if (l.columnasDescartadas) l.columnasDescartadas = l.columnasDescartadas.map(poner);
+  if (l.postes) l.postes = l.postes.map(poner);
+  l.giro = Math.round((giro * 180 / Math.PI) * 10) / 10;
+  return l;
+}
+
+const girador = (a) => { const c = Math.cos(a), s = Math.sin(a); return (p) => ({x: p.x * c - p.y * s, y: p.x * s + p.y * c}); };
+const girados = new WeakMap();
+function itemsGirados(items, a, f) {
+  let m = girados.get(items); if (!m || m.n !== items.length) girados.set(items, m = {n: items.length, por: new Map()});
+  const clave = a; // exacto: con coordenadas de 150 000 m, una millonésima de radián ya corre el plano 15 cm
+  if (!m.por.has(clave)) m.por.set(clave, items.map((it) => ({...it, ...(it.puntos ? {puntos: it.puntos.map(f)} : {}), ...(it.centro ? {centro: f(it.centro)} : {})})));
+  return m.por.get(clave);
+}
+const ejeGirado = (e, f) => ({...e, p: f(e.p), q: f(e.q), ...(e.dp ? {dp: f(e.dp)} : {}), ...(e.dq ? {dq: f(e.dq)} : {})});
+// Giro de todo el dibujo: la dirección (de a 0.25°, módulo 90°) en que va la mayor parte del largo dibujado.
+// 0 salvo que mande con claridad: 3 veces lo que va derecho y un cuarto del total.
+const girosLeidos = new WeakMap();
+export function giroDelDibujo(items) {
+  const previo = girosLeidos.get(items);
+  if (previo?.n === items.length) return previo.giro;
+  const N = 360, cubos = new Float64Array(N), suma = new Float64Array(N); let total = 0;
+  for (const it of items) {
+    if (it.tipo !== "linea" && it.tipo !== "poli") continue;
+    const p = it.puntos;
+    for (let i = 1; i < p.length; i++) {
+      const dx = p[i].x - p[i - 1].x, dy = p[i].y - p[i - 1].y, l = Math.hypot(dx, dy);
+      if (!(l > 0)) continue;
+      const a = ((Math.atan2(dy, dx) % (Math.PI / 2)) + Math.PI / 2) % (Math.PI / 2), c = Math.round((a / (Math.PI / 2)) * N) % N;
+      cubos[c] += l; suma[c] += l * (c === 0 && a > Math.PI / 4 ? a - Math.PI / 2 : a); total += l;
+    }
+  }
+  const peso = (c) => cubos[(c + N - 1) % N] + cubos[c] + cubos[(c + 1) % N], m = cubos.indexOf(Math.max(...cubos));
+  let giro = 0;
+  if (total > 0 && m > 1 && m < N - 1 && peso(m) > 0.25 * total && peso(m) > 3 * peso(0)) { giro = suma[m] / cubos[m]; if (giro > Math.PI / 4) giro -= Math.PI / 2; }
+  girosLeidos.set(items, {n: items.length, giro});
+  return giro;
+}
+// Giro de la grilla en radianes (−45°, 45°]: el de la mayoría de sus ejes (≥ 60 % del largo a ±0.5°). 0 si
+// está derecha, a menos de 0.5°, o si cada eje va por su lado.
+export function giroDeVista(vista) {
+  const ejes = vista.ejes.filter((e) => !e.suelto).map((e) => {
+    let a = Math.atan2(e.q.y - e.p.y, e.q.x - e.p.x) % (Math.PI / 2);
+    if (a > Math.PI / 4) a -= Math.PI / 2; if (a <= -Math.PI / 4) a += Math.PI / 2;
+    return {a, l: dist(e.p, e.q)};
+  });
+  const total = ejes.reduce((s, e) => s + e.l, 0), lejos = (p, q) => { const d = Math.abs(p - q); return Math.min(d, Math.PI / 2 - d); };
+  for (const e of [...ejes].sort((p, q) => q.l - p.l)) {
+    const grupo = ejes.filter((o) => lejos(o.a, e.a) < 0.0088), l = grupo.reduce((s, o) => s + o.l, 0);
+    if (l < 0.6 * total) continue;
+    return Math.abs(e.a) < 0.0088 ? 0 : e.a;
+  }
+  return 0;
+}
+
+// La arquitectura traza el eje por la cara terminada de la columna; el concreto queda a un tarrajeo (1 a 2.5 cm) de él.
+// El ingeniero pone la cara del concreto en el eje (los 9 módulos de ILO y VINCHOS 10 que se dibujan así: 0.000 en su plano de
+// cimentación). Sin esto las cotas no cierran: 0.25 + 3.47 + 0.25 contra 4.00 entre ejes.
+function pegarAlEje(columnas, vista, k) {
+  const ejes = new Map(vista.ejes.map((e) => { const l = dist(e.p, e.q) || 1; return [e.nombre, {p: {x: e.p.x / k, y: e.p.y / k}, n: {x: -(e.q.y - e.p.y) / l, y: (e.q.x - e.p.x) / l}}]; }));
+  let n = 0;
+  for (const c of columnas) {
+    let movida = false;
+    for (const nombre of c.eje.split("/")) {
+      const e = ejes.get(nombre); if (!e || !(c.contorno?.length >= 3)) continue;
+      const t = c.contorno.map((p) => (p.x - e.p.x) * e.n.x + (p.y - e.p.y) * e.n.y), a = Math.min(...t), b = Math.max(...t);
+      const d = a > 0 ? a : b < 0 ? b : 0; if (Math.abs(d) < 0.004 || Math.abs(d) > 0.025) continue;
+      const mover = (p) => ({x: p.x - e.n.x * d, y: p.y - e.n.y * d});
+      c.contorno = c.contorno.map(mover); Object.assign(c, mover(c)); movida = true;
+    }
+    if (movida) n++;
+  }
+  return n;
+}
+
+function leerDerecha(items, vista, k) {
+  const descartadas = [], columnas = columnasEnVista(items, vista, k, descartadas);
   // Orden de lectura de abajo hacia arriba e izquierda a derecha; id por posición.
   columnas.sort((p, q) => (Math.abs(p.y - q.y) > 0.3 ? p.y - q.y : p.x - q.x));
   columnas.forEach((c, i) => { c.id = `C${i + 1}`; });
   const conTarrajeo = quitarTarrajeo(columnas);
+  const alEje = pegarAlEje(columnas, vista, k);
   const tipos = tiposDeColumna(columnas);
   const ejes = vista.ejes.map((e) => ({nombre: e.nombre, p: {x: e.p.x / k, y: e.p.y / k}, q: {x: e.q.x / k, y: e.q.y / k}, inclinado: (() => { const a = Math.abs(Math.atan2(e.q.y - e.p.y, e.q.x - e.p.x)) % (Math.PI / 2); return Math.min(a, Math.PI / 2 - a) > 0.01; })()})); // > 0.6°: un trazo apenas torcido no es eje inclinado
   // Bloque de cada columna: una junta sísmica separa el módulo en edificios distintos.
@@ -897,7 +1324,9 @@ export function leerVista(items, vista, k = 1) {
     titulo: vista.titulo,
     ejes,
     columnas, tipos,
+    ...(alEje ? {pegadasAlEje: alEje} : {}), // columnas cuya cara terminada estaba en el eje: el concreto se llevó a él
     ...(conTarrajeo ? {tarrajeo: conTarrajeo} : {}), // columnas dibujadas con su tarrajeo, ya descontado
+    ...(descartadas.length ? {columnasDescartadas: descartadas.map(({id, ...d}) => d)} : {}), // para avisar
     listaColumnetas: columnetasEnVista(items, vista, columnas, k),
     get columnetas() { return this.listaColumnetas.length; },
     // Solo sin columnas: lo que hay en los cruces, dudoso (postes de una estructura liviana).

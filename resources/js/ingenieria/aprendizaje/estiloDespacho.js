@@ -35,7 +35,7 @@ export const AGREGABLES = {cimentacion: {muro: "murosCimentacion", columneta: "c
 
 const SIN_DIBUJO = /texto|text|cota|acot|dim|eje|axis|achur|hatch|titul|rotulo|lamina|cuadro|niveles?$/i;
 // Unidades del dibujo por la burbuja de los ejes: mm (radio ≥ 40), cm (≥ 4) o m.
-const escalaDe = (radio) => (radio >= 40 ? 1000 : radio >= 4 ? 100 : 1);
+const escalaDe = (radio) => (radio >= 80 ? 1000 : radio >= 4 ? 100 : 1);
 const largoDe = (pts) => pts.slice(1).reduce((s, p, i) => s + Math.hypot(p.x - pts[i].x, p.y - pts[i].y), 0);
 export const FRACCION_PRESENTE = 0.02;
 const MIN_PLANOS = 2;

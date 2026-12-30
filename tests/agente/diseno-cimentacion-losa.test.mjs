@@ -127,8 +127,8 @@ const total = (met, item) => met.partidas.find((p) => p.item === item && !p.titu
 
 test('el metrado trae el acero de zapatas y viguetas que está dibujado, y las vigas de cimentación', () => {
   const met = metradoEstructuras(modelo());
-  // Z1 1.50x2.00: en B, (2 − 0.15)/0.15 + 1 = 13 varillas de 1.35 + 0.30; en L, 10 de 1.85 + 0.30.
-  cerca(total(met, '02.03.02.02'), (13 * 1.65 + 10 * 2.15) * 1.55, 0.01, 'acero de zapatas');
+  // Z1 1.50x2.00: en B, (2 − 0.15)/0.15 + 1 = 13 varillas de 1.35 + 0.60 (gancho de 0.30 por extremo); en L, 10 de 1.85 + 0.60.
+  cerca(total(met, '02.03.02.02'), (13 * 1.95 + 10 * 2.45) * 1.55, 0.01, 'acero de zapatas');
   cerca(total(met, '02.03.03.01'), 4 * 0.25 * 0.5, 1e-6, 'vigas de cimentación');
   const losa = met.partidas.find((p) => p.item === '02.03.11.03');
   assert.ok(losa.filas.some((f) => f.diametro === '1/2"' && f.varillas === 10 && f.longitud === 4), 'barra corrida del plano');
@@ -139,7 +139,7 @@ test('cada losa se metra con su propio dibujo y el piso no depende de los paños
   const met = metradoEstructuras(modelo());
   cerca(total(met, '02.03.11.02'), (40 - 1.2 - 0.09) + (60 - 1.2 - 0.09), 0.01, 'entrepiso + techo');
   cerca(total(met, '02.01.04.01'), 100 - 5 * 0.13 - 0.09, 0.01, 'nivelación: área de la planta');
-  cerca(total(met, '02.02.03.01'), 3.5 * 0.4 * 0.8, 1e-6, 'cimiento sin la zapata');
+  cerca(total(met, '02.02.03.01'), 3.5 * 0.4 * 0.7, 1e-6, 'cimiento sin la zapata (con zapatas el despacho usa 0.70 de alto)');
   cerca(total(met, '02.03.09.01'), 2 * 5 * 0.13 * 0.2, 1e-6, 'vigueta de amarre en los dos niveles');
 });
 
@@ -195,7 +195,8 @@ test('las zapatas cargan los niveles que el agente leyó aunque el formulario es
   const area = (c) => c.zapatas.reduce((t, z) => t + z.B * z.L, 0);
   const uno = plantaDe(1), tres = plantaDe(3);
   assert.deepEqual([uno.pisos, tres.pisos], [1, 3]);
-  assert.ok(area(tres) > 2.5 * area(uno), `${area(tres)} contra ${area(uno)}`);
+  // No llega a 3 veces: con un piso manda el tamaño mínimo constructivo del despacho.
+  assert.ok(area(tres) > 2 * area(uno), `${area(tres)} contra ${area(uno)}`);
   assert.equal(plantaDe(3, {niveles: 2}).pisos, 2, 'el dato del ingeniero manda');
   assert.ok(tres.zapatas.every((z) => z.acero.x && z.acero.y));
 });

@@ -2,6 +2,7 @@
 // columnas con el ACI": el agente responde con los artículos leídos en el texto de cada reglamento
 // (criterios/normasPorElemento.js) y, si ya hay láminas, comprueba las medidas dibujadas.
 
+import {ladosDe} from "../../analisis/orientacionColumna.js";
 import {CODIGOS, ELEMENTOS, codigoDe, elementoDe, textoNorma, verificarElemento} from "../../criterios/normasPorElemento.js";
 
 const m2 = (x) => Number(x).toFixed(2);
@@ -13,11 +14,11 @@ export function medidasDelModelo(modelo, elemento) {
   if (!modelo) return [];
   const unicos = (lista, clave) => [...new Map(lista.map((x) => [clave(x), x])).values()];
   if (elemento === "columna") {
-    return unicos((modelo.columnas ?? []).filter((c) => c.b && c.h && !esPlaca(c)), (c) => `${c.tipo}|${m2(c.b)}x${m2(c.h)}`)
+    return unicos((modelo.columnas ?? []).map((c) => ({...c, ...ladosDe(c)})).filter((c) => c.b && c.h && !esPlaca(c)), (c) => `${c.tipo}|${m2(c.b)}x${m2(c.h)}`)
       .map((c) => ({nombre: `${c.tipo ?? "columna"} ${m2(c.b)}x${m2(c.h)}`, medidas: {b: c.b, h: c.h}}));
   }
   if (elemento === "muro") {
-    return unicos((modelo.columnas ?? []).filter((c) => c.b && c.h && esPlaca(c)), (c) => `${c.tipo}|${m2(c.b)}x${m2(c.h)}`)
+    return unicos((modelo.columnas ?? []).map((c) => ({...c, ...ladosDe(c)})).filter((c) => c.b && c.h && esPlaca(c)), (c) => `${c.tipo}|${m2(c.b)}x${m2(c.h)}`)
       .map((c) => ({nombre: `${c.tipo ?? "placa"} ${m2(c.b)}x${m2(c.h)}`, medidas: {t: c.espesor ?? Math.min(c.b, c.h), ...(modelo.alturaPiso ? {altura: modelo.alturaPiso} : {})}}));
   }
   if (elemento === "viga") {

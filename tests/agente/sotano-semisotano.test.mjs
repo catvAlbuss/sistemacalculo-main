@@ -124,3 +124,9 @@ test("edificio9: sótano −4.55 (leyenda) y semisótano −1.75 (por orden), mu
   assert.deepEqual([libre.A, libre.E, libre["1"]], [10.4, 7.9, 19.5]);
   assert.ok(Math.abs(libre["3"] - 18.32) < 0.1);
 });
+
+test("muro de sótano: con el primer piso elevado llega a su losa, no a la vereda", () => {
+  const niveles = [{nombre: "SÓTANO", cota: -4.55}, {nombre: "SEMISÓTANO", cota: -1.75}], m = muroDeSotano(niveles, {tope: 1.67});
+  assert.deepEqual(m.alturas, [2.8, 3.42]);
+  assert.ok(detalleMuroSotano({sotanos: niveles, muro: m}).primitivas.some((p) => /\+1\.67 1° PISO/.test(p.value ?? "")));
+});

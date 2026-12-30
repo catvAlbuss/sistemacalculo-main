@@ -99,6 +99,8 @@ export function nombrePlanoLamina(tipos) {
 
 // Rótulo del despacho en la esquina inferior derecha del marco: casillas con su etiqueta
 // y los campos que llena rotulo.js (textoEnCasilla). f escala todo con el tamaño del marco.
+// Letra mínima del rótulo: la de toda la lámina (1.8 mm impresos en el marco de 41 m; laminasPlantilla.LETRA_MINIMA_MM).
+const LETRA_ROTULO = (1.8 * 41) / 841;
 export function rotuloDespacho(marco) {
   const w = marco.x1 - marco.x, h = marco.y1 - marco.y, f = Math.min(w / 41, h / 28.7);
   const W = 8.6 * f, g = 0.2 * f;
@@ -106,21 +108,21 @@ export function rotuloDespacho(marco) {
   // Rótulo de un expediente técnico: entidad, proyecto y ubicación; los responsables con su cargo
   // (proyectista, revisor y dibujante, con su CIP); plano y especialidad; escala, fecha, revisión y lámina.
   const filas = [
-    {alto: 0.65, celdas: [{ancho: 1, etiqueta: "ENTIDAD / PROPIETARIO", campos: [["entidad", 0.13, 1]]}]},
-    {alto: 0.95, celdas: [{ancho: 1, etiqueta: "PROYECTO", campos: [["proyecto", 0.1, 3]]}]},
-    {alto: 0.6, celdas: [{ancho: 1, etiqueta: "UBICACIÓN", campos: [["ubicacion", 0.08, 1], ["codigos", 0.07, 1]]}]},
-    {alto: 0.8, celdas: [
-      {ancho: 0.36, etiqueta: "PROYECTISTA", campos: [["especialista", 0.08, 1], ["cip", 0.08, 1]]},
-      {ancho: 0.36, etiqueta: "REVISÓ", campos: [["revisor", 0.08, 1], ["cipRevisor", 0.08, 1]]},
-      {ancho: 0.28, etiqueta: "DIBUJÓ", campos: [["dibujante", 0.08, 2]]},
-    ]},
+    {alto: 0.7, celdas: [{ancho: 1, etiqueta: "ENTIDAD / PROPIETARIO", campos: [["entidad", 0.13, 1]]}]},
+    {alto: 1.1, celdas: [{ancho: 1, etiqueta: "PROYECTO", campos: [["proyecto", 0.1, 3, 6]]}]},
+    {alto: 0.65, celdas: [{ancho: 1, etiqueta: "UBICACIÓN", campos: [["ubicacion", 0.09, 1], ["codigos", 0.09, 1]]}]},
     {alto: 0.85, celdas: [
-      {ancho: 0.62, etiqueta: "PLANO", campos: [["plano", 0.085, 3]]},
+      {ancho: 0.36, etiqueta: "PROYECTISTA", campos: [["especialista", 0.09, 2], ["cip", 0.09, 1]]},
+      {ancho: 0.36, etiqueta: "REVISÓ", campos: [["revisor", 0.09, 2], ["cipRevisor", 0.09, 1]]},
+      {ancho: 0.28, etiqueta: "DIBUJÓ", campos: [["dibujante", 0.09, 2, 4]]},
+    ]},
+    {alto: 0.95, celdas: [
+      {ancho: 0.62, etiqueta: "PLANO", campos: [["plano", 0.09, 3, 5]]},
       {ancho: 0.38, etiqueta: "ESPECIALIDAD", campos: [["especialidad", 0.1, 1]]},
     ]},
     {alto: 0.9, celdas: [
-      {ancho: 0.22, etiqueta: "ESCALA", campos: [["escala", 0.085, 1]]},
-      {ancho: 0.28, etiqueta: "FECHA", campos: [["fecha", 0.085, 1]]},
+      {ancho: 0.22, etiqueta: "ESCALA", campos: [["escala", 0.09, 1]]},
+      {ancho: 0.28, etiqueta: "FECHA", campos: [["fecha", 0.09, 1]]},
       {ancho: 0.14, etiqueta: "REV.", campos: [["revision", 0.12, 1]]},
       {ancho: 0.36, etiqueta: "LÁMINA", campos: [["lamina", 0.3, 1]]},
     ]},
@@ -136,14 +138,14 @@ export function rotuloDespacho(marco) {
     fila.celdas.forEach((c, i) => {
       const cw = c.ancho * W;
       if (i > 0) lineas.push(line(L.LAMINA, [x, bot], [x, top]));
-      const pad = 0.06 * f, he = 0.065 * f;
-      etiquetas.push(text(L.LAMINA, [x + pad, top - pad - he / 2], `${c.etiqueta}:`, he, 0, "izq"));
-      let y = top - pad - he - 0.06 * f;
-      for (const [campo, alto, lineasCampo] of c.campos) {
+      const pad = 0.06 * f, he = LETRA_ROTULO * f;
+      etiquetas.push(text(L.LAMINA, [x + pad, top - pad - he], `${c.etiqueta}:`, he, 0, "izq"));
+      let y = top - pad - he - 0.1 * f;
+      for (const [campo, alto, lineasCampo, lineasMax] of c.campos) {
         const a = alto * f;
         // Lámina: el código grande, centrado en su casilla.
         const yCampo = campo === "lamina" ? (top + bot) / 2 - he / 2 : y - a * 0.6;
-        campos.push({campo, x: x + pad + (campo === "lamina" ? cw * 0.18 : 0), y: yCampo, alto: a, ancho: cw - 2 * pad - (campo === "lamina" ? cw * 0.18 : 0), lineas: lineasCampo, interlineado: a * 1.45, capa: L.LAMINA});
+        campos.push({campo, x: x + pad + (campo === "lamina" ? cw * 0.18 : 0), y: yCampo, alto: a, ancho: cw - 2 * pad - (campo === "lamina" ? cw * 0.18 : 0), lineas: lineasCampo, ...(lineasMax ? {lineasMax} : {}), minimo: LETRA_ROTULO * f, interlineado: a * 1.45, capa: L.LAMINA});
         y -= a * 1.45 * lineasCampo + 0.03 * f;
       }
       x += cw;
@@ -157,6 +159,8 @@ export function rotuloDespacho(marco) {
   return {caja: {x0: X0 - g, y0: marco.y, x1: marco.x1, y1: ys1 + g}, lineas, etiquetas, campos};
 }
 export const SELLO_PROPUESTA = "PROPUESTA – REQUIERE REVISIÓN";
+// Solo lo pone agente/skills/emision.js, cuando no falta nada y el ingeniero colegiado lo declara.
+export const SELLO_CONSTRUCCION = "PARA CONSTRUCCIÓN";
 
 // Especificaciones técnicas y resumen de parámetros sísmicos con los datos del proyecto.
 // Lo que falta se escribe "POR DEFINIR" (nunca el valor de otro proyecto).
@@ -201,26 +205,34 @@ export function lineasIrregularidad(irregularidades = null) {
   });
 }
 
-export function notasTecnicas({sismo = {}, df = null, hz = null, cimentacion = "platea", conCimiento = true, conAlbanileria = true, altura = null, losaTecho = true, qadm = null, resultados = null, pedidosCliente = [], irregularidades = null} = {}) {
-  const p = sismo ?? {};
+// Un renglón largo, en varios de hasta n letras (sangrados), para no ensanchar el bloque de notas.
+function partirLinea(t, n) {
+  const out = [];
+  let r = "";
+  for (const w of String(t).split(/\s+/)) { if (r && r.length + w.length + 1 > n) { out.push(r); r = `  ${w}`; } else r = r ? `${r} ${w}` : w; }
+  return r ? [...out, r] : out;
+}
+
+export function notasTecnicas({conPlacas = false, sismo = {}, df = null, hz = null, cimentacion = "platea", conCimiento = true, conAlbanileria = true, altura = null, losaTecho = true, qadm = null, resultados = null, pedidosCliente = [], supuestos = [], irregularidades = null} = {}) {
+  const p = sismo ?? {}, liviana = cimentacion === "liviana"; // postes sin columnas de concreto
   const falta = (q) => `${q} = POR DEFINIR (completar en Datos del proyecto)`;
   const sismicos = [p.Z !== undefined && `Z=${f2(p.Z)}`, p.U !== undefined && `U=${f1(p.U)}`, p.S !== undefined && `S=${f2(p.S)}`, p.Tp !== undefined && `Tp=${f2(p.Tp)}`, p.TL !== undefined && `TL=${f1(p.TL)}`].filter(Boolean);
   const bloques = [
     ["ESPECIFICACIONES TÉCNICAS", null],
     ["1) CONCRETOS", [
       ...(conCimiento ? [`${CRITERIOS.concreto.cimientoCorrido} en cimiento corrido.`, `${CRITERIOS.concreto.sobrecimiento} en sobrecimiento.`, `${CRITERIOS.concreto.falsaZapata} donde haga falta llegar al estrato del EMS.`] : []),
-      `Concreto f'c=${CRITERIOS.concreto.columnas} kg/cm² en ${cimentacion === "platea" ? "platea de cimentación" : "zapatas y vigas de cimentación"}, columnas, vigas y losas.`,
+      ...(liviana ? [] : [`Concreto f'c=${CRITERIOS.concreto.columnas} kg/cm² en ${cimentacion === "platea" ? "platea de cimentación" : "zapatas y vigas de cimentación"}, columnas, vigas y losas.`]),
       ...(conAlbanileria ? [`Concreto f'c=${CRITERIOS.concreto.columnetas} kg/cm² en columnetas de confinamiento.`] : []),
       "Cemento Portland tipo I.",
     ]],
-    ["2) ACERO DE REFUERZO", ["Acero ASTM A615 - G60, fy=4200 kg/cm²."]],
+    [liviana ? "2) ESTRUCTURA LIVIANA" : "2) ACERO DE REFUERZO", liviana ? ["Postes, cubierta y anclajes: material y sección POR DEFINIR por el proyectista."] : ["Acero ASTM A615 - G60, fy=4200 kg/cm²."]],
     ["3) SUELO", [
-      `Tipo de cimentación: ${cimentacion === "platea" ? "platea de cimentación" : "zapatas"}${conCimiento ? " y cimiento corrido" : ""}${hz ? `; ${cimentacion === "platea" ? "espesor" : "peralte"} Hz=${f2(hz)} m` : cimentacion === "platea" ? "" : "; peralte Hz según el cuadro de zapatas"}.`,
-      df !== null && df !== undefined ? `Profundidad de desplante Df=${f2(df)} m desde el nivel de terreno natural.` : "Profundidad de desplante Df = POR DEFINIR (estudio de suelos).",
+      liviana ? "Tipo de cimentación: cimiento corrido de muros; el apoyo de los postes, POR DEFINIR." : `Tipo de cimentación: ${cimentacion === "platea" ? "platea de cimentación" : "zapatas"}${conCimiento ? " y cimiento corrido" : ""}${hz ? `; ${cimentacion === "platea" ? "espesor" : "peralte"} Hz=${f2(hz)} m` : cimentacion === "platea" ? "" : "; peralte Hz según el cuadro de zapatas"}.`,
+      liviana ? null : df !== null && df !== undefined ? `Profundidad de desplante Df=${f2(df)} m desde el nivel de terreno natural.` : "Profundidad de desplante Df = POR DEFINIR (estudio de suelos).",
       Number(qadm) > 0 ? `Presión admisible q adm=${(Number(qadm) / 10).toFixed(2)} kg/cm² (Estudio de Mecánica de Suelos).` : "Presión admisible: verificar el Estudio de Mecánica de Suelos.",
       sismicos.length ? `Parámetros sísmicos: ${sismicos.join(", ")}` : "Parámetros sísmicos: POR DEFINIR (zona, suelo y categoría).",
-    ]],
-    ["4) RECUBRIMIENTOS (E.060 7.7.1)", ["Platea, zapatas y vigas de cimentación: 7.5 cm.", "Columnas y vigas peraltadas: 4 cm.", "Vigas chatas, losas aligeradas y macizas: 2 cm."]],
+    ].filter(Boolean)],
+    ...(liviana ? [] : [["4) RECUBRIMIENTOS (E.060 7.7.1)", ["Platea, zapatas y vigas de cimentación: 7.5 cm.", "Columnas y vigas peraltadas: 4 cm.", "Vigas chatas, losas aligeradas y macizas: 2 cm."]]]),
     ["5) SOBRECARGAS (E.020)", sobrecargas(p.categoria, losaTecho)],
     ["6) JUNTA SÍSMICA (E.030)", juntaSismica(altura)],
     ...(conAlbanileria ? [["7) ALBAÑILERÍA", ["Ladrillo tipo IV 9x13x24 cm, 30% de vacíos; f'm=65 kg/cm².", "Mortero 1:5 (cemento:arena); junta de 1.5 cm."]]] : []),
@@ -228,6 +240,8 @@ export function notasTecnicas({sismo = {}, df = null, hz = null, cimentacion = "
       // Normas que rigen el diseño, con su versión: lo que el revisor pide ver en la lámina.
       "- Normas: E.020 (2006), E.030 (ver parámetros), E.050 (2018), E.060 (2009), E.070 (2006) del RNE.",
       ...pedidosCliente.map((t) => `- A pedido del propietario: ${t}`)]],
+    // Todos, y los conflictos primero: el tope de 7 callaba los últimos (en un edificio con sótano, el «SIN SISMO»).
+    ...(supuestos.length ? [["SUPUESTOS POR CONFIRMAR:", [...new Set(supuestos)].sort((a, b) => /^CONFLICTO/.test(b) - /^CONFLICTO/.test(a)).flatMap((t) => partirLinea(`- ${t}`, 92))]] : []),
     ["RESUMEN DE PARÁMETROS SÍSMICOS (E.030)", null],
     ["", [
       p.Z !== undefined ? `Z=${f2(p.Z)}(ZONA ${p.zona})` : falta("Z"),
@@ -238,10 +252,10 @@ export function notasTecnicas({sismo = {}, df = null, hz = null, cimentacion = "
       // Lo que es de norma va completo, como en el cuadro del despacho; lo que sale del análisis
       // (T, C, desplazamientos, derivas) queda indicado sin inventar valores.
       "C=2.5 para T<Tp; C=2.5(Tp/T) para Tp<T<TL; C=2.5(Tp·TL/T²) para T>TL",
-      ...(irregularidades && Number.isFinite(irregularidades.Ia) && Number.isFinite(irregularidades.Ip)
+      ...(liviana ? ["R: según el sistema de la estructura liviana, POR DEFINIR"] : irregularidades && Number.isFinite(irregularidades.Ia) && Number.isFinite(irregularidades.Ip)
         ? [`Ro=${RO_PORTICOS} (pórticos de concreto armado, X e Y); Ia=${f2(irregularidades.Ia)}, Ip=${f2(irregularidades.Ip)} (revisión E.030 del análisis)`,
           `R=Ro·Ia·Ip=${(RO_PORTICOS * irregularidades.Ia * irregularidades.Ip).toFixed(2)}`]
-        : [`Ro=${RO_PORTICOS} (pórticos de concreto armado, X e Y); Ia=1.00, Ip=1.00 (estructura regular: verificar)`, `R=Ro·Ia·Ip=${RO_PORTICOS.toFixed(2)}`]),
+        : [`Ro=${RO_PORTICOS} (pórticos de concreto armado, X e Y${conPlacas ? "; CON PLACAS, POR CONFIRMAR: dual 7, muros 6" : ""}); Ia=1.00, Ip=1.00 (${conPlacas ? "verificar" : "estructura regular: verificar"})`, `R=Ro·Ia·Ip=${RO_PORTICOS.toFixed(2)}`]),
       ...(resultados && (resultados.Tx || resultados.Ty)
         ? [`Período T: Tx=${f3(resultados.Tx)} s, Ty=${f3(resultados.Ty)} s (análisis modal espectral)`,
           `Cortante basal dinámico: Vx=${f2(resultados.Vx)} tonf, Vy=${f2(resultados.Vy)} tonf`,
@@ -251,6 +265,8 @@ export function notasTecnicas({sismo = {}, df = null, hz = null, cimentacion = "
     ["CUADRO DE IRREGULARIDAD (E.030-2018, Tablas N° 8 y 9)", null],
     ["", [...lineasIrregularidad(irregularidades), ...(irregularidades?.lista?.length ? [] : ["(Sin análisis sísmico: se verifica con el análisis espectral.)"])]],
   ];
+  let numero = 0; // correlativo: un bloque que no aplica no deja un salto en la numeración
+  for (const b of bloques) if (/^\d+\) /.test(b[0])) b[0] = b[0].replace(/^\d+/, String(++numero));
   const h = 0.1, ht = 0.14, paso = h * 1.6;
   const prim = [];
   let y = 0;
