@@ -75,6 +75,13 @@ export function ubicarSinEncimar({valor, h, preferido, zona = null, ocupadas = [
   return {x: preferido.x, y: preferido.y, h, valor, libre: false};
 }
 
+// Lo mismo con el rótulo a 90° (un paño más largo que ancho): se gira la planta, se busca y se devuelve girado.
+export function ubicarGirado({preferido, zona, ocupadas = [], segmentos = [], ...resto}) {
+  const g = (q) => ({x: q.y, y: -q.x});
+  const s = ubicarSinEncimar({...resto, preferido: g(preferido), zona: zona?.map(g) ?? null, ocupadas: ocupadas.map((c) => ({...c, x0: c.y0, x1: c.y1, y0: -c.x1, y1: -c.x0})), segmentos: segmentos.map((q) => q.map(([x, y]) => [y, -x]))});
+  return {...s, x: -s.y, y: s.x, rot: 90};
+}
+
 // ¿El segmento a–b pasa por la caja? (recorte de Liang–Barsky)
 export function segmentoCruzaCaja([a, b], c, aire = 0) {
   const x0 = c.x0 - aire, x1 = c.x1 + aire, y0 = c.y0 - aire, y1 = c.y1 + aire, dx = b[0] - a[0], dy = b[1] - a[1];

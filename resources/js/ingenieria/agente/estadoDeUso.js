@@ -162,7 +162,8 @@ export function estadoDeUso({modelo = null, datos = {}, coherencia = null, encim
   // Lo que depende del sótano y sigue abierto aunque el muro y los pórticos se resuelvan (EDIFICIO 9).
   const cotasS = (modelo.sotanos ?? []).map((q) => q.cota).filter(Number.isFinite), pisoHondo = cotasS.length ? Math.min(...cotasS) : null;
   if (pisoHondo !== null && Number(c.df) > 0 && -Number(c.df) > pisoHondo) add("Cimentación y sótano", "no cumple", `Df = ${Number(c.df).toFixed(2)} m queda por encima del piso más profundo (${pisoHondo.toFixed(2)} m)`, "da en Datos del proyecto un Df por debajo de ese piso, con el estudio de suelos");
-  if (modelo.murosSinColumneta?.length) add("Columnetas en muros largos", "falta", `${modelo.murosSinColumneta.map((m) => `eje ${m.eje}: ${Number(m.largo).toFixed(2)} m`).join(", ")} de muro sin columneta en medio (E.070 20.1b: hasta 5 m)`, "pide en el chat «propón columnetas» y confírmalas");
+  const largosSin = (modelo.murosSinColumneta ?? []).filter((m) => m.largo > 5.005); // 5.00 m justos cumplen
+  if (largosSin.length) add("Columnetas en muros largos", "falta", `${largosSin.map((m) => `eje ${m.eje}: ${Number(m.largo).toFixed(2)} m`).join(", ")} de muro sin columneta en medio (E.070 20.1b: hasta 5 m)`, "pide en el chat «propón columnetas» y confírmalas");
   const sueltos = modelo.vigas?.length ? (modelo.cimientoCorrido?.tramos ?? []).filter((t) => !t.eje && !t.concreto && t.largo >= 2.5) : [];
   if (sueltos.length) add("Muros fuera de eje", "supuesto", `${sueltos.length} de 2.50 m o más (el mayor, ${Math.max(...sueltos.map((t) => t.largo)).toFixed(2)} m) no tienen elevación con sus columnetas y su solera`, "confirma su arriostre con el detalle de tabiquería (E.070)");
   if (modelo.sotanos?.length && !modelo.huecosSotanoConfirmados) add("Huecos de las losas sobre sótanos", "supuesto", "rampa, ductos y doble altura no están confirmados", "confírmalos con la arquitectura");

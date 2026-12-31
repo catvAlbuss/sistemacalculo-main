@@ -56,7 +56,7 @@ export function afirmaciones(s) {
   if (Number.isFinite(s.altura)) hay(`${s.techo ? "alero" : "techo"} +${s.altura.toFixed(2)}`, new RegExp(`\\+\\s*${numero(s.altura)}`));
   for (const c of s.columnas ?? []) {
     hay(`columna ${c.tipo}`, new RegExp(`^${esc(c.tipo)}$`));
-    if (c.refuerzo) hay(`${c.tipo} ${c.refuerzo}`, new RegExp(esc(String(c.refuerzo).replace(/\s+/g, "")).replace(/Ø/g, "\\s*Ø\\s*")));
+    if (c.refuerzo) hay(`${c.tipo} ${c.refuerzo}`, new RegExp(esc(String(c.refuerzo).replace(/\s+/g, "")).replace(/Ø|\\\+/g, "\\s*$&\\s*"))); // «8Ø3/4" + 2Ø5/8"», con o sin espacios
   }
   for (const [k, v] of Object.entries(s.sismo ?? {})) {
     if (!["Z", "U", "S", "Tp"].includes(k) || v === undefined || v === null) continue;

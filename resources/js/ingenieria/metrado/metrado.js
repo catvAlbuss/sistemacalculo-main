@@ -184,6 +184,7 @@ function metrar(modelo, {terminos = {}} = {}) {
   const vh = modelo.vigaPeralte ?? CRITERIOS.vigas.peraltaMinimo;
   const altoMuros = Math.max(0.5, (modelo.techo ?? 3) - niveles * vh); // columnetas: muro de cada nivel
   const notas = [];
+  let soleraPorConfirmar = 0;
   const partidas = [titulo("02", "ESTRUCTURAS"), titulo("02.01", "MOVIMIENTO DE TIERRAS")];
 
   // ---- 02.01 Movimiento de tierras ----
@@ -279,6 +280,18 @@ function metrar(modelo, {terminos = {}} = {}) {
       partida("02.02.04.01", `CONCRETO EN SOBRECIMIENTO, ${CRITERIOS.concreto.sobrecimiento.toUpperCase()}`, "m3", tramos.map((t, i) => tramoSC(t, i, {largo: largoSC(t), ancho: M.ladrillo(t.espesor ?? 0.15), alto: sc})), scObs),
       partida("02.02.04.02", "ENCOFRADO Y DESENCOFRADO EN SOBRECIMIENTOS", "m2", tramos.map((t, i) => tramoSC(t, i, {largo: largoSC(t), alto: sc, veces: 2})), `${scObs} Dos caras.`),
       partida("02.02.04.03", "CURADO DEL CONCRETO EN SOBRECIMIENTO", "m2", tramos.map((t, i) => tramoSC(t, i, {largo: largoSC(t), alto: sc, veces: 2})), `${scObs} Dos caras.`));
+  }
+
+  // Sin cimiento corrido, el primer muro puede nacer sobre una losa (el cuarto de bombas sobre la cisterna): lleva su
+  // sobrecimiento igual (planilla firmada de VINCHOS 15), con el largo ya medido en su planta.
+  const sobreLosa = tramos.length ? [] : modelo.cimientoCorrido?.sobreLosa ?? [];
+  if (sobreLosa.length) {
+    const sc = M.sobrecimiento.alto, obs = `Muros que nacen sobre la losa (no llevan cimiento corrido): largo medido en su planta, sin puertas, columnas ni columnetas; alto ${m2(sc)} de la planilla del despacho.`;
+    const filas = (extra) => sobreLosa.map((t, i) => fila(nombreTramo(t, i, "sobrecimiento"), {largo: t.largo, alto: sc, ...extra(t), ...terminoTramo(t, i, "sobrecimiento")}));
+    partidas.push(titulo("02.02.04", "SOBRECIMIENTOS"),
+      partida("02.02.04.01", `CONCRETO EN SOBRECIMIENTO, ${CRITERIOS.concreto.sobrecimiento.toUpperCase()}`, "m3", filas((t) => ({ancho: M.ladrillo(t.espesor ?? 0.15)})), obs),
+      partida("02.02.04.02", "ENCOFRADO Y DESENCOFRADO EN SOBRECIMIENTOS", "m2", filas(() => ({veces: 2})), `${obs} Dos caras.`),
+      partida("02.02.04.03", "CURADO DEL CONCRETO EN SOBRECIMIENTO", "m2", filas(() => ({veces: 2})), `${obs} Dos caras.`));
   }
 
   // ---- 02.03 Concreto armado ----
@@ -538,17 +551,26 @@ function metrar(modelo, {terminos = {}} = {}) {
   const muro1 = tramos.reduce((s, t) => s + t.largo, 0), ocupan = (l) => (l ?? []).reduce((s, c) => s + Math.max(c.b, c.h), 0);
   const libreVsa = muro1 > 0 ? Math.min(1, Math.max(0.7, 1 - ocupan(modelo.columnetas) / muro1)) : 1;
   const libreAzotea = r4(Math.max(0, (modelo.murosAzotea ?? 0) - ocupan(modelo.columnetasAzotea)));
-  const vsa = tramos.length ? [...tramos.map((t) => ({eje: t.eje, largo: r4(t.largo * libreVsa), n: vecesMuro, b: M.ladrillo(t.espesor ?? 0.15)})),
+  // Lo que dibujan los pórticos manda (decisión del usuario, 31/12/2026): la planilla repite la lámina, solera por solera
+  // y piso por piso. Los muros que no caen en ningún pórtico no tienen solera dibujada: van en una fila aparte, sin
+  // sumar, con sus metros por confirmar. Sin ninguna dibujada se estima por el largo de los muros, como antes.
+  const dibujadas = tramos.length ? modelo.vsa ?? [] : [], ejesVsa = new Set(dibujadas.map((v) => v.eje));
+  const espesorEje = (e) => { const t = tramos.filter((q) => q.eje === e).sort((p, q) => q.largo - p.largo)[0]; return M.ladrillo(t?.espesor ?? 0.15); };
+  const metrosSinPortico = dibujadas.length ? r4(tramos.filter((t) => !ejesVsa.has(t.eje)).reduce((q, t) => q + t.largo, 0) * libreVsa * vecesMuro) : 0;
+  const vsa = dibujadas.length ? [...dibujadas.map((v) => ({eje: v.eje, nombre: v.hastial ? "hastial" : v.nombre === "muro" ? (niveles > 1 ? `muro, piso ${v.nivel}` : "muro") : v.nombre, largo: v.largo, n: 1, b: espesorEje(v.eje)})),
+    ...(libreAzotea > 1 ? [{eje: null, nombre: "parapeto de azotea", largo: libreAzotea, n: 1}] : [])] : tramos.length ? [...tramos.map((t) => ({eje: t.eje, largo: r4(t.largo * libreVsa), n: vecesMuro, b: M.ladrillo(t.espesor ?? 0.15)})),
     // Hastial alto: la segunda solera que dibuja el pórtico, a la altura del alero.
     ...(modelo.vsa ?? []).filter((v) => v.hastial).map((v) => ({eje: v.eje, nombre: "hastial", largo: v.largo, n: 1})),
     ...(libreAzotea > 1 ? [{eje: null, nombre: "parapeto de azotea", largo: libreAzotea, n: 1}] : [])] : vsaVanos;
+  soleraPorConfirmar = metrosSinPortico;
   if (vsa.length) {
     // Solera del diseño E.070 (la mayor de los muros), si se aplicó; si no, la del despacho.
     const S = modelo.soleraE070 ? {...M.vsa, barras: modelo.soleraE070.barras.n, barra: modelo.soleraE070.barras.barra} : M.vsa;
     const nombre = (v) => `${v.eje ? `Eje ${v.eje} ` : ""}VSa-(${(v.b ?? S.b).toFixed(2)}x${S.h.toFixed(2)})${v.nombre ? ` sobre ${v.nombre}` : ""}`;
-    const pv = (f) => propuesta(f, tramos.length ? "vigueta corrida sobre los tabiques de cada nivel: confirma los muros de los pisos de arriba" : "largo del paño de muro sobre el vano: confírmalo con el pórtico");
+    const pv = (f) => propuesta(f, dibujadas.length ? "solera dibujada en el pórtico" : tramos.length ? "vigueta corrida sobre los tabiques de cada nivel: confirma los muros de los pisos de arriba" : "largo del paño de muro sobre el vano: confírmalo con el pórtico");
     partidas.push(titulo("02.03.09", "VIGUETAS DE AMARRE"),
-      partida("02.03.09.01", `CONCRETO PARA VIGUETAS DE AMARRE F'C=${CRITERIOS.concreto.columnetas} KG/CM2`, "m3", vsa.map((v) => pv(fila(nombre(v), {simil: v.n ?? 1, largo: v.largo, ancho: v.b ?? S.b, alto: S.h})))),
+      partida("02.03.09.01", `CONCRETO PARA VIGUETAS DE AMARRE F'C=${CRITERIOS.concreto.columnetas} KG/CM2`, "m3", [...vsa.map((v) => pv(fila(nombre(v), {simil: v.n ?? 1, largo: v.largo, ancho: v.b ?? S.b, alto: S.h}))),
+        ...(metrosSinPortico > 1 ? [propuesta(fila("POR CONFIRMAR: muros fuera de los pórticos", {simil: 0, largo: metrosSinPortico, ancho: S.b, alto: S.h}), `${m2(metrosSinPortico)} m de solera de muros que ningún pórtico dibuja: NO están sumados. Confirma si llevan solera.`)] : [])]),
       partida("02.03.09.02", "ENCOFRADO Y DESENCOFRADO EN VIGUETAS", "m2", vsa.map((v) => pv(fila(nombre(v), {simil: v.n ?? 1, largo: v.largo, alto: S.h, veces: 2})))),
       partida("02.03.09.03", `ACERO EN VIGUETAS FY=${FY} KG/CM2`, "kg", vsa.flatMap((v) => [
         pv(filaAcero(`${nombre(v)}: ${S.barras}Ø${S.barra}`, {simil: v.n ?? 1, longitud: Math.max(0, v.largo - 2 * S.recubrimiento), gancho: S.anclaje, varillas: S.barras, diametro: S.barra})),
@@ -707,6 +729,7 @@ function metrar(modelo, {terminos = {}} = {}) {
   if (propuestas) notas.push(`${propuestas} partidas con filas propuestas por el agente con criterios del despacho (marcadas): revísalas y corrige en la vista previa lo que no corresponda.`);
   const sinPortico = ctas.filter((g) => g.fuente === "muro").reduce((t, g) => t + g.n, 0);
   if (sinPortico) notas.push(`${sinPortico} columneta(s) fuera de los pórticos dibujados: llevan el alto del muro (${altoMuros.toFixed(2)} m).`);
+  if (soleraPorConfirmar > 1) notas.push(`Viga solera: se mide la que dibujan los pórticos. Faltan sumar, por confirmar, ${m2(soleraPorConfirmar)} m de muros que ningún pórtico dibuja (E.070: todo muro confinado lleva su solera).`);
   if (platea) notas.push(`Acero de platea: Ø${cim.platea?.acero?.barra ?? M.platea.barra} @${(cim.platea?.acero?.sep ?? M.platea.separacion).toFixed(2)} en ${M.platea.capas} capas (superior e inferior), en cada dirección; cada capa contada una sola vez.`);
 
   const met = {proyecto: modelo.proyecto, partidas, resumen: resumenDe(partidas), notas};

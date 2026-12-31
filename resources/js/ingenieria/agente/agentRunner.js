@@ -46,7 +46,7 @@ export const SYSTEM_PROMPT = [
   "Usa herramientas; no inventes datos ni resultados. Lee el 'Estado actual'; si el pedido es vago, sigue su siguiente paso.",
   "Casa o vivienda: casa_primer_nivel (por defecto frente 8, fondo 20, 3 dormitorios, 2 baños, cochera).",
   "Láminas de estructuras: plano_estructuras (sin conservar). Paso a paso: construir_estructura; respuesta a su pregunta pendiente: accion=responder. Ejes y columnas: leer_estructura. Vistas: vistas_plano.",
-  "Proponer: proponer_estructura. Metrado: metrar_estructura. Memoria de cálculo (después del metrado): memoria_calculo. Corrección del ingeniero: corregir_estructura. Hz, Df, zona, suelo, categoría: datos_proyecto. Encimados: revisar_laminas. Borrar: quitar_laminas. ¿En qué vamos?: estado_proyecto.",
+  "Proponer: proponer_estructura. Metrado: metrar_estructura. Memoria (tras el metrado): memoria_calculo. Avisos: resolver_pendientes. Corrección del ingeniero: corregir_estructura. Hz, Df, zona, suelo, categoría: datos_proyecto. Encimados: revisar_laminas. Borrar: quitar_laminas. ¿En qué vamos?: estado_proyecto.",
   "Decisión de experto no dicha ni decidida: preguntar_ingeniero (2-4 opciones, recomienda una y di por qué).",
   "Revisión de ingeniería (riesgos, luces, secciones): analizar_proyecto. Ver una vista o lámina como imagen: mirar_plano.",
   "Nunca digas que algo se hizo si no devolvió ok. Los hechos de las herramientas ya los ve el ingeniero: no los copies, interprétalos.",
@@ -198,6 +198,13 @@ export function rutasDirectas(texto, memoria = null) {
   if (rutas.every((r) => r?.tool)) return rutas.filter((r, i) => rutas.findIndex((q) => q.tool === r.tool && JSON.stringify(q.args) === JSON.stringify(r.args)) === i);
   return null;
 }
+const ADVERTENCIAS = "(advertencias?|errores|error|alertas?|avisos?|pendientes?|observaciones|problemas?|supuestos?|fallas?|incumplimientos?)";
+export function pideResolver(t) {
+  if (t.length > 110 || /\b(textos?|letras?|cotas?|rotulos?|encimad\w*|metrado|planilla|excel|logo|guardar|abrir|archivo|clientes?|de cliente)\b/.test(t)) return false;
+  if (/^\W*(por que|como|cuando|donde|explica)\b/.test(t)) return false;
+  return new RegExp(`\\b(soluciona\\w*|solucion\\w*|resuelv\\w*|resolver\\w*|arregl\\w*|corri\\w*|correg\\w*|subsan\\w*|levant\\w*|deshaz|deshacer|cuales son|muestra\\w*|lista\\w*|que)\\b.*\\b(${ADVERTENCIAS}|(lo|los|las) que (no cumplen?|estan? mal|falla\\w*)|arreglos)\\b`).test(t)
+    && !/\b(vigas?|columnas? de|zapatas?|losa|escalera)\b.*\d/.test(t);
+}
 function rutaExacta(texto, memoria) {
   const t = sinTildes(texto).trim();
   // Datos del proyecto dichos en el chat (Hz, Df, zona, suelo, categoría, ubicación): se leen del
@@ -225,6 +232,8 @@ function rutaExacta(texto, memoria) {
     return {tool: "columnetas", args: {accion: "confirmar", ...(numeros.length ? {numeros} : {})}};
   }
   // «Emite los planos para construcción», «¿están aptos para construir?», «¿qué falta para construir?».
+  // «Soluciona las advertencias», «arregla lo que no cumple»: con un elemento o una medida es otra corrección.
+  if (pideResolver(t)) return {tool: "resolver_pendientes", args: /\b(deshaz|deshacer|revierte)/.test(t) ? {accion: "deshacer"} : /\b(cuales|que (advertencias|errores|pendientes)|lista\w*|muestra\w*)\b/.test(t) ? {accion: "ver"} : {}};
   if (/\b(emit\w*|apt[oa]s?|list[oa]s?|falta\w*|sello)\b.*\bconstru(ir|ccion)\b/.test(t) && !/\b(memoria|detalle)\b/.test(t)) return {tool: "emitir_construccion", args: {}};
   if (/\bcolumnetas?\b/.test(t)) {
     const med = /(\d+(?:[.,]\d+)?)\s*(?:cm|m)?\s*(?:x|×|por)\s*(\d+(?:[.,]\d+)?)/.exec(t);
@@ -461,7 +470,7 @@ export const DIBUJAN = {
   plano_estructuras: "Creando las láminas de estructuras", construir_estructura: "Construyendo la estructura",
   corregir_estructura: "Aplicando tu corrección y redibujando las láminas", datos_proyecto: "Guardando los datos y redibujando las láminas",
   cambiar_elemento: "Rediseñando el elemento y redibujando", aplicar_rigidez: "Aplicando la propuesta y redibujando", aplicar_diseno: "Aplicando el diseño a las láminas",
-  columnetas: "Ubicando las columnetas y redibujando", verificar_albanileria: "Verificando los muros (E.070)", metrar_estructura: "Sacando el metrado", memoria_calculo: "Preparando la memoria de cálculo",
+  columnetas: "Ubicando las columnetas y redibujando", verificar_albanileria: "Verificando los muros (E.070)", resolver_pendientes: "Resolviendo las advertencias y redibujando", metrar_estructura: "Sacando el metrado", memoria_calculo: "Preparando la memoria de cálculo",
   editar_laminas: "Editando la lámina", anotar_lamina: "Agregando a la lámina", quitar_laminas: "Quitando las láminas", revisar_laminas: "Revisando las láminas", modelo_analisis: "Armando el modelo de análisis",
 };
 export const cederAlNavegador = () => new Promise((r) => (typeof requestAnimationFrame === "function" ? requestAnimationFrame(() => setTimeout(r, 0)) : setTimeout(r, 0)));

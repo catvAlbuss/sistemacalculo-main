@@ -3,6 +3,7 @@
 // con esa medida. Puro: aquí se entiende el pedido, se guarda y se aplica a la lectura; las medidas se
 // respetan aunque no cumplan (el diseño lo dice, no las agranda por su cuenta).
 //
+// Acero de una columna sin tocar su medida: {elemento: "acero_columna", As (cm²), cruces}.
 // Cambio: {elemento: "viga"|"columna"|"zapata"|"viga_cimentacion", b, h, eje?, entre?: [n1, n2], planta?, cruces?: ["3/B"…]}
 // b = medida en X (columna, zapata) o ancho (viga); h = medida en Y o peralte. Metros.
 
@@ -81,6 +82,7 @@ export function agregarCambio(lista, nuevo) {
   return [...quedan, nuevo];
 }
 export function textoCambio(c) {
+  if (c.elemento === "acero_columna") return `acero de la${c.cruces.length > 1 ? "s" : ""} columna${c.cruces.length > 1 ? "s" : ""} ${c.cruces.join(", ")}: ${c.As.toFixed(1)} cm² o más`;
   const s = `${c.b.toFixed(2)}x${c.h.toFixed(2)} m`;
   if (c.elemento === "viga") return `viga del eje ${c.eje}${c.entre ? ` entre ${c.entre.join(" y ")}` : ""}${c.planta ? ` (${c.planta})` : ""} de ${s}`;
   if (c.elemento === "viga_cimentacion") return `vigas de cimentación de ${s}`;
@@ -126,11 +128,16 @@ export function contornoConMedidas(c, columnas, {b, h}) {
 
 // Columnas con sus cambios y sus tipos (C1, PL1…) vueltos a numerar. Devuelve las mismas si no hay cambios.
 export function columnasConCambios(columnas, cambios) {
-  const suyos = cambios.filter((c) => c.elemento === "columna");
-  if (!suyos.length) return columnas;
+  const suyos = cambios.filter((c) => c.elemento === "columna"), aceros = cambios.filter((c) => c.elemento === "acero_columna");
+  if (aceros.length) columnas = columnas.map((c) => { const q = c.clase !== "placa" && aceros.findLast((x) => x.cruces.some((y) => mismoCruce(y, c.eje))); return q ? {...c, aceroPedido: q.As} : c; });
+  if (!suyos.length) { if (aceros.length) tiposDeColumna(columnas); return columnas; }
   let toco = false;
+  // En un mismo cruce puede haber una columna y una placa (la C2 y el núcleo del ascensor en 2/B): la medida pedida es
+  // de la más parecida a ella. Aplicarla a las dos dejaba el núcleo de 2.45x3.31 convertido en una columna.
+  const lejos = (c, q) => Math.abs(c.b - q.b) + Math.abs(c.h - q.h);
+  const esSuya = (c, q) => q.cruces.some((x) => mismoCruce(x, c.eje) && !columnas.some((o) => o !== c && mismoCruce(x, o.eje) && lejos(o, q) < lejos(c, q) - 1e-6));
   const nuevas = columnas.map((c) => {
-    const cambio = suyos.findLast((q) => q.cruces.some((x) => mismoCruce(x, c.eje)));
+    const cambio = suyos.findLast((q) => esSuya(c, q));
     if (!cambio || !(c.contorno?.length >= 3)) return c;
     const contorno = contornoConMedidas(c, columnas, cambio);
     if (!contorno) return c;

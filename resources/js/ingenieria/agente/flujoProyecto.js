@@ -49,6 +49,7 @@ const A = {
   memoria: {texto: "Memoria de cálculo", herramienta: "memoria_calculo", pedido: "Genera la memoria de cálculo", detalle: "En Word, con las mismas secciones y acero de las láminas y el metrado."},
   revisar: {texto: "Revisar como ingeniero", herramienta: "revisar_norma", pedido: "Revisa como ingeniero", detalle: "Los 15 puntos de la norma: qué cumple y qué falta."},
   aprender: {texto: "Aprende de mis correcciones", herramienta: "aprender_correcciones", pedido: "Aprende de mis correcciones", detalle: "Si corregiste la cimentación a mano, aprendo tu criterio."},
+  resolver: {texto: "Resolver advertencias", herramienta: "resolver_pendientes", pedido: "Soluciona las advertencias", detalle: "Arreglo lo que la norma resuelve, vuelvo a verificar y te pregunto lo demás."},
   ordenar: {texto: "Ordenar la lámina", herramienta: "revisar_laminas", pedido: "Revisa las láminas", args: {corregir: true}, detalle: "Textos encimados y fuera de lámina."},
   estado: {texto: "¿En qué vamos?", herramienta: "estado_proyecto", pedido: "¿En qué vamos?"},
 };
@@ -80,13 +81,15 @@ export function siguientePaso(memoria = {}, lectura = "vacio", {disenoPendiente 
 export function sugerencias(memoria = {}, lectura = "vacio", {conAnalisis = true} = {}) {
   const e = estadoDelProyecto(memoria, lectura, {conAnalisis});
   if (!e.hecho.plano) return [];
-  if (!e.conAnalisis) return e.hecho.laminas ? [...(e.hecho.metrado ? [] : [A.metrado]), A.revisar, A.ordenar, A.aprender, A.estado].slice(0, 4) : [A.laminas, A.pasoAPaso, A.estado];
+  // Con algo que no cumple, lo primero es resolverlo.
+  const resolver = e.hecho.laminas && memoria.estadoDeUso?.nivel === "NO_USAR" ? [A.resolver] : [];
+  if (!e.conAnalisis) return e.hecho.laminas ? [...resolver, ...(e.hecho.metrado ? [] : [A.metrado]), A.revisar, A.ordenar, A.aprender, A.estado].slice(0, 4) : [A.laminas, A.pasoAPaso, A.estado];
   // El informe, cuando falta, ya es el botón grande: no se repite en las sugerencias.
   if (!e.hecho.laminas) return [A.todo, A.laminas, A.pasoAPaso, A.estado];
   const lista = [A.revisar, A.ordenar, A.aprender, A.estado];
   if (!e.hecho.analisis) lista.unshift(A.analizar);
   if (!e.hecho.metrado) lista.splice(1, 0, A.metrado);
-  return lista.slice(0, 4);
+  return [...resolver, ...lista].slice(0, 4);
 }
 
 // Acciones del menú inicial: las tres principales y el resto en «más acciones».
@@ -94,4 +97,4 @@ export const ACCIONES_PRINCIPALES = [A.todo, A.laminas, A.metrado, A.memoria];
 export const MAS_ACCIONES = [A.pasoAPaso, {texto: "Proponer la estructura", herramienta: "proponer_estructura", pedido: "Analiza este plano y propón la estructura", detalle: "Qué estructura conviene y por qué, sin dibujar."}, A.revisar, A.ordenar, A.aplicar, A.aprender,
   {texto: "Justificar el diseño", herramienta: "justificar", pedido: "Justifica el diseño", detalle: "Cada decisión con su norma, de dónde salió y qué alternativas había."},
   {texto: "Norma por elemento", herramienta: "norma_elemento", pedido: "¿Qué pide la norma para cada elemento?", detalle: "E.060, ACI 318 y Eurocódigo 2 con el artículo leído en el texto."},
-  {texto: "Abrir Análisis Estructural", herramienta: "abrir_analisis", pedido: "Abre análisis estructural", detalle: "Con el modelo que armé desde la arquitectura."}];
+  {texto: "Abrir Análisis Estructural", herramienta: "abrir_analisis", pedido: "Abre análisis estructural", detalle: "Con el modelo que armé desde la arquitectura."}, A.resolver];

@@ -13,6 +13,9 @@ test('una línea por el medio del texto lo tacha; la que subraya, la que pasa le
   assert.equal(textosTachados(t, [linea(2, -1, 2, 1)]).length, 1);
   assert.equal(textosTachados(t, [linea(-1, 0.2, 5, 0.2)]).length, 1);
   assert.equal(textosTachados(t, [linea(-1, 0.02, 5, 0.02)]).length, 0, 'un subrayado no tacha');
+  // Las puntas y los bordes también son letras: antes se dejaba sin mirar un décimo del largo y un cuarto de la altura.
+  assert.equal(textosTachados(t, [linea(0.3, -1, 0.3, 1)]).length, 1);
+  assert.equal(textosTachados(t, [linea(-1, 0.08, 5, 0.08)]).length, 1);
   assert.equal(textosTachados(t, [linea(6, -1, 6, 1)]).length, 0);
   assert.equal(textosTachados(t, [linea(2, -1, 2, 1, 'EJES')]).length, 0);
   assert.equal(textosTachados(t, [linea(-900, -900, 900, 905)]).length, 0, 'una diagonal larga no llena la rejilla');

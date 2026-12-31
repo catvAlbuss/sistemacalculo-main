@@ -75,13 +75,20 @@ function ampliacion(it, hMin, nominal) {
 }
 
 export function componerPaqueteLaminas(datos) {
-  // La escala mayor de los pórticos chicos que no agrega una hoja; si todas la agregan, la mayor.
+  // La escala mayor de los pórticos chicos que no agrega una hoja ni deja fuera un detalle que con la escala normal
+  // sí entraba (con pórticos a 1/25 se perdían cinco: recubrimientos, ganchos, estribos…). Si ninguna cumple las
+  // dos cosas, la que menos detalles pierde sin agregar hoja; si todas la agregan, la mayor.
   const vistas = new Map(), primera = componer(datos, vistas);
   if (!primera.mayores.length) return primera.paquete;
-  const base = componer(datos, vistas, primera.nominalPortico).paquete.hojas.length;
-  if (primera.paquete.hojas.length <= base) return primera.paquete;
-  for (const s of primera.mayores.slice(1)) { const {paquete} = componer(datos, vistas, s); if (paquete.hojas.length <= base) return paquete; }
-  return primera.paquete;
+  const base = componer(datos, vistas, primera.nominalPortico), hojas = base.paquete.hojas.length;
+  let mejor = null;
+  for (const [i, s] of primera.mayores.entries()) {
+    const c = i ? componer(datos, vistas, s) : primera;
+    if (c.paquete.hojas.length > hojas) continue;
+    if (c.fuera.length <= base.fuera.length) return c.paquete;
+    if (!mejor || c.fuera.length < mejor.fuera.length) mejor = c;
+  }
+  return (mejor ?? primera).paquete;
 }
 
 function componer({contenidos, marco, escalaPlanos = 1, reparto = repartoDespacho(), proyecto = "", letraMinima = null}, vistas, fijada = null) {
@@ -227,16 +234,6 @@ function componer({contenidos, marco, escalaPlanos = 1, reparto = repartoDespach
     const hoja = nuevaHoja();
     colocar(hoja, it);
   }
-  // Cuadros repetidos en las láminas donde el ingeniero también los pone (pórticos), solo si caben.
-  for (const it of items.filter((x) => x.repetible)) {
-    for (const hoja of hojas) {
-      if (!reparto.cuadrosCon.some((t) => hoja.tipos.has(t)) || hoja.tipos.has(it.tipo)) continue;
-      if (hoja.tipos.has("cimentacion")) continue;
-      const copia = {...it};
-      if (lugar(hoja.libres, copia.w, copia.h)) colocar(hoja, copia);
-    }
-  }
-
   // Detalles estándar del despacho (relleno): en el hueco que quede, primero en la lámina de su
   // familia (los de columna con la cimentación, los de losa con el aligerado) y si no en la más
   // vacía. Nunca abren una lámina: si no caben, no van (como el ingeniero, que llena lo que sobra).
@@ -252,7 +249,22 @@ function componer({contenidos, marco, escalaPlanos = 1, reparto = repartoDespach
     const fams = [].concat(it.familia ?? []);
     const pref = (hoja) => { const i = fams.findIndex((t) => hoja.tipos.has(t)); return i < 0 ? fams.length : i; };
     const orden = [...hojas].sort((a, b) => pref(a) - pref(b) || ocupacion(a) - ocupacion(b));
-    for (const hoja of orden) if (colocar(hoja, it)) break;
+    if (orden.some((hoja) => colocar(hoja, it)) || !it.conTitulo || it.contenido.sinEscala) continue;
+    // Sin hueco a su escala: a la siguiente estándar, hasta la mitad (la letra no baja del mínimo impreso).
+    for (const den of DENOMINADORES.map((d) => 50 / d).filter((e) => e < it.escala - 1e-9 && e >= it.escala / 2 - 1e-9).sort((a, b) => b - a)) {
+      const v = aEscala(it, den), menor = {...it, escala: den, caja: v.caja, cw: v.cw, ch: v.ch, acomodado: v.primitivas, w: Math.max(v.cw * den, it.ancho), h: v.ch * den + it.banda};
+      if (orden.some((hoja) => colocar(hoja, menor))) break;
+    }
+  }
+  // Cuadros repetidos en las láminas donde el ingeniero también los pone (pórticos), solo si caben: una copia no le
+  // quita el sitio a un detalle que va una sola vez.
+  for (const it of items.filter((x) => x.repetible)) {
+    for (const hoja of hojas) {
+      if (!reparto.cuadrosCon.some((t) => hoja.tipos.has(t)) || hoja.tipos.has(it.tipo)) continue;
+      if (hoja.tipos.has("cimentacion")) continue;
+      const copia = {...it};
+      if (lugar(hoja.libres, copia.w, copia.h)) colocar(hoja, copia);
+    }
   }
   // Tablas generales (desarrollo, traslapes, ganchos, ubicación de empalmes, desencofrado,
   // encuentros): el ingeniero las repite en cada lámina para que cada una se lea sola en obra
@@ -267,6 +279,10 @@ function componer({contenidos, marco, escalaPlanos = 1, reparto = repartoDespach
       if (lugar(hoja.libres, it.w, it.h)) colocar(hoja, {...it});
     }
   }
+
+  // Lo que no entró en ninguna lámina: nunca en silencio.
+  const puestos = new Set(hojas.flatMap((hoja) => hoja.colocados.map((c) => c.it.id)));
+  const fuera = items.filter((it) => !puestos.has(it.id)).map((it) => it.contenido.titulo ?? it.id);
 
   const resultado = hojas.map((hoja, i) => {
     const ox = hoja.ox;
@@ -289,6 +305,6 @@ function componer({contenidos, marco, escalaPlanos = 1, reparto = repartoDespach
   });
   const paquete = {hojas: resultado, formato: {ancho: w, alto: h, unidades: "metros de dibujo", origen: formato.origen ?? "marco del despacho", referencia: formato.referencia ?? null},
     reparto: {familias: reparto.familias, aprendido: reparto.aprendido, modulos: reparto.modulos},
-    avisos: []};
-  return {paquete, nominalPortico, mayores};
+    avisos: fuera.length ? [`Sin sitio en las láminas (${fuera.length}): ${fuera.join("; ")}. Agrégalos en otra lámina si el proyecto los necesita.`] : []};
+  return {paquete, nominalPortico, mayores, fuera};
 }

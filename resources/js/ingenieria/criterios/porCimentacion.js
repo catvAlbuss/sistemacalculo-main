@@ -27,3 +27,16 @@ export function armadoDelDespacho({b, h, forma, clase} = {}, tipo = null) {
   if (As < 0.01 * m * M * 1e4) return null;
   return {n: grupos.reduce((s, g) => s + g.n, 0), grupos, As, texto: grupos.map((g) => `${g.n}Ø${g.barra}`).join(" + "), modulos: a.n};
 }
+
+// Acero que pidió el ingeniero (o el que pide la carga axial) para una columna: la varilla más delgada con que entra en
+// una fila, a 12 cm o más entre ejes, en número par. Nunca menos que `base` (el mínimo de la norma o el del despacho).
+export function conAceroPedido(c, base) {
+  const As = Number(c?.aceroPedido), areaBase = base?.As ?? (base?.n ?? 0) * CM2['5/8"'];
+  if (!(As > 0) || As <= areaBase + 0.01 || c.clase === "placa" || !(c.b > 0 && c.h > 0)) return base;
+  const perimetro = 2 * (c.b + c.h - 0.16), caben = Math.max(4, 2 * Math.floor(perimetro / 0.12 / 2)); // 0.16: recubrimiento, estribo y media varilla por lado
+  for (const barra of ['5/8"', '3/4"', '1"']) {
+    const n = Math.max(4, 2 * Math.ceil(As / CM2[barra] / 2 - 1e-9));
+    if (n <= caben) return {n, grupos: [{n, barra}], As: n * CM2[barra], texto: `${n}Ø${barra}`, cuantia: Math.round((n * CM2[barra]) / (c.b * c.h * 100) * 10) / 10, pedido: As};
+  }
+  return base; // no entra: la columna se agranda; la verificación sigue diciendo que no cumple
+}

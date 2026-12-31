@@ -1,7 +1,7 @@
 // El rótulo de un paño busca primero un sitio que no cruce líneas del dibujo (bastones, bordes de viga, ejes).
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {ubicarSinEncimar, segmentoCruzaCaja, segmentosDeLineas, cajaPrimitivaTexto} from '../../resources/js/ingenieria/laminas/colocarTextos.js';
+import {ubicarSinEncimar, ubicarGirado, segmentoCruzaCaja, segmentosDeLineas, cajaPrimitivaTexto} from '../../resources/js/ingenieria/laminas/colocarTextos.js';
 
 const zona = [{x: 0, y: 0}, {x: 4, y: 0}, {x: 4, y: 3}, {x: 0, y: 3}];
 
@@ -46,4 +46,16 @@ test('si ningún hueco cabe entero se usa el rótulo en renglones cortos, y sin 
   const forzado = ubicarSinEncimar({valor: 'Paño 01\\PE=20CM (6 VIG.)', variantes: [corto], h: 0.12, preferido: {x: 2, y: 1.5}, zona, segmentos: tupido});
   assert.equal(forzado.valor, 'Paño 01\\PE=20CM (6 VIG.)');
   assert.ok(forzado.libre && forzado.sinCruces === false);
+});
+
+test('un paño más largo que ancho lleva su rótulo a 90°, con el número de viguetas, dentro de él y sin tocar nada', () => {
+  // ILO 10, paño 01: 1.44 m de ancho con el acero y sus llamadas; derecho solo cabía el nombre.
+  const zona = [{x: 10, y: 5}, {x: 11, y: 5}, {x: 11, y: 7.5}, {x: 10, y: 7.5}], segmentos = [[[10.35, 5], [10.35, 7.5]]], ocupadas = [{x0: 10.4, y0: 6, x1: 10.5, y1: 6.5, h: 0.1}];
+  const pedido = {valor: 'Paño 01 · E=20CM (3 VIG.)', h: 0.12, preferido: {x: 10.5, y: 6.2}, zona, segmentos, ocupadas}, r = ubicarGirado(pedido);
+  assert.equal(ubicarSinEncimar(pedido).libre, false, 'derecho no cabe');
+  assert.equal(r.libre, true);
+  assert.equal(r.rot, 90);
+  const c = cajaPrimitivaTexto({type: 'text', value: r.valor, h: r.h, at: [r.x, r.y], rot: r.rot});
+  assert.ok(c.x0 >= 10.35 && c.x1 <= 11 && c.y0 >= 5 && c.y1 <= 7.5, JSON.stringify(c));
+  assert.ok(c.x0 >= 10.5 || c.y0 >= 6.5 || c.y1 <= 6);
 });

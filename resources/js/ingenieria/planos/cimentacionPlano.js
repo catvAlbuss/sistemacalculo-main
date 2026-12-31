@@ -1233,11 +1233,14 @@ export function planoCimientoCorrido({lectura, items, caja, k = 1}, opciones = {
   const espesorFijo = Number(opciones.espesorMuro) > 0 ? Number(opciones.espesorMuro) : null;
   if (espesorFijo && opciones.pesoMuro === undefined) o.pesoMuro = 1.8 * espesorFijo;
   const muros = murosDelEdificio({columnas: lectura.columnas, items, k});
-  const base = primitivasBase(lectura.ejes, lectura.columnas, {achurado: "solido", extra: bordesDeParasoles(o.parasoles), muros: muros.tramos}); // columnas rellenas, como el expediente
-  const {h} = base;
   const qLinea = o.pisos * ((o.cargaMuerta + o.cargaViva) * o.anchoTributario + o.pesoMuro * o.alturaPiso);
   // El expediente usa 0.60 x 0.80 como mínimo constructivo; si la carga pide más, más.
   const ancho = Math.max(CRITERIOS.cimientoCorrido.ancho, Math.ceil(((1.1 * qLinea) / o.qadm) / 0.05) * 0.05);
+  // El cimiento sobresale de las columnas de borde: los ejes y sus cotas empiezan pasado ese filo, que rozaba la
+  // letra de la cadena de adentro (VINCHOS 7, «4.05»).
+  const filoCimiento = muros.tramos.flatMap((t) => { const v = Math.max(ancho, t.espesor + 0.1) / 2; return [t.a, t.b].flatMap((p) => [-v, v].map((d) => ({x: p.x + t.adentro.x * d, y: p.y + t.adentro.y * d}))); });
+  const base = primitivasBase(lectura.ejes, lectura.columnas, {achurado: "solido", extra: [...bordesDeParasoles(o.parasoles), ...filoCimiento], muros: muros.tramos}); // columnas rellenas, como el expediente
+  const {h} = base;
   const prim = dibujarParasoles(o.parasoles, {cimiento: true});
   const columnas = lectura.columnas;
 
@@ -1251,8 +1254,14 @@ export function planoCimientoCorrido({lectura, items, caja, k = 1}, opciones = {
   // también bajo las puertas (planilla firmada de ILO 11: 2 × 25.04 m a lo largo de los puestos).
   const sobrePostes = columnas.length >= 3 && columnas.every((c) => c.desdePoste && Math.min(c.b, c.h) < 0.2);
   if (sobrePostes) tramos.push(...amarresDePostes(columnas, tramos, centroide));
+  const continuo = opciones.cimientoContinuo ?? (sobrePostes || cimientoContinuo(o.suelo, o.tipoCimentacion));
+  const vanos = vanosDeCuadro(items, k);
+  // Fachada que solo es una puerta entre dos placas: no hay muro del que colgar el cimiento, pero también la cruza (VINCHOS 3,
+  // ejes A y D). Sin la puerta (su hoja o su cuadro del mismo ancho) es un lado abierto y no lleva nada.
+  const conPuerta = (h) => muros.puertas.some((p) => distSeg(p, h.a, h.b) < 0.25) || vanos.some((v) => /^P/i.test(v.codigo) && distSeg(v, h.a, h.b) <= CUADRO_A_MURO && Math.abs(v.ancho - h.largo) <= 0.12);
+  if (continuo && !sobrePostes) tramos.push(...huecosDeFachada({columnas, huella, tramos}).filter(conPuerta).map((h) => ({...h, amarre: true, exterior: true, conPuerta: true, corte: 3, adentro: haciaAdentro(h, centroide)})));
   const {piezas, fraccionSobrecimiento} = largosDeCimiento({tramos, abiertos, columnas, columnetas: opciones.columnetas ?? [], zapatas: o.zapatas ?? [],
-    continuo: opciones.cimientoContinuo ?? (sobrePostes || cimientoContinuo(o.suelo, o.tipoCimentacion)), alto: altoCimientoCorrido(o.tipoCimentacion), df: o.df, hz: o.peralteZapata, umbrales: umbralesDeCuadro(vanosDeCuadro(items, k), tramos, muros.puertas), huecos: puertasEnTramo(vanosDeCuadro(items, k), tramos, muros.puertas, geometria)});
+    continuo, alto: altoCimientoCorrido(o.tipoCimentacion), df: o.df, hz: o.peralteZapata, umbrales: umbralesDeCuadro(vanos, tramos, muros.puertas, opciones.columnetas), huecos: puertasEnTramo(vanos, tramos, muros.puertas, geometria)});
   // El contorno interior del ambiente también viene cerrado: achurado llenaba todo el cuarto (VINCHOS 15).
   const angosto = (P) => 2 * areaPoligono(P) / P.reduce((t, p, i) => t + len(sub(P[(i + 1) % P.length], p)), 0) < 0.4;
   for (const g of geometriaDeMuros(geometria, tramos)) {
@@ -1353,6 +1362,7 @@ export function planoCimientoCorrido({lectura, items, caja, k = 1}, opciones = {
   const avisos = [];
   if (sueltas) avisos.push(`${sueltas} columneta(s) fuera del edificio y sin muro al lado: no las dibujé en este módulo. Si son de un cerco o parapeto de este proyecto, dímelo.`);
   if (muros.descartados.length) avisos.push(`${muros.descartados.length} par(es) de líneas con separación de muro no son muros: ${[...new Set(muros.descartados.map((t) => t.motivo))].join("; ")}. Si alguno sí es un muro, dímelo.`);
+  for (const t of tramos.filter((t) => t.supuesto === "espesor")) avisos.push(`Entre dos columnas de la fachada la arquitectura dibuja un bloque macizo de ${t.largo.toFixed(2)} m de largo: lo tomé como muro de ${t.espesor.toFixed(2)} m, el espesor de los otros muros de fachada (supuesto). ¿Es así?`);
   if (!geometria.length) avisos.push("No encontré muros dentro del edificio: el plano de cimiento corrido quedó solo con columnas.");
   else if (tramos.every((t) => t.sinCimiento)) avisos.push("La planta no tiene muros (patio o losa techada): no lleva cimiento corrido.");
   return {
@@ -1412,11 +1422,18 @@ export function vanosDeCuadro(items, k = 1) {
 // gira con el muro, así que no dice en qué sentido va). Donde el plano ya dibuja la hoja, la puerta se leyó por ella; si aun
 // así quedó un tramo de jamba a jamba (las dos puntas en la hoja o su marco), son las rayas del umbral.
 const CUADRO_A_MURO = 1, HOJA_CERCA = 1.2, JAMBA = 0.2;
-export function umbralesDeCuadro(vanos, tramos, puertas = []) {
+// El umbral de una puerta no lleva columneta: si el tramo la tiene entre sus puntas es un machón que mide casi lo mismo que la
+// puerta de al lado (0.86 m junto a una de 0.90, ILO 10; también ILO 2 y 7 y VINCHOS 10). La ventana de piso a techo sí puede
+// pasar por delante de la columneta (VINCHOS 11).
+const columnetaDentro = (t, columnetas) => {
+  const l = len(sub(t.b, t.a)), u = {x: (t.b.x - t.a.x) / l, y: (t.b.y - t.a.y) / l};
+  return columnetas.some((c) => { const v = sub(c, t.a), s = dot(v, u); return s > 0.05 && s < l - 0.05 && Math.abs(-v.x * u.y + v.y * u.x) <= t.espesor / 2; });
+};
+export function umbralesDeCuadro(vanos, tramos, puertas = [], columnetas = []) {
   const salen = new Set();
   for (const v of vanos) {
-    const hoja = /^P/i.test(v.codigo) && puertas.some((p) => len(sub(p, v)) < HOJA_CERCA), enJamba = (q) => puertas.some((p) => len(sub(p, q)) <= JAMBA);
-    const [t] = tramos.filter((t) => !hoja || (enJamba(t.a) && enJamba(t.b))).map((t) => [t, distSeg(v, t.a, t.b)]).filter(([t, d]) => d <= CUADRO_A_MURO && Math.abs(len(sub(t.b, t.a)) - v.ancho) <= 0.12 && !salen.has(t)).sort((p, q) => p[1] - q[1])[0] ?? [];
+    const esPuerta = /^P/i.test(v.codigo), hoja = esPuerta && puertas.some((p) => len(sub(p, v)) < HOJA_CERCA), enJamba = (q) => puertas.some((p) => len(sub(p, q)) <= JAMBA);
+    const [t] = tramos.filter((t) => (!hoja || (enJamba(t.a) && enJamba(t.b))) && !(esPuerta && columnetaDentro(t, columnetas))).map((t) => [t, distSeg(v, t.a, t.b)]).filter(([t, d]) => d <= CUADRO_A_MURO && Math.abs(len(sub(t.b, t.a)) - v.ancho) <= 0.12 && !salen.has(t)).sort((p, q) => p[1] - q[1])[0] ?? [];
     if (t) salen.add(t);
   }
   return salen;
@@ -1447,6 +1464,39 @@ export function puertasEnTramo(vanos, tramos, puertas = [], geometria = []) {
 
 // Estructura liviana de postes: el cimiento corrido une cada poste con el siguiente en las dos direcciones, también donde no
 // hay muro (planilla firmada de ILO 11: 12 × 3.24 m a lo ancho y 2 × 25.04 m a lo largo). Devuelve los tramos que faltan.
+// Huecos de la fachada de columna a columna (hasta VANO_DE_FACHADA) sin ningún tramo leído encima. El eje va por el
+// medio de lo que las dos columnas se enfrentan. → [{a, b, d, largo, espesor}]
+const haciaAdentro = (t, centroide) => { const n = {x: -t.d.y, y: t.d.x}; return dot(sub(centroide, {x: (t.a.x + t.b.x) / 2, y: (t.a.y + t.b.y) / 2}), n) >= 0 ? n : {x: -n.x, y: -n.y}; };
+export function huecosDeFachada({columnas, huella, tramos = []}) {
+  const salida = [], exteriores = tramos.filter((t) => t.exterior && !t.concreto && t.espesor >= 0.12).map((t) => t.espesor).sort((p, q) => p - q), espesor = exteriores[exteriores.length >> 1] ?? 0.15;
+  huella.forEach((o, i) => {
+    const fin = huella[(i + 1) % huella.length], l = len(sub(fin, o)); if (l < 0.5) return;
+    const d = {x: (fin.x - o.x) / l, y: (fin.y - o.y) / l}, n = {x: -d.y, y: d.x};
+    const caras = columnas.map((c) => c.contorno.map((p) => ({s: dot(sub(p, o), d), n: dot(sub(p, o), n)}))).filter((P) => P.some((p) => Math.abs(p.n) < 0.05)).map((P) => ({P, s0: Math.min(...P.map((p) => p.s)), s1: Math.max(...P.map((p) => p.s))})).sort((p, q) => p.s0 - q.s0);
+    for (let j = 1; j < caras.length; j++) {
+      const A = caras[j - 1], B = caras[j], hueco = B.s0 - A.s1; if (hueco < 0.3 || hueco > VANO_DE_FACHADA) continue;
+      const cara = (P, s) => { const v = P.filter((p) => Math.abs(p.s - s) < 0.02).map((p) => p.n); return [Math.min(...v), Math.max(...v)]; }, [a0, a1] = cara(A.P, A.s1), [b0, b1] = cara(B.P, B.s0);
+      const n0 = Math.max(a0, b0), n1 = Math.min(a1, b1); if (n1 - n0 < 0.1) continue;
+      const en = (s) => ({x: o.x + d.x * s + (n.x * (n0 + n1)) / 2, y: o.y + d.y * s + (n.y * (n0 + n1)) / 2}), h = {a: en(A.s1), b: en(B.s0), d, largo: hueco, espesor};
+      const pisa = (t) => { if (Math.abs(dot(t.d, d)) < 0.99 || Math.abs(dot(sub(t.a, h.a), n)) > (n1 - n0) / 2 + 0.3) return 0; const s = [dot(sub(t.a, h.a), d), dot(sub(t.b, h.a), d)].sort((p, q) => p - q); return Math.min(s[1], hueco) - Math.max(s[0], 0); };
+      if (![...tramos, ...salida].some((t) => pisa(t) > 0.2 * hueco)) salida.push(h);
+    }
+  });
+  return salida;
+}
+
+// El hueco entre dos columnas de fachada que un solo contorno cerrado llena de cara a cara es un muro, aunque sea más
+// grueso que uno de ladrillo (VINCHOS 3: 0.84 x 0.58 entre las dos placas; el ingeniero pone ahí su muro). Su espesor
+// es un supuesto: el del muro de fachada de la planta.
+function murosQueLlenanHuecos(geometria, columnas, huella, tramos) {
+  const cajas = geometria.map((g) => ({g, cerrado: g.cerrada || (g.pts.length > 4 && len(sub(g.pts[0], g.pts.at(-1))) < 0.01)})).filter(({g, cerrado}) => cerrado && g.pts.length >= 4 && g.pts.length <= 6);
+  if (!cajas.length) return [];
+  return huecosDeFachada({columnas, huella, tramos}).filter((h) => cajas.some(({g}) => {
+    const n = {x: -h.d.y, y: h.d.x}, s = g.pts.map((p) => dot(sub(p, h.a), h.d)), t = g.pts.map((p) => dot(sub(p, h.a), n));
+    return Math.abs(Math.min(...s)) < 0.06 && Math.abs(Math.max(...s) - h.largo) < 0.06 && Math.max(...t) - Math.min(...t) >= 0.12 && Math.min(...t) < 0 && Math.max(...t) > 0;
+  })).map((h) => ({...h, supuesto: "espesor"}));
+}
+
 export function amarresDePostes(postes, tramos, centroide) {
   const salida = [];
   for (const d of [{x: 1, y: 0}, {x: 0, y: 1}]) {
@@ -1487,7 +1537,8 @@ export function largosDeCimiento({tramos, abiertos, columnas = [], columnetas = 
   for (const t of tramos) { t.cimiento = r2s(t.cimiento); total += t.cimiento; }
   const f = total ? conMuro / total : 0;
   // Menos de 0.40 no se cree: la menor de las planillas firmadas es 0.46 (VINCHOS 11: 20.5 m de sobrecimiento sobre 44.8).
-  return {piezas, fraccionSobrecimiento: f >= 0.4 && f < 0.995 ? Math.round(f * 100) / 100 : null};
+  // Sin puertas (0.995 o más) va entero: es una medida, no una falta de dato (VINCHOS 4: 8.88 m de los dos).
+  return {piezas, fraccionSobrecimiento: f >= 0.4 ? (f < 0.995 ? Math.round(f * 100) / 100 : 1) : null};
 }
 
 // Huecos de la fachada (puerta, mampara, ventana al piso) entre un muro y el siguiente o la columna, sobre la misma línea.
@@ -1611,6 +1662,18 @@ export function codificarColumnetas(columnetas, previos = []) {
   return medidas.map((m) => ({codigo: m.codigo, medida: `${m.m0.toFixed(2)}x${m.m1.toFixed(2)}`}));
 }
 
+// Lo que lleva sobrecimiento cuando el piso nace sobre una losa (el cuarto de bombas sobre la cisterna, VINCHOS 15): el muro
+// de ladrillo (0.12 o más: la tapa de la cisterna son dos rayas a 0.10) sin columnas ni columnetas, menos la puerta que su
+// cuadro pone junto a él.
+export function sobrecimientoSobreLosa({tramos, columnas = [], columnetas = [], ejes = [], vanos = []}) {
+  const muros = tramos.filter((t) => !t.sinCimiento && !t.concreto && !t.deRampa && t.espesor >= 0.115), puerta = new Map();
+  for (const v of vanos.filter((v) => /^P/i.test(v.codigo))) {
+    const [t] = muros.map((t) => [t, distSeg(v, t.a, t.b)]).filter(([t, d]) => d <= CUADRO_A_MURO && len(sub(t.b, t.a)) >= v.ancho).sort((p, q) => p[1] - q[1])[0] ?? [];
+    if (t) puerta.set(t, (puerta.get(t) ?? 0) + v.ancho);
+  }
+  return muros.map((t) => ({largo: r2(largoFuera(t, [...columnas, ...columnetas].map((c) => c.contorno)) - (puerta.get(t) ?? 0)), espesor: t.espesor, eje: ejeDelTramo(t, ejes)})).filter((t) => t.largo > 0.1);
+}
+
 // Plano de tabiquería de un nivel (como el expediente: "PLANO DE TABIQUERÍA 2° Y 3° PISO"): los
 // muros de ese nivel con sus vanos, columnas y columnetas con aspa y su código. lectura es la de
 // la planta de ese nivel (sus ejes, sus columnas y sus columnetas).
@@ -1647,6 +1710,7 @@ export function planoTabiqueria({lectura, items, k = 1}, {titulo = "PLANO DE TAB
   }
   return {
     columnetas: tabla, columnetasCodificadas: columnetas, muros: lineales.length, tramos: tramos.map((t) => ({largo: r2(len(sub(t.b, t.a))), espesor: t.espesor ?? 0.15})),
+    sobrecimiento: sobrecimientoSobreLosa({tramos: leidos, columnas: lectura.columnas, columnetas, ejes: lectura.ejes, vanos: vanosDeCuadro(items, k)}),
     ...(fuera ? {avisos: [`${titulo}: ${fuera} columneta(s) de la arquitectura quedan fuera del edificio y sin muro (cerco o módulo vecino): no las dibujé. ¿Son de este módulo?`]} : {}),
     contenido: {titulo, primitivas: [...base.primitivas, ...prim], marco: base.marco, ejes: base.ejes, h, notas: []},
   };
@@ -1812,7 +1876,8 @@ export function murosDelEdificio({columnas, items, k = 1, cerrarPuertas = true})
   const leidos = conVanosBajoViga(sinAislados(sinPeldanos(tramosDeMuro(geometria)).filter((t) => t.espesor <= MURO_MAS_GRUESO), columnas), vigas.length ? tramosDeMuro([...geometria, ...vigas]) : [], columnas);
   const conMuros = sinBordesDePiso(leidos, conPiso), franjas = new Set(conMuros.filter((t) => esFranjaDelante(t, conMuros, huella)));
   // La franja delante de la fachada se aparta antes de unir caras: si no, la más larga se quedaba con el sitio del muro.
-  const tramos = unMuroPorCimiento([...conMuros.filter((t) => !franjas.has(t)), ...murosEnCapaDePiso(dePiso, leidos, columnas)], huella);
+  const tramos = unMuroPorCimiento([...conMuros.filter((t) => !franjas.has(t)), ...murosEnCapaDePiso(dePiso, leidos, columnas, geometria)], huella);
+  tramos.push(...murosQueLlenanHuecos(geometria, columnas, huella, tramos.map((t) => ({...t, exterior: distanciaAlBorde({x: (t.a.x + t.b.x) / 2, y: (t.a.y + t.b.y) / 2}, huella) < 0.5}))));
   // Después de unir caras: los dos parapetos de una rampa doble van a 4 cm y son dos.
   const rampas = items.filter((it) => it.tipo === "texto" && /\bRAMPA\b/i.test(it.texto ?? "")).map((it) => enMetros(it.centro)).filter((p) => dentroConvexo(p, zona));
   const parapetos = parapetosDeRampa(geometria, rayados, rampas, tramos);
@@ -1846,6 +1911,11 @@ export function murosDelEdificio({columnas, items, k = 1, cerrarPuertas = true})
     const n = {x: -t.d.y, y: t.d.x};
     t.adentro = dot(sub(centroide, m), n) >= 0 ? n : {x: -n.x, y: -n.y};
     if (!t.exterior && t.espesor <= 0.16 && rayados.some((r) => juntoARampa(t, r))) t.deRampa = true;
+  }
+  // El parapeto sigue en la misma recta más allá del rayado (las últimas bruñas del borde no entran en él): es el mismo.
+  for (let sigue = true; sigue;) {
+    const t = tramos.find((t) => !t.deRampa && !t.exterior && t.espesor <= 0.16 && rayados.some((r) => juntoARampa(t, r, 0.6)) && tramos.some((o) => o.deRampa && enLaMismaRecta(t, o)));
+    if (t) t.deRampa = true; else sigue = false;
   }
   return {geometria, tramos, huella, centroide, puertas, descartados};
 }
@@ -1964,23 +2034,29 @@ export function unMuroPorCimiento(tramos, huella = []) {
 // distancia de muro que van de una columna a otra, donde no hay otro muro, no son juntas de piso. Con el espesor de otro
 // muro de la planta: la franja de piso de 0.22 en el pasillo abierto de ILO 7 no lo tiene.
 const CAPA_DE_PISO = /pisos?$/i;
-function murosEnCapaDePiso(dePiso, leidos, columnas) {
+// También el paño corto (0.60 m o más) entre una columna y el poste cuadrado del mismo espesor que hace de jamba de la puerta
+// (ILO 11: 1.28 m de muro y 0.80 de puerta en cada puesto; solo se leía la puerta).
+const ladosDePoste = ({pts}) => { const xs = pts.map((p) => p.x), ys = pts.map((p) => p.y); return [Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)]; };
+function murosEnCapaDePiso(dePiso, leidos, columnas, geometria = []) {
   if (!dePiso.length || dePiso.length > 4000 || columnas.length < 2) return [];
   const g = dePiso.slice(); quitarTexturas(g);
   const lados = (c) => c.contorno.map((p, i) => [p, c.contorno[(i + 1) % c.contorno.length]]);
   const llega = (p) => columnas.findIndex((c) => dentroPoligono(p, c.contorno) || lados(c).some(([a, b]) => distSeg(p, a, b) <= 0.3));
+  const postes = geometria.filter((q) => (q.cerrada ? q.pts.length === 4 : q.pts.length === 5) && ladosDePoste(q).every((l) => l >= 0.1 && l <= 0.3));
   // Sin otro muro con qué comparar, los espesores del ladrillo en soga y en cabeza, con y sin tarrajeo.
   return tramosDeMuro(g, leidos.length ? leidos.map((u) => u.espesor) : [0.13, 0.15, 0.24, 0.27]).filter((t) => {
-    if (t.largo < 1.5 || t.espesor < 0.12 || t.espesor > 0.29 || (leidos.length && !leidos.some((u) => Math.abs(u.espesor - t.espesor) <= 0.02))) return false;
-    const i = llega(t.a), j = llega(t.b);
-    return i >= 0 && j >= 0 && i !== j && !leidos.some((u) => Math.abs(dot(u.d, t.d)) > 0.99 && Math.min(distSeg({x: (t.a.x + t.b.x) / 2, y: (t.a.y + t.b.y) / 2}, u.a, u.b), distSeg({x: (u.a.x + u.b.x) / 2, y: (u.a.y + u.b.y) / 2}, t.a, t.b)) < 0.4);
+    if (t.largo < 0.6 || t.espesor < 0.12 || t.espesor > 0.29 || (leidos.length && !leidos.some((u) => Math.abs(u.espesor - t.espesor) <= 0.02))) return false;
+    const i = llega(t.a), j = llega(t.b), alPoste = (p) => postes.some((c) => ladosDePoste(c).every((l) => Math.abs(l - t.espesor) <= 0.02) && Math.hypot(p.x - (c.pts[0].x + c.pts[2].x) / 2, p.y - (c.pts[0].y + c.pts[2].y) / 2) <= t.espesor);
+    const deColumnaAColumna = t.largo >= 1.5 && i >= 0 && j >= 0 && i !== j;
+    return (deColumnaAColumna || (i >= 0 && alPoste(t.b)) || (j >= 0 && alPoste(t.a))) && !leidos.some((u) => Math.abs(dot(u.d, t.d)) > 0.99 && Math.min(distSeg({x: (t.a.x + t.b.x) / 2, y: (t.a.y + t.b.y) / 2}, u.a, u.b), distSeg({x: (u.a.x + u.b.x) / 2, y: (u.a.y + u.b.y) / 2}, t.a, t.b)) < 0.4);
   });
 }
 
 // Parapeto o pasamanos de una rampa: corre pegado al rayado de la rampa. No es un muro que llegue al terreno
 // (VINCHOS 4: el ingeniero solo pone cimiento bajo los muros de fachada).
-function juntoARampa(t, r) {
-  const m = 0.35, dentro = (p) => p.x > r.x0 - m && p.x < r.x1 + m && p.y > r.y0 - m && p.y < r.y1 + m;
+const enLaMismaRecta = (t, o) => Math.abs(dot(t.d, o.d)) > 0.998 && [o.a, o.b].every((p) => Math.abs(-(p.x - t.a.x) * t.d.y + (p.y - t.a.y) * t.d.x) < 0.06) && Math.min(...[t.a, t.b].flatMap((p) => [o.a, o.b].map((q) => len(sub(p, q))))) < 0.1;
+function juntoARampa(t, r, m = 0.35) {
+  const dentro = (p) => p.x > r.x0 - m && p.x < r.x1 + m && p.y > r.y0 - m && p.y < r.y1 + m;
   return dentro({x: (t.a.x + t.b.x) / 2, y: (t.a.y + t.b.y) / 2});
 }
 

@@ -76,7 +76,7 @@ export function planoCubierta({base, columnas = [], ejes = [], metalicos = [], l
   if (!conCorreas) {
     prim.push(pline(L.COBERTURA, [en(s0, t0), en(s1, t0), en(s1, t1), en(s0, t1)], true));
     prim.push(line(L.COBERTURA, en(s0, t0), en(s1, t1)), line(L.COBERTURA, en(s0, t1), en(s1, t0)));
-    rotulo([metalicos.length && !liviana ? "CUBIERTA METÁLICA" : "CUBIERTA LIVIANA", `ÁREA EN PLANTA = ${area.toFixed(2)} m²`, "ESTRUCTURA Y ANCLAJES: POR DISEÑAR"], h * 0.8, t0, t1);
+    rotulo([metalicos.length && !liviana ? "CUBIERTA METÁLICA" : "CUBIERTA LIVIANA", `ÁREA EN PLANTA = ${area.toFixed(2)} m²`, ...(cumbrera && pendiente > 0 ? [`TECHO A DOS AGUAS: PTE=${(pendiente * 100).toFixed(0)}%`] : []), "ESTRUCTURA Y ANCLAJES: POR DISEÑAR"], h * 0.8, t0, t1);
     notas.push("La estructura metálica de la cubierta no está diseñada: el plano ubica sus apoyos.");
   } else {
     const tc = pr(cumbrera.a, n), sesgo = tc > t0 + 0.3 && tc < t1 - 0.3 ? tc : (t0 + t1) / 2, k = Math.sqrt(1 + pendiente ** 2);

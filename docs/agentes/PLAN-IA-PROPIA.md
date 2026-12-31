@@ -233,3 +233,30 @@ Pruebas: 1131 pasan, 0 fallan, 11 omitidas. Encimados: 0 en los 28 módulos y en
 Falta: puertas (Vinchos 3, 10, 15; Ilo 1, 5, 10, 11); muros (Vinchos 4, 9, 10; Ilo 3, 5); nombre de viga que cruza una ventana
 (Ilo 5, eje G-G; el control de textos tachados no lo marca); cortante del nudo (21.7.4); zapatas y platea bajo placas con momento sísmico.
 Preguntas nuevas: ¿el muro de concreto lleva cimiento corrido? (sus planillas van 2 contra 2); C1/C2 del edificio, ¿más acero o más sección?
+
+### 31/12: el agente resuelve sus advertencias; puertas y muros (sin commit)
+
+- **`resolver_pendientes`** («soluciona las advertencias», sin IA): aplica lo que la norma resuelve de una sola forma, redibuja, vuelve a evaluar y deshace si empeora.
+  Con dos caminos pregunta (acero o sección); lo que depende de un dato lo pide. Columnetas en muros largos: resueltas al pedirlo en edificio, Ilo 1, 2, 4, 5, 6, 7, 8 y Vinchos 2;
+  Vinchos 7 pide la medida.
+- **Columnetas del pórtico:** solo entraban las que estaban a 0.30 m de la línea de columnas. Ahora también las del muro por la cara de la placa (Vinchos 11), con el eje girado (Ilo 2)
+  o por la línea del eje junto a una junta (Ilo 7). Muros largos avisados: 36 → 17 antes de ese último caso.
+- **Paso sin puerta bajo hastial:** las dos soleras siguen por encima (Vinchos 11: 55.9 m; ingeniero 56.5).
+- **Cambio de sección en un cruce con columna y placa** (edificio, 2/B): es de la más parecida a la medida pedida. Antes encogía también el núcleo del ascensor. El sótano también recibe el cambio.
+- **Puertas** 16 → 17 de 23; **muros** 17 → 18 de 22. Lo que falta depende sobre todo de planillas que no coinciden con su plano: Ilo 3, 5 (eje 11), 10, 11 (12 líneas contra 8); Vinchos 10 (Eje X × 2).
+  Falla nuestra: Ilo 11, unos 8 m en el eje Y'.
+- **Textos tachados:** 4 → 26 de 26 con la medida más estricta; nombres de viga y estribos pegados a otro texto se separan.
+- **Calificación 31/12 (`calif-1231.json`):** ejes 96 %, columnas en su sitio 92 %, medida 88 %, muros 82 %, puertas 78 %, soleras 32 %, techo 85 %, escalera 71 %, losa 86 %, peraltes 63 %.
+- **Soleras, causa:** el metrado no usa las que dibujan los pórticos; las estima como largo de muros × pisos. Con lo dibujado más el parapeto de azotea, 9 de 22 a ±15 % (hoy 7);
+  sumando los muros fuera de pórtico, 6 de 22: el ingeniero no los pone en su planilla en varios módulos. No aplicado: metrado en pausa y falta su criterio.
+- **Regla del usuario (31/12):** metrado y memoria solo cuando el plano esté correcto al 90 %. No medirlo con el promedio (Vinchos 6: 93 % de plano, 22 % de metrado): por ejes, columnas, muros, vanos, vigas, losa, niveles y cimentación.
+
+### 31/12, cierre: soleras, detalles y láminas
+
+Medido con `calif-1231c` (26 módulos vistos y 2 no vistos; batería 1159 pasan, 0 fallan):
+
+- **Soleras (decisión del usuario, 31/12):** el metrado toma las soleras que dibujan los pórticos y el parapeto de azotea. Los muros fuera de los pórticos van en una fila «POR CONFIRMAR», sin sumar. Pasa de 7/22 a 9/22: suben Vinchos 1 e Ilo 2, 5, 6 y 7; bajan Ilo 1, 4 y 8. Falta la respuesta del ingeniero sobre los muros fuera de pórtico.
+- **Detalles que se perdían:** la escala mayor de los pórticos chicos dejaba fuera hasta 5 detalles y las copias del cuadro de columnas ocupaban el hueco. Ahora los detalles únicos van primero y lo que no entra se avisa. Cuadros y detalles: 24/26. Vinchos 11 no tiene losa (no le toca el de recubrimientos ni el de aligerado); en Vinchos 15 falta el cuadro de zapatas.
+- **Láminas:** cotas del cimiento corrido fuera del filo del cimiento (Vinchos 7); llamada de estribos en dos renglones en vanos de menos de 2.20 m (Ilo 9).
+- **Revisado y sin cambio:** escaleras de Ilo 3 y 4 (el agente sigue la arquitectura y el ingeniero dibujó otra cosa); peraltes de vigas (los 9 distintos están entre L/10 y L/14); losa de Ilo 2, 3 y 7 (con 20 cm no llega a luz/25, E.060).
+- **Pendiente:** columnas de Ilo 5 (eje 11´) y Vinchos 4, techo de Vinchos 12 y 13, 8 m de muro en el eje Y´ de Ilo 11, marca de corte «5» de Ilo 5, puertas 18/23 y muros 18/22.

@@ -1171,7 +1171,7 @@ export function tiposDeColumna(columnas) {
   // Medidas al módulo de 5 cm y área al centésimo, como el ingeniero arma su cuadro: una lectura
   // de 0.32x0.30 o una L con 0.004 m² de diferencia no es otro tipo de columna.
   const mod = (v) => (Math.round(v / 0.05) * 0.05).toFixed(2);
-  const firma = (c) => `${c.forma}:${[c.b, c.h].sort((p, q) => p - q).map(mod).join("x")}${c.forma === "rectangular" ? "" : `:${c.area.toFixed(2)}`}`;
+  const firma = (c) => `${c.forma}:${[c.b, c.h].sort((p, q) => p - q).map(mod).join("x")}${c.forma === "rectangular" ? "" : `:${c.area.toFixed(2)}`}${c.aceroPedido ? `:As${c.aceroPedido}` : ""}`;
   const tipos = new Map();
   for (const c of columnas) {
     const key = firma(c);

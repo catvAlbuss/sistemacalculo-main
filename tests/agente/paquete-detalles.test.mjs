@@ -86,3 +86,20 @@ test('con toda la losa maciza no van los detalles de la aligerada; el ladrillo (
   const p = [['aligerado', 'DETALLE TIPICO ALIGERADO h=0.20m'], ['isometrico_maciza', 'DETALLE ISOMÉTRICO DE LOSA MACIZA H=0.20'], ['ladrillo', 'DETALLE DE LADRILLO']].map(([c, t]) => pieza(c, t, [texto(2, 0.3, t)]));
   assert.deepEqual(detallesEstandar(p, {espesor: 0.2}, {conMaciza: true, conAligerada: false}).map((d) => d.clave).sort(), ['isometrico_maciza', 'ladrillo']);
 });
+
+test('una copia del cuadro no le quita el sitio a un detalle que va una vez, y lo que no entra se avisa', () => {
+  const caja = (w, h) => ({x0: 0, y0: 0, x1: w, y1: h});
+  const r = componerPaqueteLaminas({contenidos: [
+    {id: 'cimentacion', tipo: 'cimentacion', titulado: true, contenido: {titulo: 'CIMENTACION', primitivas: []}, caja: caja(24, 20)},
+    {id: 'portico1', tipo: 'portico', titulado: true, contenido: {titulo: 'PORTICO', primitivas: []}, caja: caja(36, 16)},
+    {id: 'cuadroColumnas', tipo: 'cuadroColumnas', nominal: 1, repetible: true, contenido: {primitivas: []}, caja: caja(20, 7)},
+    {id: 'recubrimientos', tipo: 'estandar', familia: 'portico', relleno: true, nominal: 1, contenido: {titulo: 'RECUBRIMIENTOS', primitivas: []}, caja: caja(20, 7)},
+    {id: 'enorme', tipo: 'estandar', familia: 'portico', relleno: true, nominal: 1, contenido: {titulo: 'DETALLE ENORME', primitivas: []}, caja: caja(60, 60)},
+  ]});
+  const ids = r.hojas.flatMap((h) => h.lamina.espacios.map((e) => e.id));
+  assert.ok(ids.includes('recubrimientos'));
+  assert.ok(!ids.includes('enorme'));
+  assert.equal(r.avisos.length, 1);
+  assert.match(r.avisos[0], /DETALLE ENORME/);
+  assert.doesNotMatch(r.avisos[0], /RECUBRIMIENTOS/);
+});

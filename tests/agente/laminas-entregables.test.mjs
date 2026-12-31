@@ -151,6 +151,10 @@ test('la composición reserva el ancho con que la revisión mide el título (no 
   test('la cubierta metálica dice que falta diseñarla y no dibuja la viga de concreto de su eje', () => {
     const c = planoCubierta({base, columnas, ejes, metalicos: ['A']});
     assert.ok(c.primitivas.some((p) => p.type === 'text' && /POR DISEÑAR/.test(p.value)));
+    // Techo a dos aguas (VINCHOS 7): su pendiente se escribe aunque la estructura no esté diseñada; plano, no.
+    const aguas = planoCubierta({base, columnas, ejes, metalicos: ['A'], cumbrera: {a: {x: 0, y: 4}, d: {x: 1, y: 0}}, pendiente: 0.339});
+    assert.ok(aguas.primitivas.some((p) => p.type === 'text' && /PTE=34%/.test(p.value)));
+    assert.ok(!c.primitivas.some((p) => p.type === 'text' && /PTE/.test(p.value)));
     assert.ok(!c.primitivas.some((p) => p.layer === 'E-VIGAS'));
     const p = porticoMetalico({geometria: {ejes: [{s0: 0, s1: 0.7}, {s0: 24, s1: 24.7}], techo: 8, cumbrera: 12, xCumbrera: 12.35, pendiente: 0.3, viga: {b: 0.3, h: 0.4}},
       contenido: {h: 0.2, primitivas: [{type: 'line', layer: 'E-VIGAS', a: [0, 7.6], b: [12, 11.6]}, {type: 'line', layer: 'E-COLUMNAS', a: [0, 0], b: [0, 8]}]}});

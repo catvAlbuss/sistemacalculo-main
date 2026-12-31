@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import {cuadroColumnas} from '../../resources/js/ingenieria/laminas/cuadroColumnas.js';
 import {destacharTextos, planearSeparacion, cajaTexto} from '../../resources/js/ingenieria/laminas/cajasTexto.js';
 import {cajaComoVisor, segmentoCruzaCaja} from '../../resources/js/ingenieria/laminas/colocarTextos.js';
+import {textosTachados} from '../../scripts/agente/calificar-laminas.mjs';
 import {readFileSync} from 'node:fs';
 import {L, line, pline, rect, text, hatch, cota} from '../../resources/js/ingenieria/cad/primitives.js';
 
@@ -150,4 +151,61 @@ test('cuadro de columnas: ninguna llamada ni cota pisa el borde de su celda, de 
       assert.ok(!bordes.some(([a, b]) => Math.max(Math.min(a[0], b[0]), c.x0 + m) <= Math.min(Math.max(a[0], b[0]), c.x1 - m) && Math.max(Math.min(a[1], b[1]), c.y0) <= Math.min(Math.max(a[1], b[1]), c.y1)), `${cols.length} tipos: «${p.value}» pisa un borde`);
     }
   }
+});
+
+test('el nombre de una viga sale de la ventana y de la solera y se queda en su paño, entero o en dos renglones', () => {
+  // Pórtico G-G de un colegio: bajo la viga, dos soleras y entre ellas el aspa de una ventana; el nombre iba encima de las tres.
+  const x0 = 0, x1 = 5, y = 0, sol = (a, b) => rect('Solera', a, y - 0.23, b, y - 0.03), v = (a, b, h) => [rect('Vano', a, y - h, b, y), line('Vano', [a, y - h], [b, y]), line('Vano', [a, y], [b, y - h])];
+  const dada = [rect('Viga', x0, y, x1, y + 0.5), line('Muro', [x0, -3], [x0, 0]), line('Muro', [x1, -3], [x1, 0]), ...v(0, 1.3, 1.05), sol(1.3, 2.3), ...v(2.3, 3.5, 2.2), sol(3.5, 5), text('Id', [2.9, -0.28], 'V-101 (0.30x0.50) · LOSA E=20CM', 0.12)];
+  const r = destacharTextos(dada), t = r.primitivas.find((p) => p.type === 'text');
+  assert.equal(r.quedan, 0);
+  assert.equal(tachado(r, t.value), false);
+  assert.equal(t.value.replace('\\P', ' · '), 'V-101 (0.30x0.50) · LOSA E=20CM', 'no pierde nada');
+  assert.equal(t.h, 0.12);
+  assert.ok(t.at[1] < 0.5 + 1.6 && t.at[1] > -1.7 && t.at[0] > x0 && t.at[0] < x1, `sigue junto a su viga: ${t.at}`);
+  assert.deepEqual(r.primitivas.filter((p) => p.type !== 'text'), dada.slice(0, -1), 'no se corta nada');
+});
+
+test('sin sitio libre se abre lo que hay detrás, lo menos posible y a la vista a los dos lados; el nombre con sus estribos no se separa', () => {
+  // Ventana de lado a lado del vano: el nombre y sus estribos van sobre el aspa.
+  const aspa = [rect('Columna', -0.4, -4, 0, 4), rect('Columna', 3, -4, 3.4, 4), line('Vano', [0, -2], [3, 0]), line('Vano', [0, 0], [3, -2])], dada = [line('Viga', [0, 0], [3, 0]), ...aspa, text('Id', [1.5, -0.3], 'V-101 (0.25x0.40)', 0.2), text('Id', [1.5, -0.6], '□ 3/8"Ø: 1@0.05, Rto.@0.075', 0.13)];
+  const r = destacharTextos(dada), [a, b] = r.primitivas.filter((p) => p.type === 'text');
+  assert.equal(r.quedan, 0);
+  for (const t of [a, b]) assert.equal(tachado(r, t.value), false, t.value);
+  assert.ok(a.at[1] - b.at[1] > 0.2 && a.at[1] - b.at[1] < 0.5, 'siguen uno sobre otro');
+  assert.ok(largo(r, 'Vano') > 0.6 * 2 * Math.hypot(3, 2), 'el aspa se sigue viendo');
+  assert.ok(Math.abs(largo(r, 'Columna') - 33.6) < 1e-6, 'las columnas quedan enteras');
+});
+
+test('dos textos lejanos sobre el mismo contorno: el segundo corte no deshace el primero', () => {
+  const dada = [pline('Muro', [[0, 0], [0, 20], [1, 20], [1, 0]]), line('A', [-0.5, 2.09], [0.6, 2.09]), line('A', [-0.5, 1.91], [0.6, 1.91]), line('A', [-0.5, 18.09], [0.6, 18.09]), line('A', [-0.5, 17.91], [0.6, 17.91]),
+    ...[-0.5, 0.6].flatMap((x) => [line('A', [x, 1.91], [x, 2.09]), line('A', [x, 17.91], [x, 18.09])]), text('Texto', [0, 2], 'NOTA UNO', 0.12), text('Texto', [0, 18], 'NOTA DOS', 0.12)];
+  const r = destacharTextos(dada);
+  assert.equal(tachado(r, 'NOTA UNO'), false);
+  assert.equal(tachado(r, 'NOTA DOS'), false);
+});
+
+test('un texto que venía encimado no se queda en su sitio porque otro ya abrió la línea que lo cruzaba', () => {
+  const dada = [line('A', [-3, 0.02], [3, 0.02]), text('Texto', [0, 0], 'NIVEL SÓTANO', 0.1), text('Texto', [0.3, 0.06], 'ESTRIBOS', 0.1)], r = destacharTextos(dada);
+  const [a, b] = r.primitivas.filter((p) => p.type === 'text').map(cajaComoVisor);
+  assert.ok(a.x1 <= b.x0 || b.x1 <= a.x0 || a.y1 <= b.y0 || b.y1 <= a.y0);
+});
+
+test("una línea que solo pisa la esquina de una celda de la rejilla también se ve", () => {
+  // Caso real: la diagonal de una ventana cruzaba la medida «0.80» y no se detectaba.
+  const lineas = [{capa: "0", puntos: [{x: 0.6776, y: 4.1357}, {x: 2.8538, y: 2.7857}]}];
+  const caja = {x0: 0.7611, x1: 1.0097, y0: 3.8754, y1: 3.9632, h: 0.0878};
+  assert.equal(textosTachados([{t: "0.80", capa: "0", caja}], lineas).length, 1);
+  const P = [{type: "line", layer: "0", a: [0.6776, 4.1357], b: [2.8538, 2.7857]}, {type: "text", layer: "0", at: [0.8854, 3.9193], value: "0.80", h: 0.0878, rot: 0}];
+  const r = destacharTextos(P);
+  assert.equal(r.tachados, 1);
+  assert.equal(r.quedan, 0);
+});
+
+test('el nombre de viga pegado a una medida baja a la letra mínima y deja aire', () => {
+  const r = destacharTextos([text('Cotas', [0, 0.145], '0.80', 0.1), text('Vigas', [0.1, 0], 'V-101 (0.30x0.40)', 0.15)]), [m, v] = r.primitivas.filter((p) => p.type === 'text');
+  assert.equal(v.h, 0.09);
+  assert.ok(m.at[1] - m.h / 2 - (v.at[1] + v.h / 2) > 0.02);
+  const lejos = destacharTextos([text('Cotas', [0, 0.6], '0.80', 0.1), text('Vigas', [0.1, 0], 'V-101 (0.30x0.40)', 0.15)]);
+  assert.equal(lejos.primitivas.find((p) => /^V-/.test(p.value)).h, 0.15, 'con sitio conserva su letra');
 });

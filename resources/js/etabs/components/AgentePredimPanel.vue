@@ -451,7 +451,7 @@ const ICON = {
 // esperar al motor). El texto libre del cuadro de abajo sí va al modelo.
 // Acciones del menú: la principal (paso a paso) arriba y destacada; el resto, cortas.
 // Ícono de cada acción del menú.
-const ICONO_ACCION = {ciclo_completo: "estructura", plano_estructuras: "estructura", metrar_estructura: "metrado", memoria_calculo: "metrado", revisar_norma: "revisar", revisar_laminas: "revisar", construir_estructura: "estructura", proponer_estructura: "analizar"};
+const ICONO_ACCION = {ciclo_completo: "estructura", plano_estructuras: "estructura", metrar_estructura: "metrado", memoria_calculo: "metrado", revisar_norma: "revisar", revisar_laminas: "revisar", resolver_pendientes: "corregir", construir_estructura: "estructura", proponer_estructura: "analizar"};
 const GENERAR = {texto: "Generar el plano de estructuras", herramienta: "plano_estructuras"};
 const REVISAR = {texto: "Revisar las láminas", herramienta: "revisar_laminas"};
 
@@ -467,6 +467,7 @@ const PASOS = {
   cambiar_elemento: {titulo: "Rediseñé el elemento y redibujé", vivo: "Rediseñando y redibujando…", icono: "corregir", siguientes: [REVISAR]},
   editar_laminas: {titulo: "Edité la lámina", vivo: "Editando la lámina…", icono: "corregir", siguientes: []},
   anotar_lamina: {titulo: "Agregué a la lámina", vivo: "Agregando a la lámina…", icono: "corregir", siguientes: []},
+  resolver_pendientes: {titulo: "Resolví las advertencias", vivo: "Resolviendo las advertencias y redibujando…", icono: "corregir", siguientes: []},
   columnetas: {titulo: "Columnetas", vivo: "Ubicando las columnetas y redibujando…", icono: "corregir", siguientes: []},
   datos_proyecto: {titulo: "Guardé los datos del proyecto", icono: "datos", siguientes: [GENERAR]},
   leer_estructura: {titulo: "Leí ejes y columnas", icono: "analizar", siguientes: [{texto: "Proponer la estructura", herramienta: "proponer_estructura"}]},

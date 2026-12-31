@@ -63,8 +63,12 @@ function rejillaDeTramos(lineas, celda = 1) {
     if (!(n < 4000)) return;
     let previa = null;
     for (let j = 0; j <= n; j++) {
-      const x = Math.floor((a.x + ((b.x - a.x) * j) / n) / celda), y = Math.floor((a.y + ((b.y - a.y) * j) / n) / celda), k = `${x},${y}`;
-      if (k !== previa) { (g.get(k) ?? g.set(k, []).get(k)).push(t); previa = k; }
+      const x = Math.floor((a.x + ((b.x - a.x) * j) / n) / celda), y = Math.floor((a.y + ((b.y - a.y) * j) / n) / celda);
+      if (previa && previa[0] === x && previa[1] === y) continue;
+      // Al pasar en diagonal de una celda a otra también se pisa una de las dos de al lado (sin ella, una línea que
+      // corta la esquina de la celda no se veía).
+      for (const [i, k] of previa && previa[0] !== x && previa[1] !== y ? [[previa[0], y], [x, previa[1]], [x, y]] : [[x, y]]) { const c = `${i},${k}`; (g.get(c) ?? g.set(c, []).get(c)).push(t); }
+      previa = [x, y];
     }
   };
   for (const l of lineas) {
@@ -74,11 +78,13 @@ function rejillaDeTramos(lineas, celda = 1) {
   }
   return {en: (c) => { const r = new Set(); for (let x = Math.floor(c.x0 / celda); x <= Math.floor(c.x1 / celda); x++) for (let y = Math.floor(c.y0 / celda); y <= Math.floor(c.y1 / celda); y++) for (const t of g.get(`${x},${y}`) ?? []) r.add(t); return r; }};
 }
-// El cuerpo de las letras: la caja del texto sin su holgura (las letras se dibujan más angostas) y solo la
-// franja media. Una línea que pasa por ahí tacha el texto; la que subraya o roza el borde no cuenta.
+// El cuerpo de las letras: la caja del texto sin su holgura (la Arial impresa ocupa 11 de sus 12 partes) y sin un 15 %
+// de letra en cada borde. Una línea que pasa por ahí tacha el texto; la que subraya o roza el borde no cuenta.
+// (Hasta el 31/12 se quitaba un cuarto de letra arriba y abajo y un décimo del largo en cada punta: en un rótulo largo,
+// una letra y media de cada lado sin mirar.)
 const cuerpo = (c) => {
-  const w = c.x1 - c.x0, h = c.y1 - c.y0;
-  return c.girado ? {x0: c.x0 + 0.35 * w, x1: c.x1 - 0.35 * w, y0: c.y0 + 0.12 * h, y1: c.y1 - 0.12 * h} : {x0: c.x0 + 0.1 * w, x1: c.x1 - 0.1 * w, y0: c.y0 + 0.25 * c.h, y1: c.y1 - 0.25 * c.h};
+  const m = 0.15 * c.h, largo = (c.girado ? c.y1 - c.y0 : c.x1 - c.x0) / 24 + m, alto = (c.girado ? 0.25 * c.h : 0) + m;
+  return c.girado ? {x0: c.x0 + alto, x1: c.x1 - alto, y0: c.y0 + largo, y1: c.y1 - largo} : {x0: c.x0 + largo, x1: c.x1 - largo, y0: c.y0 + alto + (c.pie ?? 0), y1: c.y1 - alto};
 };
 // Un eje fino que pasa detrás de una cota es normal en el plano del ingeniero: los ejes no cuentan.
 const CAPA_EJE = /EJES?\b|AXIS/i;

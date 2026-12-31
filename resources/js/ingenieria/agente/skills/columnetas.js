@@ -42,6 +42,26 @@ async function rehacer(ctx, hecho) {
   return {ok: true, rehecho: true, laminas: r.laminas, mensaje: `${hecho} Rehice las láminas${r.laminas?.length ? ` (${r.laminas.join(", ")})` : ""}: van en el cimiento corrido, en la tabiquería de los niveles donde hay muro en ese lugar, en el cuadro de columnetas y en el metrado.`};
 }
 
+// Las que faltan en los muros largos que detectó el pórtico (E.070 20.1b: ningún paño de más de 5 m), listas para
+// guardar (skills/resolver.js): {nuevas, medida, fuente, limite, donde} o {error}. Las de esquinas y encuentros son
+// costumbre y las decide el ingeniero con «propón columnetas».
+export function columnetasQueFaltan(ctx, args = {}) {
+  const p = planta(ctx), existentes = [...(p.e.listaColumnetas ?? []), ...columnetasAgregadasDe(ctx)], m = medidaDe(args, existentes), LIMITE = 5;
+  if (m.error) return m;
+  const nuevas = [];
+  for (const t of (ctx.memoria?.modeloEstructural?.murosSinColumneta ?? []).flatMap((x) => x.tramos ?? [])) {
+    if (!t.desde || !(t.largo > LIMITE + 0.005)) continue;
+    const n = Math.ceil(t.largo / LIMITE - 1e-3), d = {x: (t.hasta.x - t.desde.x) / t.largo, y: (t.hasta.y - t.desde.y) / t.largo};
+    for (let i = 1; i < n; i++) {
+      const q = {x: t.desde.x + (t.hasta.x - t.desde.x) * (i / n), y: t.desde.y + (t.hasta.y - t.desde.y) * (i / n)}, muro = ubicarEnMuro(q, p.tramos);
+      const c = columnetaEn(muro.error ? q : muro.centro, m.medida, muro.error ? d : muro.d ?? d);
+      // El mismo muro en el piso de arriba pide la misma columneta: una sola.
+      if (!ocupado(c, {columnas: p.e.columnas, columnetas: [...existentes, ...nuevas]}, 0.2)) nuevas.push(c);
+    }
+  }
+  return {nuevas, medida: medidaTexto(m.medida), fuente: m.fuente, limite: LIMITE, donde: nuevas.map((c) => lugar(c, ctx))};
+}
+
 export const COLUMNETAS_SKILLS = [
   {
     name: "columnetas",

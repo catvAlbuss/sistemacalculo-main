@@ -1449,7 +1449,7 @@ async function generarLaminas(args, ctx, {e, guardados, invalidos, quitadas, mat
         }
         // Sótano y semisótano (lectura/nivelesBajoTierra.js): sus plantas, cota y perímetro, para el muro de
         // sótano, su detalle y su metrado. Sin plantas bajo tierra la lista queda vacía y nada cambia.
-        const sotanos = nivelesBajoTierra({items, vistas: ctx.readPlan().vistas, leer: (v) => leerVista(items, v, escalaPorBurbuja(v.radio)), k: (v) => escalaPorBurbuja(v.radio)})
+        const sotanos = nivelesBajoTierra({items, vistas: ctx.readPlan().vistas, leer: (v) => lecturaConCambios(leerVista(items, v, escalaPorBurbuja(v.radio)), cambiosDe(ctx)), k: (v) => escalaPorBurbuja(v.radio)})
           // La cisterna rotulada en la planta del sótano (con su contorno, en metros de esa planta): su losa de fondo.
           .map(({lectura: l, k: kS, caja, ...s}) => ({...s, lectura: l, k: kS, caja, perimetro: perimetroBajoTierra(l),
             cisternas: cisternasEnPlanta(items, caja, kS).filter((c) => c.contorno).map((c) => ({rotulo: c.rotulo, contorno: c.contorno}))}));

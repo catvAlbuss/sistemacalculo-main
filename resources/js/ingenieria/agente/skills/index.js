@@ -21,6 +21,7 @@ import {CALCULO_SKILLS} from "./calculo.js";
 import {CAPAS_SKILLS} from "./capas.js";
 import {EMISION_SKILLS} from "./emision.js";
 import {MEMORIA_SKILLS} from "./memoriaCalculo.js";
+import {RESOLVER_SKILLS} from "./resolver.js";
 
 const r2 = (value) => Math.round(value * 100) / 100;
 const num = (value, fallback) => (Number.isFinite(Number(value)) ? Number(value) : fallback);
@@ -145,6 +146,7 @@ export const SKILLS = [
   ...CAPAS_SKILLS,
   ...EMISION_SKILLS,
   ...MEMORIA_SKILLS,
+  ...RESOLVER_SKILLS,
 ];
 
 export const toolDefinitions = (skills = SKILLS) => skills.map(({name, description, parameters}) => ({

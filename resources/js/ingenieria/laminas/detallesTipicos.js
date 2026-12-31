@@ -325,7 +325,9 @@ export function detalleRecubrimientos({viga, losa = 0.2, maciza = false} = {}) {
   prim.push(line(L.ESTRIBOS, [-v + 0.02, ys], [b + v - 0.02, ys]), line(L.ESTRIBOS, [-v + 0.02, yi], [0.1, yi]), line(L.ESTRIBOS, [b - 0.1, yi], [b + v - 0.02, yi]));
   // Medidas: recubrimientos con llamada (son de centímetros: la cota no cabe en su sitio) y la sección.
   const nota = (desde, x, y, t) => prim.push(line(L.COTAS_E, desde, [x, y]), line(L.COTAS_E, [x, y], [x + 0.05, y]), text(L.COTAS_E, [x + 0.06, y], t, h, 0, "izq"));
-  nota([r4(b - rec / 2), r4(hv * 0.12)], b + 0.12, hv * 0.12, `r = ${cm(rec)} cm EN VIGA (AL ESTRIBO)`);
+  // Con la viga que baja poco (0.10 m), la nota del estribo va más abajo: tocaba la de la losa.
+  const yEstribo = Math.min(hv * 0.12, hv - e - 0.05 - 2.5 * h);
+  nota([r4(b - rec / 2), r4(hv * 0.12)], b + 0.12, r4(yEstribo), `r = ${cm(rec)} cm EN VIGA (AL ESTRIBO)`);
   nota([r4(b + v * 0.6), r4(hv - rl / 2)], b + v + 0.08, hv + 0.05, `r = ${cm(rl)} cm EN LOSA, ARRIBA`);
   nota([r4(b + v * 0.75), r4(hv - e + rl / 2)], b + v + 0.08, hv - e - 0.05, `r = ${cm(rl)} cm EN LOSA, ABAJO`);
   prim.push(...cota(L.COTAS_E, [0, 0], [b, 0], -0.05, h, b.toFixed(2)), ...cota(L.COTAS_E, [0, 0], [0, r4(hv - e)], 0.05, h, (hv - e).toFixed(2)), ...cota(L.COTAS_E, [-v, r4(hv - e)], [-v, hv], 0.05, h, e.toFixed(2)));

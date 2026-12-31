@@ -26,14 +26,25 @@
   "cimientoCorrido": {
     "ancho": 0.4,
     "alto": 0.8,
-    "sobrecimientoAlto": 0.4
+    "sobrecimientoAlto": 0.4,
+    "carasEncofrado": {
+      "normal": 2,
+      "unaCara": 1
+    }
   },
   "platea": {
     "espesor": 0.7,
     "df": 2,
     "malla": 0.2,
     "acero": "Ø3/4\" @0.15",
-    "preferida": true
+    "preferida": true,
+    "unaMallaHasta": 0.15,
+    "dosMallasDesde": 0.2,
+    "obraPequena": {
+      "pisos": 1,
+      "area": 60,
+      "barraColumna": "5/8\""
+    }
   },
   "zapataCorrida": {
     "rotulo": "ZAPATA CORRIDA",
@@ -105,7 +116,30 @@
     "estribo": "3/8\"",
     "distribucion": "1@0.05, 9@0.10, Rto.@0.20 C/E",
     "recubrimiento": 0.04,
-    "distribucionPorSeccion": "(regla) (c) => `1@0.05, ${c.prefijo === \"CT\" ? 12 : c.clase === \"placa\" || Math.max(c.b, c.h) >= 0.5 ? 10 : 9}@0.10, Rto.@0.20 C/E`"
+    "separacionesDeObra": [
+      0.1,
+      0.09,
+      0.08,
+      0.075,
+      0.07,
+      0.065,
+      0.06,
+      0.05
+    ],
+    "restosDeObra": [
+      0.25,
+      0.2,
+      0.15,
+      0.125,
+      0.1
+    ],
+    "separacionComoda": 0.075,
+    "estribosPosibles": [
+      "3/8\"",
+      "1/2\""
+    ],
+    "estribosFijados": null,
+    "distribucionPorSeccion": "(regla) (c) => `1@0.05, ${Math.max(c.prefijo === \"CT\" ? 12 : c.clase === \"placa\" || Math.max(c.b, c.h) >= 0.5 ? 10 : 9, c.clase === \"placa\" || !(c.alturaLibre > 0) ? 0 "
   },
   "placas": {
     "barraNucleo": "5/8\"",
@@ -158,6 +192,19 @@
     "varillasPorCara": "(regla) (largo) => (largo <= 0.21 ? 2 : Math.floor(largo / 0.11) + 1)"
   },
   "vigas": {
+    "tramoCorto": 0.7,
+    "cumbrera": {
+      "peralteMinimo": 0.3,
+      "peralteMaximo": 1.2,
+      "luzSobrePeralte": 12,
+      "franjaParalela": 0.6
+    },
+    "caseta": {
+      "pisos": 1,
+      "luzMaxima": 4.5,
+      "luzSobrePeralte": 16,
+      "peralteMinimo": 0.25
+    },
     "ancho": 0.25,
     "peraltaMinimo": 0.4,
     "estribo": "3/8\"",
@@ -172,6 +219,7 @@
     "aceroTemperatura": "Ø1/4\" @0.25",
     "recubrimiento": 0.02,
     "ladrillo": "Ladrillo de techo 0.30x0.30x0.15",
+    "losita": 0.05,
     "espesorPorLuzLibre": [
       [
         5.5,
@@ -190,7 +238,7 @@
   },
   "techo": {
     "pendiente": 0.33,
-    "cobertura": "Cobertura plancha de aluzinc TIPO TR4 e=5mm",
+    "cobertura": "Cobertura plancha de aluzinc TIPO TR4 e=0.5mm",
     "canaleta": {
       "ancho": 0.2,
       "alto": 0.15

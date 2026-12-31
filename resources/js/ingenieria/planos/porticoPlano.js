@@ -560,9 +560,20 @@ export function planoPortico({notaBase = null, nombreViga = () => "V", seccionDe
   // Lo dibujado que se metra: alto real de cada columneta (bajo el techo inclinado) y los
   // largos de VSa y dinteles sobre los vanos.
   const modelo = {eje: eje.nombre, columnetas: [], vsa: [], dinteles: []};
+  // El muro no siempre va por el centro del eje: puede ir por la cara de la placa (VINCHOS 11, a 0.43 m) o el eje
+  // ir algo girado respecto de la planta (ILO 2), o por la línea del eje con las columnas a un lado (junta, ILO 7). Es de este pórtico la columneta que cae dentro del ancho de las
+  // dos columnas que cierran su paño, medido en su sitio entre una y otra.
+  const traves = (p) => (p.x - eje.p.x) * -u.y + (p.y - eje.p.y) * u.x;
+  const anchos = lista.filter((x) => x.c?.contorno?.length >= 3).map((x) => { const t = x.c.contorno.map(traves); return {a: x.s0, b: x.s1, t0: Math.min(...t), t1: Math.max(...t)}; });
+  const enElPano = (c, s) => {
+    const izq = anchos.filter((q) => q.b <= s).sort((p, q) => q.b - p.b)[0], der = anchos.filter((q) => q.a >= s).sort((p, q) => p.a - q.a)[0];
+    if (!izq || !der) return false;
+    const f = (s - izq.b) / (der.a - izq.b || 1), en = (k) => izq[k] + (der[k] - izq[k]) * f, t = traves(c);
+    return t > en("t0") && t < en("t1");
+  };
   for (const c of columnetas) {
     const sc = proy(c) - origen;
-    if (distEje(c) > 0.3 || sc < xa || sc > xb) continue;
+    if (sc < xa || sc > xb || (Math.min(distEje(c), Math.abs(traves(c))) > 0.3 && !enElPano(c, sc))) continue;
     const s = c.contorno.map(proy).map((v) => v - origen);
     const c0 = Math.min(...s), c1 = Math.max(...s);
     if (c1 - c0 < 0.05 || postes.some((p) => c0 < p.b && c1 > p.a)) continue;
@@ -628,6 +639,8 @@ export function planoPortico({notaBase = null, nombreViga = () => "V", seccionDe
   const ventanasSinAltura = new Set();
   // Muro seguido más largo que lo que E.070 20.1b permite entre elementos verticales (5 m), sin columneta en medio.
   const MURO_SIN_COLUMNETA = 5, murosLargos = [];
+  // Dónde está ese tramo en la planta (sobre el eje): para poner ahí la columneta que le falta (skills/resolver.js).
+  const tramoEnPlanta = (a, b) => { const o = proy(eje.p), en = (s) => ({x: r4(eje.p.x + u.x * (s + origen - o)), y: r4(eje.p.y + u.y * (s + origen - o))}); return {desde: en(a), hasta: en(b)}; };
   // Lo que baja la solera pegada a la viga: los nombres, cotas y marcas que van bajo la viga pasan debajo de ella.
   const coronas = [], bajaCorona = (n, x) => (coronas.some((q) => q.n === n && x > q.a - 0.02 && x < q.b + 0.02) ? JUNTA + SOL : 0);
   const banda = (destino, arriba, nivel, nombre, extra = {}) => {
@@ -659,7 +672,7 @@ export function planoPortico({notaBase = null, nombreViga = () => "V", seccionDe
     const arriba = v.ventana.alto > 0 && v.ventana.alfeizar != null ? al + v.ventana.alto : null;
     return {al, tope: arriba !== null && libre - arriba > LIBRE_SOBRE_VANO ? z + arriba : null, solera: al >= (n ? 0 : sc) + 0.3};
   };
-  const coronar = (n, a, b, destino) => { if (b - a > MURO_SIN_COLUMNETA) murosLargos.push({nivel: n + 1, largo: r4(b - a)}); banda(destino, bajoViga(n, a, b, JUNTA), n + 1, "muro"); coronas.push({n, a, b}); };
+  const coronar = (n, a, b, destino) => { if (b - a > MURO_SIN_COLUMNETA) murosLargos.push({nivel: n + 1, largo: r4(b - a), ...tramoEnPlanta(a, b)}); banda(destino, bajoViga(n, a, b, JUNTA), n + 1, "muro"); coronas.push({n, a, b}); };
   // El paño entero en el piso n: con ventanas más angostas, sus tramos de muro y de ventana por separado.
   const panoEnPiso = (n, a, b, v, ladrillo, altos) => {
     if (!v.huecos?.length) { const r = pisoDePano(n, a, b, v, ladrillo, altos); if (r.corona) coronar(n, a, b, altos); return {izq: r, der: r, ...r, a, b}; }
@@ -732,6 +745,9 @@ export function planoPortico({notaBase = null, nombreViga = () => "V", seccionDe
     }, 0);
     return cubre < 0.15 * (b - a);
   };
+  // Paso libre: hueco junto a una columneta que al otro lado confina muro de este mismo eje.
+  const PASO_MAX = 3, conMuro = (i, n) => i >= 0 && i < postes.length - 1 && postes[i + 1].a - postes[i].b >= 0.3 && !abierto(n + 1, postes[i].b, postes[i + 1].a);
+  const pasoEnMuro = (i, n) => Boolean((postes[i].columneta && conMuro(i - 1, n)) || (postes[i + 1].columneta && conMuro(i + 1, n)));
   const lados = []; // por paño y piso: "ventana", "nada" (pegada a la columna o abierto) o "muro"
   for (let i = 0; i < postes.length - 1; i++) {
     const a = postes[i].b, b = postes[i + 1].a;
@@ -763,7 +779,13 @@ export function planoPortico({notaBase = null, nombreViga = () => "V", seccionDe
     };
     // Pisos altos: el vano de SU planta (la del 1er piso no vale arriba). Sin planta leída, muro lleno.
     const altos = [], porPiso = pisos.map((_, n) => {
-      if (n ? abierto(n + 1, a, b) : libre1) return {lado: "nada", abierto: true};
+      if (n ? abierto(n + 1, a, b) : libre1) {
+        // Paso sin puerta en un muro de hastial: abajo queda libre, pero el muro sigue sobre él hasta el techo. La
+        // solera intermedia hace de dintel y las dos pasan corridas (planilla y pórtico del ingeniero, VINCHOS 11).
+        const zi = b - a <= PASO_MAX && pasoEnMuro(i, n) ? alturaIntermedia(n, a, b) : null;
+        if (zi !== null) { ladrillo(a, b, zi, null, JUNTA + SOL); banda(altos, [pt(a, zi), pt(b, zi)], n + 1, "muro", {hastial: true}); coronar(n, a, b, altos); }
+        return {lado: "nada", abierto: true};
+      }
       return panoEnPiso(n, a, b, n ? vanoDelPano(vanosNiveles[n + 1] ?? [], a, b) : vano1, ladrillo, altos);
     });
     // Muro: del sobrecimiento al fondo de la viga, siguiendo la pendiente; con entrepisos, un
@@ -1348,6 +1370,11 @@ export function planoPortico({notaBase = null, nombreViga = () => "V", seccionDe
   rotularFijas(ultimoNivel, y, vanoDe(xl));
   const tNombre = text(L.VIGAS, pt(xl, y(xl) - enXl.h - bajaCorona(ultimoNivel, xl) - h * 0.55), `${nombreViga(ultimoNivel, enXl.b, enXl.h)} (${enXl.b.toFixed(2)}x${enXl.h.toFixed(2)})`, h * 0.45);
   const tEstribos = text(L.ESTRIBOS, pt(xl, y(xl) - enXl.h - bajaCorona(ultimoNivel, xl) - h * 1.15), textoEstribos(V.estribo, distribucionEn(ultimoNivel, vanoDe(xl))), h * 0.3);
+  // Vano corto (caseta de 1.50 m entre caras): en un renglón la llamada de estribos pisaba las dos columnas.
+  if (!dosAguas && tramo0.b - tramo0.a < 2.2) {
+    tEstribos.value = tEstribos.value.replace(", Rto.", ",\\PRto.");
+    if (/\\P/.test(tEstribos.value)) tEstribos.at = [tEstribos.at[0], r4(tEstribos.at[1] - h * 0.25)];
+  }
   prim.push(tNombre, tEstribos);
   estribosDelTecho = tEstribos;
   // Con sus textos y su tramo: si el traslape de abajo cae bajo el rótulo, el rótulo se corre (correrRotulo).

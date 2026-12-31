@@ -14,7 +14,7 @@ import {L, line, pline, circle, text, cota} from "../cad/primitives.js";
 import {CRITERIOS, textoEstribos} from "../criterios/criteriosEstructurales.js";
 import {desplazarPoligono} from "../planos/aligeradoPlano.js";
 import {refuerzoMinimo} from "./laminaEstructuras.js";
-import {varillasPorCaraColumneta, armadoDelDespacho} from "../criterios/porCimentacion.js";
+import {varillasPorCaraColumneta, armadoDelDespacho, conAceroPedido} from "../criterios/porCimentacion.js";
 import {anchoTexto} from "./rotulo.js";
 import {cajaComoVisor, segmentoCruzaCaja} from "./colocarTextos.js";
 import {claseSecundaria} from "../diseno/viga.js";
@@ -598,7 +598,7 @@ export function cuadroColumnas(columnas, {escala = 2, niveles = 1, diseno = null
   // Una franja legible por pieza del despiece: con cuatro en la celda mínima las cotas tapaban el estribo.
   const piezasSueltas = (t) => {
     if (t.muestra.clase === "placa") return 0;
-    const ref = armadoDelDespacho(t.muestra, tipoCimentacion) ?? refuerzoMinimo(t.muestra.area), grupos = ref.grupos ?? [{n: ref.n, barra: C.barra}], alas = alasDeSeccion(t.muestra.contorno);
+    const ref = conAceroPedido(t.muestra, armadoDelDespacho(t.muestra, tipoCimentacion) ?? refuerzoMinimo(t.muestra.area)), grupos = ref.grupos ?? [{n: ref.n, barra: C.barra}], alas = alasDeSeccion(t.muestra.contorno);
     const trabas = trabasDeSeccion(alas, varillasDeColumna(t.muestra, {grupos}).varillas, {recubrimiento: C.recubrimiento, de: diametro(C.estribo), db: diametro(grupos[0].barra)});
     return alas.length + Math.min(3, trabas.length);
   };
@@ -633,7 +633,7 @@ export function cuadroColumnas(columnas, {escala = 2, niveles = 1, diseno = null
   out.push(...renglones(["DESPIECE DE", "ESTRIBOS"], (c0 + c1) / 2, (y[4] + y[5]) / 2, (c0 + c1) * 0.85, hT * 0.3));
 
   const resumen = tipos.map((t, i) => {
-    const c = t.muestra, d = diseno?.[t.tipo], minimo = armadoDelDespacho(c, tipoCimentacion) ?? refuerzoMinimo(c.area);
+    const c = t.muestra, d = diseno?.[t.tipo], minimo = conAceroPedido(c, armadoDelDespacho(c, tipoCimentacion) ?? refuerzoMinimo(c.area));
     const areaDe = (n) => n * Math.PI * (diametro(C.barra) * 50) ** 2; // cm²
     const ref = d?.aumentado && areaDe(d.n) > (minimo.As ?? areaDe(minimo.n)) + 0.01 ? {n: d.n, texto: `${d.n}Ø${C.barra}`} : minimo;
     const x0 = inicios[i], wTipo = anchos[i], xm = x0 + wTipo / 2;

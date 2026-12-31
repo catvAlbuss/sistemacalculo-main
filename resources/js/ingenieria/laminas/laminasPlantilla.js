@@ -76,8 +76,11 @@ const supuestoVentanas = (porticos) => {
   const sin = [...new Set(porticos.flatMap((p) => p.ventanasSinAltura ?? []))];
   return sin.length ? [`Ventanas sin alféizar en la arquitectura (${sin.slice(0, 6).join(", ")}${sin.length > 6 ? "…" : ""}): dibujadas a ${CRITERIOS.vanos.alfeizar.toFixed(2)} m.`] : [];
 };
+// La viga del techo se ve en la planta del cuarto de bombas a 0.28 de la cara del muro: emparejada con ella, el muro de
+// 0.13 o 0.16 salía de 0.28 (ladrillo de cabeza, casi el doble de concreto en su sobrecimiento).
+export const sinVigas = (its) => its.filter((i) => !(i.puntos && /^(E-)?VIGAS?\b/i.test(i.capa ?? "")));
 // Muros largos sin columneta intermedia: la arquitectura no las dibuja y no se inventan en la cimentación; se piden.
-const murosSinColumneta = (porticos) => porticos.filter((p) => p.murosLargos?.length).map((p) => ({eje: p.modelo?.eje, largo: Math.max(...p.murosLargos.map((m) => m.largo))}));
+const murosSinColumneta = (porticos) => porticos.filter((p) => p.murosLargos?.length).map((p) => ({eje: p.modelo?.eje, largo: Math.max(...p.murosLargos.map((m) => m.largo)), tramos: p.murosLargos}));
 const supuestoMurosLargos = (porticos) => {
   const l = murosSinColumneta(porticos);
   return l.length ? [`FALTAN COLUMNETAS en muros de más de 5 m: ${l.slice(0, 6).map((m) => `eje ${m.eje} (${m.largo.toFixed(2)} m)`).join(", ")} (E.070 20.1b).`] : [];
@@ -517,7 +520,7 @@ function* pasosLaminas({lectura, items, caja, k = 1, config, cimentacion, datos 
   if (agregadas.length) lectura = {...lectura, columnetas: conAgregadas(lectura.columnetas ?? [], agregadas)};
   const proyecto = proyectoDesdeArquitectura(items, lectura.titulo || "PROYECTO");
   // Cambios de elementos pedidos en el chat, en el orden en que se hicieron (cuadro de revisiones y REV.).
-  const revisiones = (estructura.cambios ?? []).filter((c) => c?.elemento && c.b > 0 && c.h > 0).map((c) => {
+  const revisiones = (estructura.cambios ?? []).filter((c) => c?.elemento && ((c.b > 0 && c.h > 0) || c.As > 0)).map((c) => {
     const t = textoCambio(c);
     return {fecha: c.fecha ? c.fecha.split("-").reverse().join("/") : "", texto: `${t.charAt(0).toUpperCase()}${t.slice(1)}`};
   });
@@ -893,6 +896,7 @@ function* pasosLaminas({lectura, items, caja, k = 1, config, cimentacion, datos 
   let murosAzotea = 0; // metros de parapeto y caseta leídos en la planta de azotea
   const muroPorNivel = {}; // nivel → metros de muro leídos en su planta / los del 1er piso, medidos igual
   let muro1 = null;
+  const murosSobreLosa = []; // los que nacen sobre la losa de la cisterna: solo sobrecimiento
   const plantas = (estructura.plantasNiveles ?? []).filter((p) => p.nivel >= 2 && p.nivel <= nNiveles && p.lectura?.columnas?.length >= 2);
   if (nNiveles > 1) {
     // Niveles casi iguales van juntos, como el ingeniero ("2° Y 3° PISO"): mismas columnas,
@@ -908,9 +912,10 @@ function* pasosLaminas({lectura, items, caja, k = 1, config, cimentacion, datos 
     // 1er piso: con varios pisos, cada uno lleva su planta de tabiquería (muros y columnetas sobre la losa); la de
     // cimiento corrido muestra el cimiento, no los muros. Sin muros leídos no hay nada que dibujar.
     const bombas = baseCisterna ? vistasEspeciales.vistas.find((v) => papelDeTitulo(v.titulo) === "cuarto de bombas") : null, delCuarto = bombas ? leerVista(items, bombas, k) : null;
-    const primera = delCuarto?.columnas.length >= 2 ? planoTabiqueria({lectura: {...delCuarto, columnas: delCuarto.columnas.map((c) => ({...c, tipo: tipoDeAbajo(c, delCuarto.ejes)})), columnetas: delCuarto.listaColumnetas ?? []}, items, k}, {codigos: cc.columnetas})
+    const primera = delCuarto?.columnas.length >= 2 ? planoTabiqueria({lectura: {...delCuarto, columnas: delCuarto.columnas.map((c) => ({...c, tipo: tipoDeAbajo(c, delCuarto.ejes)})), columnetas: delCuarto.listaColumnetas ?? []}, items: sinVigas(items), k}, {codigos: cc.columnetas})
       : planoTabiqueria({lectura, items, k}, {codigos: cc.columnetas});
     avisosAzotea.push(...(primera.avisos ?? []));
+    if (delCuarto) murosSobreLosa.push(...primera.sobrecimiento);
     if (delCuarto) for (const c of primera.columnetasCodificadas ?? []) if (c.codigo && !columnetasExtra.some((x) => x.codigo === c.codigo) && !(lectura.columnetas ?? []).some((x) => x.codigo === c.codigo)) columnetasExtra.push(c);
     const grupos = primera.tramos.length ? [{niveles: [1], t: primera, p: {nivel: 1, lectura}}] : [];
     for (const p of plantas) {
@@ -1637,7 +1642,7 @@ function* pasosLaminas({lectura, items, caja, k = 1, config, cimentacion, datos 
       escalera,
       planos: [...(liviana ? [] : [cim.contenido.titulo]), cc.contenido.titulo, ...(sinLosa ? [] : [ali.contenido.titulo]), ...extras.map((c) => c.titulo)],
       cimentacion: liviana ? {tipo: "liviana", hz: null, df: null, fuentes: {}} : {tipo: cim.tipo, hz: cim.peralte, df: cim.df, fuentes: {hz: fuenteDe("hz"), df: fuenteDe("df")}, ...cim.modelo},
-      cimientoCorrido: {ancho: cc.ancho, alto: altoCimientoCorrido(cim.tipo), ...cc.modelo, ...(estructura.ejesUnaCara?.length && cc.modelo?.tramos ? {tramos: cc.modelo.tramos.map((t) => (carasSobrecimiento(t, estructura.ejesUnaCara) === 1 ? {...t, caras: 1} : t))} : {})}, muroPorNivel,
+      cimientoCorrido: {ancho: cc.ancho, alto: altoCimientoCorrido(cim.tipo), ...cc.modelo, ...(murosSobreLosa.length ? {sobreLosa: murosSobreLosa} : {}), ...(estructura.ejesUnaCara?.length && cc.modelo?.tramos ? {tramos: cc.modelo.tramos.map((t) => (carasSobrecimiento(t, estructura.ejesUnaCara) === 1 ? {...t, caras: 1} : t))} : {})}, muroPorNivel,
       columnetasAzotea, murosAzotea,
       ...(codigoBorde ? {bordePlaca: codigoBorde} : {}),
       ...(parasoles.length ? {parasoles: parasoles.map(({b, h, area, perimetro}) => ({b, h, area, perimetro}))} : {}),

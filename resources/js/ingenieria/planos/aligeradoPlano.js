@@ -10,7 +10,7 @@ import {L, line, pline, text, hatch} from "../cad/primitives.js";
 import {vaciosConAspa} from "../lectura/vaciosConAspa.js";
 import {primitivasBase, tramosEntreColumnas, envolvente, huellaColumnas, banda, murosDelEdificio, escalerasEnPlanta, tramosFuera, dentroPoligono, fachadasEnVolado} from "./cimentacionPlano.js";
 import {CRITERIOS, espesorPorLuz} from "../criterios/criteriosEstructurales.js";
-import {ubicarSinEncimar, cajasDeTextos, segmentosDeLineas} from "../laminas/colocarTextos.js";
+import {ubicarSinEncimar, ubicarGirado, cajasDeTextos, segmentosDeLineas} from "../laminas/colocarTextos.js";
 import {receta} from "../aprendizaje/recetas.js";
 import {disenarVigueta, textoBarras, areaBarras} from "../diseno/vigueta.js";
 import {disenarMaciza} from "../diseno/platea.js";
@@ -1105,6 +1105,12 @@ function aligeradoDeBloque({lectura, items = [], k = 1, espesorFijo = null, losa
       if (!sitio || sitio.libre === false) sitio = s;
       if (s.libre !== false && s.sinCruces !== false) { sitio = s; break; }
     }
+    // Derecho no entra limpio: a 90°, a lo largo del paño, antes que perder el número de viguetas.
+    if (sitio.libre === false || sitio.sinCruces === false) {
+      const varios = panos.length > 1 || deBloque ? `${nombrePano} · ` : "";
+      const s = ubicarGirado({valor: `${varios}${corto}`, variantes: [`${varios}E=${Math.round(espesorPano * 100)}CM\\P(${n} VIG.)`, ...variantes], h: hPano * 0.8, preferido: r, zona: zonaRotulo, ocupadas: ocupadasPano, segmentos: segmentosPano});
+      if (s.libre !== false && s.sinCruces !== false) sitio = {...s, h: Math.min(s.h, hPano * 0.65)}; // se busca con una letra mayor: queda con aire a las viguetas
+    }
     // Pasillo de 1 m (edificio9): si el rótulo completo cae sobre el acero, queda el nombre; el espesor ya va en los demás paños.
     if ((sitio.libre === false || sitio.sinCruces === false) && (panos.length > 1 || deBloque)) {
       const solo = ubicarSinEncimar({valor: nombrePano, variantes: [`P-${nombrePano.slice(-2)}`], h: hPano * 0.65, preferido: r, zona: zonaRotulo, ocupadas: ocupadasPano, segmentos: segmentosPano});
@@ -1112,7 +1118,7 @@ function aligeradoDeBloque({lectura, items = [], k = 1, espesorFijo = null, losa
     }
     // En un paño angosto donde no cabe (menos de 3 m²) el rótulo se omite: encimado no se lee.
     // Sus viguetas tampoco cuentan en el total rotulado, que es lo que afirma el mensaje del agente.
-    if (sitio.libre !== false || areaDe(P) >= 3) prim.push(text(L.TEXTO_LOSA, pt(sitio), sitio.valor, sitio.h));
+    if (sitio.libre !== false || areaDe(P) >= 3) prim.push(text(L.TEXTO_LOSA, pt(sitio), sitio.valor, sitio.h, sitio.rot ?? 0));
     else viguetas -= n;
     return {pano: i + 1 + (deBloque?.desde ?? 0), linea: cr, ...(armado ? {armado} : {}), viguetas: n, luz: luzPano, espesor: espesorPano, area: areaDe(Pin?.length >= 3 && areaDe(Pin) > 0.1 * areaDe(P) ? Pin : P), ancho: r1 - r0};
   });
